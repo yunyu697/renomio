@@ -26,6 +26,8 @@ interface MetaEditorBodyProps {
   note?: string;
   /** 检查器内只显示设计稿的三个常用字段，其余收进「更多字段」 */
   compact?: boolean;
+  /** 对话框模式把「关闭」和主操作放进同一条 sticky 操作栏 */
+  onClose?: () => void;
   onApplied?: (results: MetaEditResultDto[]) => void;
 }
 
@@ -33,7 +35,7 @@ interface MetaEditorBodyProps {
  * 元数据编辑器主体：读取现有值 → 逐字段勾选/清空 → 备份写入 → 回读结果 → 可还原。
  * 对话框与侧栏功能页共用同一份实现。
  */
-export function MetaEditorBody({ paths, note, compact = false, onApplied }: MetaEditorBodyProps) {
+export function MetaEditorBody({ paths, note, compact = false, onClose, onApplied }: MetaEditorBodyProps) {
   const { t } = useTranslation();
   const refresh = useApp((s) => s.refreshEntriesFromDisk);
   const showToast = useApp((s) => s.showToast);
@@ -131,6 +133,19 @@ export function MetaEditorBody({ paths, note, compact = false, onApplied }: Meta
 
   const writable = snaps.filter((s) => s.writable);
   const unsupported = snaps.filter((s) => !s.writable);
+  const unsupportedGroups = (() => {
+    const groups = new Map<string, { key: string; names: string[]; formats: string[]; reason: string }>();
+    for (const snap of unsupported) {
+      const reason = snap.unsupportedReason ?? t('meta.unsupportedTarget');
+      const format = snap.format || '—';
+      const key = `${format}|${reason}`;
+      const group = groups.get(key) ?? { key, names: [], formats: [], reason };
+      group.names.push(baseName(snap.path));
+      if (!group.formats.includes(format)) group.formats.push(format);
+      groups.set(key, group);
+    }
+    return [...groups.values()];
+  })();
   const allAudio = snaps.length > 0 && snaps.every((s) => s.kind === 'audio');
   const coverSupported = allAudio && snaps.every((s) => s.supportedFields.includes('cover'));
   const first = snaps[0] ?? null;
@@ -219,9 +234,13 @@ export function MetaEditorBody({ paths, note, compact = false, onApplied }: Meta
         <div className="meta-unsupported" data-testid="meta-unsupported">
           <Icon name="ban" size={13} />
           <div>
-            {unsupported.map((snap) => (
-              <div key={snap.path}>
-                <strong>{baseName(snap.path)}</strong>（{snap.format}）：{snap.unsupportedReason ?? t('meta.unsupportedTarget')}
+            {unsupportedGroups.map((group) => (
+              <div key={group.key}>
+                <strong>
+                  {group.names.slice(0, 3).join('、')}
+                  {group.names.length > 3 ? ` +${group.names.length - 3}` : ''}
+                </strong>
+                （{group.formats.join('/')}）：{group.reason}
               </div>
             ))}
           </div>
@@ -434,10 +453,17 @@ export function MetaEditorBody({ paths, note, compact = false, onApplied }: Meta
       )}
 
       <div className="meta-editor-actions">
-        <span className="foot-note" data-testid={compact ? 'meta-page-note' : undefined}>
-          {compact && note ? note : t('meta.backupHint')}
-        </span>
+        {(compact || onClose) && (
+          <span className="foot-note" data-testid="meta-page-note">
+            {compact ? note || t('meta.backupHint') : t('meta.backupHint')}
+          </span>
+        )}
         <div className="right">
+          {onClose && (
+            <button className="btn btn-ghost" type="button" data-testid="meta-close" onClick={onClose}>
+              {t('common.close')}
+            </button>
+          )}
           <button
             className="btn btn-primary"
             type="button"
@@ -481,15 +507,7 @@ export function MetaEditDialog() {
           </p>
         </div>
         <div className="dialog-body">
-          <MetaEditorBody paths={editor.paths} />
-        </div>
-        <div className="dialog-foot">
-          <span className="foot-note">{t('meta.backupHint')}</span>
-          <div className="right">
-            <button className="btn btn-ghost" type="button" data-testid="meta-close" onClick={close}>
-              {t('common.close')}
-            </button>
-          </div>
+          <MetaEditorBody paths={editor.paths} onClose={close} />
         </div>
       </div>
     </div>

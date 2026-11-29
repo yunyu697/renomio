@@ -65,7 +65,7 @@ export function Nav({
           hint: t('nav.historyHint'), action: go(() => openDrawer('history')),
         },
         {
-          id: 'snapshot', label: t('nav.snapshot'), icon: 'history',
+          id: 'snapshot', label: t('nav.snapshot'), icon: 'layers',
           hint: t('nav.snapshotHint'), action: go(() => void openSnapshots()),
         },
         {

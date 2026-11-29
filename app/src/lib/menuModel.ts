@@ -30,6 +30,8 @@ export interface MenuActions {
   sortBy: (key: 'name' | 'modified' | 'size') => void;
   sortManual: () => void;
   setDensity: (density: 'comfortable' | 'compact') => void;
+  moveUp: () => void;
+  moveDown: () => void;
 }
 
 function sortLabel(key: 'name' | 'modified' | 'size', sort: SortState): string {
@@ -53,6 +55,19 @@ export function rowMenuItems(state: MenuState): MenuItem[] {
     { id: 'cut', label: t('menu.cut'), icon: 'minus' },
     { id: 'paste', label: t('menu.paste'), icon: 'import', disabled: !state.canPaste },
     { id: 'remove', label: t('menu.remove'), icon: 'ban', separator: true },
+    {
+      id: 'move-up',
+      label: t('list.moveUp'),
+      icon: 'arrow-up',
+      disabled: state.multi,
+    },
+    {
+      id: 'move-down',
+      label: t('list.moveDown'),
+      icon: 'arrow-down',
+      disabled: state.multi,
+      separator: true,
+    },
     { id: 'details', label: t('menu.properties'), icon: 'info', separator: true },
   ];
 }
@@ -117,6 +132,12 @@ export function dispatchMenu(id: string, actions: MenuActions): void {
       return;
     case 'remove':
       actions.remove();
+      return;
+    case 'move-up':
+      actions.moveUp();
+      return;
+    case 'move-down':
+      actions.moveDown();
       return;
     case 'details':
       actions.details();

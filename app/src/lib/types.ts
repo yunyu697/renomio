@@ -128,6 +128,8 @@ export interface AppSettings {
   /** 全局快捷键绑定（命令 id → `Ctrl+Shift+K` 形式），可自定义 */
   shortcuts: Record<ShortcutId, string>;
   columns: Record<ColumnKey, boolean>;
+  /** 列顺序：用户可拖动表头调整；name 固定第一列 */
+  columnOrder: ColumnKey[];
   columnWidths: Partial<Record<ColumnKey, number>>;
   /** 文件列表行高：舒适（默认）/ 紧凑 */
   listDensity: 'comfortable' | 'compact';

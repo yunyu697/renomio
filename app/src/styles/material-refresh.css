@@ -217,7 +217,7 @@ html[data-ui="material"] .main {
   background: transparent;
   border: 0;
   border-radius: 0;
-  padding: 14px 10px 14px 15px;
+  padding: 16px 16px 16px 16px;
   overflow: hidden;
   box-shadow: none;
 }
@@ -233,11 +233,21 @@ html[data-ui="material"] .splitter {
   background: transparent;
 }
 
+/* 列表与规则链共用 32px 分隔槽：线两侧各 16px（M3 4dp 网格），且线顶底与两张卡片对齐。 */
+html[data-ui="material"] .panes[data-view="files-left"] > .main {
+  padding-right: 0;
+}
+
+html[data-ui="material"] .panes[data-view="files-left"] > .splitter {
+  flex: 0 0 32px;
+  margin: 16px 0;
+}
+
 html[data-ui="material"] .rules {
   background: var(--ds-color-surface);
   border: 0;
   border-radius: 22px;
-  margin: 14px 14px 14px 0;
+  margin: 16px 16px 16px 0;
   overflow: hidden;
   box-shadow: 0 2px 10px color-mix(in srgb, var(--ds-color-text) 10%, transparent);
 }
@@ -245,7 +255,7 @@ html[data-ui="material"] .rules {
 @media (min-width: 1221px) {
   html[data-ui="material"] .rules:not(.collapsed) {
     align-self: start;
-    max-height: calc(100% - 28px);
+    max-height: calc(100% - 32px);
   }
 }
 
@@ -334,6 +344,12 @@ html[data-ui="material"] .thead {
   border-bottom: 1px solid color-mix(in srgb, var(--ds-color-line) 70%, transparent);
   color: var(--ds-color-text-muted);
   font-weight: 500;
+}
+
+/* 1100 宽 + 16px 分隔槽后，西语「Nombre nuevo (vista previa)」差几像素被裁；
+   只收窄表头单元格右侧留白，不动表格网格，避免表头与行错列。 */
+html[data-ui="material"] .thead .th {
+  padding-right: 4px;
 }
 
 html[data-ui="material"] .trow {
@@ -550,13 +566,22 @@ html[data-ui="material"] .dw-body { height: 126px; }
    导致窄窗下“检查器 / 历史 / 方案 / 集成”在 M3 里没有入口，功能与其他两套不一致。
    设计稿的图形语言保留，但导航轨必须常驻。 */
 html[data-ui="material"] .workspace {
-  grid-template-columns: 54px minmax(0, 1fr);
+  grid-template-columns: 70px minmax(0, 1fr);
 }
 
 html[data-ui="material"] .nav {
   display: flex;
   padding: 12px 7px;
+  margin: 16px 0 16px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ds-color-surface);
   scrollbar-width: none;
+}
+
+/* 窄窗展开时保留左侧 16px 外边距，内容宽度回到完整侧栏的 200px。 */
+html[data-ui="material"] .workspace[data-narrow="true"][data-nav="expanded"] {
+  grid-template-columns: 216px minmax(0, 1fr);
 }
 
 html[data-ui="material"] .nav::-webkit-scrollbar {
@@ -805,9 +830,25 @@ html[data-ui="material"] .settings-dialog-heading p {
   font-size: var(--ds-type-role-body);
 }
 
+html[data-ui="material"] .settings-dialog-body {
+  /* 左栏与右侧内容共用同一组外边距，顶部、底部和左右都不再贴边 */
+  padding: 22px 12px 22px 22px;
+  grid-template-columns: var(--settings-nav-width) minmax(0, 1fr);
+  gap: 22px;
+}
+
+html[data-ui="material"] .settings-main::-webkit-scrollbar {
+  width: 10px;
+}
+
 html[data-ui="material"] .settings-nav {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 14px 12px 12px;
   border-right: 0;
-  padding-top: 4px;
+  border-radius: var(--settings-section-radius);
+  background: var(--ds-color-surface-2);
 }
 
 html[data-ui="material"] .settings-nav-eyebrow {
@@ -828,6 +869,10 @@ html[data-ui="material"] .settings-nav-item.on {
 html[data-ui="material"] .settings-nav-item.on svg {
   color: var(--ds-color-accent);
   opacity: 1;
+}
+
+html[data-ui="material"] .settings-main {
+  padding: 0;
 }
 
 html[data-ui="material"] .settings-dialog .settings-section {

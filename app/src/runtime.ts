@@ -38,6 +38,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     newName: true,
     status: true,
   },
+  columnOrder: ['name', 'location', 'size', 'modified', 'newName', 'status'],
   columnWidths: {},
   listDensity: 'comfortable',
   migrationNoticeDismissed: false,

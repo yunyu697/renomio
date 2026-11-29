@@ -195,7 +195,7 @@ html[data-ui="hig"] .rule-list {
 }
 
 /* 摘要已在卡片头两行里，展开区不再重复一遍；只有错误提示保留。 */
-html[data-ui="hig"] .rule-detail .sum:not(.has-err) {
+html[data-ui="hig"] .rule-detail .sum {
   display: none;
 }
 

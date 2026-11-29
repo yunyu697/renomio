@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { usePreview } from '../hooks/usePreview';
 import { useVisibleRows } from '../hooks/useVisibleRows';
 import { useListSelection } from '../hooks/useListSelection';
@@ -46,24 +46,25 @@ const COLUMN_DEFS: ColumnDef[] = [
   { key: 'status', defaultCss: '96px' },
 ];
 
-/** 窄窗时的列收敛顺序（越小越先保留）与最小可读宽度；name 永远保留。 */
-const COLUMN_RANK: Record<ColumnKey, number> = { name: 0, newName: 1, status: 2, size: 3, modified: 4, location: 5 };
-const COLUMN_MIN: Record<ColumnKey, number> = { name: 140, location: 100, size: 62, modified: 92, newName: 150, status: 96 };
-/** 未设置自定义宽度时的弹性模板：文本列走 fr，数值/时间列定宽。下界与 COLUMN_MIN 一致，
-    保证「列收敛」判定通过时网格不会再被挤到表头截断（SPEC §1.19 规则 3/4）。 */
+/** 窄窗时的列收敛：列顺序由用户决定，name 固定第一列；空间不足时从后往前收起。 */
+const COLUMN_ORDER_DEFAULT: ColumnKey[] = ['name', 'location', 'size', 'modified', 'newName', 'status'];
+const COLUMN_MIN: Record<ColumnKey, number> = { name: 160, location: 346, size: 62, modified: 92, newName: 140, status: 90 };
+/** 网格里每列的真实最小宽度：预算必须按它算，不能按自动列宽的下界算，否则会溢出出横向滚动条。 */
+const COLUMN_FLOOR: Record<ColumnKey, number> = { name: 160, location: 346, size: 62, modified: 92, newName: 140, status: 90 };
+/** 未设置自定义宽度时的弹性模板：文本列走 fr，数值/时间列定宽。 */
 const COLUMN_FLEX: Record<ColumnKey, string> = {
-  name: 'minmax(140px, 1.5fr)',
-  location: 'minmax(100px, .9fr)',
+  name: 'minmax(160px, 2fr)',
+  location: 'minmax(346px, 1.2fr)',
   size: '62px',
   modified: '92px',
-  newName: 'minmax(150px, 1.3fr)',
-  status: '96px',
+  newName: 'minmax(140px, 1.5fr)',
+  status: '90px',
 };
 
 /** 自动列宽的上界与两侧非文本占位（勾选框 / 类型图标 / 状态点 / 内边距）。 */
 const COLUMN_MAX: Record<ColumnKey, number> = {
   name: 440,
-  location: 340,
+  location: 440,
   size: 96,
   modified: 132,
   newName: 440,
@@ -120,14 +121,15 @@ export function MainPane() {
   const isDemo = useApp((s) => s.isDemo);
   const showToast = useApp((s) => s.showToast);
   const columns = useApp((s) => s.settings.columns);
+  const savedColumnOrder = useApp((s) => s.settings.columnOrder);
   const columnWidths = useApp((s) => s.settings.columnWidths);
   const updateSettings = useApp((s) => s.updateSettings);
   const openMetadata = useApp((s) => s.openMetadata);
   const openMetaEditor = useApp((s) => s.openMetaEditor);
-  const moveEntryTo = useApp((s) => s.moveEntryTo);
   const moveEntriesTo = useApp((s) => s.moveEntriesTo);
   const setSelected = useApp((s) => s.setSelected);
   const manualOrder = useApp((s) => s.manualOrder);
+  const moveEntry = useApp((s) => s.moveEntry);
   const nameOverrides = useApp((s) => s.nameOverrides);
   const setNameOverride = useApp((s) => s.setNameOverride);
   const clearNameOverride = useApp((s) => s.clearNameOverride);
@@ -170,8 +172,19 @@ export function MainPane() {
   const [menu, setMenu] = useState<{ x: number; y: number; kind: 'row' | 'blank' } | null>(null);
   /** 列表可用宽度（随窗口/面板变化），用于窄窗收敛列。 */
   const [listWidth, setListWidth] = useState(0);
+  const dragCol = useRef<ColumnKey | null>(null);
+  const [dropCol, setDropCol] = useState<ColumnKey | null>(null);
 
-  const visibleColumns = COLUMN_DEFS.filter((c) => columns[c.key]);
+  /** 补齐旧设置里没有列顺序的情况；name 永远第一列，列表才有可用语义。 */
+  const columnOrder = useMemo(() => {
+    const valid = new Set(COLUMN_DEFS.map((c) => c.key));
+    const incoming = (savedColumnOrder ?? COLUMN_ORDER_DEFAULT).filter((k) => valid.has(k));
+    const rest = COLUMN_DEFS.map((c) => c.key).filter((k) => k !== 'name' && !incoming.includes(k));
+    return ['name', ...incoming.filter((k) => k !== 'name'), ...rest] as ColumnKey[];
+  }, [savedColumnOrder]);
+  const orderedColumnDefs = columnOrder.map((key) => COLUMN_DEFS.find((c) => c.key === key)!).filter(Boolean);
+
+  const visibleColumns = orderedColumnDefs.filter((c) => columns[c.key]);
   const widthOf = (key: ColumnKey) => dragWidths[key] ?? columnWidths[key];
   /** 表头/行两侧的内边距（`--ds-space-5` × 2）：算列宽预算时必须扣掉，否则会多算一列导致横向滚动条。 */
   const LIST_PAD = 24;
@@ -246,37 +259,39 @@ export function MainPane() {
     for (const key of shownKeys) next[key] = fitColumnWidth(columnSamples(key), textWidth, fitSpec(key));
     updateSettings({ columnWidths: next });
   };
-  /** 按可用宽度收敛列：保留 name，优先保留 newName/status，次要列在窄窗隐藏，避免列被裁。 */
+  /** 先保证 name / newName / status 这三个判断改名结果必需的列，再按用户顺序补位置/大小/时间；空间不够只收起可选列。 */
   const shownKeys = (() => {
     const all = visibleColumns.map((c) => c.key);
     if (!listWidth) return all;
+    const required = all.filter((k) => k === 'name' || k === 'newName' || k === 'status');
     const keep: ColumnKey[] = [];
     let used = 34 + LIST_PAD;
-    for (const key of [...all].sort((a, b) => COLUMN_RANK[a] - COLUMN_RANK[b])) {
-      const min = widthOf(key) || COLUMN_MIN[key];
-      if (!keep.length || used + min <= listWidth) {
+    for (const key of required) {
+      const width = Math.max(COLUMN_MIN[key], widthOf(key) || COLUMN_FLOOR[key]);
+      if (used + width <= listWidth) {
         keep.push(key);
-        used += min;
+        used += width;
+      }
+    }
+    for (const key of all) {
+      if (keep.includes(key)) continue;
+      const width = Math.max(COLUMN_MIN[key], widthOf(key) || COLUMN_FLOOR[key]);
+      if (used + width <= listWidth) {
+        keep.push(key);
+        used += width;
       }
     }
     return all.filter((k) => keep.includes(k));
   })();
-  const shown: Record<ColumnKey, boolean> = {
-    name: shownKeys.includes('name'),
-    location: shownKeys.includes('location'),
-    size: shownKeys.includes('size'),
-    modified: shownKeys.includes('modified'),
-    newName: shownKeys.includes('newName'),
-    status: shownKeys.includes('status'),
-  };
   const compact = !!listWidth && shownKeys.length < visibleColumns.length;
   const cols = `34px ${shownKeys
     .map((key) => {
       const width = widthOf(key);
       const room = listWidth ? listWidth - 34 - LIST_PAD : 0;
       if (width && room >= Math.max(60, width)) return `minmax(0, ${Math.max(60, width)}px)`;
-      if (compact && key === 'name') return 'minmax(140px, 2.4fr)';
-      if (compact && key === 'newName') return 'minmax(150px, 1fr)';
+      if (key === 'name') return 'minmax(160px, 2fr)';
+      if (key === 'location') return 'minmax(346px, 1.2fr)';
+      if (key === 'newName') return 'minmax(140px, 1.5fr)';
       return COLUMN_FLEX[key];
     })
     .join(' ')}`;
@@ -287,6 +302,28 @@ export function MainPane() {
       return;
     }
     updateSettings({ columns: { ...columns, [key]: !columns[key] } });
+  };
+
+  /** 调整列顺序（拖动表头或列菜单箭头都走这里）；name 固定第一列。 */
+  const reorderColumn = (from: ColumnKey, to: ColumnKey) => {
+    if (from === 'name' || to === 'name' || from === to) return;
+    const current = columnOrder.filter((k) => k !== 'name');
+    const fromIndex = current.indexOf(from);
+    const toIndex = current.indexOf(to);
+    if (fromIndex < 0 || toIndex < 0) return;
+    current.splice(fromIndex, 1);
+    current.splice(toIndex, 0, from);
+    updateSettings({ columnOrder: ['name', ...current] });
+  };
+
+  const moveColumn = (key: ColumnKey, delta: -1 | 1) => {
+    if (key === 'name') return;
+    const current = columnOrder.filter((k) => k !== 'name');
+    const idx = current.indexOf(key);
+    const next = idx + delta;
+    if (idx < 0 || next < 0 || next >= current.length) return;
+    [current[idx], current[next]] = [current[next], current[idx]];
+    updateSettings({ columnOrder: ['name', ...current] });
   };
 
   const beginResize = (key: ColumnKey, event: ReactMouseEvent) => {
@@ -331,22 +368,6 @@ export function MainPane() {
   }, [entries]);
 
   const entryIndexOf = (id: string) => entries.findIndex((e) => e.id === id);
-
-  /** 在「当前可见行」内上移/下移：换算成 entries 下标后再调用 moveEntryTo。 */
-  const moveVisible = (id: string, delta: number) => {
-    const at = rows.findIndex((r) => r.entry.id === id);
-    const neighbor = rows[at + delta];
-    if (at < 0 || !neighbor) return;
-    moveEntryTo(id, entryIndexOf(neighbor.entry.id));
-  };
-
-  const toggleManual = (id: string, delta: number) => {
-    if (listSort.key !== 'none') {
-      showToast('info', t('main.execOrderHint'));
-      return;
-    }
-    moveVisible(id, delta);
-  };
 
   const virtual = rows.length > VIRTUAL_THRESHOLD;
   const tableRef = useRef<HTMLDivElement>(null);
@@ -423,12 +444,15 @@ export function MainPane() {
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     if (event.key === ' ') {
       event.preventDefault();
+      event.stopPropagation();
       toggleSelect(row.entry.id);
     } else if (event.key === 'F2') {
       event.preventDefault();
+      event.stopPropagation();
       startRename(row);
     } else if (event.key === 'Delete') {
       event.preventDefault();
+      event.stopPropagation();
       if (!row.entry.selected) toggleSelect(row.entry.id);
       removeSelected();
     }
@@ -597,6 +621,14 @@ export function MainPane() {
     sortBy: (key) => setSort(nextSort(listSort, key)),
     sortManual: resetSort,
     setDensity: (value) => updateSettings({ listDensity: value }),
+    moveUp: () => {
+      const row = selectedRows[0] ?? focusedRow;
+      if (row) moveEntry(row.entry.id, -1);
+    },
+    moveDown: () => {
+      const row = selectedRows[0] ?? focusedRow;
+      if (row) moveEntry(row.entry.id, 1);
+    },
   };
 
   const menuState = {
@@ -760,16 +792,43 @@ export function MainPane() {
             </span>
             {colMenuOpen && (
               <div className="popover col-menu" data-testid="col-menu">
-                {COLUMN_DEFS.map((def) => (
-                  <label className="col-item" key={def.key}>
-                    <input
-                      type="checkbox"
-                      checked={columns[def.key]}
-                      data-testid={`col-toggle-${def.key}`}
-                      onChange={() => toggleColumn(def.key)}
-                    />
-                    {t(`column.${def.key}`)}
-                  </label>
+                <div className="col-menu-head">{t('main.columnsHint')}</div>
+                {orderedColumnDefs.map((def, index) => (
+                  <div className="col-item" key={def.key}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={columns[def.key]}
+                        data-testid={`col-toggle-${def.key}`}
+                        onChange={() => toggleColumn(def.key)}
+                      />
+                      {t(`column.${def.key}`)}
+                    </label>
+                    {def.key !== 'name' && (
+                      <span className="col-move">
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          data-testid={`col-up-${def.key}`}
+                          title={t('rules.up')}
+                          disabled={index <= 1}
+                          onClick={() => moveColumn(def.key, -1)}
+                        >
+                          <Icon name="arrow-up" size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          data-testid={`col-down-${def.key}`}
+                          title={t('rules.down')}
+                          disabled={index >= orderedColumnDefs.length - 1}
+                          onClick={() => moveColumn(def.key, 1)}
+                        >
+                          <Icon name="arrow-down" size={11} />
+                        </button>
+                      </span>
+                    )}
+                  </div>
                 ))}
                 <button
                   className="col-reset"
@@ -910,38 +969,70 @@ export function MainPane() {
               {!allOn && selectedCount > 0 && <Icon name="minus" size={10} />}
             </span>
           </div>
-          {shown.name && (
-            <div className="th sortable resizable" onClick={() => toggleSort('name')}>
-              {t('column.name')} <Icon name={listSort.key === 'name' ? (listSort.dir === -1 ? 'chevron-up' : 'chevron-down') : 'sort'} size={11} />
-              <span className="col-grip" data-testid="col-grip-name" onMouseDown={(e) => beginResize('name', e)} onDoubleClick={() => fitColumn('name')} />
-            </div>
-          )}
-          {shown.location && (
-            <div className="th resizable">
-              {t('column.location')}<span className="col-grip" data-testid="col-grip-location" onMouseDown={(e) => beginResize('location', e)} onDoubleClick={() => fitColumn('location')} />
-            </div>
-          )}
-          {shown.size && (
-            <div className="th resizable" style={{ justifyContent: 'flex-end' }} onClick={() => toggleSort('size')}>
-              {t('column.size')}<span className="col-grip" data-testid="col-grip-size" onMouseDown={(e) => beginResize('size', e)} onDoubleClick={() => fitColumn('size')} />
-            </div>
-          )}
-          {shown.modified && (
-            <div className="th sortable resizable" onClick={() => toggleSort('modified')}>
-              {t('column.modified')} <Icon name={listSort.key === 'modified' ? (listSort.dir === -1 ? 'chevron-up' : 'chevron-down') : 'sort'} size={11} />
-              <span className="col-grip" data-testid="col-grip-modified" onMouseDown={(e) => beginResize('modified', e)} onDoubleClick={() => fitColumn('modified')} />
-            </div>
-          )}
-          {shown.newName && (
-            <div className="th resizable">
-              {t('column.newName')}<span className="col-grip" data-testid="col-grip-newName" onMouseDown={(e) => beginResize('newName', e)} onDoubleClick={() => fitColumn('newName')} />
-            </div>
-          )}
-          {shown.status && (
-            <div className="th resizable">
-              {t('column.status')}<span className="col-grip" data-testid="col-grip-status" onMouseDown={(e) => beginResize('status', e)} onDoubleClick={() => fitColumn('status')} />
-            </div>
-          )}
+          {shownKeys.map((key) => {
+            const common = {
+              'data-col': key,
+              draggable: key !== 'name',
+              onDragStart: () => { dragCol.current = key; },
+              onDragEnd: () => { dragCol.current = null; setDropCol(null); },
+              onDragOver: (event: ReactDragEvent<HTMLDivElement>) => {
+                if (key === 'name') return;
+                event.preventDefault();
+                setDropCol(key);
+              },
+              onDragLeave: () => { if (dropCol === key) setDropCol(null); },
+              onDrop: (event: ReactDragEvent<HTMLDivElement>) => {
+                event.preventDefault();
+                const from = dragCol.current;
+                dragCol.current = null;
+                setDropCol(null);
+                if (from) reorderColumn(from, key);
+              },
+            };
+            const cls = `th ${key === 'name' || key === 'modified' || key === 'size' ? 'sortable' : ''} resizable ${dropCol === key ? 'col-drop' : ''}`;
+            if (key === 'name') {
+              return (
+                <div key={key} className={cls} onClick={() => toggleSort('name')} {...common}>
+                  {t('column.name')} <Icon name={listSort.key === 'name' ? (listSort.dir === -1 ? 'chevron-up' : 'chevron-down') : 'sort'} size={11} />
+                  <span className="col-grip" data-testid="col-grip-name" onMouseDown={(e) => beginResize('name', e)} onDoubleClick={() => fitColumn('name')} />
+                </div>
+              );
+            }
+            if (key === 'location') {
+              return (
+                <div key={key} className={cls} {...common}>
+                  {t('column.location')}<span className="col-grip" data-testid="col-grip-location" onMouseDown={(e) => beginResize('location', e)} onDoubleClick={() => fitColumn('location')} />
+                </div>
+              );
+            }
+            if (key === 'size') {
+              return (
+                <div key={key} className={cls} style={{ justifyContent: 'flex-end' }} onClick={() => toggleSort('size')} {...common}>
+                  {t('column.size')}<span className="col-grip" data-testid="col-grip-size" onMouseDown={(e) => beginResize('size', e)} onDoubleClick={() => fitColumn('size')} />
+                </div>
+              );
+            }
+            if (key === 'modified') {
+              return (
+                <div key={key} className={cls} onClick={() => toggleSort('modified')} {...common}>
+                  {t('column.modified')} <Icon name={listSort.key === 'modified' ? (listSort.dir === -1 ? 'chevron-up' : 'chevron-down') : 'sort'} size={11} />
+                  <span className="col-grip" data-testid="col-grip-modified" onMouseDown={(e) => beginResize('modified', e)} onDoubleClick={() => fitColumn('modified')} />
+                </div>
+              );
+            }
+            if (key === 'newName') {
+              return (
+                <div key={key} className={cls} {...common}>
+                  {t('column.newName')}<span className="col-grip" data-testid="col-grip-newName" onMouseDown={(e) => beginResize('newName', e)} onDoubleClick={() => fitColumn('newName')} />
+                </div>
+              );
+            }
+            return (
+              <div key={key} className={cls} {...common}>
+                {t('column.status')}<span className="col-grip" data-testid="col-grip-status" onMouseDown={(e) => beginResize('status', e)} onDoubleClick={() => fitColumn('status')} />
+              </div>
+            );
+          })}
         </div>
 
         <div className="tbody" data-testid="file-tbody">
@@ -983,7 +1074,7 @@ export function MainPane() {
                 aria-keyshortcuts="Space F2 Delete"
                 data-id={row.entry.id}
                 data-index={entryIdx}
-                title={row.reasons.length ? row.reasons.join(' · ') : row.entry.path}
+                data-size={row.entry.size}
                 onKeyDown={(event) => onRowKeyDown(event, row)}
                 onPointerDown={(event) => {
                   // 键盘快捷键要有焦点落点：按下即把焦点收到行上（输入框 / 勾选框自己会拦下）
@@ -1015,138 +1106,111 @@ export function MainPane() {
                     {row.entry.selected && <Icon name="check" size={10} />}
                   </span>
                 </div>
-                <div className="cell name-cell">
-                  <span className={`file-ico ${kind}`} aria-hidden="true">
-                    {row.entry.isDir
-                      ? <Icon name="folder" />
-                      : <span className="file-ext">{(row.entry.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4)}</span>}
-                  </span>
-                  {renaming?.id === row.entry.id ? (
-                    <span className="name-stack">
-                      <input
-                        className="rename-input"
-                        data-testid={`rename-input-${entryIdx}`}
-                        autoFocus
-                        value={renaming.value}
-                        onFocus={(event) => event.currentTarget.select()}
-                        onChange={(event) => setRenaming({ id: row.entry.id, value: event.target.value })}
-                        onPointerDown={(event) => event.stopPropagation()}
-                        onBlur={commitRename}
-                        onKeyDown={(event) => {
-                          event.stopPropagation();
-                          if (event.key === 'Enter') {
-                            event.preventDefault();
-                            commitRename();
-                          } else if (event.key === 'Escape') {
-                            event.preventDefault();
-                            setRenaming(null);
-                          }
-                        }}
-                      />
-                      <span className="name-sub">{rowSubline(row.entry)}</span>
-                    </span>
-                  ) : (
-                    <span className="name-stack">
-                      <span className="txt">{row.entry.name}</span>
-                      <span className="name-sub">{rowSubline(row.entry)}</span>
-                    </span>
-                  )}
-                  {override && (
-                    <span className="custom-badge" data-testid={`custom-name-${entryIdx}`} title={t('list.customNameHint')}>
-                      {t('list.customName')}
-                    </span>
-                  )}
-                  {isDupName && (
-                    <span className="dup-name-badge" data-testid={`dup-name-${entryIdx}`} title={t('list.duplicateName')}>
-                      {t('list.duplicateName')}
-                    </span>
-                  )}
-                  {row.entry.readonly && <Icon name="lock" size={11} style={{ color: 'var(--ds-color-text-muted)' }} />}
-                  {!row.entry.isDir && (
-                    <button
-                      className="row-meta"
-                      type="button"
-                      title={t('main.metadataHint')}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void openMetadata(row.entry);
-                      }}
-                    >
-                      <Icon name="info" size={12} />
-                      <span>{t('main.metadata')}</span>
-                    </button>
-                  )}
-                  <span className="row-order">
-                    <button
-                      className="row-order-btn"
-                      type="button"
-                      data-testid={`row-up-${entryIdx}`}
-                      title={t('list.moveUp')}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        toggleManual(row.entry.id, -1);
-                      }}
-                    >
-                      <Icon name="chevron-up" size={11} />
-                    </button>
-                    <button
-                      className="row-order-btn"
-                      type="button"
-                      data-testid={`row-down-${entryIdx}`}
-                      title={t('list.moveDown')}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        toggleManual(row.entry.id, 1);
-                      }}
-                    >
-                      <Icon name="chevron-down" size={11} />
-                    </button>
-                  </span>
-                </div>
-                {shown.location && (
-                  <div className="cell mono"><span className="txt" style={{ color: 'var(--ds-color-text-2)' }}>{row.entry.parent}</span></div>
-                )}
-                {shown.size && (
-                  <div className="cell right">
-                    <span className="dims">{row.entry.isDir ? '—' : formatSize(row.entry.size)}</span>
-                  </div>
-                )}
-                {shown.modified && (
-                  <div className="cell"><span className="dims">{formatTime(row.entry.modified)}</span></div>
-                )}
-                {shown.newName && (
-                  <div className="cell" style={{ display: 'block', overflow: 'hidden' }}>
-                    {changed ? (
-                      <span className="new-name" title={`${row.entry.name} → ${row.newName}`}>
-                        {row.diff.prefix && <span className="seg">{row.diff.prefix}</span>}
-                        {row.diff.added && <span className="add">{row.diff.added}</span>}
-                        {row.diff.suffix && <span className="seg">{row.diff.suffix}</span>}
-                      </span>
-                    ) : (
-                      <span className="new-name"><span className="seg" style={{ color: 'var(--ds-color-text-2)' }}>{row.newName}</span></span>
-                    )}
-                    {row.reasons.length > 0 &&
-                      (row.status === 'conflict' || row.status === 'warn' || row.status === 'invalid') && (
-                      <span className={`row-sub ${row.status === 'warn' ? 'warn' : ''}`}>{row.reasons[0]}</span>
-                    )}
-                  </div>
-                )}
-                {shown.status && (
-                  <div className="cell">
-                    <span className={`status ${STATUS_CLASS[row.status]}`}>
-                      <i className="dot" />{t(STATUS_KEY[row.status])}
-                    </span>
-                  </div>
-                )}
-                {/* 行内快捷键提示：默认不占位，悬停 / 键盘聚焦时才浮出来 */}
-                <span className="row-keys" aria-hidden="true">
-                  <span className="kbd">Space</span>
-                  <span className="kbd">F2</span>
-                  <span className="kbd">Del</span>
-                </span>
+                {shownKeys.map((key) => {
+                  if (key === 'name') {
+                    return (
+                      <div className="cell name-cell" key={key}>
+                        <span className={`file-ico ${kind}`} aria-hidden="true">
+                          {row.entry.isDir
+                            ? <Icon name="folder" />
+                            : <span className="file-ext">{(row.entry.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4)}</span>}
+                        </span>
+                        {renaming?.id === row.entry.id ? (
+                          <span className="name-stack">
+                            <input
+                              className="rename-input"
+                              data-testid={`rename-input-${entryIdx}`}
+                              autoFocus
+                              value={renaming.value}
+                              onFocus={(event) => event.currentTarget.select()}
+                              onChange={(event) => setRenaming({ id: row.entry.id, value: event.target.value })}
+                              onPointerDown={(event) => event.stopPropagation()}
+                              onBlur={commitRename}
+                              onKeyDown={(event) => {
+                                event.stopPropagation();
+                                if (event.key === 'Enter') {
+                                  event.preventDefault();
+                                  commitRename();
+                                } else if (event.key === 'Escape') {
+                                  event.preventDefault();
+                                  setRenaming(null);
+                                }
+                              }}
+                            />
+                            <span className="name-sub">{rowSubline(row.entry)}</span>
+                          </span>
+                        ) : (
+                          <span className="name-stack">
+                            <span className="txt">{row.entry.name}</span>
+                            <span className="name-sub">{rowSubline(row.entry)}</span>
+                          </span>
+                        )}
+                        {override && (
+                          <span className="custom-badge" data-testid={`custom-name-${entryIdx}`} title={t('list.customNameHint')}>
+                            {t('list.customName')}
+                          </span>
+                        )}
+                        {isDupName && (
+                          <span className="dup-name-badge" data-testid={`dup-name-${entryIdx}`} title={t('list.duplicateName')}>
+                            {t('list.duplicateName')}
+                          </span>
+                        )}
+                        {row.entry.readonly && <Icon name="lock" size={11} style={{ color: 'var(--ds-color-text-muted)' }} />}
+                      </div>
+                    );
+                  }
+                  if (key === 'location') {
+                    return (
+                      <div className="cell mono location-cell" key={key}>
+                        <span className="txt" style={{ color: 'var(--ds-color-text-2)' }}>{row.entry.parent}</span>
+                      </div>
+                    );
+                  }
+                  if (key === 'size') {
+                    return (
+                      <div className="cell right" key={key}>
+                        <span className="dims">{row.entry.isDir ? '—' : formatSize(row.entry.size)}</span>
+                      </div>
+                    );
+                  }
+                  if (key === 'modified') {
+                    return (
+                      <div className="cell" key={key}><span className="dims">{formatTime(row.entry.modified)}</span></div>
+                    );
+                  }
+                  if (key === 'newName') {
+                    return (
+                      <div className="cell" key={key} style={{ display: 'block', overflow: 'hidden' }}>
+                        {changed ? (
+                          <span className="new-name" title={`${row.entry.name} → ${row.newName}`}>
+                            {row.diff.prefix && <span className="seg">{row.diff.prefix}</span>}
+                            {row.diff.added && <span className="add">{row.diff.added}</span>}
+                            {row.diff.suffix && <span className="seg">{row.diff.suffix}</span>}
+                          </span>
+                        ) : (
+                          <span className="new-name"><span className="seg" style={{ color: 'var(--ds-color-text-2)' }}>{row.newName}</span></span>
+                        )}
+                        {row.reasons.length > 0 &&
+                          (row.status === 'conflict' || row.status === 'warn' || row.status === 'invalid') && (
+                          <span className={`row-sub ${row.status === 'warn' ? 'warn' : ''}`}>{row.reasons[0]}</span>
+                        )}
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="cell" key={key}>
+                      {row.status === 'off' ? (
+                        <span className="status s-skip" title={t('row.off')} aria-label={t('row.off')}>
+                          <i className="dot" />—
+                        </span>
+                      ) : (
+                        <span className={`status ${STATUS_CLASS[row.status]}`}>
+                          <i className="dot" />{t(STATUS_KEY[row.status])}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             );
           })}

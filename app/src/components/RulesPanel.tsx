@@ -16,8 +16,11 @@ interface AddMenuItem {
   testId: string;
   label: string;
   desc: string;
+  group: 'basic' | 'meta' | 'advanced';
   run: () => void;
 }
+
+type MenuGroupKey = AddMenuItem['group'];
 
 type MenuPos = { top: number; left: number; width: number };
 
@@ -132,6 +135,11 @@ export function RulesPanel() {
     testId: `rule-type-${type}`,
     label: t(`ruleType.${type}`),
     desc: t(`ruleDesc.${type}`),
+    group: (['meta', 'map'] as string[]).includes(type)
+      ? 'meta'
+      : (['encoding', 'script', 'codepage', 'encrypt'] as string[]).includes(type)
+        ? 'advanced'
+        : 'basic',
     run: () => addRule(type),
   }));
   menuItems.splice(1, 0, {
@@ -139,13 +147,20 @@ export function RulesPanel() {
     testId: 'rule-type-advanced',
     label: t('nav.advanced'),
     desc: t('ruleDesc.replace'),
+    group: 'advanced',
     run: addAdvanced,
   });
+
+  const menuGroups: Array<{ key: MenuGroupKey; labelKey: string; items: AddMenuItem[] }> = [
+    { key: 'basic', labelKey: 'rules.groupBasic', items: menuItems.filter((i) => i.group === 'basic') },
+    { key: 'meta', labelKey: 'rules.groupMeta', items: menuItems.filter((i) => i.group === 'meta') },
+    { key: 'advanced', labelKey: 'rules.groupAdvanced', items: menuItems.filter((i) => i.group === 'advanced') },
+  ];
 
   const openMenu = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = Math.max(248, rect.width);
+    const width = Math.min(600, window.innerWidth - 16);
     // 先给一个临时位置，挂载后按真实高度上下翻转并夹到窗口内
     setMenuPos({ top: rect.bottom + 6, left: Math.max(8, rect.left), width });
     setActiveItem(0);
@@ -158,7 +173,7 @@ export function RulesPanel() {
     const el = menuRef.current;
     if (!rect || !el) return;
     const height = el.offsetHeight;
-    const width = Math.max(248, rect.width);
+    const width = Math.min(600, window.innerWidth - 16);
     const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
     const below = window.innerHeight - rect.bottom - 8;
     const above = rect.top - 8;
@@ -177,6 +192,8 @@ export function RulesPanel() {
 
   /** 从收缩轨点「+」时：先展开面板，等按钮挂载完再把菜单打开。 */
   const [pendingMenu, setPendingMenu] = useState(false);
+  /** 说明按需显示：默认只留字段本身，点「说明」才展开所有解释文字。 */
+  const [hintRuleId, setHintRuleId] = useState<string | null>(null);
   useEffect(() => {
     if (!pendingMenu) return;
     setPendingMenu(false);
@@ -406,9 +423,8 @@ export function RulesPanel() {
                     <i /><i /><i />
                   </span>
                   <span className="rule-num">{index + 1}</span>
-                  <span className="rule-name" title={`${t(`ruleType.${rule.type}`)} · ${ruleSummary(rule)}`}>
+                  <span className="rule-name">
                     <b>{t(`ruleType.${rule.type}`)}</b>
-                    <span>{ruleSummary(rule)}</span>
                   </span>
                   {hits.length > 0 && (
                     <span
@@ -421,26 +437,6 @@ export function RulesPanel() {
                     </span>
                   )}
                   {error && <span className="rule-badge-err" title={error}>!</span>}
-                  <button
-                    className="btn-icon rule-step"
-                    type="button"
-                    data-testid="rule-up"
-                    title={t('rules.up')}
-                    disabled={index === 0}
-                    onClick={(e) => { e.stopPropagation(); moveRule(rule.id, -1); }}
-                  >
-                    <Icon name="arrow-up" size={11} />
-                  </button>
-                  <button
-                    className="btn-icon rule-step"
-                    type="button"
-                    data-testid="rule-down"
-                    title={t('rules.down')}
-                    disabled={index === rules.length - 1}
-                    onClick={(e) => { e.stopPropagation(); moveRule(rule.id, 1); }}
-                  >
-                    <Icon name="arrow-down" size={11} />
-                  </button>
                   <span
                     className={`switch ${rule.enabled ? 'on' : ''}`}
                     role="switch"
@@ -461,25 +457,31 @@ export function RulesPanel() {
                 </div>
 
                 {open && (
-                  <div className="rule-detail" data-testid="rule-detail" onClick={(e) => e.stopPropagation()}>
+                  <div className={`rule-detail ${hintRuleId === rule.id ? 'hints-on' : ''}`} data-summary={ruleSummary(rule)} data-testid="rule-detail" onClick={(e) => e.stopPropagation()}>
                     <div className="rule-detail-scroll">
-                      <div className={`sum${error ? ' has-err' : ''}`}>
-                        <span className="sum-text">{ruleSummary(rule)}</span>
-                        {error && <span className="sum-err">{error}</span>}
-                      </div>
                       {hits.length > 0 && (
                         <div className="rule-conflict-note" data-testid="rule-conflict-note">
                           <Icon name="alert" size={12} />
                           <span>{kinds.map((kind) => tryKindLabel(kind)).join(' / ')}</span>
                         </div>
                       )}
+                      {error && <div className="hint-line map-error">{error}</div>}
                       <RuleEditor rule={rule} patch={(patch) => updateRule(rule.id, patch)} />
                     </div>
                     <div className="rule-foot">
                       <button className="btn btn-danger-soft" type="button" data-testid="rule-delete" onClick={() => deleteRule(rule.id)}>
                         <Icon name="trash" size={12} />{t('rules.delete')}
                       </button>
-                      <span className="rule-foot-hint">{t('rules.live')}</span>
+                      <button
+                        className={`btn btn-ghost rule-hint-toggle ${hintRuleId === rule.id ? 'on' : ''}`}
+                        type="button"
+                        data-testid="rule-hints-toggle"
+                        aria-pressed={hintRuleId === rule.id}
+                        onClick={() => setHintRuleId((id) => (id === rule.id ? null : rule.id))}
+                      >
+                        <Icon name="help" size={12} />
+                        {t(hintRuleId === rule.id ? 'rules.hideHints' : 'rules.showHints')}
+                      </button>
                     </div>
                   </div>
                 )}
@@ -499,19 +501,29 @@ export function RulesPanel() {
           style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width }}
           onKeyDown={onMenuKeyDown}
         >
-          {menuItems.map((item, i) => (
-            <button
-              key={item.key}
-              type="button"
-              role="menuitem"
-              className={`rule-menu-item ${i === activeItem ? 'active' : ''}`}
-              data-testid={item.testId}
-              onMouseEnter={() => setActiveItem(i)}
-              onClick={() => chooseItem(item)}
-            >
-              <span>{item.label}</span>
-              <span className="rule-menu-desc">{item.desc}</span>
-            </button>
+          {menuGroups.map((group) => (
+            <div className="rule-menu-group" key={group.key}>
+              <div className="rule-menu-group-title">{t(group.labelKey)}</div>
+              <div className="rule-menu-grid">
+                {group.items.map((item) => {
+                  const i = menuItems.indexOf(item);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      role="menuitem"
+                      className={`rule-menu-item ${i === activeItem ? 'active' : ''}`}
+                      data-testid={item.testId}
+                      onMouseEnter={() => setActiveItem(i)}
+                      onClick={() => chooseItem(item)}
+                    >
+                      <span className="rule-menu-label">{item.label}</span>
+                      <span className="rule-menu-desc">{item.desc}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           ))}
         </div>,
         document.body,

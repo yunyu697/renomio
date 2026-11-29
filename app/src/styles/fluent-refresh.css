@@ -190,6 +190,28 @@ html[data-ui="fluent"] .panes {
   gap: 10px;
 }
 
+/* Fluent 的左右分栏不分卡片：分隔线直接贴在列表右边缘，规则面板
+   从同一条线开始，避免出现「左 17px / 右 0」的偏心缝。 */
+html[data-ui="fluent"] .panes[data-view="files-left"] {
+  gap: 0;
+}
+
+html[data-ui="fluent"] .panes[data-view="files-left"] > .splitter {
+  z-index: 3;
+}
+
+html[data-ui="fluent"] .panes[data-view="files-left"] > .splitter::before {
+  left: 0;
+  transform: none;
+}
+
+html[data-ui="fluent"] .panes[data-view="files-left"] > .rules {
+  margin-left: -7px;
+  border-left: 0;
+  align-self: stretch;
+  max-height: 100%;
+}
+
 html[data-ui="fluent"] .main {
   background: var(--ds-color-surface);
   border: 0;
@@ -279,7 +301,6 @@ html[data-ui="fluent"] .trow:hover {
 
 html[data-ui="fluent"] .trow.selected {
   background: var(--ds-color-surface-selected);
-  box-shadow: inset 3px 0 0 var(--ds-color-accent);
 }
 
 /* 规则链：Windows 设置页式的平直卡片，左侧 3px 强调条 */

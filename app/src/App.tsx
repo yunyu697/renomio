@@ -95,14 +95,18 @@ export function App() {
     const pointerId = event.pointerId;
     const rect = panes.getBoundingClientRect();
     const horizontal = sideView;
+    const startX = event.clientX;
+    const startY = event.clientY;
     let last = presetSize;
     const move = (e: PointerEvent) => {
       if (horizontal) {
-        const raw = rulesFirst ? e.clientX - rect.left : rect.right - e.clientX;
-        last = clamp(raw, 300, Math.max(300, Math.min(rect.width - 320, rect.width * 0.62)));
+        // 按指针位移增量调整，而不是拿指针绝对坐标重算宽度：
+        // 分隔槽宽度、外边距随皮肤变化，绝对坐标会把「抓住分隔条」本身算成一次尺寸跳变。
+        const delta = rulesFirst ? e.clientX - startX : startX - e.clientX;
+        last = clamp(presetSize + delta, 300, Math.max(300, Math.min(rect.width - 320, rect.width * 0.62)));
       } else {
-        const raw = rulesFirst ? e.clientY - rect.top : rect.bottom - e.clientY;
-        last = clamp(raw, 180, Math.max(180, Math.min(rect.height - 240, rect.height * 0.7)));
+        const delta = rulesFirst ? e.clientY - startY : startY - e.clientY;
+        last = clamp(presetSize + delta, 180, Math.max(180, Math.min(rect.height - 240, rect.height * 0.7)));
       }
       setDragSize(last);
     };

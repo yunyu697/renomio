@@ -26,9 +26,9 @@ export function PathBar() {
     for (const entry of entries) parents.set(entry.parent, (parents.get(entry.parent) ?? 0) + 1);
     const top = Array.from(parents.entries()).sort((a, b) => b[1] - a[1])[0];
     const full = parentPath(top[0]);
-    return top[1] === entries.length && full
-      ? `${top[0]} (${top[1]})`
-      : t('path.locations', { path: parentPath(top[0]) || top[0], count: parents.size });
+    return top[1] === entries.length && top[0]
+      ? top[0]
+      : t('path.locations', { path: full || top[0], count: parents.size });
   }, [entries, t]);
 
   /** 筛选输入框的键盘约定：Enter 执行筛选，Esc 清空当前框（不回退已填条件）。 */

@@ -222,16 +222,11 @@ body {
   flex: 0 0 auto;
 }
 
-.rule-error,
-.sum-err {
+.rule-error {
   display: block;
   color: var(--ds-color-danger);
   font-size: var(--ds-font-size-12);
   margin-top: var(--ds-space-2);
-}
-
-.sum-err {
-  margin: 0;
 }
 
 .hint-line {
@@ -265,27 +260,58 @@ body {
   border: 1px solid var(--ds-color-line-strong);
   border-radius: var(--ds-radius-role-panel);
   box-shadow: var(--shadow-md);
-  padding: var(--ds-space-2);
-  max-height: 360px;
+  padding: var(--ds-space-3);
+  max-height: 520px;
   overflow: auto;
   overscroll-behavior: contain;
   outline: none;
   animation: fade-in var(--ds-dur-2) ease;
 }
 
-.rule-menu-item {
+.rule-menu-group + .rule-menu-group {
+  margin-top: var(--ds-space-2);
+  padding-top: var(--ds-space-2);
+  border-top: 1px solid var(--ds-color-line);
+}
+
+.rule-menu-group-title {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-4);
+  gap: var(--ds-space-3);
+  padding: 2px var(--ds-space-3) var(--ds-space-2);
+  font-size: var(--ds-font-size-11);
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--ds-color-text-muted);
+}
+
+.rule-menu-group-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ds-color-line);
+}
+
+.rule-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px var(--ds-space-2);
+}
+
+.rule-menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
   width: 100%;
-  padding: var(--ds-space-3) var(--ds-space-4);
+  padding: 6px var(--ds-space-3) 7px;
   border: 0;
   border-radius: var(--ds-radius-role-control);
   background: transparent;
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  font-size: var(--ds-type-role-body);
   color: var(--ds-color-text-2);
 }
 
@@ -294,12 +320,27 @@ body {
   background: var(--ds-color-accent-weak); color: var(--ds-color-accent-hover);
 }
 
-.rule-menu-item > span:first-child {
-  flex: 0 0 auto;
+.rule-menu-label {
+  max-width: 100%;
+  font-size: var(--ds-type-role-body);
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .rule-menu-desc {
-  margin-left: auto; font-size: var(--ds-font-size-12); color: var(--ds-color-text-2);
+  max-width: 100%;
+  font-size: var(--ds-font-size-11);
+  line-height: 1.35;
+  color: var(--ds-color-text-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.rule-menu-item.active .rule-menu-desc {
+  color: var(--ds-color-accent-hover);
 }
 
 /* 对话框 / 抽屉 / 提示 */

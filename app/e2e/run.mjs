@@ -438,6 +438,42 @@ async function main() {
     await click('[data-testid="add-files"]');
     await waitFor(`document.querySelectorAll('.trow').length === 4`, '添加 4 个文件');
     check('UI', '添加文件 → 列表出现 4 行', (await countOf('.trow')) === 4);
+    const rowReadability = await evaluate(`(() => {
+      const texts = [...document.querySelectorAll('.trow .name-stack .txt, .trow .name-sub, .trow .cell.mono .txt')];
+      const clipped = texts.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim());
+      return { count: texts.length, clipped, rowKeys: document.querySelectorAll('.row-keys').length };
+    })()`);
+    check('UI', '列表行文字完整可读：名称、副行、位置都不被裁切', rowReadability.count > 0 && rowReadability.clipped.length === 0, JSON.stringify(rowReadability));
+    check('UI', '行尾不再悬浮快捷键提示，不遮挡状态列', rowReadability.rowKeys === 0, String(rowReadability.rowKeys));
+    const selectedFill = await evaluate(`(() => {
+      const table = document.querySelector('.table');
+      const row = document.querySelector('.trow.selected');
+      if (!table || !row) return null;
+      const last = row.lastElementChild;
+      const rowRect = row.getBoundingClientRect();
+      const lastRect = last.getBoundingClientRect();
+      const ownBg = getComputedStyle(row).backgroundColor;
+      const cardBg = getComputedStyle(row, '::before').backgroundColor;
+      return {
+        selected: row.classList.contains('selected'),
+        tableClient: table.clientWidth,
+        tableScroll: table.scrollWidth,
+        rowClient: row.clientWidth,
+        rowScroll: row.scrollWidth,
+        rowRight: Math.round(rowRect.right),
+        lastRight: Math.round(lastRect.right),
+        bg: ownBg === 'rgba(0, 0, 0, 0)' ? cardBg : ownBg,
+      };
+    })()`);
+    check(
+      'UI',
+      '选中行高亮覆盖整行（无横向溢出，最后一列也在底色内）',
+      !!selectedFill && selectedFill.tableScroll === selectedFill.tableClient
+        && selectedFill.rowScroll === selectedFill.rowClient
+        && selectedFill.lastRight <= selectedFill.rowRight + 1
+        && selectedFill.bg !== 'rgba(0, 0, 0, 0)',
+      JSON.stringify(selectedFill),
+    );
     await shot('01-files-added.png');
 
     // 表头与行必须共用同一网格：逐列比对左／右边缘，偏差 > 0.5px 即视为错列
@@ -514,22 +550,30 @@ async function main() {
     await waitFor(`document.querySelector('[data-testid="rule-type-case"]')`, '规则菜单 2');
     await click('[data-testid="rule-type-case"]');
     await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 2`, '第二条规则');
-    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]')[1]?.querySelector('[data-testid="rule-up"]')`, '上移按钮');
+    await sleep(200);
+    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]')[1]`, '第二条规则卡片');
+    // 拖动第二条规则到第一条之前（卡片无上移按钮，拖动是唯一鼠标排序方式）
     await evaluate(`(() => {
       const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
-      cards[1].querySelector('[data-testid="rule-up"]').click();
+      const dt = new DataTransfer();
+      cards[1].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+      cards[0].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      cards[0].dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
       return true;
     })()`);
-    await sleep(200);
+    await sleep(300);
     const order = await evaluate(`[...document.querySelectorAll('[data-testid="rule-card"]')].map((el) => el.dataset.ruleType)`);
-    check('UI', '规则链排序（上移后顺序变化）', order[0] === 'case' && order[1] === 'replace', order.join(' → '));
-    // 移回原顺序，保持后续预览一致
+    check('UI', '规则链排序（拖动后顺序变化）', order[0] === 'case' && order[1] === 'replace', order.join(' → '));
+    // 拖回原顺序，保持后续预览一致
     await evaluate(`(() => {
       const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
-      cards[0].querySelector('[data-testid="rule-down"]').click();
+      const dt = new DataTransfer();
+      cards[0].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+      cards[1].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      cards[1].dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
       return true;
     })()`);
-    await sleep(200);
+    await sleep(300);
     const order2 = await evaluate(`[...document.querySelectorAll('[data-testid="rule-card"]')].map((el) => el.dataset.ruleType)`);
     check('UI', '规则链排序（下移恢复）', order2[0] === 'replace' && order2[1] === 'case', order2.join(' → '));
 
@@ -842,7 +886,12 @@ async function main() {
       const box = dialog.getBoundingClientRect();
       const nav = document.querySelector('[data-testid="settings-nav"]');
       const main = document.querySelector('[data-testid="settings-main"]');
+      const body = document.querySelector('.settings-dialog-body');
       const active = document.querySelector('.settings-nav-item.on');
+      const section = document.querySelector('.settings-pane:not([hidden]) .settings-section');
+      const navStyle = nav ? getComputedStyle(nav) : null;
+      const historyIcon = document.querySelector('[data-testid="nav-history"] svg path')?.getAttribute('d') || '';
+      const snapshotIcon = document.querySelector('[data-testid="nav-snapshot"] svg path')?.getAttribute('d') || '';
       const style = getComputedStyle(dialog);
       return {
         width: Math.round(box.width),
@@ -858,6 +907,13 @@ async function main() {
         navCount: document.querySelectorAll('.settings-nav-item').length,
         active: active?.getAttribute('data-settings-tab') || '',
         dialogTestId: dialog.getAttribute('data-testid'),
+        navRadius: navStyle?.borderRadius || '',
+        navLeftGap: nav ? Math.round(nav.getBoundingClientRect().left - box.left) : -1,
+        navTopGap: nav && body ? Math.round(nav.getBoundingClientRect().top - body.getBoundingClientRect().top) : -1,
+        sectionTopGap: section && body ? Math.round(section.getBoundingClientRect().top - body.getBoundingClientRect().top) : -1,
+        contentRightGap: section ? Math.round(box.right - section.getBoundingClientRect().right) : -1,
+        navMainBottomGap: nav && main ? Math.round(main.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom) : -1,
+        iconSame: historyIcon !== '' && historyIcon === snapshotIcon,
       };
     })()`);
     check(
@@ -878,6 +934,24 @@ async function main() {
         && settingsGeometry.active === 'appearance'
         && settingsGeometry.dialogTestId === 'settings-dialog',
       JSON.stringify(settingsGeometry),
+    );
+    check(
+      'UI',
+      'M3 设置左栏是圆角容器，且与右侧内容同顶、同底、左右外边距一致',
+      TARGET_UI !== 'material'
+        || (settingsGeometry.navRadius === '16px'
+          && settingsGeometry.navLeftGap === 22
+          && settingsGeometry.navTopGap === 22
+          && settingsGeometry.sectionTopGap === 22
+          && settingsGeometry.contentRightGap === 22
+          && settingsGeometry.navMainBottomGap === 0),
+      JSON.stringify(settingsGeometry),
+    );
+    check(
+      'UI',
+      '主界面「操作记录」与「快照」使用不同图标',
+      !settingsGeometry.iconSame,
+      JSON.stringify({ iconSame: settingsGeometry.iconSame }),
     );
     await shot('settings-hig-light.png');
     await click('[data-testid="settings-nav-names"]');
@@ -1400,14 +1474,19 @@ async function main() {
     await click('.drawer-mask');
     await sleep(200);
 
-    // 元数据（只读）：表格当前按名称排序，需点目标行的按钮而非首行
+    // 元数据（只读）：行内不再放常驻按钮，改走右键菜单「属性」，避免挤压名称列
     await evaluate(`(() => {
       const row = [...document.querySelectorAll('.trow')].find((r) => r.textContent.includes('旧照片 001'));
-      const btn = row?.querySelector('.row-meta');
-      if (!btn) throw new Error('找不到旧照片 001 的元数据按钮');
-      btn.click();
+      if (!row) throw new Error('找不到旧照片 001');
+      // 多选状态下先落点单行，再右键，属性菜单应针对这一行
+      row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      row.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+      const b = row.getBoundingClientRect();
+      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: b.left + b.width * 0.4, clientY: b.top + b.height / 2 }));
       return true;
     })()`);
+    await waitFor(`document.querySelector('[data-testid="context-menu"]')`, '行右键菜单');
+    await click('[data-menu-id="details"]');
     await waitFor(`document.querySelector('[data-testid="metadata-dialog"]')`, '元数据弹窗');
     const metaText = await textOf('[data-testid="metadata-dialog"]');
     check('UI', '元数据弹窗展示图片尺寸与只读标识', metaText.includes('1920 × 1080') && metaText.includes('未发现 EXIF') && metaText.includes('只读') && metaText.includes('不会修改文件'), metaText.slice(0, 120));
@@ -1456,6 +1535,26 @@ async function main() {
     await clickText('[data-testid="plan-dialog"] .btn-ghost', '取消');
 
     // 多格式导出：CSV / TSV / HTML / Excel(.xlsx)
+    // 造一个确定的目标重名冲突，验证导出的「状态 + 原因」不是空列
+    const renameListRow = async (index, nextName) => {
+      await evaluate(`(() => {
+        const row = [...document.querySelectorAll('.trow')][${index}];
+        if (!row) throw new Error('找不到第 ${index + 1} 行');
+        row.focus();
+        row.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+        return true;
+      })()`);
+      await waitFor(`document.querySelector('[data-testid^="rename-input-"]')`, '行内改名输入框');
+      await setInput('[data-testid^="rename-input-"]', nextName);
+      await evaluate(`document.querySelector('[data-testid^="rename-input-"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
+      await sleep(220);
+    };
+    await renameListRow(0, 'E2E 导出冲突.txt');
+    await renameListRow(1, 'E2E 导出冲突.txt');
+    const csvConflictPreview = await evaluate(`[...document.querySelectorAll('.trow')].map((r) => ({
+      name: r.querySelector('.cell.name-cell .txt')?.textContent,
+      status: r.querySelector('.status-chip')?.textContent?.trim() ?? '',
+    }))`);
     await click('[data-testid="export-menu"]');
     await waitFor(`document.querySelector('[data-testid="export-pop"]')`, '导出菜单');
     const exportItems = await evaluate(`document.querySelectorAll('[data-testid="export-pop"] .layout-item').length`);
@@ -1466,7 +1565,9 @@ async function main() {
     const csv = csvWrites['D:\\e2e\\out\\list.csv'];
     const csvLines = (csv || '').split(/\r?\n/);
     check('UI', 'CSV 导出 → 表头 + 原名/新名/状态/错误原因', csvLines[0].replace('\ufeff', '') === '原文件名,新文件名,状态,原因' && csvLines.length >= 5, `${csvLines.length} 行`);
-    check('UI', 'CSV 含冲突原因文本', /冲突/.test(csv) && /目标文件已存在|冲突/.test(csv));
+    check('UI', 'CSV 含冲突原因文本', /冲突/.test(csv) && /目标文件已存在|冲突|重名/.test(csv), `${JSON.stringify(csvConflictPreview)} ${csv.slice(0, 260)}`);
+    await renameListRow(0, '旧照片 001.jpg');
+    await renameListRow(1, '旧照片 002.jpg');
 
     await click('[data-testid="export-menu"]');
     await click('[data-testid="export-tsv"]');
@@ -1610,6 +1711,35 @@ async function main() {
 
     // 恢复“位置”列，避免影响后续截图
     await click('[data-testid="col-toggle-location"]');
+    await click('[data-testid="col-settings"]');
+
+    // 列顺序：表头拖动换位，顺序写入设置；name 固定首列不可拖
+    const orderBefore = await evaluate(`[...document.querySelectorAll('.thead .th[data-col]')].map((el) => el.dataset.col).join(',')`);
+    const nameDraggable = await evaluate(`document.querySelector('.thead .th[data-col="name"]')?.getAttribute('draggable')`);
+    check('UI', '名称列固定第一列且不可拖动', orderBefore.startsWith('name,') && nameDraggable === 'false', `${orderBefore}, draggable=${nameDraggable}`);
+    await evaluate(`(() => {
+      const from = document.querySelector('.thead .th[data-col="status"]');
+      const to = document.querySelector('.thead .th[data-col="location"]');
+      const dt = new DataTransfer();
+      from.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+      to.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      to.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      from.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
+      return true;
+    })()`);
+    await sleep(250);
+    const orderDragged = await evaluate(`[...document.querySelectorAll('.thead .th[data-col]')].map((el) => el.dataset.col).join(',')`);
+    const storedOrder = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.columnOrder?.join(',')`);
+    check('UI', '拖动表头改变列顺序并持久化', orderDragged === 'name,status,location,size,modified,newName' && storedOrder === orderDragged, `${orderBefore} → ${orderDragged}`);
+    // 用列菜单的下移按钮把 status 逐位移回最后
+    await click('[data-testid="col-settings"]');
+    await waitFor(`document.querySelector('[data-testid="col-menu"]')`, '列菜单（恢复顺序）');
+    for (let i = 0; i < 4; i += 1) {
+      await evaluate(`document.querySelector('[data-testid="col-down-status"]')?.click()`);
+      await sleep(120);
+    }
+    const orderRestored = await evaluate(`[...document.querySelectorAll('.thead .th[data-col]')].map((el) => el.dataset.col).join(',')`);
+    check('UI', '列菜单下移按钮可把列顺序还原', orderRestored === orderBefore, `${orderRestored}`);
     await click('[data-testid="col-settings"]');
 
     // ---- P1 第二梯队：时间属性（UI 层，mock 后端） ----
@@ -3295,11 +3425,18 @@ async function main() {
     const orderAdded = await ruleOrder();
     check('UI', '规则链初始顺序为 replace,number,case', orderAdded === 'replace,number,case', orderAdded);
 
-    // 上移按钮：case 上移一位
-    await clickAt('[data-testid="rule-up"]', 2);
+    // 拖动：case 移到第一位
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const dt = new DataTransfer();
+      cards[2].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+      cards[0].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      cards[0].dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      return true;
+    })()`);
     await sleep(300);
     const orderUp = await ruleOrder();
-    check('UI', '上移按钮改变顺序（replace,case,number）', orderUp === 'replace,case,number', orderUp);
+    check('UI', '拖动排序改变顺序（case,replace,number）', orderUp === 'case,replace,number', orderUp);
 
     // 键盘 Alt+↓：第一条下移
     await evaluate(`(() => {
@@ -3310,7 +3447,7 @@ async function main() {
     })()`);
     await sleep(350);
     const orderKey = await ruleOrder();
-    check('UI', 'Alt+↓ 键盘排序改变顺序（case,replace,number）', orderKey === 'case,replace,number', orderKey);
+    check('UI', 'Alt+↓ 键盘排序改变顺序（replace,case,number）', orderKey === 'replace,case,number', orderKey);
 
     // 拖拽：把最后一条拖到最前
     const dragProbe = await evaluate(`(() => {
@@ -3330,7 +3467,7 @@ async function main() {
     })()`);
     await sleep(400);
     const orderDrag = await ruleOrder();
-    check('UI', '拖拽排序改变顺序（number,case,replace）', orderDrag === 'number,case,replace', JSON.stringify({ orderDrag, dragProbe }));
+    check('UI', '拖拽排序改变顺序（number,replace,case）', orderDrag === 'number,replace,case', JSON.stringify({ orderDrag, dragProbe }));
 
     const expandedBefore = await openRule();
     check('UI', '拖拽后展开项仍为 case（未误触折叠）', expandedBefore === 'case', expandedBefore);
@@ -3376,7 +3513,7 @@ async function main() {
     await reloadApp();
     const orderReload = await ruleOrder();
     const openReload = await openRule();
-    check('UI', '重启后规则顺序保留（number,case,replace）', orderReload === 'number,case,replace', orderReload);
+    check('UI', '重启后规则顺序保留（number,replace,case）', orderReload === 'number,replace,case', orderReload);
     check('UI', '重启后展开的规则保留（case）', openReload === 'case', openReload);
     const startupInput = await evaluate(`document.querySelector('[data-testid="case-protect"]')?.value ?? ''`);
     check(
@@ -3423,7 +3560,7 @@ async function main() {
         && encHalfAfter.includes('Résumé') && encHalfAfter.includes('cafÃ©'),
       encSampleHalf,
     );
-    const encSummary = await evaluate(`document.querySelector('[data-testid="rule-detail"] .sum span')?.textContent || ''`);
+    const encSummary = await evaluate(`document.querySelector('[data-testid="rule-detail"]')?.dataset.summary || ''`);
     check(
       'UI',
       '规则摘要随模式变化（编码转换 · 全角 → 半角）',
@@ -3489,7 +3626,7 @@ async function main() {
       JSON.stringify({ scriptErr, scriptBadName, scriptBaseline }));
     await setScript('upper(name)');
     await sleep(600);
-    const scriptSummary = await textOf('[data-testid="rule-detail"] .sum span');
+    const scriptSummary = await evaluate(`document.querySelector('[data-testid="rule-detail"]')?.dataset.summary || ''`);
     check('UI', '脚本规则摘要显示表达式',
       scriptSummary.toLowerCase().includes('script') && scriptSummary.includes('upper'), scriptSummary);
     await evaluate(`(() => {
@@ -3523,7 +3660,7 @@ async function main() {
     const codepageSampleBig5 = await textOf('[data-testid="codepage-sample"]');
     check('UI', '切到「简体 → 繁体（Big5 用字）」后示例出现繁体',
       codepageSampleBig5.includes('簡體') && codepageSampleBig5.includes('測試'), codepageSampleBig5);
-    const codepageSummary = await textOf('[data-testid="rule-detail"] .sum span');
+    const codepageSummary = await evaluate(`document.querySelector('[data-testid="rule-detail"]')?.dataset.summary || ''`);
     check('UI', '内码规则摘要随模式变化（Codepage · Simplified → Traditional）',
       codepageSummary.toLowerCase().includes('codepage')
       && (codepageSummary.includes('繁体') || codepageSummary.toLowerCase().includes('traditional')
@@ -3585,7 +3722,7 @@ async function main() {
       return true;
     })()`);
     await sleep(500);
-    const encryptSummary = await textOf('[data-testid="rule-detail"] .sum span');
+    const encryptSummary = await evaluate(`document.querySelector('[data-testid="rule-detail"]')?.dataset.summary || ''`);
     check('UI', '切到解密后规则摘要随模式变化',
       encryptSummary.toLowerCase().includes('decrypt') || encryptSummary.includes('解密'), encryptSummary);
     await evaluate(`(() => {
@@ -3884,7 +4021,7 @@ async function main() {
     check(
       'UI',
       '1100 窄窗侧栏折叠为常驻图标列（宽 54–56、当前栏目可见、无浮动汉堡）',
-      narrowNav.display !== 'none' && narrowNav.left === 0 && narrowNav.width >= 54 && narrowNav.width <= 56 && !narrowNav.labelShown && narrowNav.activeShown && !narrowNav.fab && narrowNav.toggle && !narrowNav.notice,
+      narrowNav.display !== 'none' && narrowNav.left === (TARGET_UI === 'material' ? 16 : 0) && narrowNav.width >= 54 && narrowNav.width <= 56 && !narrowNav.labelShown && narrowNav.activeShown && !narrowNav.fab && narrowNav.toggle && !narrowNav.notice,
       JSON.stringify(narrowNav),
     );
     await click('[data-testid="nav-rail-toggle"]');
@@ -4121,6 +4258,10 @@ async function main() {
         const panes = document.querySelector('.panes');
         const rr = rules?.getBoundingClientRect();
         const sr = splitter?.getBoundingClientRect();
+        const mr = document.querySelector('.main')?.getBoundingClientRect();
+        const nav = document.querySelector('.nav');
+        const nr = nav?.getBoundingClientRect();
+        const navCs = nav ? getComputedStyle(nav) : null;
         return {
           ui: document.documentElement.getAttribute('data-ui'),
           view: panes?.getAttribute('data-view'),
@@ -4128,6 +4269,14 @@ async function main() {
           splitX: sr ? sr.left + sr.width / 2 : 0,
           splitY: sr ? sr.top + sr.height / 2 : 0,
           splitW: sr ? Math.round(sr.width) : 0,
+          mainRight: mr ? Math.round(mr.right * 10) / 10 : 0,
+          rulesLeft: rr ? Math.round(rr.left * 10) / 10 : 0,
+          nav: nr ? {
+            left: Math.round(nr.left * 10) / 10,
+            width: Math.round(nr.width * 10) / 10,
+            radius: navCs.borderTopLeftRadius,
+            bg: navCs.backgroundColor,
+          } : null,
           cssVar: parseInt(getComputedStyle(panes).getPropertyValue('--rules-side'), 10),
         };
       })()`);
@@ -4180,6 +4329,29 @@ async function main() {
         JSON.stringify(sideResize[skin]),
       );
     }
+    const gutterOk = (() => {
+      const f = sideResize.fluent.before;
+      if (Math.abs(f.rulesLeft - f.mainRight) > 0.6) return false;
+      const m = sideResize.material.before;
+      if (Math.abs(m.splitX - m.mainRight - 16) > 0.6) return false;
+      if (Math.abs(m.rulesLeft - m.splitX - 16) > 0.6) return false;
+      const h = sideResize.hig.before;
+      return Math.abs((h.splitX - h.mainRight) - (h.rulesLeft - h.splitX)) <= 0.6;
+    })();
+    check(
+      'UI',
+      '分栏无偏心缝：Fluent 列表与规则链零间距、Material 分隔线两侧各 16px、HIG 居中',
+      gutterOk,
+      JSON.stringify({ fluent: sideResize.fluent.before, material: sideResize.material.before, hig: sideResize.hig.before }),
+    );
+    const mNav = sideResize.material.before.nav;
+    check(
+      'UI',
+      'Material 主界面左侧导航是 16px 内缩的圆角容器（与设置页同一语言）',
+      !!mNav && Math.abs(mNav.left - 16) <= 0.6 && Math.abs(mNav.width - 54) <= 0.6
+        && parseFloat(mNav.radius) >= 12 && mNav.bg !== 'rgba(0, 0, 0, 0)',
+      JSON.stringify(mNav),
+    );
     await setUi(MATRIX_MODE ? TARGET_UI : 'hig');
     await setView('files-left');
 
@@ -4611,7 +4783,7 @@ async function main() {
       sel.dispatchEvent(new Event('change', { bubbles: true }));
       return sel.value;
     })()`);
-    const metaSum = () => evaluate(`document.querySelector('.rule-card.open .sum span')?.textContent?.trim() || ''`);
+    const metaSum = () => evaluate(`document.querySelector('.rule-card.open [data-testid="rule-detail"]')?.dataset.summary?.trim() || ''`);
 
     await setMetaField('iso');
     await sleep(700);
@@ -4730,7 +4902,7 @@ async function main() {
       JSON.stringify(analyzeOn),
     );
 
-    const extSum = await evaluate(`document.querySelector('.rule-card.open .sum span')?.textContent?.trim() || ''`);
+    const extSum = await evaluate(`document.querySelector('.rule-card.open [data-testid="rule-detail"]')?.dataset.summary?.trim() || ''`);
     check('UI', '规则摘要写明按文件头纠正扩展名', extSum.includes('header') && !extSum.includes('ruleSum.'), extSum);
 
     const extRows = await evaluate(`[...document.querySelectorAll('.trow')].map((r) => ({
@@ -4824,7 +4996,7 @@ async function main() {
       const seg = document.querySelector('[data-testid="${testId}"]');
       return seg ? [...seg.querySelectorAll('span')].findIndex((s) => s.classList.contains('on')) : -1;
     })()`);
-    const moveSum = () => evaluate(`document.querySelector('.rule-card.open .sum span')?.textContent?.trim() || ''`);
+    const moveSum = () => evaluate(`document.querySelector('.rule-card.open [data-testid="rule-detail"]')?.dataset.summary?.trim() || ''`);
 
     // 按位置：第 2 位起 2 个（照片）搬到第 1 位之前
     await setInput('[data-testid="move-from"]', '2');
@@ -4929,7 +5101,7 @@ async function main() {
 
     // ---- 删除规则：四模式语义（按位置 / 首尾之间 / 字符集 / 修剪）+ 从尾部数朝向 + 空标记拦截 ----
     await addRuleType('delete');
-    const delSum = () => evaluate(`document.querySelector('.rule-card.open .sum span')?.textContent?.trim() || ''`);
+    const delSum = () => evaluate(`document.querySelector('.rule-card.open [data-testid="rule-detail"]')?.dataset.summary?.trim() || ''`);
     const delUi = await evaluate(`(() => {
       const seg = document.querySelector('[data-testid="delete-mode"]');
       return {
@@ -5258,7 +5430,27 @@ async function main() {
 
     const rowNames = () => evaluate(`[...document.querySelectorAll('.trow .cell.name-cell .txt')].map((e) => e.textContent)`);
     const namesBefore = await rowNames();
-    await click('[data-testid="row-down-0"]');
+    const singleSelected = await evaluate(`(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      while (document.querySelector('.trow.selected .checkbox')) {
+        document.querySelector('.trow.selected .checkbox').click();
+        await wait(40);
+      }
+      document.querySelector('.trow .checkbox')?.click();
+      await wait(120);
+      return document.querySelectorAll('.trow.selected').length;
+    })()`);
+    check('UI', '右键下移前先落到单行选择（多选时该动作按设计禁用）', singleSelected === 1, `selected=${singleSelected}`);
+    await evaluate(`(() => {
+      const row = document.querySelectorAll('.trow')[0];
+      const b = row.getBoundingClientRect();
+      row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      row.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: b.left + 80, clientY: b.top + b.height / 2 }));
+      return true;
+    })()`);
+    await waitFor(`document.querySelector('[data-menu-id="move-down"]')`, '右键菜单下移');
+    await click('[data-menu-id="move-down"]');
     await sleep(250);
     const namesAfterDown = await rowNames();
     const manualChip = await countOf('[data-testid="manual-order-chip"]');
@@ -5316,19 +5508,26 @@ async function main() {
     check('UI', '同一绝对路径重复添加被忽略（不产生第二条）', afterDupCount === beforeDupCount && samePathRows === 1, JSON.stringify({ beforeDupCount, afterDupCount, samePathRows }));
 
     // 同路径但 mtime/size 变化 → 就地更新该条
-    // 用单元格结构定位「大小」列（`.cell.right .dims`）：列会随可用宽度收敛（SPEC §1.19），
-    // 且此时界面可能处于非中文语言，不能按表头文字或写死下标取列
-    const sizeCellText = () => evaluate(`(() => {
+    // 大小列会随可用宽度收敛，窄窗下可能不渲染；行上的 data-size 始终反映真实条目大小
+    const sizeCellInfo = () => evaluate(`(() => {
       const row = [...document.querySelectorAll('.trow')].find((r) => r.querySelector('.cell.name-cell .txt')?.textContent === '旧照片 001.jpg');
-      return row?.querySelector('.cell.right .dims')?.textContent?.trim() ?? '';
+      return {
+        text: row?.querySelector('.cell.right .dims')?.textContent?.trim() ?? '',
+        size: row?.dataset.size ?? '',
+      };
     })()`);
-    const sizeBeforeText = await sizeCellText();
+    const sizeBefore = await sizeCellInfo();
     await evaluate(`window.__E2E__.files[0].size += 1048576`);
     await evaluate(`window.__E2E__.emitDrag('drop', [${JSON.stringify(firstPath)}])`);
     await sleep(400);
-    const sizeAfterText = await sizeCellText();
+    const sizeAfter = await sizeCellInfo();
     const updatedCount = await countOf('.trow');
-    check('UI', '文件已被外部修改（size 变化）时就地更新该条而非新增', sizeAfterText !== sizeBeforeText && updatedCount === beforeDupCount, JSON.stringify({ sizeBeforeText, sizeAfterText, updatedCount }));
+    check(
+      'UI',
+      '文件已被外部修改（size 变化）时就地更新该条而非新增',
+      sizeAfter.size !== sizeBefore.size && updatedCount === beforeDupCount,
+      JSON.stringify({ sizeBefore, sizeAfter, updatedCount }),
+    );
 
     // 同名不同路径：保留两条并标重名
     const sameName = 'D:\\e2e\\设计\\旧照片 001.jpg';
@@ -6142,7 +6341,7 @@ async function main() {
     const visibleNames = () => evaluate(`[...document.querySelectorAll('.trow .cell.name-cell .txt')].map((e) => e.textContent)`);
     const upByName = () => evaluate(`[...document.querySelectorAll('.trow')].map((r) => ({
       name: r.querySelector('.cell.name-cell .txt')?.textContent || '',
-      up: r.querySelector('[data-testid^="row-up-"]')?.getAttribute('data-testid') || '',
+      up: r.dataset.id || '',
     }))`);
     const selectedNow = () => evaluate(`document.querySelectorAll('.trow .checkbox[aria-checked="true"]').length`);
     const clearSelection = async () => {
@@ -6175,7 +6374,7 @@ async function main() {
     const mappingKept = mapAfterSort.every((r) => beforeUp.get(r.name) === r.up);
     check(
       'UI',
-      '列头排序只改显示顺序：按名称升序显示，真实编号（entry 下标）不重编号',
+      '列头排序只改显示顺序：按名称升序显示，条目 id 与名称的对应关系不变',
       sorted.key === 'name' && sorted.dir === '1' && sorted.sortedOk && sorted.chip && mappingKept,
       JSON.stringify({ key: sorted.key, dir: sorted.dir, sortedOk: sorted.sortedOk, mappingKept, before: mapBeforeSort, after: mapAfterSort }),
     );
