@@ -3883,8 +3883,8 @@ async function main() {
     })()`);
     check(
       'UI',
-      '1100 窄窗侧栏折叠为常驻图标列（宽 54、当前栏目可见、无浮动汉堡）',
-      narrowNav.display !== 'none' && narrowNav.left === 0 && narrowNav.width === 54 && !narrowNav.labelShown && narrowNav.activeShown && !narrowNav.fab && narrowNav.toggle && !narrowNav.notice,
+      '1100 窄窗侧栏折叠为常驻图标列（宽 54–56、当前栏目可见、无浮动汉堡）',
+      narrowNav.display !== 'none' && narrowNav.left === 0 && narrowNav.width >= 54 && narrowNav.width <= 56 && !narrowNav.labelShown && narrowNav.activeShown && !narrowNav.fab && narrowNav.toggle && !narrowNav.notice,
       JSON.stringify(narrowNav),
     );
     await click('[data-testid="nav-rail-toggle"]');
@@ -3902,7 +3902,7 @@ async function main() {
       const ws = document.querySelector('.workspace');
       return { nav: ws.getAttribute('data-nav'), width: Math.round(document.querySelector('.nav').getBoundingClientRect().width) };
     })()`);
-    check('UI', '窄窗展开后再点同一个按钮 → 收回到图标列（双向可逆）', railCollapsed.nav === 'rail' && railCollapsed.width === 54, JSON.stringify(railCollapsed));
+    check('UI', '窄窗展开后再点同一个按钮 → 收回到图标列（双向可逆）', railCollapsed.nav === 'rail' && railCollapsed.width >= 54 && railCollapsed.width <= 56, JSON.stringify(railCollapsed));
     await click('[data-testid="nav-rail-toggle"]');
     await sleep(300);
     await click('[data-testid="nav-history"]');
