@@ -3932,15 +3932,7 @@ html[data-theme="dark"] .brand-mark {
   height: var(--row-h, var(--ds-row-h-md));
 }
 
-/* 选中态与焦点态分开：选中改底色，焦点加内描边 */
-
-.trow.focused {
-  box-shadow: inset 0 0 0 2px var(--ds-color-accent);
-}
-
-.trow.selected.focused {
-  box-shadow: inset 0 0 0 2px var(--ds-color-accent-hover);
-}
+/* 选中只改行卡底色；不再给整行加内描边，避免出现与行卡圆角不一致的“多余边框”。 */
 
 .trow.dragging-row {
   opacity: .55;

@@ -626,16 +626,6 @@ export function MainPane() {
 
   const selectedFiles = entries.filter((e) => e.selected && !e.isDir).length;
 
-  // M3 设计稿的检查器是常驻底部抽屉：首次选中文件时自动展开一次；
-  // 用户手动收起后不再强制打开，切回其它风格也不会重新弹。
-  const m3InspectorAuto = useRef(false);
-  useEffect(() => {
-    if ((uiStyle !== 'material' && uiStyle !== 'fluent') || selectedFiles === 0 || m3InspectorAuto.current) return;
-    m3InspectorAuto.current = true;
-    if (!inspector.open) openInspector();
-  }, [uiStyle, selectedFiles, inspector.open, openInspector]);
-
-
   /** 页头动作：清空列表、检查器开关。列表非空时与筛选、列设置合并到同一条 44px 面板头。 */
   const pageActions = (
     <div className="page-actions">
@@ -1166,7 +1156,7 @@ export function MainPane() {
             <div
               className="drop-line"
               data-testid="drop-line"
-              style={{ ['--drop-top' as string]: `${dragApi.drag.slot * rowH}px` } as CSSProperties}
+              style={{ ['--drop-top' as string]: `${dragApi.drag.slotTop}px` } as CSSProperties}
             />
           )}
         </div>

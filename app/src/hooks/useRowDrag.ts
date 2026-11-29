@@ -10,6 +10,8 @@ export interface RowDragState {
   ids: string[];
   /** 可见顺序里的插入槽位 0..n */
   slot: number;
+  /** 插入线在 tbody 内容坐标里的 top（已包含虚拟占位与皮肤首行间距） */
+  slotTop: number;
   ghost: { x: number; y: number; count: number };
 }
 
@@ -38,6 +40,64 @@ const THRESHOLD = 4;
 const SCROLL_ZONE = 40;
 const SCROLL_MAX = 18;
 
+/** 指针正下方真实命中的行：按行中线决定插到它前面还是后面。 */
+function slotAtPoint(
+  table: HTMLElement,
+  rowIds: string[],
+  x: number,
+  y: number,
+  fallbackRowHeight: number,
+  fallbackHeadHeight: number,
+): number {
+  const hit = (document.elementFromPoint(x, y) as Element | null)?.closest<HTMLElement>('.trow');
+  if (hit) {
+    const index = rowIds.indexOf(hit.dataset.id ?? '');
+    if (index >= 0) {
+      const rect = hit.getBoundingClientRect();
+      return y < rect.top + rect.height / 2 ? index : index + 1;
+    }
+  }
+  // 指针落在行间空隙或列表上下沿时，用已渲染行的边界收口，避免又退回固定行高估算。
+  const rendered = [...table.querySelectorAll<HTMLElement>('.tbody .trow')];
+  if (rendered.length) {
+    const firstIndex = rowIds.indexOf(rendered[0].dataset.id ?? '');
+    const lastIndex = rowIds.indexOf(rendered[rendered.length - 1].dataset.id ?? '');
+    if (firstIndex >= 0 && lastIndex >= 0) {
+      const first = rendered[0].getBoundingClientRect();
+      const last = rendered[rendered.length - 1].getBoundingClientRect();
+      if (y < first.top) return firstIndex;
+      if (y > last.bottom) return lastIndex + 1;
+    }
+  }
+  const rect = table.getBoundingClientRect();
+  const yInBody = y - rect.top + table.scrollTop - fallbackHeadHeight;
+  return slotForPoint(rowIds.length, yInBody, fallbackRowHeight);
+}
+
+/** 槽位对应的实际 y：直接取目标行 offsetTop，兼容三套皮肤各自的真实行高和首行间距。 */
+function slotTop(
+  table: HTMLElement,
+  rowIds: string[],
+  slot: number,
+  fallbackRowHeight: number,
+): number {
+  const rendered = [...table.querySelectorAll<HTMLElement>('.tbody .trow')];
+  if (!rendered.length) return slot * fallbackRowHeight;
+  const firstIndex = rowIds.indexOf(rendered[0].dataset.id ?? '');
+  if (firstIndex < 0) return slot * fallbackRowHeight;
+  const lastIndex = firstIndex + rendered.length - 1;
+  const first = rendered[0];
+  const last = rendered[rendered.length - 1];
+  const rowHeight = first.offsetHeight || fallbackRowHeight;
+  if (slot <= firstIndex) {
+    return first.offsetTop - (firstIndex - slot) * rowHeight;
+  }
+  if (slot > lastIndex) {
+    return last.offsetTop + last.offsetHeight + (slot - lastIndex - 1) * rowHeight;
+  }
+  return rendered[slot - firstIndex].offsetTop;
+}
+
 export function useRowDrag(options: Options) {
   const [drag, setDrag] = useState<RowDragState | null>(null);
   const optsRef = useRef(options);
@@ -51,13 +111,23 @@ export function useRowDrag(options: Options) {
     const s = session.current;
     const el = optsRef.current.containerRef.current;
     if (!s?.active || !el) return;
-    const rect = el.getBoundingClientRect();
-    const y = s.y - rect.top + el.scrollTop - optsRef.current.headHeight;
-    let slot = slotForPoint(optsRef.current.rowIds.length, y, optsRef.current.rowHeight);
+    let slot = slotAtPoint(
+      el,
+      optsRef.current.rowIds,
+      s.x,
+      s.y,
+      optsRef.current.rowHeight,
+      optsRef.current.headHeight,
+    );
     const range = blockRange(optsRef.current.rowIds, s.ids);
     if (range) slot = clampSlotOutsideBlock(slot, range.start, range.end);
     s.slot = slot;
-    setDrag({ ids: s.ids, slot, ghost: { x: s.x, y: s.y, count: s.ids.length } });
+    setDrag({
+      ids: s.ids,
+      slot,
+      slotTop: slotTop(el, optsRef.current.rowIds, slot, optsRef.current.rowHeight),
+      ghost: { x: s.x, y: s.y, count: s.ids.length },
+    });
   }, []);
 
   const tick = useCallback(() => {

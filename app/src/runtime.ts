@@ -50,6 +50,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     sizes: { 'files-left': 320, 'rules-left': 320, 'files-top': 320, 'rules-top': 320 },
     compactOpen: false,
   },
+  inspectorOpen: false,
 };
 
 export const settingsStore = createSettings<AppSettings>({

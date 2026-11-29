@@ -139,6 +139,8 @@ export interface AppSettings {
   ruleUi: RuleUiState;
   /** 文件列表与规则链的布局 */
   layout: LayoutState;
+  /** 检查器底部抽屉是否展开；随设置持久化，重启后保持 */
+  inspectorOpen: boolean;
 }
 
 /** 规则之间（含顶部路径筛选模式）的冲突类型。 */

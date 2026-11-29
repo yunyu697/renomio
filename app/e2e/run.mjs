@@ -1137,7 +1137,18 @@ async function main() {
       await evaluate(`window.__E2E__.emitDrag('drop', [window.__E2E__.files[0].path])`);
       await waitFor(`document.querySelector('.trow')`, 'M3 属性页样例文件');
     }
+    await click('[data-testid="inspector-close"]').catch(() => undefined);
+    await sleep(200);
+    const inspectorClosedBeforeSelect = !(await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`));
     await click('.trow');
+    await sleep(250);
+    const inspectorStayedClosed = !(await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`));
+    check(
+      'UI',
+      'M3 选中文件不再自动展开检查器（折叠状态由用户决定）',
+      inspectorClosedBeforeSelect && inspectorStayedClosed,
+      JSON.stringify({ inspectorClosedBeforeSelect, inspectorStayedClosed }),
+    );
     if (!(await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`))) {
       await click('[data-testid="inspector-toggle"]');
     }
@@ -1171,6 +1182,16 @@ async function main() {
     await shot('skin-material-attrs.png');
     await click('.thead .checkbox');
     await click('[data-testid="inspector-close"]').catch(() => undefined);
+    await sleep(200);
+    const inspectorClosedStored = await evaluate(
+      `JSON.parse(localStorage.getItem('rename-studio.settings')).data.inspectorOpen`,
+    );
+    check(
+      'UI',
+      '检查器折叠状态写入设置（重启后保持收起，不会再次自动展开）',
+      inspectorClosedStored === false,
+      String(inspectorClosedStored),
+    );
     await openSettings();
     await click('[data-testid="ui-hig"]');
     await sleep(250);
@@ -6034,6 +6055,18 @@ async function main() {
     const row2 = await pointOf('.trow', 2);
     await mouseClick(row0.x, row0.y);
     const selOne = await selectedNow();
+    const selectionStyle = await evaluate(`(() => {
+      const row = document.querySelector('.trow.selected');
+      if (!row) return null;
+      const style = getComputedStyle(row);
+      return { boxShadow: style.boxShadow, outlineStyle: style.outlineStyle, borderWidth: style.borderTopWidth };
+    })()`);
+    check(
+      'UI',
+      '列表选中只改底色，不再给整行加多余的内描边',
+      !!selectionStyle && selectionStyle.boxShadow === 'none' && selectionStyle.outlineStyle === 'none',
+      JSON.stringify(selectionStyle),
+    );
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: row2.x, y: row2.y, button: 'left', buttons: 1, clickCount: 1, modifiers: 8 });
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: row2.x, y: row2.y, button: 'left', buttons: 0, clickCount: 1, modifiers: 8 });
     await sleep(200);
@@ -6207,12 +6240,23 @@ async function main() {
     await sleep(100);
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: dragC.x, y: dragC.y, button: 'left', buttons: 1 });
     await sleep(180);
-    const duringDrag = await evaluate(`(() => ({
-      line: !!document.querySelector('[data-testid="drop-line"]'),
-      ghost: !!document.querySelector('[data-testid="drag-ghost"]'),
-      grabbing: document.body.classList.contains('row-drag-active'),
-      cursor: getComputedStyle(document.body).cursor,
-    }))()`);
+    const duringDrag = await evaluate(`(() => {
+      const line = document.querySelector('[data-testid="drop-line"]');
+      const rows = [...document.querySelectorAll('.trow')];
+      const last = rows[rows.length - 1];
+      const boundaries = rows.map((row) => row.offsetTop);
+      if (last) boundaries.push(last.offsetTop + last.offsetHeight);
+      const lineTop = line ? line.offsetTop : -999;
+      const lineDelta = Math.min(...boundaries.map((top) => Math.abs(lineTop - top)));
+      return {
+        line: !!line,
+        ghost: !!document.querySelector('[data-testid="drag-ghost"]'),
+        grabbing: document.body.classList.contains('row-drag-active'),
+        cursor: getComputedStyle(document.body).cursor,
+        lineTop,
+        lineDelta,
+      };
+    })()`);
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: dragC.x, y: dragC.y, button: 'left', buttons: 0, clickCount: 1 });
     await sleep(350);
     const afterDrag = await evaluate(`(() => ({
@@ -6223,8 +6267,9 @@ async function main() {
     }))()`);
     check(
       'UI',
-      '排序状态下可拖动：拖拽中出现插入线与拖影、光标 grabbing，落下后自动清排序并提示',
+      '排序状态下可拖动：插入线贴合目标行上沿、拖影与 grabbing 光标出现，落下后自动清排序并提示',
       duringDrag.line && duringDrag.ghost && duringDrag.grabbing && duringDrag.cursor === 'grabbing'
+        && duringDrag.lineDelta <= 1
         && afterDrag.sort === 'none' && !afterDrag.line && !afterDrag.chip && afterDrag.toast.includes('手动顺序'),
       JSON.stringify({ duringDrag, afterDrag }),
     );
@@ -6287,6 +6332,24 @@ async function main() {
         && afterEnd.lastVisible && afterEnd.focusedIdx === String(afterEnd.total - 1) && afterEnd.scrollTop > 0
         && afterHome.scrollTop === 0 && afterHome.firstVisible,
       JSON.stringify({ bulk, afterEnd, afterHome }),
+    );
+
+    // 检查器折叠状态也走真实重载：先把用户选择的收起状态写进设置，再整页重载确认不会自动弹出
+    await evaluate(`document.querySelector('[data-testid="inspector-close"]')?.click()`);
+    await sleep(200);
+    const inspectorCollapsedBeforeReload = await evaluate(
+      `JSON.parse(localStorage.getItem('rename-studio.settings')).data.inspectorOpen`,
+    );
+    await evaluate('location.reload()');
+    await sleep(900);
+    await waitFor(`document.querySelector('.workspace') && document.querySelector('.titlebar')`, '重载后工作区（检查器）', 15000);
+    await sleep(400);
+    const inspectorClosedAfterReload = !(await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`));
+    check(
+      'UI',
+      '重启保持：检查器收起状态重载后仍保持，不会自动展开',
+      inspectorCollapsedBeforeReload === false && inspectorClosedAfterReload,
+      JSON.stringify({ stored: inspectorCollapsedBeforeReload, closedAfterReload: inspectorClosedAfterReload }),
     );
 
     // 界面风格也走真实重载：重载后首帧 data-ui 必须已经是 material，而不是先闪一下 HIG

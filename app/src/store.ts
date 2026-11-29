@@ -603,7 +603,7 @@ export const useApp = create<AppState>((set, get) => ({
   previewOpen: false,
   applyPolicy: settingsStore.value.conflictPolicy,
   drawer: null,
-  inspector: { open: false, mode: 'attrs' },
+  inspector: { open: settingsStore.value.inspectorOpen, mode: 'attrs' },
   shortcutOpen: false,
   toast: null,
   ruleMenuOpen: false,
@@ -1629,9 +1629,18 @@ export const useApp = create<AppState>((set, get) => ({
   openDrawer: (drawer) => set({ drawer }),
   closeDrawer: () => set({ drawer: null }),
 
-  openInspector: (mode) => set((s) => ({ inspector: { open: true, mode: mode ?? s.inspector.mode } })),
-  closeInspector: () => set((s) => ({ inspector: { ...s.inspector, open: false } })),
-  setInspectorMode: (mode) => set({ inspector: { open: true, mode } }),
+  openInspector: (mode) => {
+    set((s) => ({ inspector: { open: true, mode: mode ?? s.inspector.mode } }));
+    if (!get().settings.inspectorOpen) get().updateSettings({ inspectorOpen: true });
+  },
+  closeInspector: () => {
+    set((s) => ({ inspector: { ...s.inspector, open: false } }));
+    if (get().settings.inspectorOpen) get().updateSettings({ inspectorOpen: false });
+  },
+  setInspectorMode: (mode) => {
+    set({ inspector: { open: true, mode } });
+    if (!get().settings.inspectorOpen) get().updateSettings({ inspectorOpen: true });
+  },
 
   openShortcuts: () => set({ shortcutOpen: true }),
   closeShortcuts: () => set({ shortcutOpen: false }),

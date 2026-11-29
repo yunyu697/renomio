@@ -19,7 +19,6 @@
         "minWidth": 1100,
         "minHeight": 640,
         "center": true,
-        "maximized": true,
         "decorations": false,
         "resizable": true,
         "dragDropEnabled": true,

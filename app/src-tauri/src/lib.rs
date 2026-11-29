@@ -85,6 +85,164 @@ fn startup_log(event: &str, message: &str) {
     );
 }
 
+/// 上次正常关闭时的窗口位置与逻辑尺寸。位置是物理像素，尺寸是逻辑像素，
+/// 这样同一台机器换缩放比例后仍能保持可读的窗口大小。
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+struct WindowState {
+    x: i32,
+    y: i32,
+    width: f64,
+    height: f64,
+}
+
+#[derive(Clone, Copy)]
+struct ScreenRect {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+fn window_state_path(data_root: &Path) -> PathBuf {
+    data_root.join("window-state.json")
+}
+
+fn read_window_state(path: &Path) -> Option<WindowState> {
+    let raw = std::fs::read_to_string(path).ok()?;
+    let state: WindowState = serde_json::from_str(&raw).ok()?;
+    if !state.width.is_finite()
+        || !state.height.is_finite()
+        || state.width < 320.0
+        || state.height < 240.0
+    {
+        return None;
+    }
+    Some(state)
+}
+
+/// 保存的位置至少要和某块屏幕有可抓取的交叉区域，否则视为换显示器后的失效坐标。
+fn window_state_visible(state: &WindowState, screens: &[ScreenRect]) -> bool {
+    const MIN_VISIBLE_W: i64 = 96;
+    const MIN_VISIBLE_H: i64 = 48;
+    let left = state.x as i64;
+    let top = state.y as i64;
+    let right = left.saturating_add(state.width.round() as i64);
+    let bottom = top.saturating_add(state.height.round() as i64);
+    screens.iter().any(|screen| {
+        let s_left = screen.x as i64;
+        let s_top = screen.y as i64;
+        let s_right = s_left.saturating_add(screen.width as i64);
+        let s_bottom = s_top.saturating_add(screen.height as i64);
+        let overlap_w = right.min(s_right) - left.max(s_left);
+        let overlap_h = bottom.min(s_bottom) - top.max(s_top);
+        overlap_w >= MIN_VISIBLE_W && overlap_h >= MIN_VISIBLE_H
+    })
+}
+
+fn restore_window_state(window: &tauri::WebviewWindow, path: &Path) {
+    let Some(state) = read_window_state(path) else {
+        startup_log("window_state", "no saved state");
+        return;
+    };
+    let Ok(monitors) = window.available_monitors() else {
+        startup_log("window_state", "monitor list unavailable");
+        return;
+    };
+    let screens: Vec<ScreenRect> = monitors
+        .iter()
+        .map(|monitor| {
+            let position = monitor.position();
+            let size = monitor.size();
+            ScreenRect {
+                x: position.x,
+                y: position.y,
+                width: size.width,
+                height: size.height,
+            }
+        })
+        .collect();
+    if !window_state_visible(&state, &screens) {
+        startup_log(
+            "window_state",
+            &format!("saved rect off-screen x={} y={}", state.x, state.y),
+        );
+        return;
+    }
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let max_width = screens
+        .iter()
+        .map(|screen| screen.width as f64 / scale)
+        .fold(0.0_f64, f64::max);
+    let max_height = screens
+        .iter()
+        .map(|screen| screen.height as f64 / scale)
+        .fold(0.0_f64, f64::max);
+    let width = state.width.min(max_width.max(640.0));
+    let height = state.height.min(max_height.max(480.0));
+    let _ = window.set_size(tauri::LogicalSize::new(width, height));
+    let _ = window.set_position(tauri::PhysicalPosition::new(state.x, state.y));
+    startup_log(
+        "window_state",
+        &format!(
+            "restored x={} y={} {}x{} logical",
+            state.x,
+            state.y,
+            width.round(),
+            height.round()
+        ),
+    );
+}
+
+fn save_window_state(window: &tauri::Window, path: &Path) {
+    if window.is_minimized().unwrap_or(false) {
+        startup_log("window_state", "skip save: minimized");
+        return;
+    }
+    // 最大化 / 全屏时外框就是屏幕尺寸；记住它会变成“下次仍最大化”，所以保留上一次正常尺寸。
+    if window.is_maximized().unwrap_or(false) {
+        startup_log("window_state", "skip save: maximized");
+        return;
+    }
+    if window.is_fullscreen().unwrap_or(false) {
+        startup_log("window_state", "skip save: fullscreen");
+        return;
+    }
+    let Ok(position) = window.outer_position() else {
+        return;
+    };
+    // Tauri 配置与 set_size 都按客户区逻辑尺寸，保存也用 inner_size，避免每重启一次被窗框撑大。
+    let Ok(size) = window.inner_size() else {
+        return;
+    };
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let state = WindowState {
+        x: position.x,
+        y: position.y,
+        width: size.width as f64 / scale,
+        height: size.height as f64 / scale,
+    };
+    let Some(dir) = path.parent() else {
+        return;
+    };
+    let _ = std::fs::create_dir_all(dir);
+    match serde_json::to_string_pretty(&state)
+        .ok()
+        .and_then(|json| std::fs::write(path, json).ok())
+    {
+        Some(()) => startup_log(
+            "window_state",
+            &format!(
+                "saved x={} y={} {}x{} logical",
+                state.x,
+                state.y,
+                state.width.round(),
+                state.height.round()
+            ),
+        ),
+        None => startup_log("window_state", "save failed"),
+    }
+}
+
 /// 由 `main` 在进入 Tauri 之前调用：记录进程起点并重置本次启动日志。
 pub fn mark_process_start() {
     let now = epoch_ms();
@@ -1352,7 +1510,68 @@ fn relaunch_elevated() -> Result<bool, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::classify_failure;
+    use super::{classify_failure, window_state_visible, ScreenRect, WindowState};
+
+    #[test]
+    fn window_state_must_overlap_a_screen() {
+        let screen = ScreenRect {
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        };
+        let visible = WindowState {
+            x: 120,
+            y: 80,
+            width: 1200.0,
+            height: 760.0,
+        };
+        let partially_visible = WindowState {
+            x: 1800,
+            y: 1000,
+            width: 1200.0,
+            height: 760.0,
+        };
+        let mostly_off = WindowState {
+            x: 1900,
+            y: 1060,
+            width: 1200.0,
+            height: 760.0,
+        };
+        let off_screen = WindowState {
+            x: 3000,
+            y: 1200,
+            width: 1200.0,
+            height: 760.0,
+        };
+        assert!(window_state_visible(&visible, &[screen]));
+        assert!(window_state_visible(&partially_visible, &[screen]));
+        assert!(!window_state_visible(&mostly_off, &[screen]));
+        assert!(!window_state_visible(&off_screen, &[screen]));
+    }
+
+    #[test]
+    fn window_state_uses_secondary_monitor() {
+        let left = ScreenRect {
+            x: -1920,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        };
+        let primary = ScreenRect {
+            x: 0,
+            y: 0,
+            width: 2560,
+            height: 1440,
+        };
+        let saved = WindowState {
+            x: -1500,
+            y: 100,
+            width: 1200.0,
+            height: 760.0,
+        };
+        assert!(window_state_visible(&saved, &[primary, left]));
+    }
 
     #[test]
     fn classifies_os_failures() {
@@ -1428,6 +1647,8 @@ pub fn run() {
         },
         old_dir,
     );
+    let state_path = window_state_path(Path::new(&root.path));
+    let state_path_for_setup = state_path.clone();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -1438,6 +1659,7 @@ pub fn run() {
             update::cleanup_stale_parts();
             startup_log("core_ready", "Core::new done");
             if let Some(window) = app.get_webview_window("main") {
+                restore_window_state(&window, &state_path_for_setup);
                 let visible = window.is_visible().unwrap_or(false);
                 startup_log("window_created", &format!("visible={visible}"));
             } else {
@@ -1455,6 +1677,13 @@ pub fn run() {
                 }
             });
             Ok(())
+        })
+        .on_window_event(move |window, event| {
+            if window.label() == "main"
+                && matches!(event, tauri::WindowEvent::CloseRequested { .. })
+            {
+                save_window_state(window, &state_path);
+            }
         })
         .invoke_handler(tauri::generate_handler![
             startup_report,
