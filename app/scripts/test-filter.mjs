@@ -66,8 +66,8 @@ check('含空格的条件不被拆开（*My Files*）',
 const read = (rel) => fs.readFileSync(path.join(appRoot, rel), 'utf8');
 const pathBar = read('src/components/PathBar.tsx');
 check('路径条筛选组有内联执行按钮 filter-apply', pathBar.includes('data-testid="filter-apply"'));
-check('按钮只在填了条件时出现（hasPattern）',
-  pathBar.includes('const hasPattern') && /hasPattern && \(/.test(pathBar));
+check('执行按钮常驻，未填条件时置灰（hasPattern）',
+  pathBar.includes('const hasPattern') && /disabled={!hasPattern}/.test(pathBar));
 check('输入框 Enter 执行、Esc 清空', pathBar.includes("event.key === 'Enter'") && pathBar.includes("event.key === 'Escape'"));
 check('两个输入框都接了键盘约定', (pathBar.match(/keyInFilter\(e,/g) ?? []).length === 2);
 check('按钮文案走五语种键 path.applyFilter', pathBar.includes("t('path.applyFilter')"));

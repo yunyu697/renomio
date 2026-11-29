@@ -2288,14 +2288,6 @@ html[data-theme="dark"] .brand-mark {
   width: 18px; height: 18px; font-size: var(--ds-font-size-11); border-radius: var(--ds-radius-role-tag);
 }
 
-.rule-row .rule-title {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--ds-font-size-12);
-}
-
 .rule-row .rule-name {
   min-width: 0;
   flex: 1 1 auto;
@@ -2430,10 +2422,6 @@ html[data-theme="dark"] .brand-mark {
   margin-left: auto; font-size: var(--ds-font-size-12); color: var(--ds-color-text-muted);
 }
 
-.rules-shortcut {
-  margin-left: auto; font-size: var(--ds-font-size-12); color: var(--ds-color-text-muted); cursor: pointer;
-}
-
 .drag {
   width: 12px;
   color: var(--ds-color-text-muted);
@@ -2462,10 +2450,6 @@ html[data-theme="dark"] .brand-mark {
 
 .rule-card.on .rule-num {
   background: var(--ds-color-accent); border-color: var(--ds-color-accent); color: var(--ds-color-on-accent);
-}
-
-.rule-title {
-  font-size: var(--ds-font-size-12); font-weight: var(--ds-font-weight-600); color: var(--ds-color-text); white-space: nowrap;
 }
 
 .rule-chev {
@@ -2645,29 +2629,6 @@ html[data-theme="dark"] .brand-mark {
   border-color: var(--ds-color-accent); color: var(--ds-color-accent-hover); background: var(--ds-color-accent-weak);
 }
 
-.rules-foot {
-  border-top: 1px solid var(--ds-color-line);
-  padding: var(--ds-space-4) var(--ds-space-5) var(--ds-space-5);
-  flex: 0 0 auto;
-  background: var(--ds-color-surface-2);
-}
-
-.stat-line {
-  display: flex; align-items: baseline; gap: var(--ds-space-3); font-size: var(--ds-font-size-12); color: var(--ds-color-text-2);
-}
-
-.stat-line b {
-  color: var(--ds-color-text); font-size: var(--ds-type-role-card);
-}
-
-.stat-line .ok {
-  color: var(--ds-color-success); font-weight: var(--ds-font-weight-600);
-}
-
-.stat-line .bad {
-  color: var(--ds-color-danger); font-weight: var(--ds-font-weight-600);
-}
-
 .bar {
   height: 6px;
   border-radius: var(--ds-radius-role-pill);
@@ -2684,20 +2645,6 @@ html[data-theme="dark"] .brand-mark {
 
 .bar .bad {
   background: var(--ds-color-danger); height: 100%;
-}
-
-.auto-preview {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3);
-  font-size: var(--ds-font-size-12);
-  color: var(--ds-color-text-2);
-}
-
-.auto-preview .dot-live {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--ds-color-success);
-  box-shadow: 0 0 0 3px var(--ds-color-success-weak);
 }
 
 /* ---------------- 底部执行条 ---------------- */
