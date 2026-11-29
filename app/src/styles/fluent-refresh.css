@@ -558,3 +558,51 @@ html[data-ui="fluent"] .settings-dialog .settings-section h4::before {
   height: 12px;
   background: var(--ds-color-accent);
 }
+
+/* 导航栏的最终收口：54px 图标列必须装下 40px 触控项（左右各 7px），
+   否则 .nav-items-inner 的 overflow:hidden 会把 40px 项裁掉 3px。
+   窄窗展开成 200px 完整侧栏时，恢复分组标题与项文字，不能只留一排图标。 */
+html[data-ui="fluent"] .nav {
+  padding: 12px 7px;
+  scrollbar-width: none;
+}
+
+html[data-ui="fluent"] .nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* 矮窗下导航分组不允许被压扁：否则 40px 项会被装进更矮的 overflow:hidden 容器，
+   视觉上只少 3px，但实际点按热区已被裁掉。 */
+html[data-ui="fluent"] .nav-group,
+html[data-ui="fluent"] .nav-items {
+  flex-shrink: 0;
+}
+
+/* 基础样式给 .nav-items-inner 加了 overflow:hidden 做折叠动画。Fluent 的 40px
+   触控项在矮窗里会被它裁掉，且折叠已由 .nav.collapsed 的宽度/标签规则控制，
+   这里直接放开容器，避免 3px 热区损失。 */
+html[data-ui="fluent"] .nav-items-inner {
+  overflow: visible;
+}
+
+html[data-ui="fluent"] .nav-item {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+}
+
+html[data-ui="fluent"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-group .nav-label {
+  display: flex;
+}
+
+html[data-ui="fluent"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-item {
+  width: 100%;
+  padding: 0 10px;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+html[data-ui="fluent"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-item > span {
+  display: inline;
+}

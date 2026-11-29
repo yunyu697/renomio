@@ -32,6 +32,8 @@ interface Session {
   x: number;
   y: number;
   ids: string[];
+  /** 实际按下的那一行：多选里点中某行松手时收敛到它，而不是选中集合的第一行 */
+  pressId: string;
   active: boolean;
   slot: number;
 }
@@ -182,14 +184,14 @@ export function useRowDrag(options: Options) {
     (event: PointerEvent) => {
       const s = session.current;
       if (!s || event.pointerId !== s.pointerId) return;
-      const { ids, slot, active } = s;
+      const { ids, pressId, slot, active } = s;
       cleanup();
       setDrag(null);
       if (active) {
         droppedAt.current = Date.now();
         optsRef.current.onDrop(ids, slot);
       } else {
-        optsRef.current.onPlainClick?.(ids[0]);
+        optsRef.current.onPlainClick?.(pressId);
       }
     },
     [cleanup],
@@ -221,6 +223,7 @@ export function useRowDrag(options: Options) {
         x: event.clientX,
         y: event.clientY,
         ids,
+        pressId: id,
         active: false,
         slot: optsRef.current.rowIds.findIndex((rowId) => rowId === id),
       };

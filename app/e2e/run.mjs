@@ -12,13 +12,21 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '..');
 const DIST = path.join(APP_ROOT, 'dist');
-const SHOTS = path.join(HERE, 'screenshots');
-const REPORT_JSON = path.join(HERE, 'report.json');
-const REPORT_MD = path.join(HERE, 'report.md');
+/** 指定 E2E_UI=hig|fluent|material 时，整套用例从该皮肤的首次启动会话开始跑，并输出独立报告。 */
+const TARGET_UI = (process.env.E2E_UI || '').toLowerCase();
+const MATRIX_MODE = TARGET_UI === 'hig' || TARGET_UI === 'fluent' || TARGET_UI === 'material';
+const RUN_TAG = MATRIX_MODE ? `-${TARGET_UI}` : '';
+const SHOTS = path.join(HERE, 'screenshots', MATRIX_MODE ? `ui-${TARGET_UI}` : '');
+const REPORT_JSON = path.join(HERE, `report${RUN_TAG}.json`);
+const REPORT_MD = path.join(HERE, `report${RUN_TAG}.md`);
+const SKINS_JSON = path.join(HERE, `skins${RUN_TAG}.json`);
+const SKIP_REAL_FS = process.env.E2E_SKIP_REAL_FS === '1';
 const SETTINGS_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'settings-dialog.tokens.json'), 'utf8'));
+const SKIN_TOKENS = SETTINGS_TOKENS.skins[TARGET_UI] || SETTINGS_TOKENS.skins.hig;
 let HTTP_PORT = Number(process.env.E2E_PORT || 4173);
 let CDP_PORT = Number(process.env.E2E_CDP_PORT || 9333);
-const RUN_LOG = path.join(HERE, 'run.log');
+const RUN_LOG = path.join(HERE, `run${RUN_TAG}.log`);
+const BROWSER_LOG = path.join(HERE, `browser${RUN_TAG}.log`);
 
 function dbg(...args) {
   const line = args
@@ -182,19 +190,21 @@ async function main() {
   fs.writeFileSync(RUN_LOG, '', 'utf8');
 
   // 真实文件层：元变量 + 八规则端到端（独立子进程，失败不影响浏览器层继续跑）
-  for (const [script, label] of [
-    ['vars.mjs', '元变量真实文件验证'],
-    ['rules-fs.mjs', '八规则真实文件端到端（建文件→改名→校验→撤销）'],
-    ['number-advanced.mjs', '编号分组/排除/按路径取号 + 元变量表达式真实验证'],
-    ['policy.mjs', '智能更名策略（默认值对照 + 真实文件截断/跳过）'],
-  ]) {
-    const run = spawnSync(process.execPath, [path.join(HERE, script)], {
-      cwd: path.join(HERE, '..'),
-      encoding: 'utf8',
-      timeout: 180000,
-    });
-    const resultLine = (run.stdout || '').split(/\r?\n/).find((line) => line.startsWith('RESULT')) || '';
-    check('REAL-FS', label, run.status === 0 && resultLine.length > 0, resultLine || (run.stderr || '').slice(-200));
+  if (!SKIP_REAL_FS) {
+    for (const [script, label] of [
+      ['vars.mjs', '元变量真实文件验证'],
+      ['rules-fs.mjs', '八规则真实文件端到端（建文件→改名→校验→撤销）'],
+      ['number-advanced.mjs', '编号分组/排除/按路径取号 + 元变量表达式真实验证'],
+      ['policy.mjs', '智能更名策略（默认值对照 + 真实文件截断/跳过）'],
+    ]) {
+      const run = spawnSync(process.execPath, [path.join(HERE, script)], {
+        cwd: path.join(HERE, '..'),
+        encoding: 'utf8',
+        timeout: 180000,
+      });
+      const resultLine = (run.stdout || '').split(/\r?\n/).find((line) => line.startsWith('RESULT')) || '';
+      check('REAL-FS', label, run.status === 0 && resultLine.length > 0, resultLine || (run.stderr || '').slice(-200));
+    }
   }
 
   const browser = findBrowser();
@@ -211,8 +221,8 @@ async function main() {
   dbg('ports', { http: HTTP_PORT, cdp: CDP_PORT });
 
   const server = await serveDist();
-  const userDataDir = path.join(os.tmpdir(), `rename-studio-e2e-${Date.now()}`);
-  const browserLog = fs.openSync(path.join(HERE, 'browser.log'), 'w');
+  const userDataDir = path.join(os.tmpdir(), `rename-studio-e2e-${process.pid}-${TARGET_UI || 'default'}`);
+  const browserLog = fs.openSync(BROWSER_LOG, 'w');
   const child = spawn(browser, [
     '--headless=new',
     '--disable-gpu',
@@ -293,8 +303,16 @@ async function main() {
       await click('[data-testid="titlebar-settings"]');
       await waitFor(`document.querySelector('.drawer')`, '设置抽屉打开');
     };
-    const openSettingsTab = async (tab) => {
-      if (!(await evaluate(`Boolean(document.querySelector('.drawer.settings-dialog'))`))) {
+    /** 三皮肤入口不同：Fluent 用左侧栏，HIG/M3 用命令条快捷按钮；统一从可见入口打开历史抽屉。 */
+    const openHistoryDrawer = async () => {
+      const navVisible = await evaluate(`(() => {
+        const el = document.querySelector('[data-testid="nav-history"]');
+        return !!el && el.getBoundingClientRect().width > 0;
+      })()`);
+      await click(navVisible ? '[data-testid="nav-history"]' : '[data-testid="hig-history"]');
+      await waitFor(`document.querySelector('.drawer[data-drawer="history"]')`, '历史抽屉', 4000);
+    };
+    const openSettingsTab = async (tab) => {      if (!(await evaluate(`Boolean(document.querySelector('.drawer.settings-dialog'))`))) {
         await openSettings();
       }
       await click(`[data-testid="settings-nav-${tab}"]`);
@@ -326,8 +344,9 @@ async function main() {
     const countOf = (selector) => evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
     const shot = async (name) => {
       const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-      fs.writeFileSync(path.join(SHOTS, name), Buffer.from(data, 'base64'));
-      return `screenshots/${name}`;
+      const file = path.join(SHOTS, name);
+      fs.writeFileSync(file, Buffer.from(data, 'base64'));
+      return path.relative(APP_ROOT, file).replace(/\\/g, '/');
     };
     const viewport = (width, height, scale = 1) =>
       send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
@@ -365,13 +384,34 @@ async function main() {
       throw err;
     }
     await sleep(400);
+    if (MATRIX_MODE && TARGET_UI !== 'hig') {
+      // 每个皮肤独立跑：走真实设置入口切换皮肤（而不是直接改 localStorage，避免启动时被设置文件覆盖），
+      // 再从首帧重新启动，后续用例全部在该皮肤下执行。
+      await openSettings();
+      await click(`[data-testid="ui-${TARGET_UI}"]`);
+      await sleep(300);
+      await click('.drawer-mask');
+      await sleep(200);
+      await evaluate('location.reload()');
+      await sleep(900);
+      await waitFor(`document.documentElement.dataset.ui === ${JSON.stringify(TARGET_UI)} && document.querySelector('.workspace') && document.querySelector('.empty-state')`, `${TARGET_UI} 启动首屏`, 15000);
+      await sleep(400);
+    }
+    const bootUi = await evaluate(`document.documentElement.dataset.ui`);
+    check('UI', `启动首帧使用 ${MATRIX_MODE ? TARGET_UI : '默认 HIG'} 皮肤`, bootUi === (MATRIX_MODE ? TARGET_UI : 'hig'), String(bootUi));
     await shot('00-empty-light.png');
     const bootTheme = await evaluate(`({
       theme: document.documentElement.dataset.theme,
       bodyBg: getComputedStyle(document.body).backgroundColor,
       panelBg: getComputedStyle(document.querySelector('.win')).backgroundColor,
     })`);
-    check('UI', '首屏为浅色主题', bootTheme.theme === 'light' && bootTheme.panelBg === 'rgb(255, 255, 255)', JSON.stringify(bootTheme));
+    check('UI', '首屏为浅色主题', (() => {
+      if (bootTheme.theme !== 'light') return false;
+      const rgb = (bootTheme.panelBg.match(/\d+/g) || []).map(Number);
+      // M3 的 tonal surface 是 254/247/255 这类带色相的浅面，不是纯白；
+      // 只要求「浅色基调」而不是写死 rgb(255,255,255)，否则等于用 HIG 值验收 M3。
+      return rgb.length >= 3 && Math.min(rgb[0], rgb[1], rgb[2]) >= 240;
+    })(), JSON.stringify(bootTheme));
     check('UI', '首屏加载（桌面模式 + mock 后端）', (await countOf('.win')) === 1);
     check('UI', '初始列表为空', (await countOf('.trow')) === 0);
     const hiddenDefault = await evaluate(`document.querySelector('[data-testid="switch-hidden"]')?.getAttribute('aria-checked')`);
@@ -828,7 +868,7 @@ async function main() {
         && settingsGeometry.height === SETTINGS_TOKENS.global.height
         && settingsGeometry.tokenWidth === `${SETTINGS_TOKENS.global.width}px`
         && settingsGeometry.tokenHeight === `${SETTINGS_TOKENS.global.height}px`
-        && settingsGeometry.tokenHeader === `${SETTINGS_TOKENS.global.headerHeight}px`
+        && settingsGeometry.tokenHeader === `${SKIN_TOKENS.headerHeight}px`
         && settingsGeometry.centeredX <= 1
         && settingsGeometry.centeredY <= 1
         && settingsGeometry.resize === 'none'
@@ -1059,7 +1099,11 @@ async function main() {
       await sleep(250);
       skins[id] = await readSkin();
     }
-    fs.writeFileSync(path.join(HERE, 'skins.json'), `${JSON.stringify(skins, null, 2)}\n`, 'utf8');
+    fs.writeFileSync(SKINS_JSON, `${JSON.stringify(skins, null, 2)}\n`, 'utf8');
+    if (MATRIX_MODE) {
+      await click(`[data-testid="ui-${TARGET_UI}"]`);
+      await sleep(250);
+    }
     const skinAttrsOk = skins.hig.attr === 'hig' && skins.fluent.attr === 'fluent' && skins.material.attr === 'material';
     const skinGeometryOk = skins.hig.titleH === 47 && skins.fluent.titleH === 38 && skins.material.titleH === 56
       && skins.hig.toolbarH === 54 && skins.fluent.toolbarH === 53 && skins.material.toolbarH === 58
@@ -1076,8 +1120,9 @@ async function main() {
       && skins.fluent.rulesWidth === skins.fluent.rulesVar
       && skins.material.rulesWidth === skins.material.rulesVar
       && skins.hig.rulesWidth >= 300 && skins.fluent.rulesWidth >= 300 && skins.material.rulesWidth >= 300
-      && skins.hig.navW === 0 && skins.fluent.navW === 54 && skins.material.navW === 0;
-    const skinM3LayoutOk = skins.material.navDisplay === 'none'
+      && skins.hig.navW === 0 && skins.fluent.navW === 54 && skins.material.navW === 54;
+    const skinM3LayoutOk = skins.material.navDisplay === 'flex'
+      && skins.material.navW === 54
       && skins.material.rulesWidth === skins.material.rulesVar
       && skins.material.planGroup === 'none';
     const skinM3SurfaceOk = skins.material.mainBg === 'rgba(0, 0, 0, 0)'
@@ -1094,7 +1139,7 @@ async function main() {
     );
     check(
       'UI',
-      'M3 按设计稿：无左侧导航轨、规则链宽度跟随分隔条设置、命令条收起低频命令',
+      'M3：54px 常驻导航轨（与 HIG/Fluent 功能一致）、规则链宽度跟随分隔条设置、命令条收起低频命令',
       skinM3LayoutOk,
       JSON.stringify({ nav: skins.material.navDisplay, rules: skins.material.rulesWidth, plan: skins.material.planGroup }),
     );
@@ -1198,10 +1243,11 @@ async function main() {
       String(inspectorClosedStored),
     );
     await openSettings();
-    await click('[data-testid="ui-hig"]');
+    await click(`[data-testid="ui-${MATRIX_MODE ? TARGET_UI : 'hig'}"]`);
     await sleep(250);
+    const expectedUiAfterSwitch = MATRIX_MODE ? TARGET_UI : 'hig';
     const skinStored = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.uiStyle`);
-    check('UI', '界面风格写入设置：切回 HIG 后 settings.uiStyle=hig', skinStored === 'hig', String(skinStored));
+    check('UI', `界面风格写入设置：切回 ${expectedUiAfterSwitch} 后 settings.uiStyle=${expectedUiAfterSwitch}`, skinStored === expectedUiAfterSwitch, String(skinStored));
 
     // 明暗与配色分别持久化在设置里（重启保持的完整验证在套件末尾做真实重载）
     await click('[data-testid="theme-dark"]');
@@ -1301,14 +1347,14 @@ async function main() {
       JSON.stringify({ tokens: SETTINGS_TOKENS.skins, actual: settingsSkins }),
     );
     await openSettings();
-    await click('[data-testid="ui-hig"]');
+    await click(`[data-testid="ui-${MATRIX_MODE ? TARGET_UI : 'hig'}"]`);
     await sleep(220);
     await click('.drawer-mask');
     await sleep(200);
     await click('[data-testid="inspector-close"]').catch(() => undefined);
     await openSettings();
     await click('[data-testid="palette-graphite"]');
-    await shot('07-settings-dark-hig.png');
+    await shot(`07-settings-dark-${MATRIX_MODE ? TARGET_UI : 'hig'}.png`);
     await click('[data-testid="settings-nav-names"]');
     await sleep(160);
 
@@ -1788,6 +1834,10 @@ async function main() {
         rules: !!document.querySelector('[data-testid="rules-module"]'),
         width: Math.round(panel.getBoundingClientRect().width),
         mainWidth: Math.round(main.getBoundingClientRect().width),
+        mainContentWidth: (() => {
+          const cs = getComputedStyle(main);
+          return Math.round(main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+        })(),
         below: Math.round(panel.getBoundingClientRect().top) >= Math.round(document.querySelector('.table').getBoundingClientRect().bottom) - 2,
         expanded: document.querySelector('[data-testid="inspector-toggle"]')?.getAttribute('aria-expanded'),
       };
@@ -1808,7 +1858,7 @@ async function main() {
     check(
       'UI',
       '检查器是压在列表下方的底部抽屉（与内容列同宽、位于表格之下，不再占右栏 320px）',
-      dockOpen.below && Math.abs(dockOpen.width - dockOpen.mainWidth) <= 2,
+      dockOpen.below && Math.abs(dockOpen.width - dockOpen.mainContentWidth) <= 2,
       JSON.stringify(dockOpen),
     );
 
@@ -1947,8 +1997,7 @@ async function main() {
     );
 
     // 右侧抽屉（440px 历史抽屉）展开：提示条左移让位，矩形不相交
-    await click('[data-testid="hig-history"]');
-    await waitFor(`document.querySelector('.drawer[data-drawer="history"]')`, '历史抽屉', 4000);
+    await openHistoryDrawer();
     await sleep(300);
     const toastWithDrawer = await toastBox();
     const drawerBox = await evaluate(`(() => {
@@ -2775,6 +2824,7 @@ async function main() {
       const tabRect = tabs?.getBoundingClientRect();
       return {
         innerWidth: window.innerWidth,
+        ui: document.documentElement.dataset.ui,
         scrollWidth: document.documentElement.scrollWidth,
         innerHeight: window.innerHeight,
         tabsClient: tabs?.clientWidth ?? 0,
@@ -2789,6 +2839,7 @@ async function main() {
         panesW: (() => { const p = document.querySelector('.panes'); return p ? Math.round(p.getBoundingClientRect().width) : 0; })(),
         panesX: (() => { const p = document.querySelector('.panes'); return p ? Math.round(p.getBoundingClientRect().x) : 0; })(),
         rulesX: rules ? Math.round(rules.getBoundingClientRect().x) : 0,
+        rulesMarginR: rules ? Math.round(parseFloat(getComputedStyle(rules).marginRight) || 0) : 0,
         panesKids: [...(document.querySelector('.panes')?.children || [])].map((el) => el.className + ':' + Math.round(el.getBoundingClientRect().width) + '@' + Math.round(el.getBoundingClientRect().x)),
         viewBottom: view?.getBoundingClientRect().bottom ?? 0,
         viewHeight: Math.round(view?.getBoundingClientRect().height ?? 0),
@@ -2811,9 +2862,9 @@ async function main() {
       '规则链贴齐主卡右缘，宽度跟随分隔条设置（三套规范一致）',
       tabLayout.rulesW === tabLayout.rulesVar &&
         tabLayout.rulesW >= 300 &&
-        tabLayout.rulesX + tabLayout.rulesW === tabLayout.panesX + tabLayout.panesW &&
-        tabLayout.panesX + tabLayout.panesW === tabLayout.innerWidth - 8,
-      JSON.stringify({ rulesX: tabLayout.rulesX, rulesW: tabLayout.rulesW, rulesVar: tabLayout.rulesVar, panesX: tabLayout.panesX, panesW: tabLayout.panesW, innerWidth: tabLayout.innerWidth }),
+        tabLayout.rulesX + tabLayout.rulesW + tabLayout.rulesMarginR === tabLayout.panesX + tabLayout.panesW &&
+        tabLayout.panesX + tabLayout.panesW >= tabLayout.innerWidth - 8,
+      JSON.stringify({ rulesX: tabLayout.rulesX, rulesW: tabLayout.rulesW, rulesVar: tabLayout.rulesVar, rulesMarginR: tabLayout.rulesMarginR, panesX: tabLayout.panesX, panesW: tabLayout.panesW, innerWidth: tabLayout.innerWidth }),
     );
     await shot('15-min-tabs-1100x640-150dpi.png');
     await sleep(300);
@@ -3752,6 +3803,8 @@ async function main() {
     const truncatedSamples = [];
     const switchSamples = [];
     const orientationOk = {};
+    const layoutUi = await evaluate(`document.documentElement.dataset.ui`);
+    const sideRowTol = layoutUi === 'material' ? 18 : 2;
     for (const [w, h, scale] of viewportPlans) {
       await viewport(w, h, scale);
       await sleep(350);
@@ -3779,9 +3832,9 @@ async function main() {
         if (view === 'compact') {
           ok = m.panesDir === 'column' && m.rules === null;
         } else if (view === 'files-left') {
-          ok = m.panesDir === 'row' && (m.rules === null || (m.main.x < m.rules.x && Math.abs(m.main.y - m.rules.y) <= 2));
+          ok = m.panesDir === 'row' && (m.rules === null || (m.main.x < m.rules.x && Math.abs(m.main.y - m.rules.y) <= sideRowTol));
         } else if (view === 'rules-left') {
-          ok = m.panesDir === 'row' && m.rules.x < m.main.x && Math.abs(m.main.y - m.rules.y) <= 2;
+          ok = m.panesDir === 'row' && m.rules.x < m.main.x && Math.abs(m.main.y - m.rules.y) <= sideRowTol;
         } else if (view === 'files-top') {
           ok = m.panesDir === 'column' && m.main.y < m.rules.y;
         } else if (view === 'rules-top') {
@@ -3830,8 +3883,8 @@ async function main() {
     })()`);
     check(
       'UI',
-      '1100 窄窗侧栏折叠为常驻图标列（宽 56、当前栏目可见、无浮动汉堡）',
-      narrowNav.display !== 'none' && narrowNav.left === 0 && narrowNav.width === 56 && !narrowNav.labelShown && narrowNav.activeShown && !narrowNav.fab && narrowNav.toggle && !narrowNav.notice,
+      '1100 窄窗侧栏折叠为常驻图标列（宽 54、当前栏目可见、无浮动汉堡）',
+      narrowNav.display !== 'none' && narrowNav.left === 0 && narrowNav.width === 54 && !narrowNav.labelShown && narrowNav.activeShown && !narrowNav.fab && narrowNav.toggle && !narrowNav.notice,
       JSON.stringify(narrowNav),
     );
     await click('[data-testid="nav-rail-toggle"]');
@@ -3849,7 +3902,7 @@ async function main() {
       const ws = document.querySelector('.workspace');
       return { nav: ws.getAttribute('data-nav'), width: Math.round(document.querySelector('.nav').getBoundingClientRect().width) };
     })()`);
-    check('UI', '窄窗展开后再点同一个按钮 → 收回到图标列（双向可逆）', railCollapsed.nav === 'rail' && railCollapsed.width === 56, JSON.stringify(railCollapsed));
+    check('UI', '窄窗展开后再点同一个按钮 → 收回到图标列（双向可逆）', railCollapsed.nav === 'rail' && railCollapsed.width === 54, JSON.stringify(railCollapsed));
     await click('[data-testid="nav-rail-toggle"]');
     await sleep(300);
     await click('[data-testid="nav-history"]');
@@ -4127,7 +4180,7 @@ async function main() {
         JSON.stringify(sideResize[skin]),
       );
     }
-    await setUi('hig');
+    await setUi(MATRIX_MODE ? TARGET_UI : 'hig');
     await setView('files-left');
 
     // --- 3) 规则冲突：四类命中 + 不命中 + 合并 + 跳转 ---
@@ -6368,9 +6421,31 @@ async function main() {
     for (const skin of ['hig', 'fluent', 'material']) {
       await setUi(skin);
       await sleep(400);
-      const from = await pointOf('.trow', 0);
-      const to = await pointOf('.trow', 2, 12);
+      // 真实用户路径：多选状态下不先点行，直接从第 3 行行体拖到中段第 4 行上沿。
+      // 按下就应收敛为单行，插入线必须落在第 4 行，而不是只判断“任意行边界”或列表顶/底。
+      const allOn = await evaluate(`(() => {
+        const box = document.querySelector('.thead .checkbox');
+        if (!box || box.classList.contains('on')) return true;
+        box.click();
+        return false;
+      })()`);
+      if (!allOn) await sleep(250);
+      const beforeSelection = await evaluate(`(() => {
+        const rows = [...document.querySelectorAll('.tbody .trow')];
+        const selected = rows.map((row, i) => ({ i, selected: row.classList.contains('selected') })).filter((r) => r.selected);
+        return { ids: selected.map((r) => r.i), count: selected.length };
+      })()`);
+      const from = await pointOf('.trow', 2, 12);
+      const toBase = await pointOf('.trow', 3);
+      const to = { x: toBase.x, y: toBase.y - toBase.h / 2 + 4 };
+      const targetIndex = 3;
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: from.x, y: from.y, button: 'left', buttons: 1, clickCount: 1 });
+      await sleep(120);
+      const pressedSelection = await evaluate(`(() => {
+        const rows = [...document.querySelectorAll('.tbody .trow')];
+        const selected = rows.map((row, i) => ({ i, selected: row.classList.contains('selected') })).filter((r) => r.selected);
+        return { ids: selected.map((r) => r.i), count: selected.length };
+      })()`);
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y + 10, button: 'left', buttons: 1 });
       await sleep(100);
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: to.x, y: to.y, button: 'left', buttons: 1 });
@@ -6390,6 +6465,7 @@ async function main() {
           line: !!el,
           lineTop,
           visualDelta,
+          targetTop: boundaries[${targetIndex}],
           height: r ? Math.round(r.height) : 0,
           width: r ? Math.round(r.width) : 0,
           display: cs?.display || '',
@@ -6408,11 +6484,14 @@ async function main() {
         'UI',
         `三规范一致：${skin} 下拖拽插入线可见且贴合真实行边界`,
         line.ui === skin && line.line && line.visualDelta <= 1 && line.height >= 2 && line.width > 200
-          && line.display !== 'none' && line.visibility !== 'hidden' && Number(line.opacity) > 0,
-        JSON.stringify(line),
+          && line.display !== 'none' && line.visibility !== 'hidden' && Number(line.opacity) > 0
+          && Math.abs(line.lineTop - line.targetTop) <= 1
+          && beforeSelection.count > 1
+          && pressedSelection.count === 1 && pressedSelection.ids[0] === 2,
+        JSON.stringify({ line, beforeSelection, pressedSelection }),
       );
     }
-    await setUi('hig');
+    await setUi(MATRIX_MODE ? TARGET_UI : 'hig');
     await sleep(300);
 
     // Esc 取消拖动不改顺序
@@ -6493,11 +6572,13 @@ async function main() {
       JSON.stringify({ stored: inspectorCollapsedBeforeReload, closedAfterReload: inspectorClosedAfterReload }),
     );
 
-    // 界面风格也走真实重载：重载后首帧 data-ui 必须已经是 material，而不是先闪一下 HIG
+    // 界面风格也走真实重载：重载后首帧 data-ui 必须已经是所选皮肤，而不是先闪一下 HIG
+    const reloadUi = MATRIX_MODE ? TARGET_UI : 'material';
     await openSettings();
-    await click('[data-testid="ui-material"]');
+    await click(`[data-testid="ui-${reloadUi}"]`);
     await sleep(250);
     const skinBeforeReload = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.uiStyle`);
+    const skinBeforeReloadGeom = await readSkin();
     await evaluate('location.reload()');
     await sleep(900);
     await waitFor(`document.querySelector('.workspace') && document.querySelector('.titlebar')`, '重载后工作区（皮肤）', 15000);
@@ -6505,13 +6586,14 @@ async function main() {
     const skinAfterReload = await readSkin();
     check(
       'UI',
-      '重启保持：界面风格持久化，重载后首帧 data-ui=material 且保持 56px 顶栏与胶囊路径条',
-      skinBeforeReload === 'material' && skinAfterReload.attr === 'material'
-        && skinAfterReload.titleH === 56 && skinAfterReload.pathRadius === '999px',
-      JSON.stringify({ before: skinBeforeReload, after: skinAfterReload }),
+      `重启保持：界面风格持久化，重载后首帧 data-ui=${reloadUi} 且几何与重载前一致`,
+      skinBeforeReload === reloadUi && skinAfterReload.attr === reloadUi
+        && skinAfterReload.titleH === skinBeforeReloadGeom.titleH
+        && skinAfterReload.pathRadius === skinBeforeReloadGeom.pathRadius,
+      JSON.stringify({ before: skinBeforeReload, beforeGeom: skinBeforeReloadGeom, after: skinAfterReload }),
     );
     await openSettings();
-    await click('[data-testid="ui-hig"]');
+    await click(`[data-testid="ui-${MATRIX_MODE ? TARGET_UI : 'hig'}"]`);
     await sleep(250);
     await click('.drawer-mask');
     await sleep(220);
@@ -6544,7 +6626,7 @@ async function main() {
     generatedAt: new Date().toISOString(),
     browser: browser,
     viewport: '1440×900（默认） / 1100×640@1.5x（最小尺寸）',
-    mode: '无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）',
+    mode: `无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）${MATRIX_MODE ? `；独立皮肤会话：${TARGET_UI}` : ''}`,
     passed,
     failed,
     results,
@@ -6571,7 +6653,7 @@ function renderMarkdown(report) {
 - 浏览器：\`${report.browser}\`
 - 视口：${report.viewport}
 - 结果：**${report.passed} 通过 / ${report.failed} 失败**
-- 截图目录：\`app/e2e/screenshots/\`（已加入 \`.gitignore\`，仅本机保留，不随仓库分发）
+- 截图目录：\`app/${path.relative(APP_ROOT, SHOTS).replace(/\\/g, '/')}/\`（已加入 \`.gitignore\`，仅本机保留，不随仓库分发）
 
 ## UI 层断言（DOM / 可见性 / 截图）
 

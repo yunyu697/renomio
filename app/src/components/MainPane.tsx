@@ -488,8 +488,9 @@ export function MainPane() {
     marquee.begin(event);
   };
 
-  /** 行上按下：可能是一次点选，也可能进入拖拽；绝不能变成框选。 */
-  const beginRowPress = (event: React.PointerEvent, row: PreviewRow) => {
+  /** 行上按下：可能是一次点选，也可能进入拖拽；绝不能变成框选。
+   *  行体拖动只移动按下的这一行；要整块移动多选，必须从行首拖动手柄开始。 */
+  const beginRowPress = (event: React.PointerEvent, row: PreviewRow, fromHandle = false) => {
     if (event.button !== 0) return;
     event.stopPropagation();
     tableRef.current?.focus({ preventScroll: true });
@@ -509,14 +510,17 @@ export function MainPane() {
     } else if (!row.entry.selected) {
       selection.only(id);
       ids = [id];
-    } else if (selectedCount > 1) {
-      // 多选里按在已选中行上：先保留多选，等松手且没拖动再收敛
+      pressRef.current = id;
+    } else if (fromHandle && selectedCount > 1) {
+      // 只有从行首手柄起拖才整块移动，且保留多选直到落点
       selection.focus(id);
       ids = selectedRows.map((item) => item.entry.id);
       pressRef.current = id;
     } else {
-      selection.focus(id);
+      // 直接拖行体：立即收敛为单行，避免多选状态下把整块拖走、插入线只能落在块两端
+      selection.only(id);
       ids = [id];
+      pressRef.current = id;
     }
     dragApi.begin(event, id, ids.filter((item) => rowIds.includes(item)));
   };
@@ -997,6 +1001,7 @@ export function MainPane() {
                     className="drag-handle"
                     data-testid={`row-handle-${entryIdx}`}
                     title={t('list.dragHint')}
+                    onPointerDown={(event) => beginRowPress(event, row, true)}
                   >
                     <Icon name="drag" size={10} />
                   </span>

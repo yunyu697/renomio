@@ -546,13 +546,46 @@ html[data-ui="material"] .thead { height: 34px; }
 html[data-ui="material"] .trow { height: 47px; }
 html[data-ui="material"] .dw-body { height: 126px; }
 
-/* M3 设计稿没有左侧导航轨：列表与规则链直接铺满工作区 */
+/* M3 导航是 54px 常驻图标轨。之前为了贴设计稿把整条导航隐藏，
+   导致窄窗下“检查器 / 历史 / 方案 / 集成”在 M3 里没有入口，功能与其他两套不一致。
+   设计稿的图形语言保留，但导航轨必须常驻。 */
 html[data-ui="material"] .workspace {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 54px minmax(0, 1fr);
 }
 
 html[data-ui="material"] .nav {
-  display: none;
+  display: flex;
+  padding: 12px 7px;
+  scrollbar-width: none;
+}
+
+html[data-ui="material"] .nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+html[data-ui="material"] .nav-group,
+html[data-ui="material"] .nav-items {
+  flex-shrink: 0;
+}
+
+html[data-ui="material"] .nav-items-inner {
+  overflow: visible;
+}
+
+html[data-ui="material"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-group .nav-label {
+  display: flex;
+}
+
+html[data-ui="material"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-item {
+  width: 100%;
+  padding: 0 12px;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+html[data-ui="material"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-item > span {
+  display: inline;
 }
 
 html[data-ui="material"] .workbench {
