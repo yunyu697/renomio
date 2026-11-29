@@ -48,10 +48,10 @@ export function RulesPanel() {
   const ruleMenuOpen = useApp((s) => s.ruleMenuOpen);
   const preview = usePreview();
   const collapsed = ruleUi.collapsed;
-  // 设计稿宽窗把规则链固定在右侧（>1220 不提供收起），收起只在窄窗浮层形态成立
-  const [wide, setWide] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth > 1220));
+  // 设计稿宽窗把规则链固定在右侧（≥1280 不提供收起），收起只在窄窗浮层形态成立
+  const [wide, setWide] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth >= 1280));
   useEffect(() => {
-    const onResize = () => setWide(window.innerWidth > 1220);
+    const onResize = () => setWide(window.innerWidth >= 1280);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);

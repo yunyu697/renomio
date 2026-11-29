@@ -11,7 +11,7 @@
 | 1 | 图片元数据编辑 | 完成（Rust `metaedit/image.rs`，前端 `MetaEditDialog`） | 通过（JPEG/PNG/WebP/TIFF） | 已收口 |
 | 2 | 音乐标签编辑 | 完成（Rust `metaedit/audio.rs`） | 通过（MP3 v2.3/v2.4、FLAC、M4A、OGG Vorbis、Opus，含封面） | 已收口 |
 | 3 | 文档属性编辑 | 完成（Rust `metaedit/doc.rs`：OOXML ZIP 重打包 + PDF 增量更新） | 通过（DOCX/XLSX/PPTX/PDF，70 项断言 0 失败） | 已收口 |
-| 4 | 文件列表拖动排序 | 完成（`MainPane.tsx` / `store.ts` / 会话持久化） | 通过（headless e2e 145/145） | 已收口 |
+| 4 | 文件列表拖动排序 | 完成（`MainPane.tsx` / `store.ts`，桌面启动空列表） | 通过（headless e2e 434/434） | 已收口 |
 | 5 | 重复添加处理 | 完成（`store.ts#addPaths` / `scanDuplicates` / `dedupeDuplicates`） | 通过（headless e2e 145/145） | 已收口 |
 
 ## 4. 文件列表拖动排序（现状 → 实现）
@@ -19,10 +19,10 @@
 - 拖动柄：`src/components/MainPane.tsx` 行首 `drag-cell`，`row-handle-<idx>`。
 - 落点：行级 `onDragOver/onDrop`，`moveEntryTo(from, to)` 改变 `entries` 顺序。
 - 上移/下移：`row-up-<idx>` / `row-down-<idx>`，与拖动共用同一 action。
-- 持久化：顺序保存在 `rename-studio.session`（version 3），刷新后 `manualOrder` 与列表顺序一致。
+- 持久化：手动顺序只在当前会话内生效；桌面端启动为空列表，并清掉旧版遗留的 `rename-studio.session`，不再按上次路径重新扫描。浏览器演示模式仍保留 `rename-studio.session` 供探针与 E2E 使用。
 - 防「假排序」：列头排序生效时拖动柄 `draggable=false`，点击上/下移提示 `main.execOrderHint`（先取消列排序）。
 - 编号规则口径：**规则链与编号按列表当前顺序执行**，界面在 `manual-order-chip` 处写明。
-- e2e 断言：上下移立即生效、重载后顺序保持、合成 DragEvent 拖拽生效、列排序时禁用拖动。
+- e2e 断言：上下移立即生效、重载后列表为空（不恢复上次文件）、合成 DragEvent 拖拽生效、列排序时禁用拖动且真实 entry 下标不重编号。
 
 ## 5. 重复添加（改造前的真实行为 → 现在）
 

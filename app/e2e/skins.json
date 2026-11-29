@@ -20,6 +20,18 @@
     "rulesWidth": 312,
     "dwHeadH": 44,
     "dwBodyH": 118,
+    "settingsCenterY": 23,
+    "settingsH": 32,
+    "winCenters": [
+      23,
+      23,
+      23
+    ],
+    "winHeights": [
+      30,
+      30,
+      30
+    ],
     "planGroup": "none"
   },
   "fluent": {
@@ -43,6 +55,18 @@
     "rulesWidth": 320,
     "dwHeadH": 44,
     "dwBodyH": 119,
+    "settingsCenterY": 18.5,
+    "settingsH": 28,
+    "winCenters": [
+      18.5,
+      18.5,
+      18.5
+    ],
+    "winHeights": [
+      28,
+      28,
+      28
+    ],
     "planGroup": "none"
   },
   "material": {
@@ -66,6 +90,18 @@
     "rulesWidth": 306,
     "dwHeadH": 44,
     "dwBodyH": 126,
+    "settingsCenterY": 28,
+    "settingsH": 34,
+    "winCenters": [
+      28,
+      28,
+      28
+    ],
+    "winHeights": [
+      34,
+      34,
+      34
+    ],
     "planGroup": "none"
   }
 }

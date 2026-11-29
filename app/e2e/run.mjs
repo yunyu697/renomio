@@ -928,6 +928,13 @@ async function main() {
       const rowEl = document.querySelector('.trow');
       const dwHeadEl = document.querySelector('.dw-head');
       const dwBodyEl = document.querySelector('.dw-body');
+      const settingsEl = document.querySelector('.tb-settings');
+      const winEls = [...document.querySelectorAll('.win-controls span')];
+      const centerY = (el) => {
+        const r = el.getBoundingClientRect();
+        return Math.round((r.top + r.height / 2) * 10) / 10;
+      };
+      const h = (el) => Math.round(el.getBoundingClientRect().height);
       return {
         attr: document.documentElement.dataset.ui,
         titleH: Math.round(tb.height),
@@ -949,6 +956,10 @@ async function main() {
         rulesWidth: rules ? Math.round(rules.getBoundingClientRect().width) : 0,
         dwHeadH: dwHeadEl ? Math.round(dwHeadEl.getBoundingClientRect().height) : 0,
         dwBodyH: dwBodyEl ? Math.round(dwBodyEl.getBoundingClientRect().height) : 0,
+        settingsCenterY: settingsEl ? centerY(settingsEl) : null,
+        settingsH: settingsEl ? h(settingsEl) : 0,
+        winCenters: winEls.map(centerY),
+        winHeights: winEls.map(h),
         planGroup: getComputedStyle(document.querySelector('.tb-plans')).display,
       };
     })()`);
@@ -1016,6 +1027,18 @@ async function main() {
         listHead: skins.material.listHeadBg,
         rules: skins.material.rulesBg,
         workspace: skins.material.workspaceBg,
+      }),
+    );
+
+    check(
+      'UI',
+      'Fluent 2 右上角最小化 / 最大化 / 关闭三键与设置按钮同高同轴',
+      skins.fluent.winCenters.length === 3
+        && skins.fluent.winCenters.every((c) => Math.abs(c - skins.fluent.settingsCenterY) <= 0.6)
+        && skins.fluent.winHeights.every((h) => h === skins.fluent.settingsH),
+      JSON.stringify({
+        settings: [skins.fluent.settingsCenterY, skins.fluent.settingsH],
+        controls: skins.fluent.winCenters.map((c, i) => [c, skins.fluent.winHeights[i]]),
       }),
     );
 
@@ -1671,6 +1694,47 @@ async function main() {
     );
     await viewport(1440, 900, 1);
     await sleep(350);
+
+    // 断点一致性回归：布局在 <1280 收起规则链，展开按钮不能被更早的 1221 断点吞掉
+    await viewport(1272, 800, 1);
+    await sleep(450);
+    const rulesStrip = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="hig-rules-open"]');
+      const rules = document.querySelector('.rules');
+      return {
+        innerWidth: window.innerWidth,
+        btn: btn ? { display: getComputedStyle(btn).display, visible: btn.getBoundingClientRect().width > 0 } : null,
+        rules: Boolean(rules),
+        scrim: Boolean(document.querySelector('.hig-rules-scrim')),
+      };
+    })()`);
+    check(
+      'UI',
+      '1221–1279 窄窗规则链收起后仍有展开入口（按钮不被 1220 断点隐藏）',
+      rulesStrip.innerWidth === 1272 && rulesStrip.btn?.display !== 'none' && rulesStrip.btn.visible && !rulesStrip.rules && !rulesStrip.scrim,
+      JSON.stringify(rulesStrip),
+    );
+    await click('[data-testid="hig-rules-open"]');
+    await sleep(400);
+    const rulesReopen = await evaluate(`(() => {
+      const rules = document.querySelector('.rules');
+      return {
+        rules: Boolean(rules),
+        collapsed: rules?.classList.contains('collapsed') ?? null,
+        scrim: Boolean(document.querySelector('.hig-rules-scrim')),
+      };
+    })()`);
+    check(
+      'UI',
+      '1272 窄窗点击入口 → 规则链以浮层展开，且有遮罩可关闭',
+      rulesReopen.rules && rulesReopen.collapsed === false && rulesReopen.scrim,
+      JSON.stringify(rulesReopen),
+    );
+    await click('.hig-rules-scrim').catch(() => undefined);
+    await sleep(300);
+    await shot('30-rules-entry-1272.png');
+    await viewport(1440, 900, 1);
+    await sleep(400);
 
     /* toast 与面板的几何关系（§1.17）：右下角的提示条不许压住右侧抽屉 / 底部检查器。
        触发方式：全部取消勾选后点页头「编辑属性」——不勾选时只弹提示，不动任何文件。 */
@@ -2906,6 +2970,12 @@ async function main() {
       await evaluate('location.reload()');
       await sleep(900);
       await waitFor(`document.querySelector('.workspace')`, '重载后工作区', 15000);
+      await waitFor(`document.querySelector('[data-testid="add-files"]')`, '重载后应用就绪', 10000);
+      // 启动不再恢复上次列表；规则持久化用例仍需列表，重载后显式加回
+      if ((await countOf('.trow')) === 0) {
+        await evaluate(`window.__E2E__.emitDrag('drop', window.__E2E__.files.map((f) => f.path))`);
+        await waitFor(`document.querySelectorAll('.trow').length >= 3`, '重载后补回列表', 10000);
+      }
       await sleep(600);
     };
 
@@ -4674,7 +4744,12 @@ async function main() {
 
     // 持久化：重载后命令仍在（localStorage）
     await evaluate('location.reload()');
-    await waitFor(`document.querySelectorAll('.trow').length >= 3`, '重载后的列表', 15000);
+    await waitFor(`document.querySelector('[data-testid="add-files"]')`, '重载后应用就绪', 15000);
+    await sleep(400);
+    const emptyAfterReload = await countOf('.trow');
+    check('UI', '重载后不自动恢复上次文件列表（启动为空）', emptyAfterReload === 0, `rows=${emptyAfterReload}`);
+    await click('[data-testid="add-files"]');
+    await waitFor(`document.querySelectorAll('.trow').length >= 3`, '重新添加后的列表', 10000);
     await sleep(600);
     await click('[data-testid="toolbar-more"]');
     await waitFor(`document.querySelector('[data-testid="open-commands"]')`, '更多菜单·命令项（重载后）', 6000);
@@ -4746,7 +4821,11 @@ async function main() {
 
     // --- alpha10：列表手动顺序 / 重名 / 重复添加 / 属性编辑 ---
     await evaluate('location.reload()');
-    await waitFor(`document.querySelectorAll('.trow').length >= 3`, '重载后的文件列表', 15000);
+    await waitFor(`document.querySelector('[data-testid="add-files"]')`, '重载后应用就绪（手动顺序前）', 15000);
+    await sleep(400);
+    check('UI', '再次重载后列表仍为空（不恢复上次列表）', (await countOf('.trow')) === 0);
+    await evaluate(`window.__E2E__.emitDrag('drop', window.__E2E__.files.map((f) => f.path))`);
+    await waitFor(`document.querySelectorAll('.trow').length >= 3`, '手动顺序用例的列表', 10000);
     await sleep(500);
 
     const rowNames = () => evaluate(`[...document.querySelectorAll('.trow .cell.name-cell .txt')].map((e) => e.textContent)`);
@@ -4763,10 +4842,13 @@ async function main() {
     );
     await sleep(400);
     await evaluate('location.reload()');
-    await waitFor(`document.querySelectorAll('.trow').length >= 3`, '重载后的文件列表 2', 15000);
-    await sleep(500);
+    await waitFor(`document.querySelector('[data-testid="add-files"]')`, '重载后应用就绪（手动顺序后）', 15000);
+    await sleep(400);
+    check('UI', '手动顺序不跨启动保留（重载后列表为空）', (await countOf('.trow')) === 0);
+    await evaluate(`window.__E2E__.emitDrag('drop', window.__E2E__.files.map((f) => f.path))`);
+    await waitFor(`document.querySelectorAll('.trow').length >= 3`, '拖拽用例的列表', 10000);
+    await sleep(400);
     const namesReloaded = await rowNames();
-    check('UI', '手动顺序在重载后仍然保留（localStorage 会话）', JSON.stringify(namesReloaded) === JSON.stringify(namesAfterDown), JSON.stringify({ namesAfterDown, namesReloaded }));
 
     // 指针拖拽：按住第 1 行拖到第 3 行下缘（CDP 真实鼠标事件，走 pointer events）
     const dragFrom = await evaluate(`(() => {
@@ -5598,8 +5680,9 @@ async function main() {
 
     // ===== 列表交互：视图排序 / 多选与框选 / 右键菜单 / 就地重命名 / 行高 =====
     await evaluate('location.reload()');
-    await waitFor(`document.querySelector('.trow')`, '交互用例的列表', 15000);
-    // 前面的用例可能已把部分文件移出列表，这里把 mock 的默认文件全部补回，保证有足够行可交互
+    await waitFor(`document.querySelector('[data-testid="add-files"]')`, '交互用例就绪（启动空列表）', 15000);
+    await sleep(300);
+    // 启动不再自动恢复列表，这里把 mock 的默认文件全部加回，保证有足够行可交互
     await evaluate(`window.__E2E__.emitDrag('drop', window.__E2E__.files.map((f) => f.path))`);
     await waitFor(`document.querySelectorAll('.trow').length >= 4`, '交互用例的列表（4 行）', 8000);
     await sleep(400);
@@ -5628,7 +5711,10 @@ async function main() {
       await sleep(140);
     };
     const visibleNames = () => evaluate(`[...document.querySelectorAll('.trow .cell.name-cell .txt')].map((e) => e.textContent)`);
-    const upOrder = () => evaluate(`[...document.querySelectorAll('.trow [data-testid^="row-up-"]')].map((e) => e.getAttribute('data-testid'))`);
+    const upByName = () => evaluate(`[...document.querySelectorAll('.trow')].map((r) => ({
+      name: r.querySelector('.cell.name-cell .txt')?.textContent || '',
+      up: r.querySelector('[data-testid^="row-up-"]')?.getAttribute('data-testid') || '',
+    }))`);
     const selectedNow = () => evaluate(`document.querySelectorAll('.trow .checkbox[aria-checked="true"]').length`);
     const clearSelection = async () => {
       const on = await selectedNow();
@@ -5640,7 +5726,7 @@ async function main() {
     };
 
     const namesBeforeSort = await visibleNames();
-    const upsBeforeSort = await upOrder();
+    const mapBeforeSort = await upByName();
     await click('.th.sortable');
     await sleep(300);
     const sorted = await evaluate(`(() => {
@@ -5655,13 +5741,14 @@ async function main() {
         names,
       };
     })()`);
-    const upsAfterSort = await upOrder();
+    const mapAfterSort = await upByName();
+    const beforeUp = new Map(mapBeforeSort.map((r) => [r.name, r.up]));
+    const mappingKept = mapAfterSort.every((r) => beforeUp.get(r.name) === r.up);
     check(
       'UI',
       '列头排序只改显示顺序：按名称升序显示，真实编号（entry 下标）不重编号',
-      sorted.key === 'name' && sorted.dir === '1' && sorted.sortedOk && sorted.chip
-        && JSON.stringify(upsBeforeSort) !== JSON.stringify(upsAfterSort),
-      JSON.stringify({ key: sorted.key, dir: sorted.dir, sortedOk: sorted.sortedOk, upsBeforeSort, upsAfterSort }),
+      sorted.key === 'name' && sorted.dir === '1' && sorted.sortedOk && sorted.chip && mappingKept,
+      JSON.stringify({ key: sorted.key, dir: sorted.dir, sortedOk: sorted.sortedOk, mappingKept, before: mapBeforeSort, after: mapAfterSort }),
     );
 
     await click('[data-testid="sort-reset"]');

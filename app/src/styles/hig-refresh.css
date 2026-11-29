@@ -1063,7 +1063,7 @@ html[data-ui="hig"] .rules:not(.collapsed) {
   width: 312px !important;
 }
 
-@media (min-width: 1221px) {
+@media (min-width: 1281px) {
   html[data-ui="hig"] .hig-rules-open { display: none !important; }
 }
 

@@ -61,12 +61,13 @@ html[data-ui="fluent"] .titlebar .tb-settings:hover {
 
 html[data-ui="fluent"] .titlebar .win-controls {
   gap: 0;
-  align-self: stretch;
+  height: 28px;
+  align-self: center;
 }
 
 html[data-ui="fluent"] .titlebar .win-controls span {
   width: 46px;
-  height: 30px;
+  height: 28px;
   border-radius: 0;
 }
 
@@ -478,7 +479,7 @@ html[data-ui="fluent"] .pathbar .path {
 }
 
 
-@media (min-width: 1221px) {
+@media (min-width: 1281px) {
   html[data-ui="fluent"] .hig-rules-open { display: none !important; }
 }
 

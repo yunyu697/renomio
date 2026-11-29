@@ -727,46 +727,14 @@ export const useApp = create<AppState>((set, get) => ({
         migration,
         uipiNotice: privilege?.elevated ?? false,
       });
+      try {
+        localStorage.removeItem(SESSION_KEY);
+      } catch {
+        // 存储不可用时忽略：桌面端本就不读取上次列表
+      }
       reportReady();
       logger.info('app.init', '桌面端启动', { env: env.os, caseSensitive: env.caseSensitive });
-      // 恢复上次文件列表：按保存顺序重扫（刷新 size/mtime），文件已不存在的条目丢弃
-      void (async () => {
-        const saved = readSession();
-        if (!saved?.entries.length) return;
-        try {
-          const res = await scanPaths(
-            saved.entries.map((e) => e.path),
-            {
-              recursive: false,
-              includeFiles: true,
-              includeDirs: true,
-              includePatterns: [],
-              excludePatterns: [],
-              includeHidden: true,
-            },
-          );
-          if (get().entries.length) return; // 期间用户已手动添加文件，不覆盖
-          const byKey = new Map<string, ScanEntryDto>();
-          for (const item of res.entries) byKey.set(normalizePath(item.path, env), item);
-          const restored: Entry[] = [];
-          for (const se of saved.entries) {
-            const hit = byKey.get(normalizePath(se.path, env));
-            if (hit) restored.push({ ...hit, addedSeq: se.addedSeq, selected: se.selected });
-          }
-          if (restored.length) {
-            set({ entries: restored, manualOrder: !!saved.manualOrder, nameOverrides: saved.nameOverrides ?? {} });
-            if (restored.length < saved.entries.length) {
-              get().showToast(
-                'info',
-                translate('toast.sessionMissing', { count: saved.entries.length - restored.length }),
-              );
-            }
-            void get().scanDuplicates();
-          }
-        } catch (err) {
-          logger.warn('session.restore.failed', String(err));
-        }
-      })();
+      // 桌面端启动不恢复上次文件列表：每次打开都是空列表，避免误对上次文件执行批量操作
       if (privilege?.elevated) {
         logger.info('app.elevated', '已以管理员身份运行；UIPI 将拦截普通权限资源管理器的拖放', {
           installDir: privilege.installDir,
@@ -2263,7 +2231,7 @@ function persistSession(entries: Entry[], manualOrder: boolean, nameOverrides: R
   }
 }
 useApp.subscribe((state, prev) => {
-  if (!state.ready) return;
+  if (!state.ready || isDesktop) return;
   if (state.entries === prev.entries && state.nameOverrides === prev.nameOverrides) return;
   if (sessionTimer) clearTimeout(sessionTimer);
   sessionTimer = setTimeout(
