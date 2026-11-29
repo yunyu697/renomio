@@ -30,6 +30,22 @@
 - 双击分隔条可恢复当前视图默认尺寸。
 - 各视图尺寸仍相互独立；窄窗自动收敛为单列时隐藏分隔条。
 
+## 产物
+
+本版 7 个安装/更新包全部由 tag CI `46241545673`（10/10 全绿）构建，6 个 updater 签名均以 `renomio.key.pub` 离线验签，`file_sig` 与 `global_sig` 双 PASS（keyid `a1d8edb60bbc50fd`）。
+
+| 平台 | 文件 | 大小（字节） | SHA-256 |
+| --- | --- | ---: | --- |
+| Windows | `Renomio_1.3.0_x64-setup.exe` | 3,388,697 | `3A62DC7A4D0EF4249D6BBF4AA200F053B34B83A011154508D710ECF98AFECF9B` |
+| Windows | `Renomio_1.3.0_x64_en-US.msi` | 4,272,128 | `85303963D91711E284EEA50F474F63C2820D982FE5861DE06A5A2A63E7C9A2CE` |
+| Linux | `Renomio_1.3.0_amd64.AppImage` | 87,837,176 | `E284FF0B7BE91C59880DAAE80DB3BA794616965737BDE364343A5A7821CBC1F7` |
+| Linux | `Renomio_1.3.0_amd64.deb` | 4,366,494 | `1C76A2B55D4E17F10B00B71FE4B95C44C0569A75D079D498B1DBDC372B1787EC` |
+| macOS | `Renomio_1.3.0_aarch64.dmg` | 4,557,870 | `7D026804DFB3B94E32BD5123CB05690CD9DA23F6AB4B412954C37302178F4A72` |
+| macOS | `Renomio.app.tar.gz` | 4,112,750 | `3B56435EA25B56F8A1953B2491DDE09CEDDB34B414258CF5702B385C50C4008F` |
+| macOS | `Renomio_1.3.0_arm64.app.zip` | 3,984,169 | `72E213A21F8BB932A5301E094380BA775A95ACDB4AAE032EEEE293E89D8EE747` |
+
+macOS 为 ad-hoc 签名、未公证，Gatekeeper 首次打开需手动放行；Windows 安装包未做 Authenticode 签名，SmartScreen 会提示未知发布者。
+
 ## 验证
 
 - 全量 E2E：444 通过 / 0 失败
