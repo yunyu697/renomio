@@ -1,0 +1,965 @@
+{
+  "hig": {
+    "app": {
+      "title": {
+        "x": 0,
+        "y": 0,
+        "w": 1500,
+        "h": 47,
+        "bg": "rgba(248, 248, 250, 0.86)",
+        "radius": "0px",
+        "pad": "0px 8px 0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "command": {
+        "x": 0,
+        "y": 47,
+        "w": 1500,
+        "h": 54,
+        "bg": "rgba(248, 248, 250, 0.9)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "scope": {
+        "x": 0,
+        "y": 101,
+        "w": 1500,
+        "h": 41,
+        "bg": "rgb(245, 245, 247)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "main": {
+        "x": 8,
+        "y": 150,
+        "w": 1162,
+        "h": 652,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "14px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "listHead": {
+        "x": 9,
+        "y": 151,
+        "w": 1160,
+        "h": 44,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "table": {
+        "x": 9,
+        "y": 195,
+        "w": 1160,
+        "h": 442,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "thead": {
+        "x": 9,
+        "y": 195,
+        "w": 1160,
+        "h": 31,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "row": {
+        "x": 17,
+        "y": 226,
+        "w": 1144,
+        "h": 42,
+        "bg": "rgb(237, 241, 255)",
+        "radius": "8px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "rules": {
+        "x": 1180,
+        "y": 150,
+        "w": 312,
+        "h": 142,
+        "bg": "rgb(248, 248, 250)",
+        "radius": "14px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "inspector": {
+        "x": 9,
+        "y": 637,
+        "w": 1160,
+        "h": 164,
+        "bg": "rgb(251, 251, 253)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "swatches": {
+        "x": 1368,
+        "y": 8,
+        "w": 124,
+        "h": 30,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "actionbar": {
+        "x": 0,
+        "y": 810,
+        "w": 1500,
+        "h": 52,
+        "bg": "rgba(248, 248, 250, 0.93)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "scopeInner": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "listFilter": {
+        "x": 999,
+        "y": 160.5,
+        "w": 56,
+        "h": 24,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "pad": "0px 8px",
+        "margin": "0px",
+        "border": "0px"
+      }
+    },
+    "design": {
+      "title": {
+        "x": 1,
+        "y": 1,
+        "w": 1498,
+        "h": 47,
+        "bg": "rgba(248, 248, 250, 0.86)",
+        "radius": "0px",
+        "pad": "0px 13px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "command": {
+        "x": 1,
+        "y": 48,
+        "w": 1498,
+        "h": 54,
+        "bg": "rgba(248, 248, 250, 0.9)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "scope": {
+        "x": 1,
+        "y": 102,
+        "w": 1498,
+        "h": 41,
+        "bg": "rgb(245, 245, 247)",
+        "radius": "0px",
+        "pad": "0px 13px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "main": {
+        "x": 1,
+        "y": 143,
+        "w": 1168,
+        "h": 666,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "8px 0px 8px 8px",
+        "margin": "0px 10px 0px 0px",
+        "border": "0px"
+      },
+      "listHead": {
+        "x": 9,
+        "y": 151,
+        "w": 1160,
+        "h": 44,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "table": {
+        "x": 9,
+        "y": 195,
+        "w": 1160,
+        "h": 442,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "thead": {
+        "x": 9,
+        "y": 195,
+        "w": 1160,
+        "h": 31,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 16px 0px 8px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "row": {
+        "x": 17,
+        "y": 226,
+        "w": 1136,
+        "h": 42,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "pad": "3px 0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "rules": {
+        "x": 1179,
+        "y": 151,
+        "w": 312,
+        "h": 328,
+        "bg": "rgb(248, 248, 250)",
+        "radius": "14px",
+        "pad": "0px",
+        "margin": "8px 8px 8px 0px",
+        "border": "1px"
+      },
+      "inspector": {
+        "x": 9,
+        "y": 637,
+        "w": 1160,
+        "h": 164,
+        "bg": "rgb(251, 251, 253)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "swatches": {
+        "x": 14,
+        "y": 18,
+        "w": 54,
+        "h": 12,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 2px 0px 0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "actionbar": {
+        "x": 1,
+        "y": 809,
+        "w": 1498,
+        "h": 52,
+        "bg": "rgba(248, 248, 250, 0.93)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "scopeInner": {
+        "x": 1,
+        "y": 102,
+        "w": 1498,
+        "h": 41,
+        "bg": "rgb(245, 245, 247)",
+        "radius": "0px",
+        "pad": "0px 13px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "listFilter": {
+        "x": 1042,
+        "y": 160.5,
+        "w": 53,
+        "h": 25,
+        "bg": "rgba(255, 255, 255, 0.64)",
+        "radius": "999px",
+        "pad": "0px 8px",
+        "margin": "0px",
+        "border": "1px"
+      }
+    },
+    "designWindow": {
+      "x": 129,
+      "y": 39,
+      "w": 1500,
+      "h": 862
+    },
+    "designFile": "C:\\Users\\Tyler Zhang\\Doubao\\chats\\2026-11-24\\new-chat-10\\Renomio-重设计-Apple-HIG.html"
+  },
+  "fluent": {
+    "app": {
+      "title": {
+        "x": 0,
+        "y": 0,
+        "w": 1500,
+        "h": 38,
+        "bg": "rgb(243, 243, 243)",
+        "radius": "0px",
+        "pad": "0px 0px 0px 10px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "command": {
+        "x": 0,
+        "y": 38,
+        "w": 1500,
+        "h": 53,
+        "bg": "rgb(251, 251, 251)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "scope": {
+        "x": 0,
+        "y": 91,
+        "w": 1500,
+        "h": 39,
+        "bg": "rgb(247, 247, 247)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "main": {
+        "x": 54,
+        "y": 130,
+        "w": 1116,
+        "h": 680,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "listHead": {
+        "x": 54,
+        "y": 130,
+        "w": 1116,
+        "h": 44,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "table": {
+        "x": 54,
+        "y": 174,
+        "w": 1116,
+        "h": 472,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "thead": {
+        "x": 54,
+        "y": 174,
+        "w": 1116,
+        "h": 31,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "row": {
+        "x": 63,
+        "y": 205,
+        "w": 1098,
+        "h": 39,
+        "bg": "rgb(237, 241, 255)",
+        "radius": "4px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "rules": {
+        "x": 1180,
+        "y": 130,
+        "w": 320,
+        "h": 132,
+        "bg": "rgb(250, 250, 250)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "inspector": {
+        "x": 54,
+        "y": 646,
+        "w": 1116,
+        "h": 164,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "swatches": {
+        "x": 1362,
+        "y": 0,
+        "w": 138,
+        "h": 37,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "actionbar": {
+        "x": 0,
+        "y": 810,
+        "w": 1500,
+        "h": 52,
+        "bg": "rgb(243, 243, 243)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "scopeInner": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "listFilter": {
+        "x": 1002,
+        "y": 139.5,
+        "w": 56,
+        "h": 24,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "8px",
+        "pad": "0px 8px",
+        "margin": "0px",
+        "border": "0px"
+      }
+    },
+    "design": {
+      "title": {
+        "x": 1,
+        "y": 1,
+        "w": 1498,
+        "h": 38,
+        "bg": "rgb(243, 243, 243)",
+        "radius": "0px",
+        "pad": "0px 13px 0px 10px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "command": {
+        "x": 1,
+        "y": 39,
+        "w": 1498,
+        "h": 53,
+        "bg": "rgb(251, 251, 251)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "scope": {
+        "x": 1,
+        "y": 92,
+        "w": 1498,
+        "h": 39,
+        "bg": "rgb(247, 247, 247)",
+        "radius": "0px",
+        "pad": "0px 13px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "main": {
+        "x": 55,
+        "y": 131,
+        "w": 1114,
+        "h": 678,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px 10px 0px 0px",
+        "border": "0px"
+      },
+      "listHead": {
+        "x": 55,
+        "y": 131,
+        "w": 1114,
+        "h": 44,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "table": {
+        "x": 55,
+        "y": 175,
+        "w": 1114,
+        "h": 470,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "thead": {
+        "x": 55,
+        "y": 175,
+        "w": 1114,
+        "h": 31,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 16px 0px 8px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "row": {
+        "x": 63,
+        "y": 206,
+        "w": 1090,
+        "h": 39,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "4px",
+        "pad": "3px 0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "rules": {
+        "x": 1179,
+        "y": 131,
+        "w": 320,
+        "h": 326,
+        "bg": "rgb(250, 250, 250)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "inspector": {
+        "x": 55,
+        "y": 645,
+        "w": 1114,
+        "h": 164,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "swatches": {
+        "x": -129,
+        "y": -39,
+        "w": 0,
+        "h": 0,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 2px 0px 0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "actionbar": {
+        "x": 1,
+        "y": 809,
+        "w": 1498,
+        "h": 52,
+        "bg": "rgb(243, 243, 243)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "1px"
+      },
+      "scopeInner": {
+        "x": 1,
+        "y": 92,
+        "w": 1498,
+        "h": 39,
+        "bg": "rgb(247, 247, 247)",
+        "radius": "0px",
+        "pad": "0px 13px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "listFilter": {
+        "x": 1042,
+        "y": 140.5,
+        "w": 53,
+        "h": 25,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "999px",
+        "pad": "0px 8px",
+        "margin": "0px",
+        "border": "1px"
+      }
+    },
+    "designWindow": {
+      "x": 129,
+      "y": 39,
+      "w": 1500,
+      "h": 862
+    },
+    "designFile": "C:\\Users\\Tyler Zhang\\Doubao\\chats\\2026-11-24\\new-chat-10\\Renomio-重设计-Fluent-2.html"
+  },
+  "material": {
+    "app": {
+      "title": {
+        "x": 0,
+        "y": 0,
+        "w": 1500,
+        "h": 56,
+        "bg": "rgb(254, 247, 255)",
+        "radius": "0px",
+        "pad": "0px 8px 0px 16px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "command": {
+        "x": 0,
+        "y": 56,
+        "w": 1500,
+        "h": 58,
+        "bg": "rgb(254, 247, 255)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "scope": {
+        "x": 14,
+        "y": 114,
+        "w": 1472,
+        "h": 38,
+        "bg": "rgb(247, 242, 250)",
+        "radius": "999px",
+        "pad": "0px 13px",
+        "margin": "0px 14px",
+        "border": "0px"
+      },
+      "main": {
+        "x": 0,
+        "y": 152,
+        "w": 1180,
+        "h": 658,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "14px 10px 14px 15px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "listHead": {
+        "x": 15,
+        "y": 166,
+        "w": 1155,
+        "h": 44,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "table": {
+        "x": 15,
+        "y": 210,
+        "w": 1155,
+        "h": 406,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "thead": {
+        "x": 15,
+        "y": 210,
+        "w": 1155,
+        "h": 34,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px",
+        "pad": "0px 12px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "row": {
+        "x": 24,
+        "y": 250,
+        "w": 1137,
+        "h": 47,
+        "bg": "rgb(237, 241, 255)",
+        "radius": "13px",
+        "pad": "0px 12px",
+        "margin": "6px 0px 0px",
+        "border": "0px"
+      },
+      "rules": {
+        "x": 1180,
+        "y": 166,
+        "w": 306,
+        "h": 140,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "22px",
+        "pad": "0px",
+        "margin": "14px 14px 14px 0px",
+        "border": "0px"
+      },
+      "inspector": {
+        "x": 15,
+        "y": 626,
+        "w": 1155,
+        "h": 170,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "pad": "0px",
+        "margin": "10px 0px 0px",
+        "border": "0px"
+      },
+      "swatches": {
+        "x": 1386,
+        "y": 11,
+        "w": 106,
+        "h": 34,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "actionbar": {
+        "x": 0,
+        "y": 810,
+        "w": 1500,
+        "h": 52,
+        "bg": "rgb(254, 247, 255)",
+        "radius": "0px",
+        "pad": "0px 18px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "scopeInner": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "listFilter": {
+        "x": 988,
+        "y": 174,
+        "w": 64,
+        "h": 28,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "999px",
+        "pad": "0px 11px",
+        "margin": "0px",
+        "border": "1px"
+      }
+    },
+    "design": {
+      "title": {
+        "x": 1,
+        "y": 1,
+        "w": 1498,
+        "h": 56,
+        "bg": "rgb(254, 247, 255)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "command": {
+        "x": 1,
+        "y": 57,
+        "w": 1498,
+        "h": 58,
+        "bg": "rgb(254, 247, 255)",
+        "radius": "0px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "scope": {
+        "x": 15,
+        "y": 115,
+        "w": 1470,
+        "h": 38,
+        "bg": "rgb(247, 242, 250)",
+        "radius": "999px",
+        "pad": "0px 13px",
+        "margin": "0px 14px",
+        "border": "0px"
+      },
+      "main": {
+        "x": 1,
+        "y": 153,
+        "w": 1168,
+        "h": 656,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "14px 0px 14px 14px",
+        "margin": "0px 10px 0px 0px",
+        "border": "0px"
+      },
+      "listHead": {
+        "x": 15,
+        "y": 167,
+        "w": 1154,
+        "h": 44,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "pad": "0px 14px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "table": {
+        "x": 15,
+        "y": 211,
+        "w": 1154,
+        "h": 404,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px",
+        "pad": "0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "thead": {
+        "x": 15,
+        "y": 211,
+        "w": 1154,
+        "h": 34,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 21px 0px 13px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "row": {
+        "x": 24,
+        "y": 250,
+        "w": 1128,
+        "h": 47,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "13px",
+        "pad": "3px 4px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "rules": {
+        "x": 1179,
+        "y": 167,
+        "w": 306,
+        "h": 324,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "22px",
+        "pad": "0px",
+        "margin": "14px 14px 14px 0px",
+        "border": "0px"
+      },
+      "inspector": {
+        "x": 15,
+        "y": 625,
+        "w": 1154,
+        "h": 170,
+        "bg": "rgb(255, 255, 255)",
+        "radius": "20px",
+        "pad": "0px",
+        "margin": "10px 0px 0px",
+        "border": "0px"
+      },
+      "swatches": {
+        "x": -129,
+        "y": -52,
+        "w": 0,
+        "h": 0,
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "pad": "0px 2px 0px 0px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "actionbar": {
+        "x": 1,
+        "y": 809,
+        "w": 1498,
+        "h": 52,
+        "bg": "rgb(254, 247, 255)",
+        "radius": "0px",
+        "pad": "0px 18px",
+        "margin": "0px",
+        "border": "0px"
+      },
+      "scopeInner": {
+        "x": 15,
+        "y": 115,
+        "w": 1470,
+        "h": 38,
+        "bg": "rgb(247, 242, 250)",
+        "radius": "999px",
+        "pad": "0px 13px",
+        "margin": "0px 14px",
+        "border": "0px"
+      },
+      "listFilter": {
+        "x": 1042,
+        "y": 176.5,
+        "w": 53,
+        "h": 25,
+        "bg": "rgb(243, 237, 247)",
+        "radius": "999px",
+        "pad": "0px 8px",
+        "margin": "0px",
+        "border": "1px"
+      }
+    },
+    "designWindow": {
+      "x": 129,
+      "y": 52,
+      "w": 1500,
+      "h": 862
+    },
+    "designFile": "C:\\Users\\Tyler Zhang\\Doubao\\chats\\2026-11-24\\new-chat-10\\Renomio-重设计-Material-3.html"
+  }
+}

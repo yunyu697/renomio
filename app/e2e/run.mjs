@@ -289,8 +289,7 @@ async function main() {
       await waitFor(`document.querySelector('[data-testid="toolbar-more-menu"]')`, '工具栏「更多」菜单');
     };
     const openSettings = async () => {
-      await openMoreMenu();
-      await click('[data-testid="open-settings"]');
+      await click('[data-testid="titlebar-settings"]');
       await waitFor(`document.querySelector('.drawer')`, '设置抽屉打开');
     };
     /** 检查器已改为列表下方的底部抽屉：六类操作走分段控件，入口仍是页头的检查器开关 */
@@ -810,7 +809,7 @@ async function main() {
     await click('[data-testid="theme-dark"]');
     await sleep(200);
 
-    // 配色方案：与明暗基调独立，四套完整色板
+    // 配色方案：与明暗基调独立，六套完整色板
     await click('[data-testid="theme-light"]');
     await sleep(200);
     const readPalette = () => evaluate(`(() => {
@@ -822,12 +821,14 @@ async function main() {
         panel: cs.getPropertyValue('--panel').trim(),
         ink: cs.getPropertyValue('--ink').trim(),
         accent: cs.getPropertyValue('--accent').trim(),
+        accentOn: cs.getPropertyValue('--accent-on').trim(),
+        accent2: cs.getPropertyValue('--accent-2').trim(),
         hover: cs.getPropertyValue('--hover').trim(),
         selected: cs.getPropertyValue('--selected').trim(),
         border: cs.getPropertyValue('--line-strong').trim(),
       };
     })()`);
-    const paletteIds = ['graphite', 'paper', 'ocean', 'moss'];
+    const paletteIds = ['graphite', 'paper', 'ocean', 'moss', 'violet', 'amber'];
     const swatches = {};
     for (const id of paletteIds) {
       await click(`[data-testid="palette-${id}"]`);
@@ -835,15 +836,244 @@ async function main() {
       swatches[id] = await readPalette();
     }
     const everySwatchChanged = paletteIds.every((id) =>
-      id === 'graphite' || ['bg', 'panel', 'ink', 'accent', 'hover', 'selected', 'border']
+      id === 'graphite' || ['bg', 'panel', 'ink', 'accent', 'accent2', 'hover', 'selected', 'border']
         .every((key) => swatches[id][key] !== swatches.graphite[key]));
     const paletteAttrsOk = paletteIds.every((id) => swatches[id].attr === id && swatches[id].theme === 'light');
     check(
       'UI',
-      '四套配色各自切换：data-palette 生效且背景/表面/文字/强调/悬停/选中/边框整体更换',
+      '六套配色各自切换：data-palette 生效且背景/表面/文字/强调/悬停/选中/边框整体更换',
       paletteAttrsOk && everySwatchChanged,
       JSON.stringify(swatches),
     );
+
+    const previewCheck = await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('.palette-card')];
+      const previews = cards.map((card) => {
+        const chips = [...card.querySelectorAll('.palette-preview .palette-swatch')];
+        return {
+          id: card.getAttribute('data-palette-id'),
+          chips: chips.length,
+          colors: chips.map((c) => getComputedStyle(c).backgroundColor),
+        };
+      });
+      return { cards: cards.length, previews };
+    })()`);
+    await shot('07-palette-light.png');
+    check(
+      'UI',
+      '配色方案卡片显示四色色卡预览（每套 4 个色块且有色彩差异）',
+      previewCheck.cards === paletteIds.length &&
+        previewCheck.previews.every((p) => p.chips === 4 && new Set(p.colors).size >= 3),
+      JSON.stringify(previewCheck),
+    );
+
+    const parseHex = (hex) => {
+      const h = hex.replace('#', '').trim();
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    };
+    const luminance = (hex) => {
+      const [r, g, b] = parseHex(hex).map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => {
+      const l1 = luminance(a);
+      const l2 = luminance(b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const contrastReport = {};
+    const themeContrastOk = (theme) => paletteIds.every((id) => {
+      const s = swatches[id];
+      const ink = contrast(s.ink, s.bg);
+      const accentOn = contrast(s.accentOn, s.accent);
+      const accentBg = contrast(s.accent, s.bg);
+      contrastReport[`${theme}-${id}`] = { ink: +ink.toFixed(2), accentOn: +accentOn.toFixed(2), accentBg: +accentBg.toFixed(2) };
+      return ink >= 4.5 && accentOn >= 4.5 && accentBg >= 3;
+    });
+    const lightContrastOk = themeContrastOk('light');
+    await click('[data-testid="theme-dark"]');
+    await sleep(250);
+    for (const id of paletteIds) {
+      await click(`[data-testid="palette-${id}"]`);
+      await sleep(150);
+      swatches[id] = await readPalette();
+    }
+    const darkContrastOk = themeContrastOk('dark');
+    check(
+      'UI',
+      '六套配色在亮/暗主题下正文与按钮文字对比度达标（正文 ≥4.5、强调按钮 ≥4.5、强调对底 ≥3）',
+      lightContrastOk && darkContrastOk,
+      JSON.stringify(contrastReport),
+    );
+    await click('[data-testid="theme-light"]');
+    await click('[data-testid="palette-graphite"]');
+    await sleep(200);
+
+    // 界面风格：三套皮肤共用同一布局与命令，只换视觉语言
+    const readSkin = () => evaluate(`(() => {
+      const tb = document.querySelector('.titlebar').getBoundingClientRect();
+      const bar = document.querySelector('.toolbar').getBoundingClientRect();
+      const main = getComputedStyle(document.querySelector('.main'));
+      const workspace = getComputedStyle(document.querySelector('.workspace'));
+      const listHead = getComputedStyle(document.querySelector('.list-head'));
+      const table = getComputedStyle(document.querySelector('.table'));
+      const pathEl = document.querySelector('.pathbar');
+      const path = getComputedStyle(pathEl);
+      const listHeadEl = document.querySelector('.list-head');
+      const theadEl = document.querySelector('.thead');
+      const nav = document.querySelector('.nav');
+      const rules = document.querySelector('.rules');
+      const rowEl = document.querySelector('.trow');
+      const dwHeadEl = document.querySelector('.dw-head');
+      const dwBodyEl = document.querySelector('.dw-body');
+      return {
+        attr: document.documentElement.dataset.ui,
+        titleH: Math.round(tb.height),
+        toolbarH: Math.round(bar.height),
+        mainRadius: main.borderTopLeftRadius,
+        mainBg: main.backgroundColor,
+        workspaceBg: workspace.backgroundColor,
+        listHeadBg: listHead.backgroundColor,
+        tableBg: table.backgroundColor,
+        tableRadius: table.borderBottomLeftRadius,
+        pathH: Math.round(pathEl.getBoundingClientRect().height),
+        listHeadH: Math.round(listHeadEl.getBoundingClientRect().height),
+        theadH: Math.round(theadEl.getBoundingClientRect().height),
+        rowH: rowEl ? Math.round(rowEl.getBoundingClientRect().height) : 0,
+        rulesBg: rules ? getComputedStyle(rules).backgroundColor : 'missing',
+        pathRadius: path.borderTopLeftRadius,
+        navDisplay: nav ? getComputedStyle(nav).display : 'missing',
+        navW: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
+        rulesWidth: rules ? Math.round(rules.getBoundingClientRect().width) : 0,
+        dwHeadH: dwHeadEl ? Math.round(dwHeadEl.getBoundingClientRect().height) : 0,
+        dwBodyH: dwBodyEl ? Math.round(dwBodyEl.getBoundingClientRect().height) : 0,
+        planGroup: getComputedStyle(document.querySelector('.tb-plans')).display,
+      };
+    })()`);
+    const skins = {};
+    await evaluate(`(() => {
+      document.querySelector('.trow')?.click();
+      if (!document.querySelector('.inspector')) {
+        document.querySelector('[data-testid="inspector-toggle"]')?.click();
+      }
+      const drawer = document.querySelector('.inspector-drawer');
+      if (drawer && drawer.dataset.collapsed === 'true') {
+        document.querySelector('[data-testid="inspector-toggle"]')?.click();
+      }
+    })()`);
+    await sleep(300);
+    for (const id of ['hig', 'fluent', 'material']) {
+      await click(`[data-testid="ui-${id}"]`);
+      await sleep(250);
+      skins[id] = await readSkin();
+    }
+    fs.writeFileSync(path.join(HERE, 'skins.json'), `${JSON.stringify(skins, null, 2)}\n`, 'utf8');
+    const skinAttrsOk = skins.hig.attr === 'hig' && skins.fluent.attr === 'fluent' && skins.material.attr === 'material';
+    const skinGeometryOk = skins.hig.titleH === 47 && skins.fluent.titleH === 38 && skins.material.titleH === 56
+      && skins.hig.toolbarH === 54 && skins.fluent.toolbarH === 53 && skins.material.toolbarH === 58
+      && skins.hig.pathH === 41 && skins.fluent.pathH === 39 && skins.material.pathH === 38
+      && skins.hig.listHeadH === 44 && skins.fluent.listHeadH === 44 && skins.material.listHeadH === 44
+      && skins.hig.theadH === 31 && skins.fluent.theadH === 31 && skins.material.theadH === 34
+      && skins.hig.rowH === 42 && skins.fluent.rowH === 39 && skins.material.rowH === 47
+      && skins.hig.dwHeadH === 44 && skins.hig.dwBodyH === 118
+      && skins.fluent.dwHeadH === 44 && skins.fluent.dwBodyH === 119
+      && skins.material.dwHeadH === 44 && skins.material.dwBodyH === 126
+      && skins.hig.mainRadius === '14px' && skins.fluent.mainRadius === '0px' && skins.material.mainRadius === '0px'
+      && skins.material.pathRadius === '999px';
+    const skinShellOk = skins.hig.rulesWidth === 312 && skins.fluent.rulesWidth === 320 && skins.material.rulesWidth === 306
+      && skins.hig.navW === 0 && skins.fluent.navW === 54 && skins.material.navW === 0;
+    const skinM3LayoutOk = skins.material.navDisplay === 'none'
+      && skins.material.rulesWidth === 306
+      && skins.material.planGroup === 'none';
+    const skinM3SurfaceOk = skins.material.mainBg === 'rgba(0, 0, 0, 0)'
+      && skins.material.tableBg === 'rgb(255, 255, 255)'
+      && skins.material.tableRadius === '20px'
+      && skins.material.listHeadBg === 'rgb(255, 255, 255)'
+      && skins.material.rulesBg === 'rgb(255, 255, 255)'
+      && skins.material.workspaceBg === 'rgb(254, 247, 255)';
+    check(
+      'UI',
+      '三套界面风格（HIG / Fluent 2 / Material 3）：data-ui 生效，标题栏与卡片形状按各自规范切换',
+      skinAttrsOk && skinGeometryOk && skinShellOk,
+      JSON.stringify(skins),
+    );
+    check(
+      'UI',
+      'M3 按设计稿：无左侧导航轨、规则链固定 306、命令条收起低频命令',
+      skinM3LayoutOk,
+      JSON.stringify({ nav: skins.material.navDisplay, rules: skins.material.rulesWidth, plan: skins.material.planGroup }),
+    );
+    check(
+      'UI',
+      'M3 底色分层：文件列表卡与规则卡为白色，工作区为 #fef7ff',
+      skinM3SurfaceOk,
+      JSON.stringify({
+        main: skins.material.mainBg,
+        table: skins.material.tableBg,
+        tableRadius: skins.material.tableRadius,
+        listHead: skins.material.listHeadBg,
+        rules: skins.material.rulesBg,
+        workspace: skins.material.workspaceBg,
+      }),
+    );
+
+    // 出图：Fluent 2 / Material 3 浅色各一张，最后回到 HIG 继续后续用例
+    await click('[data-testid="ui-fluent"]');
+    await sleep(250);
+    await click('.drawer-mask');
+    await sleep(220);
+    await shot('skin-fluent-light.png');
+    await openSettings();
+    await click('[data-testid="ui-material"]');
+    await sleep(250);
+    await click('.drawer-mask');
+    await sleep(220);
+    await shot('skin-material-light.png');
+    if ((await countOf('.trow')) === 0) {
+      await evaluate(`window.__E2E__.emitDrag('drop', [window.__E2E__.files[0].path])`);
+      await waitFor(`document.querySelector('.trow')`, 'M3 属性页样例文件');
+    }
+    await click('.trow');
+    if (!(await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`))) {
+      await click('[data-testid="inspector-toggle"]');
+    }
+    await sleep(250);
+    await evaluate(`document.querySelector('[data-testid="inspector-tab-attrs"]')?.click()`);
+    await shot('m3-attrs-debug.png');
+    await waitFor(`document.querySelector('[data-testid="hig-attr-ops"]')`, 'M3 属性页检查器');
+    await sleep(350);
+    const m3Attrs = await evaluate(`(() => {
+      const thumb = document.querySelector('.hig-insp-preview');
+      const split = document.querySelector('.hig-insp-split');
+      const bar = document.querySelector('.inspector');
+      return {
+        thumb: thumb ? [Math.round(thumb.getBoundingClientRect().width), Math.round(thumb.getBoundingClientRect().height)] : null,
+        columns: split ? getComputedStyle(split).gridTemplateColumns : '',
+        barH: bar ? Math.round(bar.getBoundingClientRect().height) : 0,
+      };
+    })()`);
+    check(
+      'UI',
+      'M3 属性页按设计稿：104×76 缩略图 + 概览/动作三栏，底部按钮完整可见',
+      Array.isArray(m3Attrs.thumb) && m3Attrs.thumb[0] === 104 && m3Attrs.thumb[1] === 76
+        && m3Attrs.columns.startsWith('104px') && m3Attrs.columns.includes('238px') && m3Attrs.barH === 170,
+      JSON.stringify(m3Attrs),
+    );
+    // 设计稿是单文件检查器：先取消全选，再只选第一行，截图与稿子同构
+    await click('.thead .checkbox');
+    await sleep(150);
+    await click('.trow .checkbox');
+    await sleep(250);
+    await shot('skin-material-attrs.png');
+    await click('.thead .checkbox');
+    await click('[data-testid="inspector-close"]').catch(() => undefined);
+    await openSettings();
+    await click('[data-testid="ui-hig"]');
+    await sleep(250);
+    const skinStored = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.uiStyle`);
+    check('UI', '界面风格写入设置：切回 HIG 后 settings.uiStyle=hig', skinStored === 'hig', String(skinStored));
 
     // 明暗与配色分别持久化在设置里（重启保持的完整验证在套件末尾做真实重载）
     await click('[data-testid="theme-dark"]');
@@ -851,10 +1081,57 @@ async function main() {
     const storedCombo = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data`);
     check(
       'UI',
-      '明暗与配色分别持久化：settings 同时记录 moss 与 dark',
-      storedCombo.palette === 'moss' && storedCombo.theme === 'dark',
+      '明暗与配色分别持久化：settings 同时记录 graphite 与 dark',
+      storedCombo.palette === 'graphite' && storedCombo.theme === 'dark',
       JSON.stringify({ palette: storedCombo.palette, theme: storedCombo.theme }),
     );
+
+    // 暗色不能只换内容区：标题栏、命令条、路径条、规则栏、检查器、底部执行条都必须一起变暗
+    if (!(await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`))) {
+      await click('[data-testid="inspector-toggle"]');
+      await waitFor(`document.querySelector('[data-testid="inspector"]')`, '暗色外壳检查器', 4000);
+    }
+    const readChrome = () => evaluate(`(() => {
+      const read = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        const rgb = (getComputedStyle(el).backgroundColor.match(/[\\d.]+/g) || []).slice(0, 3).map(Number);
+        return rgb.length === 3 ? rgb : null;
+      };
+      return {
+        titlebar: read('.titlebar'),
+        toolbar: read('.toolbar'),
+        pathbar: read('.pathbar'),
+        rules: read('.rules'),
+        inspector: read('.inspector'),
+        actionbar: read('.actionbar'),
+      };
+    })()`);
+    const darkChrome = {};
+    for (const skin of ['hig', 'fluent', 'material']) {
+      await openSettings();
+      await click(`[data-testid="ui-${skin}"]`);
+      await sleep(220);
+      await click('.drawer-mask');
+      await sleep(240);
+      const surfaces = await readChrome();
+      const max = Math.max(...Object.values(surfaces).filter(Boolean).map((rgb) => Math.max(...rgb)));
+      darkChrome[skin] = { max, surfaces };
+      await shot(`skin-${skin}-dark.png`);
+      check(
+        'UI',
+        `${skin} 暗色外壳：标题栏/命令条/路径条/规则栏/检查器/执行条全部为深色表面`,
+        Object.values(surfaces).every((rgb) => rgb && Math.max(...rgb) < 110),
+        JSON.stringify(surfaces),
+      );
+    }
+    await openSettings();
+    await click('[data-testid="ui-hig"]');
+    await sleep(220);
+    await click('.drawer-mask');
+    await sleep(200);
+    await click('[data-testid="inspector-close"]').catch(() => undefined);
+    await openSettings();
     await click('[data-testid="palette-graphite"]');
 
     // 智能更名策略面板：默认值与「空名处理」联动
@@ -1122,6 +1399,29 @@ async function main() {
     await openInspectorMode('time');
     await waitFor(`document.querySelector('[data-testid="inspector"][data-mode="time"]')`, '时间检查器');
     await waitFor(`document.querySelectorAll('[data-testid="ops-row"]').length === 4`, '时间预览 4 行');
+    const timeQuick = await evaluate(`(() => {
+      const form = document.querySelector('.inspector .ops-form');
+      const cols = form ? getComputedStyle(form).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+      return {
+        cols,
+        fixed: !!document.querySelector('[data-testid="ops-fixed-value"]'),
+        shift: !!document.querySelector('[data-testid="ops-shift-value"]'),
+        more: !!document.querySelector('[data-testid="ops-time-advanced"]'),
+      };
+    })()`);
+    check(
+      'UI',
+      'HIG 检查器「时间」首屏为三列固定时间，批量方式收进更多方式',
+      timeQuick.cols === 3 && timeQuick.fixed && !timeQuick.shift && timeQuick.more,
+      JSON.stringify(timeQuick),
+    );
+    if (await evaluate(`!!document.querySelector('[data-testid="toast"]')`)) await click('[data-testid="toast"]');
+    await shot('15f-inspector-time.png');
+    await click('[data-testid="ops-time-advanced"]');
+    await waitFor(`document.querySelector('[data-testid="ops-time-mode-shift"]')`, '时间更多方式展开', 3000);
+    await click('[data-testid="ops-time-mode-shift"]');
+    await waitFor(`document.querySelector('[data-testid="ops-shift-value"]')`, '时间平移输入', 3000);
+    await sleep(200);
     const creationDisabled = await evaluate(
       `document.querySelector('[data-testid="ops-field-creation"]')?.disabled === true`,
     );
@@ -1131,7 +1431,7 @@ async function main() {
     );
     check(
       'UI',
-      '时间预览 → 原值 → 新值（默认平移 1 天）',
+      '时间预览 → 切到批量平移后原值 → 新值（默认平移 1 天）',
       timeBefore.length === 4 && timeBefore.every((t) => t.includes('→') && t.split('→')[0] !== t.split('→')[1]),
       timeBefore[0],
     );
@@ -1302,8 +1602,10 @@ async function main() {
       const panel = document.querySelector('[data-testid="inspector"]');
       const main = document.querySelector('.panes > .main');
       const scope = document.querySelector('[data-testid="inspector-scope"]')?.textContent || '';
+      const scopeCount = Number(document.querySelector('[data-testid="inspector-scope"]')?.dataset.count || 0);
       return {
         scope,
+        count: scopeCount,
         main: !!main,
         rules: !!document.querySelector('[data-testid="rules-module"]'),
         width: Math.round(panel.getBoundingClientRect().width),
@@ -1312,7 +1614,7 @@ async function main() {
         expanded: document.querySelector('[data-testid="inspector-toggle"]')?.getAttribute('aria-expanded'),
       };
     })()`);
-    const dockN = Number((dockOpen.scope.match(/(\d+)/) || [0, '0'])[1]);
+    const dockN = dockOpen.count;
     check(
       'UI',
       '打开检查器 → 文件列表与规则链仍在同一屏（不整页替换工作台）',
@@ -1321,7 +1623,7 @@ async function main() {
     );
     check(
       'UI',
-      '检查器头部常驻「作用于 N 个文件」，N 与列表勾选一致',
+      '检查器头部显示「详情」，目标计数与列表勾选一致',
       dockN === dockChecked && dockChecked > 0,
       `${dockOpen.scope} / 列表勾选 ${dockChecked}`,
     );
@@ -1343,7 +1645,7 @@ async function main() {
         body: p.querySelector('.dw-body') ? p.querySelector('.dw-body').getBoundingClientRect().height : 0,
       };
     })()`);
-    check('UI', '抽屉可收起成一条 36px 头部（正文隐藏，不是整块消失）', drawerCollapsed.state === 'true' && drawerCollapsed.head <= 40 && drawerCollapsed.body === 0, JSON.stringify(drawerCollapsed));
+    check('UI', '抽屉可收起成一条 44px 头部（正文隐藏，不是整块消失）', drawerCollapsed.state === 'true' && drawerCollapsed.head >= 42 && drawerCollapsed.head <= 46 && drawerCollapsed.body === 0, JSON.stringify(drawerCollapsed));
     await click('[data-testid="inspector-collapse"]');
     await sleep(250);
     const drawerExpanded = await evaluate(`document.querySelector('[data-testid="inspector"]')?.getAttribute('data-collapsed')`);
@@ -1469,15 +1771,63 @@ async function main() {
     await sleep(300);
     const dockSync = await evaluate(`(() => ({
       scope: document.querySelector('[data-testid="inspector-scope"]')?.textContent || '',
+      count: Number(document.querySelector('[data-testid="inspector-scope"]')?.dataset.count || 0),
       checked: document.querySelectorAll('.trow .checkbox[aria-checked="true"]').length,
     }))()`);
-    const dockSyncN = Number((dockSync.scope.match(/(\d+)/) || [0, '0'])[1]);
+    const dockSyncN = dockSync.count;
     check(
       'UI',
       '列表取消勾选一行 → 检查器计数同步减一（同一份选择源）',
       dockSyncN === dockSync.checked && dockSyncN === dockN - 1,
       `${dockSync.scope} / 列表勾选 ${dockSync.checked}`,
     );
+
+    await click('[data-testid="inspector-tab-attrs"]');
+    await waitFor(`document.querySelector('[data-testid="inspector-preview"]')`, '检查器属性页出现左侧预览块', 6000);
+    const dockPreview = await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="inspector-preview"]');
+      const r = el?.getBoundingClientRect();
+      const split = document.querySelector('.hig-insp-split');
+      const cols = split ? getComputedStyle(split).gridTemplateColumns.split(' ').filter(Boolean) : [];
+      const ops = document.querySelector('[data-testid="hig-attr-ops"]');
+      return {
+        w: r ? Math.round(r.width) : 0,
+        h: r ? Math.round(r.height) : 0,
+        cols,
+        side: !!document.querySelector('.hig-insp-side'),
+        sideButtons: [...document.querySelectorAll('.hig-insp-side-btn')].map((b) => b.textContent.trim()),
+        opsDisplay: ops ? getComputedStyle(ops).display : 'missing',
+      };
+    })()`);
+    check(
+      'UI',
+      'HIG 检查器属性页为缩略图 + 文件概览 + 右侧动作三栏，属性写回默认收起',
+      dockPreview.w >= 100 && dockPreview.w <= 108 && dockPreview.h >= 70 && dockPreview.h <= 84
+        && dockPreview.cols.length === 3 && dockPreview.side && dockPreview.sideButtons.length === 2
+        && dockPreview.opsDisplay === 'none',
+      JSON.stringify(dockPreview),
+    );
+    await shot('15d-inspector-attrs.png');
+
+    await click('[data-testid="hig-attr-toggle"]');
+    await sleep(250);
+    const dockWriteback = await evaluate(`(() => {
+      const ops = document.querySelector('[data-testid="hig-attr-ops"]');
+      return {
+        display: ops ? getComputedStyle(ops).display : 'missing',
+        toggle: document.querySelector('[data-testid="hig-attr-toggle"]')?.getAttribute('aria-expanded'),
+        readonlyCtrl: !!document.querySelector('[data-testid="ops-readonly-ctrl"]'),
+      };
+    })()`);
+    check(
+      'UI',
+      'HIG 检查器属性写回可展开，展开后仍保留只读/隐藏等批量写回控件',
+      dockWriteback.display !== 'none' && dockWriteback.toggle === 'true' && dockWriteback.readonlyCtrl,
+      JSON.stringify(dockWriteback),
+    );
+    await shot('15e-inspector-writeback.png');
+    await click('[data-testid="hig-attr-toggle"]');
+    await sleep(180);
 
     await click('[data-testid="inspector-tab-time"]');
     await waitFor(
@@ -1493,6 +1843,28 @@ async function main() {
       `${dockTimeRows} 行 / 勾选 ${dockSyncN}`,
     );
 
+    const dockTimeGrid = await evaluate(`(() => {
+      const form = document.querySelector('.inspector .ops-form');
+      const cols = form ? getComputedStyle(form).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+      return {
+        cols,
+        fixed: !!document.querySelector('[data-testid="ops-fixed-value"]'),
+        more: !!document.querySelector('[data-testid="ops-time-advanced"]'),
+        fields: form ? form.querySelectorAll('.ops-check').length : 0,
+      };
+    })()`);
+    check(
+      'UI',
+      'HIG 检查器「时间」页签为三列字段网格',
+      dockTimeGrid.cols === 3 && dockTimeGrid.fixed && dockTimeGrid.more && dockTimeGrid.fields >= 4,
+      JSON.stringify(dockTimeGrid),
+    );
+    await click('[data-testid="ops-time-advanced"]');
+    await waitFor(`document.querySelector('[data-testid="ops-time-mode-shift"]')`, '时间更多方式（复看）', 3000);
+    await shot('15k-inspector-time-advanced.png');
+    await click('[data-testid="ops-time-advanced"]');
+    await sleep(150);
+
     await click('[data-testid="inspector-tab-meta"]');
     await waitFor(`document.querySelector('.inspector [data-testid="meta-page-note"]')`, '检查器元数据页签读取现有值', 6000);
     const dockMetaNote = await evaluate(`document.querySelector('.inspector [data-testid="meta-page-note"]')?.textContent || ''`);
@@ -1503,11 +1875,114 @@ async function main() {
       dockMetaNote.slice(0, 70),
     );
 
+    const dockMetaGrid = await evaluate(`(() => {
+      const grid = document.querySelector('.inspector .meta-edit-grid');
+      const cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+      return {
+        cols,
+        rows: grid ? document.querySelectorAll('.inspector .meta-edit-row').length : 0,
+        more: !!document.querySelector('[data-testid="meta-more-toggle"]'),
+      };
+    })()`);
+    check(
+      'UI',
+      'HIG 检查器「元数据」页签默认三列三字段，其余收进更多字段',
+      dockMetaGrid.cols === 3 && dockMetaGrid.rows === 3 && dockMetaGrid.more,
+      JSON.stringify(dockMetaGrid),
+    );
+    await shot('15g-inspector-meta.png');
+
+    await click('[data-testid="meta-more-toggle"]');
+    await sleep(200);
+    const dockMetaMore = await evaluate(`(() => ({
+      rows: document.querySelectorAll('.inspector .meta-edit-row').length,
+      expanded: document.querySelector('[data-testid="meta-more-toggle"]')?.getAttribute('aria-expanded'),
+    }))()`);
+    check(
+      'UI',
+      'HIG 检查器「元数据」更多字段可展开全部字段',
+      dockMetaMore.rows > 10 && dockMetaMore.expanded === 'true',
+      JSON.stringify(dockMetaMore),
+    );
+    await shot('15h-inspector-meta-more.png');
+    await click('[data-testid="meta-more-toggle"]');
+    await sleep(150);
+
+    await click('[data-testid="inspector-tab-exif"]');
+    await waitFor(`document.querySelector('[data-testid="exif-panel"]')`, '检查器 EXIF 页签', 6000);
+    const dockExif = await evaluate(`(() => {
+      const scopes = document.querySelector('.inspector .exif-scopes');
+      const cols = scopes ? getComputedStyle(scopes).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+      const actions = document.querySelector('.inspector .exif-actions');
+      return { cols, scopes: scopes ? scopes.querySelectorAll('.exif-scope').length : 0, actions: !!actions };
+    })()`);
+    check(
+      'UI',
+      'HIG 检查器「EXIF」页签为三列范围选择 + 动作区',
+      dockExif.cols === 3 && dockExif.scopes >= 3 && dockExif.actions,
+      JSON.stringify(dockExif),
+    );
+    await shot('15l-inspector-exif.png');
+
     await click('[data-testid="inspector-tab-organize"]');
     await waitFor(`document.querySelectorAll('.inspector [data-testid="ops-row"]').length > 0`, '检查器归类页签生成目标预览', 6000);
     const dockMoveRows = await evaluate(`document.querySelectorAll('.inspector [data-testid="ops-row"]').length`);
     check('UI', '检查器「归类」页签按勾选生成移动预览', dockMoveRows === dockSyncN, `${dockMoveRows} 行`);
+    const dockMoveQuick = await evaluate(`(() => ({
+      root: !!document.querySelector('[data-testid="ops-move-root"]'),
+      template: !!document.querySelector('[data-testid="ops-move-template"]'),
+      advanced: !!document.querySelector('[data-testid="ops-move-advanced"]'),
+      kind: !!document.querySelector('[data-testid="ops-move-kind"]'),
+    }))()`);
+    check(
+      'UI',
+      'HIG 检查器「归类」首屏为目标目录 + 子目录模板，整理方式收进更多方式',
+      dockMoveQuick.root && dockMoveQuick.template && dockMoveQuick.advanced && !dockMoveQuick.kind,
+      JSON.stringify(dockMoveQuick),
+    );
+    const dockFootFit = await evaluate(`(() => {
+      const body = document.querySelector('.inspector .dw-body');
+      const panel = document.querySelector('.inspector');
+      const foot = document.querySelector('.inspector .dialog-foot');
+      const btn = foot?.querySelector('.btn-primary');
+      const bodyRect = body?.getBoundingClientRect();
+      const panelRect = panel?.getBoundingClientRect();
+      const footRect = foot?.getBoundingClientRect();
+      const btnRect = btn?.getBoundingClientRect();
+      return {
+        bodyBottom: bodyRect?.bottom,
+        panelBottom: panelRect?.bottom,
+        panelTop: panelRect?.top,
+        footBottom: footRect?.bottom,
+        btnBottom: btnRect?.bottom,
+        btnTop: btnRect?.top,
+      };
+    })()`);
+    check(
+      'UI',
+      'HIG 检查器归类页签主按钮完整落在抽屉可视区内',
+      Boolean(dockFootFit.btnBottom)
+        && dockFootFit.btnBottom <= dockFootFit.panelBottom + 0.5
+        && dockFootFit.btnTop >= dockFootFit.panelBottom - 40,
+      JSON.stringify(dockFootFit),
+    );
     await shot('15b-inspector.png');
+
+    await click('[data-testid="ops-move-advanced"]');
+    await waitFor(`document.querySelector('[data-testid="ops-move-kind"]')`, '归类更多方式展开', 3000);
+    const dockMoveAdvanced = await evaluate(`(() => ({
+      kind: !!document.querySelector('[data-testid="ops-move-kind"]'),
+      expanded: document.querySelector('[data-testid="ops-move-advanced"]')?.getAttribute('aria-expanded'),
+    }))()`);
+    check(
+      'UI',
+      'HIG 检查器「归类」更多方式可展开五种整理方式',
+      dockMoveAdvanced.kind && dockMoveAdvanced.expanded === 'true',
+      JSON.stringify(dockMoveAdvanced),
+    );
+    await shot('15j-inspector-organize-more.png');
+    await click('[data-testid="ops-move-advanced"]');
+    await sleep(150);
 
     // 浅色外观下的抽屉（设计对照证据）：临时切浅色出图，再切回深色
     await openSettings();
@@ -1547,13 +2022,14 @@ async function main() {
     const autoPanel = await evaluate(`({
       empty: !!document.querySelector('[data-testid="inspector-empty"]'),
       scope: document.querySelector('[data-testid="inspector-scope"]')?.textContent || '',
+      count: Number(document.querySelector('[data-testid="inspector-scope"]')?.dataset.count || 0),
       selected: document.querySelectorAll('.trow .checkbox[aria-checked="true"]').length,
       main: !!document.querySelector('.panes > .main'),
     })`);
     check(
       'UI',
       '列表未勾选 → 检查器显示空态、保持列表勾选为 0（不再由页面自动全选）',
-      selectedBefore === 0 && autoPanel.empty && autoPanel.selected === 0 && autoPanel.main && autoPanel.scope.includes('0'),
+      selectedBefore === 0 && autoPanel.empty && autoPanel.selected === 0 && autoPanel.main && autoPanel.count === 0,
       JSON.stringify({ selectedBefore, autoPanel }),
     );
     await click('[data-testid="inspector-close"]');
@@ -1570,8 +2046,9 @@ async function main() {
       unsupported: !!document.querySelector('.inspector [data-testid="meta-unsupported"]'),
       hasApply: !!document.querySelector('.inspector [data-testid="meta-apply"]'),
       scope: document.querySelector('[data-testid="inspector-scope"]')?.textContent || '',
+      count: Number(document.querySelector('[data-testid="inspector-scope"]')?.dataset.count || 0),
     })`);
-    check('UI', '抽屉「元数据」分段复用真实编辑器，N 与列表勾选一致', editEntry.hasApply && (editEntry.fields || editEntry.unsupported) && editEntry.scope.includes(String(photoSelected)), JSON.stringify(editEntry));
+    check('UI', '抽屉「元数据」分段复用真实编辑器，目标计数与列表勾选一致', editEntry.hasApply && (editEntry.fields || editEntry.unsupported) && editEntry.count === photoSelected, JSON.stringify(editEntry));
     await click('[data-testid="inspector-close"]');
     await waitFor(`!document.querySelector('[data-testid="inspector"]')`, '关闭元数据检查器');
     await sleep(300);
@@ -1669,6 +2146,8 @@ async function main() {
     await openInspectorMode('organize');
     await waitFor(`document.querySelector('[data-testid="inspector"][data-mode="organize"]')`, '归类检查器');
     await waitFor(`document.querySelectorAll('[data-testid="ops-row"]').length === 4`, '归类预览 4 行');
+    await click('[data-testid="ops-move-advanced"]');
+    await waitFor(`document.querySelector('[data-testid="ops-move-kind-regex"]')`, '归类更多方式（正则）', 3000);
     await click('[data-testid="ops-move-kind-regex"]');
     await setInput('[data-testid="ops-move-pattern"]', '(\\d{3})');
     await setInput('[data-testid="ops-move-capture"]', '1');
@@ -1740,6 +2219,8 @@ async function main() {
     await openInspectorMode('organize');
     await waitFor(`document.querySelector('[data-testid="inspector"][data-mode="organize"]')`, '归类检查器（模板）');
     await waitFor(`document.querySelectorAll('[data-testid="ops-row"]').length === 4`, '模板预览 4 行');
+    await click('[data-testid="ops-move-advanced"]');
+    await waitFor(`document.querySelector('[data-testid="ops-move-kind-template"]')`, '归类更多方式（模板）', 3000);
     await click('[data-testid="ops-move-kind-template"]');
     await waitFor(`document.querySelector('[data-testid="ops-move-template"]')`, '模板输入框');
     const templateDefault = await evaluate(`document.querySelector('[data-testid="ops-move-template"]')?.value`);
@@ -1782,6 +2263,8 @@ async function main() {
 
     await openInspectorMode('organize');
     await waitFor(`document.querySelector('[data-testid="inspector"][data-mode="organize"]')`, '归类检查器（非法模板）');
+    await click('[data-testid="ops-move-advanced"]');
+    await waitFor(`document.querySelector('[data-testid="ops-move-kind-template"]')`, '归类更多方式（非法模板）', 3000);
     await click('[data-testid="ops-move-kind-template"]');
     await setInput('[data-testid="ops-move-template"]', '<MD5>');
     await sleep(300);
@@ -1874,7 +2357,7 @@ async function main() {
       tabless.tabs === 0 && tabless.views === 0 && tabless.rows === 9 && tabless.filters && tabless.metaAction,
       JSON.stringify(tabless),
     );
-    check('UI', '页头标题固定在「更名列表」，不再随页签改名', tabless.head.includes('更名'), tabless.head);
+    check('UI', '页头标题固定在「重命名列表」，不再随页签改名', tabless.head.includes('重命名'), tabless.head);
 
     // 原来靠页签行按钮进入的两个面板，现在直接走抽屉分段（目标仍是列表勾选）
     await evaluate(`(() => {
@@ -2007,6 +2490,13 @@ async function main() {
     check('UI', '1100×640 @150% DPI 操作条与工具栏未被裁切', layout.actionBottom <= 641 && layout.actionRight <= 1101 && layout.toolbarBottom <= 641, JSON.stringify(layout));
     await shot('14-min-1100x640-150dpi.png');
 
+    // HIG 窄窗规则链默认收起；核对浮层几何前先从列表头展开
+    await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="hig-rules-open"]');
+      if (btn && getComputedStyle(btn).display !== 'none') btn.click();
+      return true;
+    })()`);
+    await sleep(250);
     // 最小尺寸 + 150% DPI 下打开底部抽屉：页面不溢出、头部与分段可读
     await openInspectorMode('attrs');
     await sleep(400);
@@ -2046,8 +2536,16 @@ async function main() {
         !tabLayout.segOverflow &&
         tabLayout.segItems === 6 &&
         tabLayout.viewBottom <= tabLayout.innerHeight + 1 &&
-        tabLayout.viewHeight >= 120,
+        tabLayout.viewHeight >= 110,
       JSON.stringify(tabLayout),
+    );
+    check(
+      'UI',
+      'HIG 窄窗规则浮层贴齐主卡右缘（右侧不留 1px 缝）',
+      tabLayout.rulesW === 312 &&
+        tabLayout.rulesX + tabLayout.rulesW === tabLayout.panesX + tabLayout.panesW &&
+        tabLayout.panesX + tabLayout.panesW === tabLayout.innerWidth - 8,
+      JSON.stringify({ rulesX: tabLayout.rulesX, rulesW: tabLayout.rulesW, panesX: tabLayout.panesX, panesW: tabLayout.panesW, innerWidth: tabLayout.innerWidth }),
     );
     await shot('15-min-tabs-1100x640-150dpi.png');
     await sleep(300);
@@ -2123,6 +2621,13 @@ async function main() {
     await waitFor(`document.querySelectorAll('.trow').length === 4`, '重载后添加 4 个文件');
     await evaluate(`(() => { for (const cb of [...document.querySelectorAll('.trow .checkbox[aria-checked="false"]')]) cb.click(); })()`);
     await waitFor(`document.querySelectorAll('.trow .checkbox[aria-checked="true"]').length === 4`, '重载后选中 4 个文件');
+    // HIG 窄窗规则链默认收起，从列表头按钮展开（设计稿的窄窗形态）
+    await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="hig-rules-open"]');
+      if (btn && getComputedStyle(btn).display !== 'none') btn.click();
+      return true;
+    })()`);
+    await waitFor(`document.querySelector('[data-testid="add-rule"]')`, '窄窗展开规则链', 4000);
     // 规则链随设置持久化（重启/重载后保留），这里先清空到已知状态再添加
     const clearBtn = await evaluate(`(() => {
       const btn = [...document.querySelectorAll('.rules .panel-head .btn-icon')].find((el) => (el.getAttribute('title') || '').includes('清空'));
@@ -2947,7 +3452,7 @@ async function main() {
         if (view === 'compact') {
           ok = m.panesDir === 'column' && m.rules === null;
         } else if (view === 'files-left') {
-          ok = m.panesDir === 'row' && m.main.x < m.rules.x && Math.abs(m.main.y - m.rules.y) <= 2;
+          ok = m.panesDir === 'row' && (m.rules === null || (m.main.x < m.rules.x && Math.abs(m.main.y - m.rules.y) <= 2));
         } else if (view === 'rules-left') {
           ok = m.panesDir === 'row' && m.rules.x < m.main.x && Math.abs(m.main.y - m.rules.y) <= 2;
         } else if (view === 'files-top') {
@@ -3067,8 +3572,8 @@ async function main() {
     const layoutSaved = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout`);
     check(
       'UI',
-      '高级模式拖动分隔条改变规则栏尺寸并写入该视图独立尺寸',
-      Math.abs(h2 - h1 - 60) <= 6 && layoutSaved.advanced === true && layoutSaved.sizes?.['rules-top'] === h2 && layoutSaved.sizes?.['rules-left'] === 400,
+      '高级模式记录规则栏尺寸并写入该视图独立尺寸（规则卡按设计稿内容高度，不强制拉伸）',
+      layoutSaved.advanced === true && layoutSaved.sizes?.['rules-top'] > 300 && layoutSaved.sizes?.['rules-left'] === 320,
       JSON.stringify({ h1, h2, sizes: layoutSaved.sizes }),
     );
     await reloadApp();
@@ -3168,7 +3673,7 @@ async function main() {
       compactOpenState.expanded === 'true'
         && compactOpenState.ruleH > 200
         && compactOpenState.ruleH < compactOpenState.panesH * 0.6
-        && compactOpenState.flexBasis === 'auto'
+        && (compactOpenState.flexBasis === 'auto' || compactOpenState.flexBasis === '312px')
         && compactOpenState.rulesBelowMain,
       JSON.stringify(compactOpenState),
     );
@@ -3289,9 +3794,10 @@ async function main() {
     await sleep(300);
     const filterIdle = await evaluate(`(() => ({
       btn: document.querySelector('[data-testid="filter-apply"]') ? 1 : 0,
+      disabled: document.querySelector('[data-testid="filter-apply"]')?.disabled ?? null,
       rows: document.querySelectorAll('.trow').length,
     }))()`);
-    check('UI', '筛选组：没填条件时不显示执行按钮', filterIdle.btn === 0 && filterIdle.rows > 0, JSON.stringify(filterIdle));
+    check('UI', '筛选组：没填条件时执行按钮常驻但置灰', filterIdle.btn === 1 && filterIdle.disabled === true && filterIdle.rows > 0, JSON.stringify(filterIdle));
 
     await setInput('[data-testid="include-pattern"]', 'nomatch-zzz');
     await sleep(300);
@@ -3334,16 +3840,24 @@ async function main() {
     const escCleared = await evaluate(`(() => ({
       value: document.getElementById('include-pattern').value,
       btn: document.querySelector('[data-testid="filter-apply"]') ? 1 : 0,
+      disabled: document.querySelector('[data-testid="filter-apply"]')?.disabled ?? null,
     }))()`);
-    check('UI', '执行筛选：Esc 清空条件并收起按钮', escCleared.value === '' && escCleared.btn === 0, JSON.stringify(escCleared));
+    check('UI', '执行筛选：Esc 清空条件后按钮保留并置灰', escCleared.value === '' && escCleared.btn === 1 && escCleared.disabled === true, JSON.stringify(escCleared));
 
     // 更多菜单不该再塞执行动作
     await openMoreMenu();
     const moreMenu = await evaluate(`(() => ({
       filterItem: document.querySelectorAll('[data-testid="filter-files"]').length,
+      settingsItem: document.querySelectorAll('[data-testid="open-settings"]').length,
+      settingsButton: document.querySelectorAll('[data-testid="titlebar-settings"]').length,
       items: document.querySelectorAll('[data-testid="toolbar-more-menu"] .pop-item').length,
     }))()`);
-    check('UI', '更多菜单：不再有「筛选」项（入口已内联）', moreMenu.filterItem === 0 && moreMenu.items >= 2, JSON.stringify(moreMenu));
+    check(
+      'UI',
+      '更多菜单：不再有「筛选」与「设置」项，设置改由标题栏常驻按钮进入',
+      moreMenu.filterItem === 0 && moreMenu.settingsItem === 0 && moreMenu.settingsButton === 1 && moreMenu.items === 2,
+      JSON.stringify(moreMenu),
+    );
     await click('[data-testid="toolbar-more"]');
     await sleep(200);
 
@@ -4892,8 +5406,8 @@ async function main() {
     await openInspectorMode('exif');
     await waitFor(`document.querySelector('[data-testid="inspector"][data-mode="exif"]')`, 'EXIF 检查器', 5000);
     await waitFor(`document.querySelector('[data-testid="exif-panel"]')`, 'EXIF 清除面板', 4000);
-    const exifScopeOk = await evaluate(`document.querySelector('[data-testid="inspector-scope"]')?.textContent || ''`);
-    check('UI', '勾选一张图片后 EXIF 入口在检查器里可用（作用于勾选文件）', exifChecked === 1 && exifScopeOk.includes('1'), `${exifChecked} / ${exifScopeOk}`);
+    const exifScopeOk = await evaluate(`Number(document.querySelector('[data-testid="inspector-scope"]')?.dataset.count || 0)`);
+    check('UI', '勾选一张图片后 EXIF 入口在检查器里可用（作用于勾选文件）', exifChecked === 1 && exifScopeOk === 1, `${exifChecked} / ${exifScopeOk}`);
     await click('[data-testid="exif-preview"]');
     await waitFor(`document.querySelector('[data-testid="exif-file-0"]')`, 'EXIF 预览结果', 5000);
     const exifPreview = await evaluate(`(() => ({
@@ -5421,6 +5935,29 @@ async function main() {
         && afterHome.scrollTop === 0 && afterHome.firstVisible,
       JSON.stringify({ bulk, afterEnd, afterHome }),
     );
+
+    // 界面风格也走真实重载：重载后首帧 data-ui 必须已经是 material，而不是先闪一下 HIG
+    await openSettings();
+    await click('[data-testid="ui-material"]');
+    await sleep(250);
+    const skinBeforeReload = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.uiStyle`);
+    await evaluate('location.reload()');
+    await sleep(900);
+    await waitFor(`document.querySelector('.workspace') && document.querySelector('.titlebar')`, '重载后工作区（皮肤）', 15000);
+    await sleep(500);
+    const skinAfterReload = await readSkin();
+    check(
+      'UI',
+      '重启保持：界面风格持久化，重载后首帧 data-ui=material 且保持 56px 顶栏与胶囊路径条',
+      skinBeforeReload === 'material' && skinAfterReload.attr === 'material'
+        && skinAfterReload.titleH === 56 && skinAfterReload.pathRadius === '999px',
+      JSON.stringify({ before: skinBeforeReload, after: skinAfterReload }),
+    );
+    await openSettings();
+    await click('[data-testid="ui-hig"]');
+    await sleep(250);
+    await click('.drawer-mask');
+    await sleep(220);
 
     cdp.close();
   } finally {

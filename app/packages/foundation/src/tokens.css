@@ -195,7 +195,7 @@ html[data-palette="ocean"][data-theme="light"] {
   --line-strong: #c6d6e0;
   --accent: #0a6c8c;
   --accent-on: #ffffff;
-  --accent-2: #0f8ba0;
+  --accent-2: #0d7f99;
   --accent-ink: #07556f;
   --accent-weak: #e3f2f7;
   --accent-weak-2: #cfe8f1;
@@ -291,6 +291,120 @@ html[data-palette="moss"][data-theme="dark"] {
   --danger: #f08d82;
   --danger-weak: #3a1e1b;
   --info: #79cfc4;
+}
+
+/* 配色 · 紫罗兰：冷紫底 + 紫罗兰强调 */
+html[data-palette="violet"][data-theme="light"] {
+  --bg: #f1eff7;
+  --panel: #fffefe;
+  --panel-2: #f5f2fa;
+  --panel-3: #eae5f2;
+  --hover: #f8f5fc;
+  --selected: #f2ebfa;
+  --ink: #1b1526;
+  --ink-2: #453b57;
+  --muted: var(--ink-2);
+  --faint: #675b78;
+  --line: #e3dcec;
+  --line-strong: #d2c7df;
+  --accent: #6d3bbf;
+  --accent-on: #ffffff;
+  --accent-2: #a155c7;
+  --accent-ink: #5a2fa5;
+  --accent-weak: #f1e8fb;
+  --accent-weak-2: #e4d5f6;
+  --success: #2d6b4a;
+  --success-weak: #e8f4ec;
+  --warn: #8a5a00;
+  --warn-weak: #fcf1de;
+  --danger: #a52a3a;
+  --danger-weak: #fbe9ec;
+  --info: #40607d;
+}
+
+html[data-palette="violet"][data-theme="dark"] {
+  --bg: #100b18;
+  --panel: #181122;
+  --panel-2: #21172e;
+  --panel-3: #2a1e39;
+  --hover: #251833;
+  --selected: #2b1d3a;
+  --ink: #f1e9fb;
+  --ink-2: #d1c4e4;
+  --muted: var(--ink-2);
+  --faint: #a99bbd;
+  --line: #2d2239;
+  --line-strong: #3f3050;
+  --accent: #c79bff;
+  --accent-on: #140a22;
+  --accent-2: #e0a6e8;
+  --accent-ink: #d8b4ff;
+  --accent-weak: #2b1d40;
+  --accent-weak-2: #382550;
+  --success: #74d6ac;
+  --success-weak: #173126;
+  --warn: #efbb64;
+  --warn-weak: #332a19;
+  --danger: #ff8a95;
+  --danger-weak: #3a1c22;
+  --info: #8fd1e6;
+}
+
+/* 配色 · 琥珀：暖砂底 + 琥珀强调 */
+html[data-palette="amber"][data-theme="light"] {
+  --bg: #f6f0e4;
+  --panel: #fffdf7;
+  --panel-2: #faf4e9;
+  --panel-3: #f0e6d3;
+  --hover: #fdf7ea;
+  --selected: #f9f0dc;
+  --ink: #211a10;
+  --ink-2: #4c4030;
+  --muted: var(--ink-2);
+  --faint: #6f604b;
+  --line: #e9ddc7;
+  --line-strong: #d8c7aa;
+  --accent: #9a5a00;
+  --accent-on: #ffffff;
+  --accent-2: #c07d12;
+  --accent-ink: #804b00;
+  --accent-weak: #fbefda;
+  --accent-weak-2: #f3dfbf;
+  --success: #336b3d;
+  --success-weak: #e9f4ea;
+  --warn: #8c5a00;
+  --warn-weak: #fbefd9;
+  --danger: #a3321d;
+  --danger-weak: #fbeae5;
+  --info: #3a6470;
+}
+
+html[data-palette="amber"][data-theme="dark"] {
+  --bg: #17110a;
+  --panel: #211a10;
+  --panel-2: #2b2216;
+  --panel-3: #352a1b;
+  --hover: #302516;
+  --selected: #372b1b;
+  --ink: #f7eedf;
+  --ink-2: #d9cbb6;
+  --muted: var(--ink-2);
+  --faint: #b3a48c;
+  --line: #332817;
+  --line-strong: #473821;
+  --accent: #f0b35a;
+  --accent-on: #1a1208;
+  --accent-2: #e2c06a;
+  --accent-ink: #ffc977;
+  --accent-weak: #332411;
+  --accent-weak-2: #443117;
+  --success: #71d4a3;
+  --success-weak: #173126;
+  --warn: #f3c35e;
+  --warn-weak: #332a17;
+  --danger: #ff8f7d;
+  --danger-weak: #3c1e19;
+  --info: #84cfe0;
 }
 
 /* 语义色槽 · 只做转发，不写色值。组件只写 var(--ds-color-*)，见 SPEC §1.12。

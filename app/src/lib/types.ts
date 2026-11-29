@@ -91,12 +91,17 @@ export interface LayoutState {
 export type ThemeSetting = 'light' | 'dark' | 'system';
 
 /** 配色方案：完整色板，与明暗基调独立组合。 */
-export type PaletteId = 'graphite' | 'paper' | 'ocean' | 'moss';
+export type PaletteId = 'graphite' | 'paper' | 'ocean' | 'moss' | 'violet' | 'amber';
+
+/** 界面外观：同一套布局与功能，切换 HIG / Fluent 2 / Material 3 的视觉语言。 */
+export type UiStyle = 'hig' | 'fluent' | 'material';
 
 export interface AppSettings {
   theme: ThemeSetting;
   /** 配色方案（默认石墨），与 theme 独立持久化 */
   palette: PaletteId;
+  /** 界面外观（默认 Apple HIG）；与 theme / palette 三维独立 */
+  uiStyle: UiStyle;
   /** 界面语言：跟随系统或五种受支持语言之一（默认 system） */
   language: LocaleSetting;
   strictWindowsNames: boolean;

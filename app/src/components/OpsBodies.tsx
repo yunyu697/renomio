@@ -92,7 +92,7 @@ function DialogHead({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
-export function TimeBody({ onClose, targets }: { onClose: () => void; targets: Entry[] }) {
+export function TimeBody({ onClose, targets, compact = false }: { onClose: () => void; targets: Entry[]; compact?: boolean }) {
   const { t } = useTranslation();
   const env = useApp((s) => s.env);
   const finishOps = useApp((s) => s.finishOps);
@@ -100,7 +100,8 @@ export function TimeBody({ onClose, targets }: { onClose: () => void; targets: E
 
   const [info, setInfo] = useState<Record<string, TimeInfo>>({});
   const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState<'shift' | 'fixed' | 'random'>('shift');
+  const [mode, setMode] = useState<'shift' | 'fixed' | 'random'>(compact ? 'fixed' : 'shift');
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [amount, setAmount] = useState('1');
   const [unit, setUnit] = useState<ShiftUnit>('day');
   const [fixed, setFixed] = useState('');
@@ -211,6 +212,32 @@ export function TimeBody({ onClose, targets }: { onClose: () => void; targets: E
     }
   };
 
+  const fieldToggles = (
+    <div className="ops-fields">
+      <span className="policy-label">{t('ops.applyTo')}</span>
+      {(['mtime', 'atime', 'creation'] as TimeField[]).map((field) => {
+        const disabled = field === 'creation' && !env.creationTimeWritable;
+        return (
+          <label className={`ops-check ${disabled ? 'off' : ''}`} key={field}>
+            <input
+              type="checkbox"
+              data-testid={`ops-field-${field}`}
+              disabled={disabled}
+              checked={fields.includes(field)}
+              onChange={(e) =>
+                setFields((cur) =>
+                  e.target.checked ? [...cur, field] : cur.filter((f) => f !== field),
+                )
+              }
+            />
+            {t(FIELD_KEY[field])}
+            {disabled && <span className="ops-tag">{t('ops.windowsOnly')}</span>}
+          </label>
+        );
+      })}
+    </div>
+  );
+
   return (
     <>
       <DialogHead title={t('ops.timeTitle')} subtitle={t('ops.timeSub', { count: targets.length })} />
@@ -219,58 +246,23 @@ export function TimeBody({ onClose, targets }: { onClose: () => void; targets: E
           <ResultPanel outcome={result} onClose={onClose} />
         ) : (
           <>
-            <div className="ops-form">
-              <div className="seg-ctrl" role="group" aria-label={t('ops.timeTitle')}>
-                <span
-                  className={mode === 'shift' ? 'on' : ''}
-                  data-testid="ops-time-mode-shift"
-                  onClick={() => setMode('shift')}
-                >
-                  {t('ops.shift')}
-                </span>
-                <span
-                  className={mode === 'fixed' ? 'on' : ''}
-                  data-testid="ops-time-mode-fixed"
-                  onClick={() => setMode('fixed')}
-                >
-                  {t('ops.fixed')}
-                </span>
-                <span
-                  className={mode === 'random' ? 'on' : ''}
-                  data-testid="ops-time-mode-random"
-                  onClick={() => setMode('random')}
-                >
-                  {t('ops.random')}
-                </span>
-              </div>
-              {mode === 'shift' ? (
-                <div className="field-row">
-                  <label className="field" style={{ flex: 1 }}>
-                    <span>{t('ops.offset')}</span>
-                    <input
-                      className="input"
-                      data-testid="ops-shift-value"
-                      type="number"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                    />
-                  </label>
-                  <label className="field" style={{ width: 110 }}>
-                    <span>{t('ops.unit')}</span>
-                    <select
-                      className="input"
-                      data-testid="ops-shift-unit"
-                      value={unit}
-                      onChange={(e) => setUnit(e.target.value as ShiftUnit)}
-                    >
-                      <option value="second">{t('ops.second')}</option>
-                      <option value="minute">{t('ops.minute')}</option>
-                      <option value="hour">{t('ops.hour')}</option>
-                      <option value="day">{t('ops.day')}</option>
-                    </select>
-                  </label>
-                </div>
-              ) : mode === 'fixed' ? (
+            {compact && showAdvanced && (
+              <button
+                className="ops-more"
+                type="button"
+                data-testid="ops-time-advanced"
+                aria-expanded={showAdvanced}
+                onClick={() => {
+                  setShowAdvanced(false);
+                  setMode('fixed');
+                }}
+              >
+                <Icon name="chevron-up" size={12} />
+                {t('ops.fewerModes')}
+              </button>
+            )}
+            {compact && !showAdvanced ? (
+              <div className="ops-form ops-time-quick">
                 <label className="field">
                   <span>{t('ops.fixedTime')}</span>
                   <input
@@ -281,63 +273,128 @@ export function TimeBody({ onClose, targets }: { onClose: () => void; targets: E
                     onChange={(e) => setFixed(e.target.value)}
                   />
                 </label>
-              ) : (
-                <div className="field-row">
-                  <label className="field" style={{ flex: 1 }}>
-                    <span>{t('ops.randomFrom')}</span>
-                    <input
-                      className="input"
-                      data-testid="ops-random-from"
-                      type="datetime-local"
-                      value={randomFrom}
-                      onChange={(e) => setRandomFrom(e.target.value)}
-                    />
-                  </label>
-                  <label className="field" style={{ flex: 1 }}>
-                    <span>{t('ops.randomTo')}</span>
-                    <input
-                      className="input"
-                      data-testid="ops-random-to"
-                      type="datetime-local"
-                      value={randomTo}
-                      onChange={(e) => setRandomTo(e.target.value)}
-                    />
-                  </label>
-                </div>
-              )}
-              <label className="ops-check">
-                <input
-                  type="checkbox"
-                  data-testid="ops-write-exif"
-                  checked={writeExif}
-                  onChange={(e) => setWriteExif(e.target.checked)}
-                />
-                {t('ops.exifWrite')}
-              </label>
-              <div className="ops-fields">
-                <span className="policy-label">{t('ops.applyTo')}</span>
-                {(['mtime', 'atime', 'creation'] as TimeField[]).map((field) => {
-                  const disabled = field === 'creation' && !env.creationTimeWritable;
-                  return (
-                    <label className={`ops-check ${disabled ? 'off' : ''}`} key={field}>
-                      <input
-                        type="checkbox"
-                        data-testid={`ops-field-${field}`}
-                        disabled={disabled}
-                        checked={fields.includes(field)}
-                        onChange={(e) =>
-                          setFields((cur) =>
-                            e.target.checked ? [...cur, field] : cur.filter((f) => f !== field),
-                          )
-                        }
-                      />
-                      {t(FIELD_KEY[field])}
-                      {disabled && <span className="ops-tag">{t('ops.windowsOnly')}</span>}
-                    </label>
-                  );
-                })}
+                {fieldToggles}
+                <label className="ops-check">
+                  <input
+                    type="checkbox"
+                    data-testid="ops-write-exif"
+                    checked={writeExif}
+                    onChange={(e) => setWriteExif(e.target.checked)}
+                  />
+                  {t('ops.exifWrite')}
+                </label>
               </div>
-            </div>
+            ) : (
+              <div className="ops-form">
+                <div className="seg-ctrl" role="group" aria-label={t('ops.timeTitle')}>
+                  <span
+                    className={mode === 'shift' ? 'on' : ''}
+                    data-testid="ops-time-mode-shift"
+                    onClick={() => setMode('shift')}
+                  >
+                    {t('ops.shift')}
+                  </span>
+                  <span
+                    className={mode === 'fixed' ? 'on' : ''}
+                    data-testid="ops-time-mode-fixed"
+                    onClick={() => setMode('fixed')}
+                  >
+                    {t('ops.fixed')}
+                  </span>
+                  <span
+                    className={mode === 'random' ? 'on' : ''}
+                    data-testid="ops-time-mode-random"
+                    onClick={() => setMode('random')}
+                  >
+                    {t('ops.random')}
+                  </span>
+                </div>
+                {mode === 'shift' ? (
+                  <div className="field-row">
+                    <label className="field" style={{ flex: 1 }}>
+                      <span>{t('ops.offset')}</span>
+                      <input
+                        className="input"
+                        data-testid="ops-shift-value"
+                        type="number"
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                      />
+                    </label>
+                    <label className="field" style={{ width: 110 }}>
+                      <span>{t('ops.unit')}</span>
+                      <select
+                        className="input"
+                        data-testid="ops-shift-unit"
+                        value={unit}
+                        onChange={(e) => setUnit(e.target.value as ShiftUnit)}
+                      >
+                        <option value="second">{t('ops.second')}</option>
+                        <option value="minute">{t('ops.minute')}</option>
+                        <option value="hour">{t('ops.hour')}</option>
+                        <option value="day">{t('ops.day')}</option>
+                      </select>
+                    </label>
+                  </div>
+                ) : mode === 'fixed' ? (
+                  <label className="field">
+                    <span>{t('ops.fixedTime')}</span>
+                    <input
+                      className="input"
+                      data-testid="ops-fixed-value"
+                      type="datetime-local"
+                      value={fixed}
+                      onChange={(e) => setFixed(e.target.value)}
+                    />
+                  </label>
+                ) : (
+                  <div className="field-row">
+                    <label className="field" style={{ flex: 1 }}>
+                      <span>{t('ops.randomFrom')}</span>
+                      <input
+                        className="input"
+                        data-testid="ops-random-from"
+                        type="datetime-local"
+                        value={randomFrom}
+                        onChange={(e) => setRandomFrom(e.target.value)}
+                      />
+                    </label>
+                    <label className="field" style={{ flex: 1 }}>
+                      <span>{t('ops.randomTo')}</span>
+                      <input
+                        className="input"
+                        data-testid="ops-random-to"
+                        type="datetime-local"
+                        value={randomTo}
+                        onChange={(e) => setRandomTo(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                )}
+                <label className="ops-check">
+                  <input
+                    type="checkbox"
+                    data-testid="ops-write-exif"
+                    checked={writeExif}
+                    onChange={(e) => setWriteExif(e.target.checked)}
+                  />
+                  {t('ops.exifWrite')}
+                </label>
+                {fieldToggles}
+              </div>
+            )}
+            {compact && !showAdvanced && (
+              <button
+                className="ops-more"
+                type="button"
+                data-testid="ops-time-advanced"
+                aria-expanded={showAdvanced}
+                onClick={() => setShowAdvanced(true)}
+              >
+                <Icon name="chevron-down" size={12} />
+                {t('ops.moreModes')}
+              </button>
+            )}
 
             <div className="mini-table ops-table" data-testid="ops-preview">
               <div className="mini-row head">
@@ -699,13 +756,14 @@ export function AttrBody({ onClose, targets }: { onClose: () => void; targets: E
   );
 }
 
-export function MoveBody({ onClose, targets }: { onClose: () => void; targets: Entry[] }) {
+export function MoveBody({ onClose, targets, compact = false }: { onClose: () => void; targets: Entry[]; compact?: boolean }) {
   const { t } = useTranslation();
   const env = useApp((s) => s.env);
   const finishOps = useApp((s) => s.finishOps);
   const showToast = useApp((s) => s.showToast);
 
-  const [kind, setKind] = useState<MoveRuleKind>('ext');
+  const [kind, setKind] = useState<MoveRuleKind>(compact ? 'template' : 'ext');
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [root, setRoot] = useState(() => defaultMoveRoot(targets, env));
   const [keepStructure, setKeep] = useState(false);
   const [granularity, setGranularity] = useState<DateGranularity>('month');
@@ -818,6 +876,54 @@ export function MoveBody({ onClose, targets }: { onClose: () => void; targets: E
           <ResultPanel outcome={result} onClose={onClose} />
         ) : (
           <>
+            {compact && showAdvanced && (
+              <button
+                className="ops-more"
+                type="button"
+                data-testid="ops-move-advanced"
+                aria-expanded={showAdvanced}
+                onClick={() => {
+                  setShowAdvanced(false);
+                  setKind('template');
+                }}
+              >
+                <Icon name="chevron-up" size={12} />
+                {t('ops.fewerModes')}
+              </button>
+            )}
+            {compact && !showAdvanced ? (
+              <div className="ops-form ops-move-quick">
+                <label className="field">
+                  <span>{t('ops.moveRoot')}</span>
+                  <input
+                    className="input"
+                    data-testid="ops-move-root"
+                    value={root}
+                    onChange={(e) => setRoot(e.target.value)}
+                    placeholder={t('ops.moveRootPlaceholder')}
+                  />
+                </label>
+                <label className="field">
+                  <span>{t('ops.moveTemplate')}</span>
+                  <input
+                    className="input"
+                    data-testid="ops-move-template"
+                    value={template}
+                    onChange={(e) => setTemplate(e.target.value)}
+                    placeholder="<EXT>/<DATE:yyyy>"
+                  />
+                </label>
+                <label className="ops-check">
+                  <input
+                    type="checkbox"
+                    data-testid="ops-move-keep"
+                    checked={keepStructure}
+                    onChange={(e) => setKeep(e.target.checked)}
+                  />
+                  {t('ops.keepStructure')}
+                </label>
+              </div>
+            ) : (
             <div className="ops-form">
               <div className="seg-ctrl" data-testid="ops-move-kind">
                 {kinds.map((k) => (
@@ -902,6 +1008,19 @@ export function MoveBody({ onClose, targets }: { onClose: () => void; targets: E
                 {t('ops.keepStructure')}
               </label>
             </div>
+            )}
+            {compact && !showAdvanced && (
+              <button
+                className="ops-more"
+                type="button"
+                data-testid="ops-move-advanced"
+                aria-expanded={showAdvanced}
+                onClick={() => setShowAdvanced(true)}
+              >
+                <Icon name="chevron-down" size={12} />
+                {t('ops.moreModes')}
+              </button>
+            )}
 
             <div className="mini-table ops-table" data-testid="ops-preview">
               <div className="mini-row head">

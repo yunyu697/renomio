@@ -48,6 +48,14 @@ export function RulesPanel() {
   const ruleMenuOpen = useApp((s) => s.ruleMenuOpen);
   const preview = usePreview();
   const collapsed = ruleUi.collapsed;
+  // 设计稿宽窗把规则链固定在右侧（>1220 不提供收起），收起只在窄窗浮层形态成立
+  const [wide, setWide] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth > 1220));
+  useEffect(() => {
+    const onResize = () => setWide(window.innerWidth > 1220);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const collapsedNow = collapsed && !wide;
   const dragIndex = useRef<number | null>(null);
   const dragOver = useRef<number | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -175,7 +183,6 @@ export function RulesPanel() {
 
   /** 从收缩轨点「+」时：先展开面板，等按钮挂载完再把菜单打开。 */
   const [pendingMenu, setPendingMenu] = useState(false);
-  const [peekOpen, setPeekOpen] = useState(false);
   useEffect(() => {
     if (!pendingMenu) return;
     setPendingMenu(false);
@@ -233,8 +240,8 @@ export function RulesPanel() {
     rowRefs.current[index]?.focus();
   };
 
-  // 0 条规则且无冲突时收成 56px 轨道，避免整列空面板占满一屏（§1.16）
-  if (collapsed || (rules.length === 0 && conflicts.length === 0 && !peekOpen)) {
+  // 设计稿的规则链是常驻右栏：即使 0 条规则也显示标题与添加入口，不再自动收成轨道
+  if (collapsedNow) {
     return (
       <aside className="rules collapsed">
         <div className="rules-rail">
@@ -245,7 +252,6 @@ export function RulesPanel() {
             title={rules.length === 0 ? t('rules.add') : t('rules.expand')}
             onClick={() => {
               setRulesCollapsed(false);
-              setPeekOpen(true);
               if (rules.length === 0) setPendingMenu(true);
             }}
           >
@@ -406,7 +412,10 @@ export function RulesPanel() {
                     <i /><i /><i />
                   </span>
                   <span className="rule-num">{index + 1}</span>
-                  <span className="rule-title" title={t(`ruleType.${rule.type}`)}>{t(`ruleType.${rule.type}`)}</span>
+                  <span className="rule-name" title={`${t(`ruleType.${rule.type}`)} · ${ruleSummary(rule)}`}>
+                    <b>{t(`ruleType.${rule.type}`)}</b>
+                    <span>{ruleSummary(rule)}</span>
+                  </span>
                   {hits.length > 0 && (
                     <span
                       className="rule-badge-conflict"
@@ -460,8 +469,8 @@ export function RulesPanel() {
                 {open && (
                   <div className="rule-detail" data-testid="rule-detail" onClick={(e) => e.stopPropagation()}>
                     <div className="rule-detail-scroll">
-                      <div className="sum">
-                        <span>{ruleSummary(rule)}</span>
+                      <div className={`sum${error ? ' has-err' : ''}`}>
+                        <span className="sum-text">{ruleSummary(rule)}</span>
                         {error && <span className="sum-err">{error}</span>}
                       </div>
                       {hits.length > 0 && (
@@ -483,27 +492,6 @@ export function RulesPanel() {
               </div>
             );
           })}
-        </div>
-      </div>
-
-      <div className="rules-foot">
-        <div className="stat-line">
-          <b>{preview.counts.total}</b> {t('rules.objectsUnit')} ·
-          <span className="ok">{preview.counts.ready + preview.counts.warn + preview.counts.conflict} {t('rules.executable')}</span> ·
-          <span className="bad">{preview.counts.conflict} {t('rules.conflict')}</span>
-        </div>
-        <div className="bar">
-          <span className="ok" style={{ width: `${barWidth(preview.counts.total, preview.counts.ready + preview.counts.warn + preview.counts.conflict)}%` }} />
-          <span className="bad" style={{ width: `${barWidth(preview.counts.total, preview.counts.conflict)}%` }} />
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="auto-preview"><span className="dot-live" />{t('rules.autoPreview')}</span>
-          <span
-            className="rules-shortcut"
-            onClick={() => useApp.getState().showToast('info', t('rules.shortcutToast'))}
-          >
-            {t('rules.shortcut')}
-          </span>
         </div>
       </div>
 
@@ -536,9 +524,4 @@ export function RulesPanel() {
       )}
     </aside>
   );
-}
-
-function barWidth(total: number, part: number): number {
-  if (!total) return 0;
-  return Math.min(100, (part / total) * 100);
 }

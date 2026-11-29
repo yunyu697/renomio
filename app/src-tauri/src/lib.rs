@@ -1053,6 +1053,35 @@ fn write_bytes_atomic(
     write_atomic_bytes(&core, &path, &bytes, overwrite)
 }
 
+/// 检查器缩略预览：把单张图片读成 data URL；超过 8 MiB 不读，避免拖动列表时反复搬大文件。
+#[tauri::command]
+fn read_image_preview(path: String) -> Result<Option<String>, String> {
+    use base64::Engine as _;
+    let meta = std::fs::metadata(&path).map_err(|e| format!("读取文件信息失败：{e}"))?;
+    if !meta.is_file() || meta.len() > 8 * 1024 * 1024 {
+        return Ok(None);
+    }
+    let ext = std::path::Path::new(&path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let mime = match ext.as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        "avif" => "image/avif",
+        _ => return Ok(None),
+    };
+    let bytes = std::fs::read(&path).map_err(|e| format!("读取图片失败：{e}"))?;
+    Ok(Some(format!(
+        "data:{mime};base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    )))
+}
+
 /// 规则链输入历史：存放在数据目录下的 `rule-history.json`（`%APPDATA%\app.renomio.desktop`），
 /// 与安装目录无关，升级/覆盖安装后仍然保留；坏文件改名留证并按「无历史」继续启动。
 #[tauri::command]
@@ -1454,6 +1483,7 @@ pub fn run() {
             pending_batches,
             read_metadata,
             read_metadata_batch,
+            read_image_preview,
             file_type_icons,
             meta_capabilities,
             meta_read,

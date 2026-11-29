@@ -1,0 +1,1092 @@
+/* HIG 主稿落地层：只覆盖外观与尺寸，不改数据流、不改命令集合。
+   作用域固定在 html[data-ui="hig"]，回退只需去掉这个标记。 */
+
+/* 顶栏与面板表面：浅色严格按设计稿取值；深色用同一套 --ds-* 色板重算，
+   避免把浅色常量在暗色主题下继续套用，出现“上半截白、下半截黑”。 */
+html[data-ui="hig"] {
+  --hig-chrome-titlebar: rgba(248, 248, 250, 0.86);
+  --hig-chrome-toolbar: rgba(248, 248, 250, 0.9);
+  --hig-chrome-pathbar: #f5f5f7;
+  --hig-chrome-rules: #f8f8fa;
+  --hig-chrome-inspector: #fbfbfd;
+  --hig-chrome-actionbar: rgba(248, 248, 250, 0.93);
+}
+
+html[data-ui="hig"][data-theme="dark"] {
+  --hig-chrome-titlebar: color-mix(in srgb, var(--ds-color-surface) 86%, transparent);
+  --hig-chrome-toolbar: color-mix(in srgb, var(--ds-color-surface) 90%, transparent);
+  --hig-chrome-pathbar: var(--ds-color-surface-2);
+  --hig-chrome-rules: var(--ds-color-surface-2);
+  --hig-chrome-inspector: var(--ds-color-surface);
+  --hig-chrome-actionbar: color-mix(in srgb, var(--ds-color-surface) 93%, transparent);
+}
+
+html[data-ui="hig"] .titlebar {
+  height: 47px;
+  padding: 0 8px 0 14px;
+  gap: 10px;
+  background: var(--hig-chrome-titlebar);
+}
+
+html[data-ui="hig"] .titlebar .brand-mark {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+html[data-ui="hig"] .titlebar .tb-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html[data-ui="hig"] .titlebar .win-controls span {
+  width: 40px;
+  height: 30px;
+  border-radius: 6px;
+}
+
+html[data-ui="hig"] .toolbar {
+  min-height: 54px;
+  padding: 0 14px;
+  gap: 8px;
+  background: var(--hig-chrome-toolbar);
+}
+
+html[data-ui="hig"] .toolbar .btn {
+  height: 32px;
+}
+
+html[data-ui="hig"] .toolbar > .search {
+  flex-basis: 300px;
+  height: 32px;
+  border-radius: 999px;
+}
+
+html[data-ui="hig"] .pathbar {
+  min-height: 41px;
+  padding: 0 14px;
+  background: var(--hig-chrome-pathbar);
+}
+
+html[data-ui="hig"] .workspace {
+  background: var(--ds-color-bg);
+}
+
+/* HIG 主稿没有常驻文字侧栏：方案、记录回到命令条，列表成为唯一主视图。
+   窄窗仍保留可展开的图标列，否则没有入口。 */
+@media (min-width: 1181px) {
+  html[data-ui="hig"] .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-ui="hig"] .nav {
+    display: none;
+  }
+}
+
+html[data-ui="hig"] .workbench {
+  padding: 8px;
+}
+
+html[data-ui="hig"] .panes {
+  gap: 10px;
+}
+
+html[data-ui="hig"] .main {
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+html[data-ui="hig"] .rules {
+  background: var(--hig-chrome-rules);
+  border: 1px solid var(--ds-color-line);
+  border-radius: 14px;
+  overflow: hidden;
+  align-self: start;
+  max-height: calc(100% - 16px);
+}
+
+html[data-ui="hig"] .rules:not(.collapsed) {
+  flex-basis: 312px !important;
+  width: 312px !important;
+}
+
+html[data-ui="hig"] .rules.collapsed {
+  border-radius: 10px;
+}
+
+html[data-ui="hig"] .list-head {
+  height: 44px;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+html[data-ui="hig"] .list-head .page-head {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  gap: 8px;
+  flex: 0 1 auto;
+}
+
+html[data-ui="hig"] .list-head .page-head h1 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+html[data-ui="hig"] .list-stats {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-color-text-muted);
+  white-space: nowrap;
+}
+
+html[data-ui="hig"] .list-stats i {
+  font-style: normal;
+  margin: 0 6px;
+  opacity: 0.5;
+}
+
+html[data-ui="hig"] .list-filters {
+  margin-left: auto;
+}
+
+html[data-ui="hig"] .list-actions {
+  gap: 2px;
+  margin-left: 0;
+}
+
+html[data-ui="hig"] .list-actions .page-actions {
+  margin-left: 0;
+  gap: 2px;
+}
+
+html[data-ui="hig"] .list-actions .page-actions .mini,
+html[data-ui="hig"] .list-actions .page-actions .clear-btn {
+  height: 24px;
+}
+
+html[data-ui="hig"] .page-head {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+html[data-ui="hig"] .page-head h1 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html[data-ui="hig"] .panel-head {
+  height: 44px;
+  padding: 0 14px;
+}
+
+html[data-ui="hig"] .panel-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html[data-ui="hig"] .rule-list {
+  padding: 12px 14px;
+}
+
+/* 摘要已在卡片头两行里，展开区不再重复一遍；只有错误提示保留。 */
+html[data-ui="hig"] .rule-detail .sum:not(.has-err) {
+  display: none;
+}
+
+html[data-ui="hig"] .dw-head {
+  height: 44px;
+  padding: 0 14px;
+}
+
+html[data-ui="hig"] .dw-tag {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 1180px) {
+  html[data-ui="hig"] .list-stats {
+    display: none;
+  }
+
+  html[data-ui="hig"] .list-actions .page-actions .clear-btn {
+    width: 24px;
+    min-width: 24px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+
+  html[data-ui="hig"] .list-actions .page-actions > .mini {
+    width: auto;
+    min-width: 24px;
+    padding: 0 4px;
+    gap: 3px;
+  }
+
+  html[data-ui="hig"] .list-actions .page-actions > .mini .num {
+    font-size: 10px;
+  }
+}
+
+/* HIG 窄窗：规则链收成列表头的一枚按钮，展开时贴齐主卡右缘浮出。
+   右侧不留 1px 缝，避免浮层阴影被窗边裁掉；上下与主卡同一条边。 */
+html[data-ui="hig"] .hig-rules-open {
+  display: none;
+}
+
+html[data-ui="hig"] .workspace[data-narrow="true"] .hig-rules-open.closed {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+html[data-ui="hig"] .workspace[data-hig-rules-overlay="true"] .panes {
+  position: relative;
+}
+
+html[data-ui="hig"] .workspace[data-hig-rules-overlay="true"] .panes > .rules {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: auto;
+  width: min(320px, calc(100% - 8px));
+  max-height: none;
+  margin: 0;
+  flex: 0 0 auto;
+  z-index: 60;
+  border-radius: 14px;
+  box-shadow: 0 22px 64px rgba(20, 26, 38, 0.2);
+}
+
+html[data-ui="hig"] .hig-rules-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 59;
+  padding: 0;
+  border: 0;
+  background: rgba(16, 20, 28, 0.13);
+  cursor: default;
+}
+
+/* 检查器：缩略图 + 文件概览 + 右侧动作，对照 HIG 稿的底部抽屉 */
+html[data-ui] .hig-insp-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100%;
+}
+
+html[data-ui] .hig-insp-split {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 238px;
+  gap: 12px;
+  align-items: start;
+}
+
+html[data-ui] .hig-insp-preview {
+  position: relative;
+  width: 104px;
+  height: 76px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #cfd8e8, #8fa5c2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+}
+
+html[data-ui] .hig-insp-preview[data-kind="pdf"] {
+  background: linear-gradient(145deg, #f7d6d3, #d88a80);
+}
+
+html[data-ui] .hig-insp-preview[data-kind="doc"] {
+  background: linear-gradient(145deg, #cfdcf4, #7397cb);
+}
+
+html[data-ui] .hig-insp-preview[data-kind="other"] {
+  background: linear-gradient(145deg, #e1d7f0, #a086c1);
+}
+
+html[data-ui] .hig-insp-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  background: rgba(20, 26, 38, 0.06);
+}
+
+html[data-ui] .hig-insp-preview-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+html[data-ui] .hig-insp-thumb-label {
+  position: absolute;
+  left: 9px;
+  bottom: 8px;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 2px rgba(16, 22, 34, 0.22);
+}
+
+html[data-ui] .hig-insp-detail {
+  min-width: 0;
+}
+
+html[data-ui] .hig-insp-summary {
+  min-width: 0;
+}
+
+html[data-ui] .hig-insp-sum-head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+html[data-ui] .hig-insp-sum-name {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ds-color-text);
+  font-size: 12px;
+  font-weight: 680;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-ui] .hig-insp-sum-head > span:last-child {
+  flex: 0 0 auto;
+  color: var(--ds-color-text-muted);
+  font-size: 9px;
+}
+
+html[data-ui] .hig-insp-sum-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 14px;
+  margin-top: 9px;
+}
+
+html[data-ui] .hig-insp-item {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  font-size: 9.5px;
+  color: var(--ds-color-text-muted);
+}
+
+html[data-ui] .hig-insp-item .k {
+  flex: 0 0 auto;
+}
+
+html[data-ui] .hig-insp-item b {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ds-color-text-2);
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-ui] .hig-insp-item b.new {
+  color: var(--ds-color-success);
+}
+
+html[data-ui] .hig-insp-item b[data-status="ready"] { color: var(--ds-color-success); }
+html[data-ui] .hig-insp-item b[data-status="warn"] { color: var(--ds-color-warn); }
+html[data-ui] .hig-insp-item b[data-status="conflict"],
+html[data-ui] .hig-insp-item b[data-status="invalid"] { color: var(--ds-color-danger); }
+html[data-ui] .hig-insp-item b[data-status="off"],
+html[data-ui] .hig-insp-item b[data-status="unchanged"] { color: var(--ds-color-text-muted); }
+
+html[data-ui] .hig-insp-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+
+html[data-ui] .hig-insp-action,
+html[data-ui] .hig-insp-side-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 25px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 7px;
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text-2);
+  font-size: 9.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html[data-ui] .hig-insp-action:hover,
+html[data-ui] .hig-insp-side-btn:hover {
+  border-color: var(--ds-color-line-strong);
+  color: var(--ds-color-text);
+}
+
+html[data-ui] .hig-insp-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+html[data-ui] .hig-insp-writeback.on {
+  border-color: var(--ds-color-accent);
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent-hover);
+}
+
+html[data-ui] .hig-insp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 74px;
+  padding-left: 12px;
+  border-left: 1px solid var(--ds-color-line);
+}
+
+html[data-ui] .hig-insp-side-btn {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+html[data-ui] .hig-insp-side-hint {
+  margin-top: auto;
+  color: var(--ds-color-text-muted);
+  font-size: 8.5px;
+  line-height: 1.45;
+}
+
+html[data-ui] .hig-insp-content[data-attr-open="true"] .hig-insp-split {
+  display: none;
+}
+
+html[data-ui] .hig-insp-content[data-attr-open="true"] .hig-insp-ops {
+  padding-top: 0;
+  border-top: 0;
+}
+
+html[data-ui] .hig-insp-ops {
+  min-width: 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--ds-color-line);
+}
+
+html[data-ui] .hig-insp-ops[data-open="false"] {
+  display: none;
+}
+
+html[data-ui] .hig-insp-ops-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--ds-color-text-2);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+html[data-ui] .hig-insp-ops-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+html[data-ui] .hig-insp-ops-head > button {
+  margin-left: auto;
+}
+
+html[data-ui] .hig-insp-ops .dialog-body {
+  max-height: 210px;
+  overflow: auto;
+}
+
+@media (max-width: 1100px) {
+  html[data-ui] .hig-insp-split {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  html[data-ui] .hig-insp-side {
+    display: none;
+  }
+}
+
+/* HIG 检查器：时间 / 归类 / 元数据页签按设计稿的三列字段网格与底部动作区收齐 */
+html[data-ui] .inspector .ops-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 8px;
+  align-items: end;
+}
+
+html[data-ui] .inspector .ops-form > .seg-ctrl,
+html[data-ui] .inspector .ops-form > .mini-radio,
+html[data-ui] .inspector .ops-form > .ops-fields {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+html[data-ui] .inspector .ops-form > .field-row {
+  display: contents;
+}
+
+html[data-ui] .inspector .ops-form .field {
+  min-width: 0;
+  margin: 0;
+}
+
+html[data-ui] .inspector .ops-form .field > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ds-color-text-muted);
+  font-size: 9.5px;
+}
+
+html[data-ui] .inspector .ops-form .field .input {
+  width: 100%;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 10.5px;
+}
+
+html[data-ui] .inspector .ops-form > .field:has([data-testid="ops-move-root"]),
+html[data-ui] .inspector .ops-form > .field:has([data-testid="ops-move-template"]) {
+  grid-column: span 2;
+}
+
+html[data-ui] .inspector .ops-form .seg-ctrl {
+  display: flex;
+  height: 26px;
+  padding: 0;
+  font-size: 9.5px;
+}
+
+html[data-ui] .inspector .ops-form .ops-check {
+  align-self: center;
+  gap: 6px;
+  height: 27px;
+  font-size: 9.5px;
+  color: var(--ds-color-text-2);
+}
+
+html[data-ui] .inspector .ops-form .ops-check input {
+  width: 13px;
+  height: 13px;
+}
+
+html[data-ui] .inspector .ops-form .drawer-note {
+  margin-top: 2px;
+  font-size: 8.5px;
+}
+
+html[data-ui] .inspector .ops-form .ops-fields {
+  gap: 14px;
+  font-size: 9.5px;
+}
+
+html[data-ui] .inspector .ops-table {
+  max-height: 150px;
+}
+
+html[data-ui] .inspector .ops-note {
+  margin-top: 6px;
+  font-size: 9px;
+}
+
+html[data-ui] .inspector .dialog-foot {
+  padding-top: 8px;
+  background: var(--ds-color-surface);
+}
+
+html[data-ui] .inspector .dialog-foot .btn {
+  height: 25px;
+  padding: 0 10px;
+  font-size: 9.5px;
+}
+
+html[data-ui] .inspector .dialog-foot .foot-note {
+  font-size: 8.5px;
+}
+
+/* 元数据：27 个字段按三列卡片网格排，勾选与字段名同一行，输入在下方 */
+html[data-ui] .inspector .meta-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+html[data-ui] .inspector .meta-edit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 6px;
+  align-items: start;
+  padding: 0;
+  border: 0;
+}
+
+html[data-ui] .inspector .meta-edit-pick {
+  grid-column: 1 / -1;
+  gap: 6px;
+  color: var(--ds-color-text-muted);
+  font-size: 9.5px;
+}
+
+html[data-ui] .inspector .meta-edit-pick input {
+  width: 12px;
+  height: 12px;
+}
+
+html[data-ui] .inspector .meta-edit-input {
+  grid-column: 1;
+  height: 27px;
+  font-size: 10.5px;
+}
+
+html[data-ui] .inspector .meta-edit-textarea {
+  height: auto;
+  min-height: 58px;
+}
+
+html[data-ui] .inspector .meta-edit-row > .mini {
+  grid-column: 2;
+  height: 27px;
+  padding: 0 6px;
+  font-size: 9px;
+}
+
+html[data-ui] .inspector .meta-edit-hint {
+  font-size: 9px;
+  line-height: 1.4;
+  padding: 5px 8px;
+  border-radius: 7px;
+}
+
+html[data-ui] .inspector .meta-cover-row {
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  font-size: 9px;
+}
+
+html[data-ui] .inspector .meta-editor-actions {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-color-line);
+  background: var(--ds-color-surface);
+}
+
+html[data-ui] .inspector .meta-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin-top: 7px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 6px;
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text-2);
+  font-size: 9.5px;
+  cursor: pointer;
+}
+
+html[data-ui] .inspector .meta-more:hover {
+  background: var(--ds-color-surface-3);
+  color: var(--ds-color-text);
+}
+
+html[data-ui] .inspector .meta-editor-actions .foot-note {
+  font-size: 8.5px;
+}
+
+html[data-ui] .inspector .meta-editor-actions .btn {
+  height: 25px;
+  padding: 0 10px;
+  font-size: 9.5px;
+}
+
+@media (max-width: 1100px) {
+  html[data-ui] .inspector .ops-form,
+  html[data-ui] .inspector .meta-edit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html[data-ui] .inspector .ops-form > .field:has([data-testid="ops-move-root"]),
+  html[data-ui] .inspector .ops-form > .field:has([data-testid="ops-move-template"]) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 检查器高度只有 220：把表单底部动作区再收紧，保证主按钮整颗可见 */
+html[data-ui] .inspector .meta-edit-hint.page-note {
+  margin: 0 0 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 8.5px;
+}
+
+html[data-ui] .inspector .meta-editor-actions {
+  margin-top: 5px;
+  padding-top: 5px;
+}
+
+html[data-ui] .inspector .meta-more {
+  margin-top: 5px;
+}
+
+html[data-ui] .inspector .ops-form {
+  margin-bottom: 5px;
+}
+
+html[data-ui] .inspector .dialog-foot {
+  margin-top: 4px;
+  padding-top: 4px;
+}
+html[data-ui] .inspector .meta-more { height: 22px; margin-top: 4px; }
+html[data-ui] .inspector .meta-editor-actions { margin-top: 4px; padding-top: 4px; }
+html[data-ui] .inspector .meta-editor-actions .btn { height: 24px; }
+html[data-ui] .inspector .dialog-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+
+html[data-ui] .inspector .ops-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  margin: 0 0 4px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 6px;
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text-2);
+  font-size: 9.5px;
+  cursor: pointer;
+}
+
+html[data-ui] .inspector .ops-more:hover {
+  background: var(--ds-color-surface-3);
+  color: var(--ds-color-text);
+}
+
+html[data-ui] .inspector .ops-form.ops-time-quick {
+  align-items: start;
+}
+
+html[data-ui] .inspector .ops-form.ops-time-quick > .ops-fields {
+  grid-column: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 4px 10px;
+}
+
+html[data-ui] .inspector .ops-form.ops-time-quick > .ops-fields .policy-label {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 9.5px;
+  color: var(--ds-color-text-muted);
+}
+
+html[data-ui] .inspector .ops-form.ops-time-quick > .ops-fields .ops-check {
+  height: 18px;
+}
+
+html[data-ui] .inspector .ops-form.ops-move-quick > .field:has([data-testid="ops-move-root"]) {
+  grid-column: span 1;
+}
+html[data-ui] .inspector .ops-form.ops-move-quick > .field:has([data-testid="ops-move-template"]) {
+  grid-column: span 1;
+}
+html[data-ui] .inspector .ops-form .drawer-note {
+  display: none;
+}
+
+/* HIG 检查器：EXIF / 编码页签按设计稿的紧凑三列与动作区收齐 */
+html[data-ui] .inspector .exif-scopes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin: 6px 0;
+}
+
+html[data-ui] .inspector .exif-scope {
+  font-size: 9.5px;
+}
+
+html[data-ui] .inspector .exif-scope input {
+  width: 12px;
+  height: 12px;
+}
+
+html[data-ui] .inspector .exif-actions {
+  position: static;
+  padding: 6px 0;
+  background: var(--ds-color-surface);
+}
+
+html[data-ui] .inspector .exif-actions .btn {
+  height: 25px;
+  padding: 0 10px;
+  font-size: 9.5px;
+}
+
+html[data-ui] .inspector .exif-inventory {
+  margin-top: 6px;
+}
+
+html[data-ui] .inspector .text-targets {
+  margin-bottom: 5px;
+}
+
+html[data-ui] .inspector .text-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  align-items: end;
+}
+
+html[data-ui] .inspector .text-form label {
+  min-width: 0;
+  gap: 4px;
+  font-size: 9.5px;
+}
+
+html[data-ui] .inspector .text-form label .input {
+  width: 100%;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 10.5px;
+}
+
+html[data-ui] .inspector .text-form label.text-check {
+  flex-direction: row;
+  align-items: center;
+  height: 27px;
+  padding-bottom: 0;
+}
+
+html[data-ui] .inspector .text-form label.text-output {
+  grid-column: 1 / -1;
+}
+
+html[data-ui] .inspector .text-detect {
+  font-size: 9.5px;
+}
+
+html[data-ui] .inspector .text-preview {
+  font-size: 9.5px;
+  margin-top: 3px;
+  -webkit-line-clamp: 1;
+}
+
+html[data-ui] .inspector .text-actions {
+  position: static;
+  margin-top: 8px;
+  padding: 6px 0;
+  background: var(--ds-color-surface);
+}
+
+html[data-ui] .inspector .text-actions .btn {
+  height: 25px;
+  padding: 0 10px;
+  font-size: 9.5px;
+}
+
+@media (max-width: 1100px) {
+  html[data-ui] .inspector .exif-scopes,
+  html[data-ui] .inspector .text-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 设计稿 EXIF 页签只保留一条提示；面板内重复提示在检查器内收起 */
+html[data-ui] .inspector .exif-panel > .meta-edit-hint.page-note {
+  display: none;
+}
+
+/* EXIF 页签用保护项条替代通用说明，给动作区留出高度 */
+html[data-ui] .inspector [data-testid="inspector-exif-note"] {
+  display: none;
+}
+
+html[data-ui] .inspector .exif-scopes {
+  margin: 4px 0;
+}
+
+/* 三套设计稿共用的宽窗列表头：全部 / 列 / 清空 / 规则链 */
+html[data-ui="hig"] .pathbar .layout-switch {
+  display: none;
+}
+
+html[data-ui="hig"] .list-actions [data-testid="edit-meta"] {
+  display: none;
+}
+
+html[data-ui="hig"] .list-actions .page-actions .clear-btn {
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+}
+
+html[data-ui="hig"] .hig-rules-open:not(.closed) {
+  display: none;
+}
+
+html[data-ui="hig"] .hig-rules-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 6px;
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text-2);
+  font-size: 12px;
+}
+
+html[data-ui="hig"] .list-actions [data-testid="inspector-toggle"],
+html[data-ui="hig"] .inspector [data-testid="inspector-close"] {
+  display: none;
+}
+
+html[data-ui="hig"] .dw-seg {
+  margin-left: 8px;
+  margin-right: auto;
+}
+
+/* HIG 宽窗命令条只保留 添加文件 / 添加文件夹 / 方案 / 记录；低频命令收进「更多」 */
+html[data-ui="hig"] .toolbar .tb-io {
+  display: none;
+}
+
+html[data-ui="hig"] .toolbar .tb-plans,
+html[data-ui="hig"] .toolbar .tb-history,
+html[data-ui="hig"] .toolbar .tb-io {
+  display: none !important;
+}
+
+/* 规则栏「添加规则」按设计稿用强调色软底，不加中性描边 */
+html[data-ui="hig"] .rules .rules-add {
+  border-color: transparent;
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent-hover);
+  border-radius: 999px;
+}
+html[data-ui="hig"] .rules .rules-add:hover {
+  background: color-mix(in srgb, var(--ds-color-accent) 18%, transparent);
+  border-color: transparent;
+}
+@media (min-width: 1221px) {
+  html[data-ui="hig"] .rules .panel-head [data-testid="collapse-rules"] { display: none; }
+}
+
+
+/* 路径条按 HIG 主稿：路径与筛选条件都是带细描边的白色胶囊 */
+html[data-ui="hig"] .pathbar .path {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 999px;
+  background: var(--ds-color-surface);
+  max-width: 260px;
+}
+html[data-ui="hig"] .pathbar .chip {
+  height: 26px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 999px;
+  background: var(--ds-color-surface);
+}
+html[data-ui="hig"] .pathbar .chip-accent {
+  background: var(--ds-color-accent-weak);
+  border-color: var(--ds-color-accent-weak-2);
+}
+html[data-ui="hig"] .pathbar .chip-warn {
+  background: var(--ds-color-warn-weak);
+  border-color: color-mix(in srgb, var(--ds-color-warn) 22%, transparent);
+}
+
+
+/* 对齐 Apple HIG 设计稿：47 / 54 / 41 三段，表头 31、行 42 */
+html[data-ui="hig"] .titlebar { height: 47px; }
+html[data-ui="hig"] .toolbar { min-height: 54px; }
+html[data-ui="hig"] .pathbar { min-height: 41px; }
+html[data-ui="hig"] .list-head { height: 44px; min-height: 44px; }
+html[data-ui="hig"] .thead { height: 31px; }
+html[data-ui="hig"] .trow { height: 42px; }
+html[data-ui="hig"] .dw-head { height: 44px; }
+html[data-ui="hig"] .dw-body { height: 118px; }
+html[data-ui="hig"] .inspector-drawer {
+  border: 1px solid var(--ds-color-line);
+  border-radius: 0;
+  background: var(--hig-chrome-inspector);
+}
+html[data-ui="hig"] .actionbar { background: var(--hig-chrome-actionbar); }
+html[data-ui="hig"] .thead { background: transparent; }
+html[data-ui="hig"] .rules:not(.collapsed) {
+  flex-basis: 312px !important;
+  width: 312px !important;
+}
+
+@media (min-width: 1221px) {
+  html[data-ui="hig"] .hig-rules-open { display: none !important; }
+}
+
+
+/* 设计稿行卡：视觉层左右内缩、圆角，行本身保持整宽以复用表头网格 */
+html[data-ui="hig"] .trow {
+  margin: 0;
+  padding: 0 var(--ds-space-5);
+  border-radius: 0;
+  background: transparent;
+  isolation: isolate;
+}
+html[data-ui="hig"] .trow::before {
+  content: "";
+  position: absolute;
+  inset: 0 8px;
+  border-radius: 8px;
+  background: var(--ds-color-surface);
+  z-index: -1;
+}
+html[data-ui="hig"] .trow.selected { background: transparent; }
+html[data-ui="hig"] .trow.selected::before { background: var(--ds-color-accent-weak); }
+html[data-ui="hig"] .trow:hover { background: transparent; }
+html[data-ui="hig"] .trow:hover::before { background: var(--ds-color-surface-2); }
+
+html[data-ui="hig"] .trow { border-radius: 8px; }

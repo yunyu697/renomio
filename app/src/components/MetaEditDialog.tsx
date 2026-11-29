@@ -24,6 +24,8 @@ interface MetaEditorBodyProps {
   paths: string[];
   /** 页面级提示（例如「写入 XMP，不修改 EXIF 结构」） */
   note?: string;
+  /** 检查器内只显示设计稿的三个常用字段，其余收进「更多字段」 */
+  compact?: boolean;
   onApplied?: (results: MetaEditResultDto[]) => void;
 }
 
@@ -31,7 +33,7 @@ interface MetaEditorBodyProps {
  * 元数据编辑器主体：读取现有值 → 逐字段勾选/清空 → 备份写入 → 回读结果 → 可还原。
  * 对话框与侧栏功能页共用同一份实现。
  */
-export function MetaEditorBody({ paths, note, onApplied }: MetaEditorBodyProps) {
+export function MetaEditorBody({ paths, note, compact = false, onApplied }: MetaEditorBodyProps) {
   const { t } = useTranslation();
   const refresh = useApp((s) => s.refreshEntriesFromDisk);
   const showToast = useApp((s) => s.showToast);
@@ -49,6 +51,7 @@ export function MetaEditorBody({ paths, note, onApplied }: MetaEditorBodyProps) 
   const [results, setResults] = useState<MetaEditResultDto[] | null>(null);
   const [caps, setCaps] = useState<MetaCapabilityDto[] | null>(null);
   const [restoring, setRestoring] = useState<string | null>(null);
+  const [showAllFields, setShowAllFields] = useState(false);
   const key = paths.join('\n');
 
   useEffect(() => {
@@ -60,6 +63,7 @@ export function MetaEditorBody({ paths, note, onApplied }: MetaEditorBodyProps) 
     setCoverPath(null);
     setClearCover(false);
     setSelected([]);
+    setShowAllFields(false);
     void Promise.allSettled(paths.map((path) => metaRead(path))).then((settled) => {
       if (!alive) return;
       const ok: MetaSnapshotDto[] = [];
@@ -106,6 +110,24 @@ export function MetaEditorBody({ paths, note, onApplied }: MetaEditorBodyProps) 
       return snaps.every((s) => s.kind === 'image');
     });
   }, [snaps]);
+
+  const primaryFields = useMemo(() => {
+    if (!compact) return fields;
+    const preferred: MetaFieldId[] = ['title', 'author', 'artist', 'keywords'];
+    const out: MetaFieldId[] = [];
+    for (const id of preferred) {
+      if (fields.includes(id) && !out.includes(id)) out.push(id);
+    }
+    if (out.length < 3) {
+      for (const id of fields) {
+        if (!out.includes(id)) out.push(id);
+        if (out.length >= 3) break;
+      }
+    }
+    return out.slice(0, 3);
+  }, [compact, fields]);
+  const extraFields = fields.filter((id) => !primaryFields.includes(id));
+  const visibleFields = compact && !showAllFields ? primaryFields : fields;
 
   const writable = snaps.filter((s) => s.writable);
   const unsupported = snaps.filter((s) => !s.writable);
@@ -186,7 +208,7 @@ export function MetaEditorBody({ paths, note, onApplied }: MetaEditorBodyProps) 
 
   return (
     <>
-      {note && (
+      {note && !compact && (
         <div className="meta-edit-hint page-note" data-testid="meta-page-note">
           <Icon name="info" size={13} />{note}
         </div>
@@ -211,16 +233,19 @@ export function MetaEditorBody({ paths, note, onApplied }: MetaEditorBodyProps) 
 
       {!loading && fields.length > 0 && (
         <>
-          <div className="meta-edit-hint">
-            <Icon name="info" size={13} />{t('meta.editSubtitle')}
-          </div>
-          {snaps.some((s) => s.kind === 'image' && s.supportedFields.includes('headline')) && (
+          {!compact && (
+            <div className="meta-edit-hint">
+              <Icon name="info" size={13} />{t('meta.editSubtitle')}
+            </div>
+          )}
+          {(!compact || showAllFields)
+            && snaps.some((s) => s.kind === 'image' && s.supportedFields.includes('headline')) && (
             <div className="meta-edit-hint" data-testid="meta-iptc-note">
               <Icon name="info" size={13} />{t('meta.iptcIimNote')}
             </div>
           )}
           <div className="meta-edit-grid" data-testid="meta-fields">
-            {fields.map((id) => {
+            {visibleFields.map((id) => {
               const shared = snaps.every((s) => s.supportedFields.includes(id));
               const on = selected.includes(id);
               const clearing = cleared.includes(id);
@@ -272,6 +297,18 @@ export function MetaEditorBody({ paths, note, onApplied }: MetaEditorBodyProps) 
               );
             })}
           </div>
+          {compact && extraFields.length > 0 && (
+            <button
+              className="meta-more"
+              type="button"
+              data-testid="meta-more-toggle"
+              aria-expanded={showAllFields}
+              onClick={() => setShowAllFields((v) => !v)}
+            >
+              <Icon name={showAllFields ? 'chevron-up' : 'chevron-down'} size={12} />
+              {showAllFields ? t('meta.fewerFields') : `${t('meta.moreFields')} · ${extraFields.length}`}
+            </button>
+          )}
         </>
       )}
 
@@ -379,7 +416,7 @@ export function MetaEditorBody({ paths, note, onApplied }: MetaEditorBodyProps) 
         </div>
       )}
 
-      {caps && (
+      {caps && (!compact || showAllFields) && (
         <details className="meta-caps" data-testid="meta-caps">
           <summary>{t('meta.capabilities')}</summary>
           <div className="meta-cap-list">
@@ -397,7 +434,9 @@ export function MetaEditorBody({ paths, note, onApplied }: MetaEditorBodyProps) 
       )}
 
       <div className="meta-editor-actions">
-        <span className="foot-note">{t('meta.backupHint')}</span>
+        <span className="foot-note" data-testid={compact ? 'meta-page-note' : undefined}>
+          {compact && note ? note : t('meta.backupHint')}
+        </span>
         <div className="right">
           <button
             className="btn btn-primary"

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "project": "renomio",
+  "platform": "tauri-webview",
+  "state": "active",
+  "design": {
+    "dir": "C:/Users/Tyler Zhang/Doubao/chats/2026-11-24/new-chat-10",
+    "viewport": [1758, 966],
+    "root": ".app-window",
+    "files": {
+      "hig": "Renomio-重设计-Apple-HIG.html",
+      "fluent": "Renomio-重设计-Fluent-2.html",
+      "material": "Renomio-重设计-Material-3.html"
+    }
+  },
+  "app": {
+    "build": "npm run build",
+    "dist": "dist",
+    "viewport": [1500, 862],
+    "root": ".win",
+    "url": "index.html?lang=zh-CN"
+  },
+  "selectors": {
+    "title": { "design": ".titlebar", "app": ".titlebar" },
+    "command": { "design": ".commandbar", "app": ".toolbar" },
+    "scope": { "design": ".scopebar", "app": ".pathbar" },
+    "main": { "design": ".main", "app": ".main" },
+    "listHead": { "design": ".list-head", "app": ".list-head" },
+    "table": { "design": ".table", "app": ".table" },
+    "thead": { "design": ".thead", "app": ".thead" },
+    "row": { "design": ".trow", "app": ".trow" },
+    "rules": { "design": ".rules", "app": ".rules" },
+    "inspector": { "design": ".inspector", "app": ".inspector-drawer" },
+    "swatches": { "design": ".traffic", "app": ".win-controls" },
+    "actionbar": { "design": ".actionbar", "app": ".actionbar" },
+    "scopeInner": { "design": ".scopebar", "app": ".scope-main" },
+    "listFilter": { "design": ".mini-pill", "app": ".filter-trigger" }
+  },
+  "gate": {
+    "command": "npm run design:verify",
+    "script": "e2e/design-audit.mjs",
+    "geometryTolerancePx": 2,
+    "rowWidthTolerancePx": 10,
+    "skipHeight": ["rules"],
+    "colorComposite": "white"
+  },
+  "artifacts": {
+    "contract": "design/design-contract.json",
+    "report": "design/render-audit/audit.md",
+    "deviations": "design/DEVIATIONS.md"
+  }
+}

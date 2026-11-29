@@ -9,12 +9,12 @@ import { formatSize, formatTime } from '../lib/format';
 import { fileKind } from '../lib/rules';
 import { fitColumnWidth, type FitSpec } from '../lib/columnFit';
 import { useTranslation } from '../i18n';
-import type { ColumnKey, PreviewRow, RowStatus } from '../lib/types';
+import type { ColumnKey, Entry, PreviewRow, RowStatus } from '../lib/types';
 import { useApp } from '../store';
 import { nextSort, type StatusFilter } from '../lib/order';
 import { rangeIds } from '../lib/selection';
 import { blankMenuItems, dispatchMenu, rowMenuItems, type MenuActions } from '../lib/menuModel';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import { Inspector } from './Inspector';
 import { ContextMenu } from './ContextMenu';
 
@@ -95,17 +95,6 @@ const STATUS_KEY: Record<RowStatus, string> = {
   off: 'row.off',
 };
 
-const ICON_BY_KIND: Record<string, IconName> = {
-  folder: 'folder',
-  jpg: 'image',
-  pdf: 'pdf',
-  txt: 'text',
-  music: 'music',
-  video: 'video',
-  doc: 'doc',
-  file: 'file',
-};
-
 /** 表头高度（与 app.css 的 .thead = row-h-md 32 一致），用于虚拟滚动定位。 */
 const THEAD_H = 32;
 /** 行高只取设计系统阶梯值：舒适 = touch(44)，紧凑 = md(32)；43/36 不在阶梯里（§1.15） */
@@ -149,6 +138,10 @@ export function MainPane() {
   const setSort = useApp((s) => s.setSort);
   const resetSort = useApp((s) => s.resetSort);
   const density = useApp((s) => s.settings.listDensity ?? 'comfortable');
+  const uiStyle = useApp((s) => s.settings.uiStyle);
+  const rules = useApp((s) => s.rules);
+  const rulesCollapsed = useApp((s) => s.settings.ruleUi.collapsed);
+  const setRulesCollapsed = useApp((s) => s.setRulesCollapsed);
   const duplicates = useApp((s) => s.duplicates);
   const dupBusy = useApp((s) => s.dupBusy);
   const scanDuplicates = useApp((s) => s.scanDuplicates);
@@ -160,6 +153,12 @@ export function MainPane() {
   const preview = usePreview();
   const rows = useVisibleRows();
   const rowH = density === 'compact' ? ROW_H_COMPACT : ROW_H_COMFORTABLE;
+  /** 列表行第二行：文件夹给类型，文件给大小 + 所在目录末级（设计稿的两行信息密度）。 */
+  const rowSubline = (entry: Entry) => {
+    if (entry.isDir) return t('type.folder');
+    const folder = entry.parent.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || '';
+    return folder ? `${formatSize(entry.size)} · ${folder}` : formatSize(entry.size);
+  };
   const [colMenuOpen, setColMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -626,90 +625,78 @@ export function MainPane() {
 
   const selectedFiles = entries.filter((e) => e.selected && !e.isDir).length;
 
-  /** 页头：一屏唯一的视觉重心（20px），右侧只放全局动作：清空列表、检查器开关（§1.16）。 */
-  const pageHead = (
-    <div className="page-head">
-      <h1>{t('tabFull.rename')}</h1>
-      <div className="page-actions">
-        <div className="clear-wrap">
-          <button
-            className="btn btn-ghost clear-btn"
-            type="button"
-            data-testid="clear-all"
-            disabled={!entries.length}
-            aria-expanded={clearOpen}
-            title={t('main.clearHint')}
-            onClick={() => setClearOpen((open) => !open)}
-          >
-            <Icon name="trash" size={12} />{t('main.clear')}
-          </button>
-          {clearOpen && (
-            <div className="popover clear-confirm" data-testid="clear-confirm">
-              <p>{t('main.clearConfirm', { count: entries.length })}</p>
-              <div className="clear-confirm-foot">
-                <button className="btn btn-ghost clear-btn" type="button" data-testid="clear-cancel" onClick={() => setClearOpen(false)}>
-                  {t('common.cancel')}
-                </button>
-                <button
-                  className="btn btn-danger-soft clear-btn"
-                  type="button"
-                  data-testid="clear-ok"
-                  onClick={() => { setClearOpen(false); clearAll(); }}
-                >
-                  {t('main.clear')}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+  // M3 设计稿的检查器是常驻底部抽屉：首次选中文件时自动展开一次；
+  // 用户手动收起后不再强制打开，切回其它风格也不会重新弹。
+  const m3InspectorAuto = useRef(false);
+  useEffect(() => {
+    if ((uiStyle !== 'material' && uiStyle !== 'fluent') || selectedFiles === 0 || m3InspectorAuto.current) return;
+    m3InspectorAuto.current = true;
+    if (!inspector.open) openInspector();
+  }, [uiStyle, selectedFiles, inspector.open, openInspector]);
+
+
+  /** 页头动作：清空列表、检查器开关。列表非空时与筛选、列设置合并到同一条 44px 面板头。 */
+  const pageActions = (
+    <div className="page-actions">
+      <div className="clear-wrap">
         <button
-          className={`mini${inspector.open ? ' on' : ''}`}
+          className="btn btn-ghost clear-btn"
           type="button"
-          data-testid="inspector-toggle"
-          aria-expanded={inspector.open}
-          aria-controls="inspector-panel"
-          title={t('inspector.toggleHint')}
-          onClick={() => (inspector.open ? closeInspector() : openInspector())}
+          data-testid="clear-all"
+          disabled={!entries.length}
+          aria-expanded={clearOpen}
+          title={t('main.clearHint')}
+          onClick={() => setClearOpen((open) => !open)}
         >
-          <Icon name="grid" size={12} />
-          {t('inspector.title')}
-          <span className="num" data-testid="inspector-toggle-count">{selectedFiles}</span>
+          <Icon name="trash" size={12} />{t('main.clear')}
         </button>
+        {clearOpen && (
+          <div className="popover clear-confirm" data-testid="clear-confirm">
+            <p>{t('main.clearConfirm', { count: entries.length })}</p>
+            <div className="clear-confirm-foot">
+              <button className="btn btn-ghost clear-btn" type="button" data-testid="clear-cancel" onClick={() => setClearOpen(false)}>
+                {t('common.cancel')}
+              </button>
+              <button
+                className="btn btn-danger-soft clear-btn"
+                type="button"
+                data-testid="clear-ok"
+                onClick={() => { setClearOpen(false); clearAll(); }}
+              >
+                {t('main.clear')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+      <button
+        className={`mini${inspector.open ? ' on' : ''}`}
+        type="button"
+        data-testid="inspector-toggle"
+        aria-expanded={inspector.open}
+        aria-controls="inspector-panel"
+        title={t('inspector.toggleHint')}
+        onClick={() => (inspector.open ? closeInspector() : openInspector())}
+      >
+        <Icon name="grid" size={12} />
+        {t('inspector.title')}
+        <span className="num" data-testid="inspector-toggle-count">{selectedFiles}</span>
+      </button>
     </div>
   );
 
-  if (!entries.length) {
-    return (
-      <section className="main">
-        {pageHead}
-        <div className="empty-state">
-          <div className="empty-mark"><Icon name="folder-plus" size={30} /></div>
-          <h3>{t('main.emptyTitle')}</h3>
-          <div className="empty-actions">
-            <button className="btn btn-primary" type="button" onClick={() => void chooseFiles()}>
-              <Icon name="file-plus" />{t('toolbar.addFiles')}
-            </button>
-            <button className="btn btn-soft" type="button" onClick={() => void chooseFolder()}>
-              <Icon name="folder-plus" />{t('toolbar.addFolder')}
-            </button>
-            {isDemo && (
-              <button className="btn btn-ghost" type="button" onClick={() => showToast('info', t('main.demoLoaded'))}>
-                {t('main.demoSample')}
-              </button>
-            )}
-          </div>
-        </div>
-        {inspector.open && <Inspector />}
-      </section>
-    );
-  }
-
   return (
     <section className="main">
-      {pageHead}
-      {/* 筛选 + 次级操作收成一条横带：只有行尾一条分隔线（§1.16） */}
+      {/* 列表头合并页头：44px 一条，标题 13px；筛选与列设置都在同一行，不再额外占一条横带 */}
       <div className="list-head">
+        <div className="page-head list-title">
+          <h1>{t('tabFull.rename')}</h1>
+          <span className="list-stats" data-testid="list-stats">
+            {t('status.objects', { count: preview.counts.total })}
+            <i>·</i>
+            {preview.counts.ready} {t('row.ready')}
+          </span>
+        </div>
         <div className="list-filters">
           <div className="filter-wrap">
             <button
@@ -720,7 +707,6 @@ export function MainPane() {
               onClick={() => setFilterOpen((open) => !open)}
             >
               {t(FILTER_OPTIONS.find((o) => o.key === statusFilter)!.labelKey)}
-              <span className="num">{FILTER_OPTIONS.find((o) => o.key === statusFilter)!.count(preview.counts, selectedCount)}</span>
               <Icon name="chevron-down" size={12} />
             </button>
             {filterOpen && (
@@ -774,7 +760,7 @@ export function MainPane() {
               data-testid="col-settings"
               onClick={() => setColMenuOpen((open) => !open)}
             >
-              <Icon name="sort" />
+              <Icon name="columns" />
             </span>
             {colMenuOpen && (
               <div className="popover col-menu" data-testid="col-menu">
@@ -837,6 +823,20 @@ export function MainPane() {
               </div>
             )}
           </div>
+          {pageActions}
+          {['hig', 'fluent', 'material'].includes(uiStyle) && (
+            <button
+              className={`mini hig-rules-open${rulesCollapsed ? ' closed' : ''}`}
+              type="button"
+              data-testid="hig-rules-open"
+              aria-expanded={!rulesCollapsed}
+              onClick={() => setRulesCollapsed(false)}
+            >
+              <Icon name="rules" />
+              {t('rules.title')}
+              <span className="num">{rules.length}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -949,6 +949,25 @@ export function MainPane() {
         </div>
 
         <div className="tbody" data-testid="file-tbody">
+          {!entries.length && (
+            <div className="empty-state table-empty" data-testid="table-empty">
+              <div className="empty-mark"><Icon name="folder-plus" size={30} /></div>
+              <h3>{t('main.emptyTitle')}</h3>
+              <div className="empty-actions">
+                <button className="btn btn-primary" type="button" onClick={() => void chooseFiles()}>
+                  <Icon name="file-plus" />{t('toolbar.addFiles')}
+                </button>
+                <button className="btn btn-soft" type="button" onClick={() => void chooseFolder()}>
+                  <Icon name="folder-plus" />{t('toolbar.addFolder')}
+                </button>
+                {isDemo && (
+                  <button className="btn btn-ghost" type="button" onClick={() => showToast('info', t('main.demoLoaded'))}>
+                    {t('main.demoSample')}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           {padTop > 0 && <div className="row-pad" style={{ height: padTop }} aria-hidden="true" />}
 
           {visibleRows.map((row) => {
@@ -1000,30 +1019,40 @@ export function MainPane() {
                   </span>
                 </div>
                 <div className="cell name-cell">
-                  <span className={`file-ico ${kind}`}><Icon name={ICON_BY_KIND[kind] ?? 'file'} /></span>
+                  <span className={`file-ico ${kind}`} aria-hidden="true">
+                    {row.entry.isDir
+                      ? <Icon name="folder" />
+                      : <span className="file-ext">{(row.entry.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4)}</span>}
+                  </span>
                   {renaming?.id === row.entry.id ? (
-                    <input
-                      className="rename-input"
-                      data-testid={`rename-input-${entryIdx}`}
-                      autoFocus
-                      value={renaming.value}
-                      onFocus={(event) => event.currentTarget.select()}
-                      onChange={(event) => setRenaming({ id: row.entry.id, value: event.target.value })}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onBlur={commitRename}
-                      onKeyDown={(event) => {
-                        event.stopPropagation();
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          commitRename();
-                        } else if (event.key === 'Escape') {
-                          event.preventDefault();
-                          setRenaming(null);
-                        }
-                      }}
-                    />
+                    <span className="name-stack">
+                      <input
+                        className="rename-input"
+                        data-testid={`rename-input-${entryIdx}`}
+                        autoFocus
+                        value={renaming.value}
+                        onFocus={(event) => event.currentTarget.select()}
+                        onChange={(event) => setRenaming({ id: row.entry.id, value: event.target.value })}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onBlur={commitRename}
+                        onKeyDown={(event) => {
+                          event.stopPropagation();
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            commitRename();
+                          } else if (event.key === 'Escape') {
+                            event.preventDefault();
+                            setRenaming(null);
+                          }
+                        }}
+                      />
+                      <span className="name-sub">{rowSubline(row.entry)}</span>
+                    </span>
                   ) : (
-                    <span className="txt">{row.entry.name}</span>
+                    <span className="name-stack">
+                      <span className="txt">{row.entry.name}</span>
+                      <span className="name-sub">{rowSubline(row.entry)}</span>
+                    </span>
                   )}
                   {override && (
                     <span className="custom-badge" data-testid={`custom-name-${entryIdx}`} title={t('list.customNameHint')}>
@@ -1127,7 +1156,7 @@ export function MainPane() {
 
           {padBottom > 0 && <div className="row-pad" style={{ height: padBottom }} aria-hidden="true" />}
 
-          {!rows.length && (
+          {entries.length > 0 && !rows.length && (
             <div className="no-rows">{t('main.noRows')}</div>
           )}
 

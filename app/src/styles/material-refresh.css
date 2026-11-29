@@ -1,0 +1,753 @@
+/* Material 3 外观层：56px 顶栏、胶囊控件、18–22px 大圆角与分层表面。
+   作用域固定在 html[data-ui="material"]，不改布局顺序、不删任何命令入口。
+   颜色仍走项目的四套色板与明暗基调，皮肤只改形状、层级与表面关系。 */
+
+html[data-ui="material"] {
+  --font: "Roboto", "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC",
+    "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+
+/* M3 中性色固定为设计稿的 tonal surface：
+   窗口、标题条、命令条、工作区统一 #fef7ff，只有列表行、规则卡、检查器是白色。
+   不再让配色方案把整块面板底染成另一种颜色。 */
+html[data-ui="material"][data-theme="light"] {
+  --ds-color-bg: #fef7ff;
+  --ds-color-surface: #ffffff;
+  --ds-color-surface-2: #f7f2fa;
+  --ds-color-surface-3: #f3edf7;
+  --ds-color-line: #e7e0ec;
+  --ds-color-line-strong: #cac4d0;
+}
+
+html[data-ui="material"][data-theme="dark"] {
+  --ds-color-bg: #141218;
+  --ds-color-surface: #211f26;
+  --ds-color-surface-2: #2b2930;
+  --ds-color-surface-3: #36343b;
+  --ds-color-line: #49454f;
+  --ds-color-line-strong: #79747e;
+}
+
+html[data-ui="material"] body {
+  font-family: var(--font);
+}
+
+html[data-ui="material"] .win,
+html[data-ui="material"] .actionbar {
+  background: var(--ds-color-bg);
+}
+
+/* 顶栏：56px，无分隔线，窗口按钮做成圆形触控目标 */
+
+html[data-ui="material"] .titlebar {
+  height: 56px;
+  padding: 0 8px 0 16px;
+  gap: 10px;
+  background: var(--ds-color-bg);
+  border-bottom: 0;
+}
+
+html[data-ui="material"] .titlebar .brand-mark {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+}
+
+html[data-ui="material"] .titlebar .tb-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+html[data-ui="material"] .titlebar .tb-settings {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+html[data-ui="material"] .titlebar .tb-settings:hover {
+  background: var(--ds-color-surface-2);
+}
+
+html[data-ui="material"] .titlebar .win-controls {
+  gap: 2px;
+}
+
+html[data-ui="material"] .titlebar .win-controls span {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+}
+
+html[data-ui="material"] .titlebar .win-controls span:hover {
+  background: var(--ds-color-surface-2);
+}
+
+html[data-ui="material"] .titlebar .win-controls span.close:hover {
+  background: var(--ds-color-danger-weak);
+  color: var(--ds-color-danger);
+}
+
+/* 命令条：58px，主操作与次要操作都用胶囊 */
+
+html[data-ui="material"] .toolbar {
+  min-height: 58px;
+  padding: 0 14px;
+  gap: 8px;
+  background: var(--ds-color-surface);
+  border-bottom: 0;
+}
+
+html[data-ui="material"] .toolbar .btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+html[data-ui="material"] .toolbar .btn-primary {
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ds-color-accent) 24%, transparent);
+}
+
+html[data-ui="material"] .toolbar .btn-soft {
+  background: var(--ds-color-accent-weak);
+  border-color: transparent;
+  color: var(--ds-color-accent-hover);
+}
+
+html[data-ui="material"] .toolbar .btn-ghost {
+  border-radius: 999px;
+}
+
+html[data-ui="material"] .toolbar .btn-icon {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ds-color-surface-2);
+}
+
+html[data-ui="material"] .toolbar > .search {
+  flex-basis: 300px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ds-color-surface-2);
+  box-shadow: none;
+}
+
+html[data-ui="material"] .toolbar > .search input {
+  font-size: 12px;
+}
+
+/* 路径条：47px 的胶囊作用域条，左右各留 14px，不贴窗口边缘 */
+
+html[data-ui="material"] .pathbar {
+  min-height: 47px;
+  margin: 0 14px;
+  padding: 0 14px;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ds-color-surface-2);
+}
+
+html[data-ui="material"] .pathbar .chip {
+  border: 0;
+  border-radius: 999px;
+  background: var(--ds-color-surface);
+}
+
+html[data-ui="material"] .pathbar .chip-ghost {
+  background: var(--ds-color-surface);
+}
+
+/* 工作区：M3 主稿是一整块 tonal surface，列表面板与规则面板不再
+   浮在异色底上，也不再各自套一张大圆角卡片。 */
+
+html[data-ui="material"] .workspace {
+  grid-template-columns: 54px minmax(0, 1fr);
+  background: var(--ds-color-bg);
+}
+
+/* M3 主稿是 54px 导航栏；图标居中，选中态用圆角胶囊。 */
+html[data-ui="material"] .nav {
+  align-items: center;
+  padding: 8px 0;
+  gap: 4px;
+}
+
+html[data-ui="material"] .nav-group {
+  width: 100%;
+}
+
+html[data-ui="material"] .nav-group .nav-label {
+  display: none;
+}
+
+html[data-ui="material"] .nav-items-inner {
+  align-items: center;
+  gap: 2px;
+}
+
+html[data-ui="material"] .nav-item {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+html[data-ui="material"] .nav-item > span {
+  display: none;
+}
+
+html[data-ui="material"] .workbench {
+  padding: 0;
+}
+
+html[data-ui="material"] .panes {
+  gap: 0;
+}
+
+html[data-ui="material"] .main {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 14px 10px 14px 15px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+/* 文件列表是设计稿里的白色卡：标题条上圆角、表体下圆角，
+   两者连成一块，外面露出 #fef7ff 工作区。 */
+html[data-ui="material"] .list-head {
+  background: var(--ds-color-surface);
+  border-radius: 20px 20px 0 0;
+}
+
+html[data-ui="material"] .splitter {
+  background: transparent;
+}
+
+html[data-ui="material"] .rules {
+  background: var(--ds-color-surface);
+  border: 0;
+  border-radius: 22px;
+  margin: 14px 14px 14px 0;
+  overflow: hidden;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--ds-color-text) 10%, transparent);
+}
+
+@media (min-width: 1221px) {
+  html[data-ui="material"] .rules:not(.collapsed) {
+    align-self: start;
+    max-height: calc(100% - 28px);
+  }
+}
+
+html[data-ui="material"] .rules.collapsed {
+  border-radius: 18px;
+}
+
+/* 列表头：48px，标题与小统计同一行，下面用一条极浅线接表头 */
+
+html[data-ui="material"] .list-head,
+html[data-ui="material"] .page-head {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  background: var(--ds-color-surface);
+  border-bottom: 0;
+}
+
+html[data-ui="material"] .list-head {
+  border-bottom: 0;
+}
+
+html[data-ui="material"] .list-head .page-head {
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+html[data-ui="material"] .list-head .page-head h1,
+html[data-ui="material"] .page-head h1 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+html[data-ui="material"] .list-stats {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-size: 11px;
+  color: var(--ds-color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-ui="material"] .list-stats i {
+  font-style: normal;
+  margin: 0 6px;
+  opacity: 0.5;
+}
+
+html[data-ui="material"] .list-filters {
+  margin-left: auto;
+}
+
+html[data-ui="material"] .list-actions {
+  gap: 4px;
+  margin-left: 0;
+}
+
+html[data-ui="material"] .list-actions .page-actions {
+  margin-left: 0;
+  gap: 4px;
+}
+
+html[data-ui="material"] .list-actions .mini,
+html[data-ui="material"] .list-actions .clear-btn {
+  height: 26px;
+  border-radius: 999px;
+}
+
+html[data-ui="material"] .list-filters .mini {
+  border-radius: 999px;
+}
+
+/* 表格：表头透明，行做成圆角条；表头与行共用同一网格与内边距 */
+
+html[data-ui="material"] .table {
+  background: var(--ds-color-surface);
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ds-color-text) 7%, transparent);
+}
+
+html[data-ui="material"] .thead {
+  background: var(--ds-color-surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--ds-color-line) 70%, transparent);
+  color: var(--ds-color-text-muted);
+  font-weight: 500;
+}
+
+html[data-ui="material"] .trow {
+  background: var(--ds-color-surface);
+  border-radius: 12px;
+}
+
+html[data-ui="material"] .trow:hover {
+  background: var(--ds-color-surface-2);
+}
+
+html[data-ui="material"] .trow.selected {
+  background: var(--ds-color-accent-weak);
+}
+
+html[data-ui="material"] .trow.conflict,
+html[data-ui="material"] .trow.warnrow {
+  box-shadow: none;
+}
+
+/* 规则链：18px 圆角、无描边、浅色容器；选中态只换底色 */
+
+html[data-ui="material"] .panel-head {
+  height: 48px;
+  padding: 0 14px;
+  background: var(--ds-color-surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--ds-color-line) 70%, transparent);
+}
+
+html[data-ui="material"] .panel-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html[data-ui="material"] .rule-list {
+  padding: 10px;
+  gap: 8px;
+}
+
+html[data-ui="material"] .rule-card {
+  border: 0;
+  border-radius: 18px;
+  background: var(--ds-color-surface-2);
+  box-shadow: none;
+}
+
+html[data-ui="material"] .rule-card.active,
+html[data-ui="material"] .rule-card.open {
+  border: 0;
+  background: var(--ds-color-accent-weak);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ds-color-text) 8%, transparent);
+}
+
+html[data-ui="material"] .rule-card[data-conflict] {
+  border: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-danger) 35%, transparent);
+}
+
+/* 检查器：底部抽屉，头部 48px，圆角只取上沿，不额外压边 */
+
+html[data-ui="material"] .inspector-drawer {
+  margin: 10px 0 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ds-color-surface);
+  box-shadow: 0 -4px 24px color-mix(in srgb, var(--ds-color-text) 8%, transparent);
+}
+
+html[data-ui="material"] .dw-head {
+  height: 44px;
+  padding: 0 14px;
+}
+
+html[data-ui="material"] .dw-tag {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 底部执行条：56px，无上边线，主操作加宽 */
+
+html[data-ui="material"] .actionbar {
+  height: 52px;
+  padding: 0 18px;
+  border-top: 0;
+  background: var(--ds-color-bg);
+}
+
+html[data-ui="material"] .actionbar .btn {
+  border-radius: 999px;
+}
+
+html[data-ui="material"] .actionbar .btn-outline {
+  background: var(--ds-color-surface-2);
+  border-color: transparent;
+}
+
+html[data-ui="material"] .actionbar .btn-primary {
+  min-width: 116px;
+  height: 36px;
+}
+
+/* 左侧导航：M3 的导航项是胶囊，选中只换底色 */
+
+html[data-ui="material"] .nav {
+  background: var(--ds-color-surface);
+  border-right: 0;
+  padding: 12px 8px;
+}
+
+html[data-ui="material"] .nav-item {
+  height: 40px;
+  border-radius: 12px;
+  padding: 0 12px;
+}
+
+html[data-ui="material"] .nav-item.active {
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent-hover);
+}
+
+html[data-ui="material"] .nav-group .nav-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* 设置抽屉里的分段控件也走胶囊 */
+
+html[data-ui="material"] .seg-ctrl {
+  border: 0;
+  border-radius: 999px;
+  background: var(--ds-color-surface-2);
+  padding: 3px;
+}
+
+html[data-ui="material"] .seg-ctrl span {
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+html[data-ui="material"] .seg-ctrl span.on {
+  background: var(--ds-color-surface);
+  color: var(--ds-color-accent-hover);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ds-color-text) 10%, transparent);
+}
+
+html[data-ui="material"] .input,
+html[data-ui="material"] .select {
+  border: 0;
+  border-radius: 10px;
+  background: var(--ds-color-surface-2);
+}
+
+html[data-ui="material"] .input:focus,
+html[data-ui="material"] .select:focus {
+  box-shadow: 0 0 0 2px var(--ds-color-accent);
+}
+
+@media (max-width: 1180px) {
+  html[data-ui="material"] .list-stats {
+    display: none;
+  }
+
+  html[data-ui="material"] .list-actions .page-actions .clear-btn {
+    width: 26px;
+    min-width: 26px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+
+  html[data-ui="material"] .list-actions .page-actions > .mini {
+    width: auto;
+    min-width: 26px;
+    padding: 0 4px;
+    gap: 3px;
+  }
+
+  html[data-ui="material"] .list-actions .page-actions > .mini .num {
+    font-size: 10px;
+  }
+}
+
+/* 对齐 Material 3 设计稿变量：43 / 58 / 47，表头 44 / 34 / 47 */
+html[data-ui="material"] .titlebar { height: 56px; }
+html[data-ui="material"] .toolbar { min-height: 58px; background: var(--ds-color-bg); }
+html[data-ui="material"] .pathbar {
+  height: 38px;
+  min-height: 38px;
+  margin: 0 14px;
+  padding: 0 13px;
+  gap: 10px;
+}
+html[data-ui="material"] .scope-main { display: contents; }
+html[data-ui="material"] .pathbar .right { flex: 0 0 auto; }
+html[data-ui="material"] .filter-trigger {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 999px;
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text-2);
+}
+html[data-ui="material"] .filter-trigger.on {
+  background: var(--ds-color-accent-weak);
+  border-color: transparent;
+}
+html[data-ui="material"] .list-head { height: 44px; min-height: 44px; }
+html[data-ui="material"] .thead { height: 34px; }
+html[data-ui="material"] .trow { height: 47px; }
+html[data-ui="material"] .dw-body { height: 126px; }
+
+/* M3 设计稿没有左侧导航轨：列表与规则链直接铺满工作区 */
+html[data-ui="material"] .workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-ui="material"] .nav {
+  display: none;
+}
+
+html[data-ui="material"] .workbench {
+  padding: 0;
+}
+
+/* 命令条与设计稿一致，只保留「添加文件 / 添加文件夹」与搜索 */
+html[data-ui="material"] .toolbar .tb-plans,
+html[data-ui="material"] .toolbar .tb-history,
+html[data-ui="material"] .toolbar .tb-io {
+  display: none;
+}
+
+/* 规则链固定设计稿的 320px 宽度 */
+html[data-ui="material"] .panes[data-view="files-left"] > .rules:not(.collapsed) {
+  flex-basis: 306px !important;
+  width: 306px !important;
+}
+
+/* 收起时不保留 320px 空列 */
+html[data-ui="material"] .panes[data-view="files-left"] > .rules.collapsed {
+  flex-basis: 48px !important;
+  width: 48px !important;
+}
+
+/* M3 检查器属性页：沿用设计稿的 104×76 缩略图与右侧动作，控件用 M3 胶囊 */
+html[data-ui="material"] .hig-insp-preview {
+  border-radius: 12px;
+}
+
+html[data-ui="material"] .hig-insp-action,
+html[data-ui="material"] .hig-insp-side-btn {
+  border-radius: 999px;
+  border-color: transparent;
+  background: var(--ds-color-surface-2);
+}
+
+/* M3 列表按设计稿响应式：宽窗保留六列，≤1000 收成名称/新名称/状态三列 */
+@media (max-width: 1000px) {
+  html[data-ui="material"] .table {
+    --cols: 34px minmax(150px, 1.55fr) minmax(150px, 1.2fr) 94px !important;
+  }
+
+  html[data-ui="material"] .thead > :nth-child(3),
+  html[data-ui="material"] .thead > :nth-child(4),
+  html[data-ui="material"] .thead > :nth-child(5),
+  html[data-ui="material"] .trow > :nth-child(3),
+  html[data-ui="material"] .trow > :nth-child(4),
+  html[data-ui="material"] .trow > :nth-child(5) {
+    display: none;
+  }
+}
+
+/* 列表头只保留设计稿的「筛选 / 列 / 清空 / 规则链」，低频入口交给检查器与快捷键 */
+html[data-ui="material"] .list-actions [data-testid="edit-meta"] {
+  display: none;
+}
+
+html[data-ui="material"] .list-actions .page-actions .clear-btn {
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+}
+
+html[data-ui="material"] .hig-rules-open:not(.closed) {
+  display: none;
+}
+
+html[data-ui="material"] .hig-rules-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text-2);
+  font-size: 12px;
+}
+
+/* 路径条按设计稿：布局切换不进 M3；隐藏项按窗口宽度逐级收起 */
+html[data-ui="material"] .pathbar .layout-switch {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  html[data-ui="material"] .pathbar .right > .switch-row:nth-child(4) {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  html[data-ui="material"] .pathbar .right > .switch-row:nth-child(3) {
+    display: none;
+  }
+}
+
+/* 检查器属性页宽窗三栏；≤1100 收起右侧动作，与设计稿断点一致 */
+html[data-ui="material"] .hig-insp-split {
+  grid-template-columns: 104px minmax(0, 1fr) 238px;
+}
+
+@media (max-width: 1100px) {
+  html[data-ui="material"] .hig-insp-split {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+
+  html[data-ui="material"] .hig-insp-side {
+    display: none;
+  }
+}
+
+/* M3 检查器头：标题 + 文件名之后紧跟页签，范围计数不进设计稿 */
+
+html[data-ui="material"] .dw-seg {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+html[data-ui="material"] .dw-tag {
+  color: var(--ds-color-text);
+  font-size: 13px;
+}
+
+/* M3 宽窗命令条保留「方案 / 记录」，低频时按设计稿在 ≤1180 收起 */
+html[data-ui="material"] .toolbar .tb-hig-quick {
+  display: flex;
+}
+
+@media (max-width: 1180px) {
+  html[data-ui="material"] .toolbar .tb-hig-quick {
+    display: none;
+  }
+}
+
+/* M3 检查器常驻底部，列表头不另设开关；关闭按钮由顶部收起箭头承担 */
+html[data-ui="material"] .list-actions [data-testid="inspector-toggle"],
+html[data-ui="material"] .inspector [data-testid="inspector-close"] {
+  display: none;
+}
+
+html[data-ui="material"] .rules .rules-add {
+  border: 0;
+  box-shadow: none;
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent-hover);
+  border-radius: 999px;
+}
+html[data-ui="material"] .rules .rules-add:hover {
+  background: color-mix(in srgb, var(--ds-color-accent) 18%, transparent);
+}
+@media (min-width: 1221px) {
+  html[data-ui="material"] .rules .panel-head [data-testid="collapse-rules"] { display: none; }
+}
+
+
+html[data-ui="material"] .pathbar .path {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--ds-color-surface);
+  max-width: 280px;
+}
+
+
+@media (min-width: 1221px) {
+  html[data-ui="material"] .hig-rules-open { display: none !important; }
+}
+
+
+/* 设计稿行卡：视觉层左右内缩、13px 圆角，行本身保持整宽以复用表头网格 */
+html[data-ui="material"] .trow {
+  margin: 0;
+  padding: 0 var(--ds-space-5);
+  border-radius: 0;
+  background: transparent;
+  isolation: isolate;
+}
+html[data-ui="material"] .trow::before {
+  content: "";
+  position: absolute;
+  inset: 0 9px;
+  border-radius: 13px;
+  background: var(--ds-color-surface);
+  z-index: -1;
+}
+html[data-ui="material"] .trow.selected { background: transparent; }
+html[data-ui="material"] .trow.selected::before { background: var(--ds-color-accent-weak); }
+html[data-ui="material"] .trow:hover { background: transparent; }
+html[data-ui="material"] .trow:hover::before { background: var(--ds-color-surface-2); }
+
+html[data-ui="material"] .trow:first-of-type { margin-top: 6px; }
+
+
+html[data-ui="material"] .trow { border-radius: 13px; }

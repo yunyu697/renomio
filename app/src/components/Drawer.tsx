@@ -6,12 +6,12 @@ import {
   checkUpdate, downloadUpdate, installSavedUpdate, onUpdateProgress, openHomepage,
 } from '../lib/bridge';
 import type {
-  BatchSummary, ConflictPolicy, ExplorerMenuStateDto, LocaleSetting, RepairReportDto, SavedUpdate,
-  UpdateInfo, UpdateProgress,
+  BatchSummary, ConflictPolicy, ExplorerMenuStateDto, LocaleSetting, PaletteId, RepairReportDto, SavedUpdate,
+  UiStyle, UpdateInfo, UpdateProgress,
 } from '../lib/types';
 import { isDesktop } from '../lib/bridge';
 import { actionLabelKey, countReport, findingTitleKey, isClean, sortFindings, worstSeverity } from '../lib/repair';
-import { useApp } from '../store';
+import { resolveTheme, useApp } from '../store';
 import { BrandMark } from './BrandMark';
 import { Icon } from './Icon';
 import { LayoutThumb, VIEWS, VIEW_LABEL } from './LayoutSwitch';
@@ -557,9 +557,47 @@ function clampSize(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+const UI_STYLES: Array<{ id: UiStyle; labelKey: string }> = [
+  { id: 'hig', labelKey: 'uiStyle.hig' },
+  { id: 'fluent', labelKey: 'uiStyle.fluent' },
+  { id: 'material', labelKey: 'uiStyle.material' },
+];
+
+const PALETTES: PaletteId[] = ['graphite', 'paper', 'ocean', 'moss', 'violet', 'amber'];
+
+type Swatch = { bg: string; panel: string; accent: string; accent2: string };
+const PALETTE_SWATCH: Record<PaletteId, Record<'light' | 'dark', Swatch>> = {
+  graphite: {
+    light: { bg: '#eef1f6', panel: '#ffffff', accent: '#2f52e0', accent2: '#0f8ba0' },
+    dark: { bg: '#0b0f16', panel: '#151a23', accent: '#829bff', accent2: '#4fc0d6' },
+  },
+  paper: {
+    light: { bg: '#f3efe6', panel: '#fffdf8', accent: '#a13b2c', accent2: '#a85f2f' },
+    dark: { bg: '#171310', panel: '#211c17', accent: '#e78a6a', accent2: '#d9a05b' },
+  },
+  ocean: {
+    light: { bg: '#e8eff4', panel: '#fdfeff', accent: '#0a6c8c', accent2: '#0d7f99' },
+    dark: { bg: '#071318', panel: '#0e1e25', accent: '#48c9dd', accent2: '#2fa7c7' },
+  },
+  moss: {
+    light: { bg: '#eff2ea', panel: '#fbfdf7', accent: '#3f7537', accent2: '#6b9a3f' },
+    dark: { bg: '#0e140f', panel: '#162017', accent: '#8fd47f', accent2: '#b7d468' },
+  },
+  violet: {
+    light: { bg: '#f1eff7', panel: '#fffefe', accent: '#6d3bbf', accent2: '#a155c7' },
+    dark: { bg: '#100b18', panel: '#181122', accent: '#c79bff', accent2: '#e0a6e8' },
+  },
+  amber: {
+    light: { bg: '#f6f0e4', panel: '#fffdf7', accent: '#9a5a00', accent2: '#c07d12' },
+    dark: { bg: '#17110a', panel: '#211a10', accent: '#f0b35a', accent2: '#e2c06a' },
+  },
+};
+
 function SettingsPanel() {
   const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
+  const previewTheme = resolveTheme(settings.theme);
+  const uiStyle = settings.uiStyle ?? 'hig';
   const updateSettings = useApp((s) => s.updateSettings);
   const setTheme = useApp((s) => s.setTheme);
   const setPalette = useApp((s) => s.setPalette);
@@ -707,6 +745,22 @@ function SettingsPanel() {
       <div className="drawer-body">
         <section className="settings-section">
           <h4>{t('settings.interface')}</h4>
+          <Row label={t('settings.uiStyle')} hint={t('settings.uiStyleHint')}>
+            <span className="seg-ctrl" role="radiogroup" aria-label={t('settings.uiStyle')}>
+              {UI_STYLES.map((style) => (
+                <span
+                  key={style.id}
+                  className={uiStyle === style.id ? 'on' : ''}
+                  data-testid={`ui-${style.id}`}
+                  role="radio"
+                  aria-checked={uiStyle === style.id}
+                  onClick={() => updateSettings({ uiStyle: style.id })}
+                >
+                  {t(style.labelKey)}
+                </span>
+              ))}
+            </span>
+          </Row>
           <Row label={t('settings.theme')}>
             <span className="seg-ctrl">
               <span className={settings.theme === 'light' ? 'on' : ''} data-testid="theme-light" onClick={() => setTheme('light')}>{t('settings.light')}</span>
@@ -716,19 +770,29 @@ function SettingsPanel() {
           </Row>
           <Row stacked label={t('settings.palette')} hint={t('settings.paletteHint')}>
             <div className="palette-grid" role="radiogroup" aria-label={t('settings.palette')}>
-              {(['graphite', 'paper', 'ocean', 'moss'] as const).map((palette) => (
-                <button
-                  key={palette}
-                  type="button"
-                  className={`palette-card${settings.palette === palette ? ' on' : ''}`}
-                  data-testid={`palette-${palette}`}
-                  aria-pressed={settings.palette === palette}
-                  onClick={() => setPalette(palette)}
-                >
-                  <span className={`palette-dot p-${palette}`} aria-hidden="true" />
-                  <span>{t(`palette.${palette}`)}</span>
-                </button>
-              ))}
+              {PALETTES.map((palette) => {
+                const sw = PALETTE_SWATCH[palette][previewTheme];
+                return (
+                  <button
+                    key={palette}
+                    type="button"
+                    className={`palette-card${settings.palette === palette ? ' on' : ''}`}
+                    data-testid={`palette-${palette}`}
+                    data-palette-id={palette}
+                    aria-pressed={settings.palette === palette}
+                    aria-label={`${t(`palette.${palette}`)} · ${previewTheme}`}
+                    onClick={() => setPalette(palette)}
+                  >
+                    <span className="palette-preview" aria-hidden="true">
+                      <span className="palette-swatch" style={{ background: sw.accent }} />
+                      <span className="palette-swatch" style={{ background: sw.accent2 }} />
+                      <span className="palette-swatch" style={{ background: sw.bg }} />
+                      <span className="palette-swatch" style={{ background: sw.panel }} />
+                    </span>
+                    <span className="palette-label">{t(`palette.${palette}`)}</span>
+                  </button>
+                );
+              })}
             </div>
           </Row>
           <Row label={t('settings.language')} hint={t('settings.languageHint')}>

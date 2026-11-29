@@ -1,7 +1,7 @@
 {
   "name": "rename-studio",
   "private": true,
-  "version": "1.3.0-RC1",
+  "version": "1.3.0-RC12",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -16,6 +16,10 @@
     "version:check": "node scripts/check-version.mjs",
     "version:selftest": "node scripts/check-version.mjs --self-test",
     "tokens:check": "node scripts/check-design-tokens.mjs",
+    "design:contract": "node scripts/design-contract.mjs",
+    "design:parity": "node scripts/design-parity.mjs",
+    "design:render": "node e2e/design-audit.mjs",
+    "design:verify": "npm run build && node e2e/design-audit.mjs",
     "tokens:update": "node scripts/check-design-tokens.mjs --update",
     "tokens:selftest": "node scripts/check-design-tokens.mjs --self-test",
     "tauri:build": "node scripts/version.mjs && tauri build",

@@ -19,16 +19,9 @@ say('应用已连上 CDP');
 // 1) 打开设置抽屉 → 更新区块
 const opened = await cdp.evaluate(`Boolean(document.querySelector('[data-testid="update-settings"]'))`);
 if (!opened) {
-  // 「更多」按钮的 testid 随版本变过（toolbar-more / toolbar-more-menu），两个都认
-  const clicked = await cdp.evaluate(`(() => {
-    const el = document.querySelector('[data-testid="toolbar-more-menu"]') || document.querySelector('[data-testid="toolbar-more"]');
-    if (!el) return false;
-    el.click();
-    return true;
-  })()`);
-  if (!clicked) throw new Error('找不到「更多」按钮');
-  await cdp.waitFor(`Boolean(document.querySelector('[data-testid="open-settings"]'))`, '更多菜单', 6000);
-  await cdp.click('open-settings');
+  // 设置入口常驻标题栏右侧（macOS 落在命令条最右侧），直接点，不再经「更多」菜单
+  await cdp.waitFor(`Boolean(document.querySelector('[data-testid="titlebar-settings"]'))`, '设置入口', 6000);
+  await cdp.click('titlebar-settings');
   await cdp.waitFor(`Boolean(document.querySelector('.drawer'))`, '设置抽屉', 8000);
 }
 await cdp.waitFor(`Boolean(document.querySelector('[data-testid="update-settings"]'))`, '更新区块', 8000);

@@ -50,7 +50,7 @@ Renomio 是跨平台批量更名工具，不是 macOS 独占 App。因此采用�
 
 ## 6. 文字与色彩
 
-- 字号只用令牌档位（10/11/12/14/16/20/24），不得出现 11.5、13.5 这类半档。
+- 字号只用令牌档位（10/11/12/13/14/16/20/24），不得出现 11.5、13.5 这类半档。13px 只用于标题栏、列表头、规则链头这类面板标题。
 - 正文基准沿用 compact 档 12px，但**表格行与对话框正文不得低于 12px**；表头、时间戳用 11px caption。
 - 强调色只用语义色（`--ds-color-accent`），不硬编码品牌蓝到控件；深浅两套色板必须同源映射。
 - 圆角按角色取：控件 8、卡片 10、面板 14、徽标 4，同一层级内不得混档。
@@ -133,3 +133,38 @@ Renomio 是跨平台批量更名工具，不是 macOS 独占 App。因此采用�
 
 遗留（未在本次处理）：`styles/app.css` 里 `.list-tabs / .tab` 的旧样式块已无引用，可随下次清理删除；
 `toast` 在抽屉展开时会压住抽屉右下角（原 P1 条目）；表头与行在「状态」列的对齐仍是历史遗留。
+## 13. 2026-11-28 HIG 主稿落地（v4）
+
+以三份自包含原型中的 Apple HIG 稿为主稿落进真实前端；Fluent 2 与 Material 3 稿继续保留，后续可按同一 `html[data-ui]` 机制并列挂载。
+
+| 项目 | 落地值 | 实现位置 |
+| --- | --- | --- |
+| 标题栏 | 47px，BrandMark 22px，标题 13px | `components/Titlebar.tsx`、`styles/hig-refresh.css` |
+| 命令条 | 54px，按钮 32px，搜索框 300px 胶囊 | `styles/hig-refresh.css` |
+| 路径条 | 41px | 同上 |
+| 列表头 | 44px，标题 13px，对象数 11px；筛选靠右、动作最右 | `components/MainPane.tsx`、`styles/hig-refresh.css` |
+| 工作台 | 卡片容器 14px 圆角、1px 描边，卡片间距 10px，外围 8px | `styles/hig-refresh.css` |
+| 规则链 | 默认 320px；栏头 44px、标题 13px；规则列表内边距 12/14 | `runtime.ts`、`styles/app.css`、`styles/hig-refresh.css` |
+| 检查器 | 头部 44px（收起态同高），正文 200px（矮窗 150px） | `styles/app.css`、`styles/hig-refresh.css` |
+
+保留项：四套配色（graphite / paper / ocean / moss）、浅色 / 深色 / 跟随系统、全部命令入口与快捷键；本次不改数据流、不改命令集合。窄于 1180px 时隐藏列表对象数，清空与检查器降级为图标。
+
+验证：`npm run build` 通过；`npm run tokens:check` 通过（69 令牌）；`npm run test:e2e` **409 通过 / 0 失败**（含 1100×640@1.5x、浅/深主题、四套配色、五视图 25 组合）。
+
+尚未接入：Fluent 2 / Material 3 的应用内皮肤开关。三份 HTML 原型仍在交付目录，作为后续皮肤的结构与配色依据。
+
+## 14. 2026-11-28 三套外观接入（v5）
+
+Fluent 2 / Material 3 从 HTML 原型接进真实应用，与 HIG 并列挂在 `html[data-ui]` 上；三套共用同一套布局、命令集合与数据流，只切视觉语言。
+
+| 外观 | 关键尺寸 | 形状与表面 | 作用域文件 |
+| --- | --- | --- | --- |
+| Apple HIG（默认） | 标题栏 47、命令条 54、路径条 41、列表头 44 | 14px 卡片、10px 卡片间距、320px 规则栏 | `styles/hig-refresh.css` |
+| Fluent 2 | 标题栏 38、命令条 53、路径条 39 | 5px 方角、列表与规则链平直分区、选中行/导航 3px 左侧强调条 | `styles/fluent-refresh.css` |
+| Material 3 | 顶栏 56、命令条 58、路径条 47、列表头/检查器头 48 | 胶囊按钮与路径条、列表卡 20px、规则卡 22px、选中行 12px 圆角 | `styles/material-refresh.css` |
+
+设置入口：设置 › 界面 › 界面风格，三段选择；新增 `settings.uiStyle`（`hig` / `fluent` / `material`，默认 `hig`），与 `theme`、`palette` 三维独立。`main.tsx` 在 React 首帧前写 `document.documentElement.dataset.ui`，重载不闪回 HIG。五套语言同步新增 `settings.uiStyle`、`settings.uiStyleHint`、`uiStyle.*` 文案；设置 INI 导入按 `DEFAULT_SETTINGS` 形状校验，并额外限制 `uiStyle` 只能是三个枚举值。
+
+验证：`npm run build` 通过；`npm run test:css` 通过（0 孤儿选择器）；`npm run tokens:check` 通过（69 令牌）；`npm run test:e2e` **412 通过 / 0 失败**。E2E 新增：三套皮肤 `data-ui` 与标题栏/工具栏/卡片圆角几何、切换后写入设置、真实重载后首帧 `data-ui=material` 且保持 56px 顶栏与胶囊路径条。
+
+注意：规则栏新默认值为 320px，但旧用户已保存的 400px 不会被自动覆盖；需要时可在设置 › 布局 › 重置尺寸恢复新默认。四套配色、浅色/深色/跟随系统、全部命令入口与快捷键均保留。

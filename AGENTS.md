@@ -5,7 +5,7 @@
 ## 项目
 
 - 产品：Renomio，Windows 批量重命名与文件操作工具（Tauri 2 + React 19 + TypeScript + Vite 7，核心逻辑在 Rust crate `renomio-core`）。
-- 版本：`VERSION` 是唯一来源，当前 `1.2.0-alpha19`；稳定版 `v1.0.0`。
+- 版本：`VERSION` 是唯一来源，当前 `1.3.0-RC12`；稳定版 `v1.0.0`。
 - 仓库：`yunyu697/renomio`（源码与 Releases 同仓）。当前只发布 Windows x64。
 - 许可证见 `LICENSE`，第三方见 `THIRD-PARTY-NOTICES.md`。
 

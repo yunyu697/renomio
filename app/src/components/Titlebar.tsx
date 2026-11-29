@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { isDesktop } from '../lib/bridge';
 import { PRODUCT_NAME } from '../lib/branding';
 import { useTranslation } from '../i18n';
@@ -26,21 +25,7 @@ async function windowAction(action: 'minimize' | 'maximize' | 'close'): Promise<
 export function Titlebar() {
   const { t } = useTranslation();
   const os = useApp((s) => s.env.os);
-  const theme = useApp((s) => s.settings.theme);
-  const setTheme = useApp((s) => s.setTheme);
-  const [systemDark, setSystemDark] = useState(false);
-  useEffect(() => {
-    try {
-      const media = window.matchMedia('(prefers-color-scheme: dark)');
-      const onChange = () => setSystemDark(media.matches);
-      onChange();
-      media.addEventListener('change', onChange);
-      return () => media.removeEventListener('change', onChange);
-    } catch {
-      return undefined;
-    }
-  }, []);
-  const effective = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
+  const openDrawer = useApp((s) => s.openDrawer);
   const showToast = useApp((s) => s.showToast);
 
   const act = (action: 'minimize' | 'maximize' | 'close') => () => {
@@ -60,16 +45,18 @@ export function Titlebar() {
 
   return (
     <div className="titlebar" data-tauri-drag-region>
-      <BrandMark size={16} />
+      <BrandMark size={22} />
       <span className="tb-title" data-tauri-drag-region>{PRODUCT_NAME}</span>
       <div className="tb-spacer" data-tauri-drag-region />
       <button
-        className="btn-icon tb-theme"
+        className="btn-icon tb-settings"
         type="button"
-        title={effective === 'light' ? t('title.themeDark') : t('title.themeLight')}
-        onClick={() => setTheme(effective === 'light' ? 'dark' : 'light')}
+        data-testid="titlebar-settings"
+        title={t('toolbar.settings')}
+        aria-label={t('toolbar.settings')}
+        onClick={() => openDrawer('settings')}
       >
-        {effective === 'light' ? '◐' : '☀'}
+        <Icon name="settings" />
       </button>
       {os === 'windows' && (
         <div className="win-controls">

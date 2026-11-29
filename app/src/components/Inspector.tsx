@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '../i18n';
-import type { InspectorMode } from '../lib/types';
+import type { InspectorMode, RowStatus } from '../lib/types';
 import { useApp } from '../store';
 import { Icon, type IconName } from './Icon';
 import { MetaEditorBody } from './MetaEditDialog';
@@ -8,6 +8,18 @@ import { AttrBody, MoveBody, TimeBody } from './OpsBodies';
 import { ExifClearPanel } from './ExifClearPanel';
 import { TextEncodingBody } from './TextEncodingBody';
 import { matchesKind } from '../lib/fileKind';
+import { readImagePreview, revealPath } from '../lib/bridge';
+import { formatSize, formatTime } from '../lib/format';
+import { usePreview } from '../hooks/usePreview';
+
+const STATUS_KEY: Record<RowStatus, string> = {
+  ready: 'row.ready',
+  unchanged: 'row.unchanged',
+  conflict: 'row.conflict',
+  warn: 'row.warn',
+  invalid: 'row.invalid',
+  off: 'row.off',
+};
 
 const TABS: Array<{ id: InspectorMode; labelKey: string; icon: IconName }> = [
   { id: 'attrs', labelKey: 'inspector.tab.attrs', icon: 'eye' },
@@ -29,12 +41,40 @@ export function Inspector() {
   const mode = useApp((s) => s.inspector.mode);
   const closeInspector = useApp((s) => s.closeInspector);
   const setInspectorMode = useApp((s) => s.setInspectorMode);
+  const uiStyle = useApp((s) => s.settings.uiStyle ?? 'hig');
   const [collapsed, setCollapsed] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewNonce, setPreviewNonce] = useState(0);
+  const [attrOpen, setAttrOpen] = useState(false);
+  const preview = usePreview();
 
   // 保持引用稳定，避免勾选变化之外的渲染触发面板内部重复读取
   const targets = useMemo(() => entries.filter((e) => e.selected && !e.isDir), [entries]);
   const imageTargets = useMemo(() => targets.filter((e) => matchesKind('image', e)), [targets]);
   const textTargets = useMemo(() => targets.filter((e) => matchesKind('text', e)), [targets]);
+  const previewTarget = imageTargets[0] ?? null;
+
+  useEffect(() => {
+    let live = true;
+    setPreviewUrl(null);
+    if (uiStyle !== 'hig' || mode !== 'attrs' || !previewTarget) return () => { live = false; };
+    void readImagePreview(previewTarget.path).then((url) => {
+      if (live) setPreviewUrl(url);
+    });
+    return () => {
+      live = false;
+    };
+  }, [uiStyle, mode, previewTarget?.path, previewNonce]);
+
+  const one = targets.length === 1 ? targets[0] : null;
+  const subject = one ?? previewTarget ?? targets[0] ?? null;
+  const ext = subject?.name.split('.').pop()?.toUpperCase() ?? '';
+  const subjectRow = one ? preview.rows.find((r) => r.entry.path === one.path) : undefined;
+  const kindLabel = subject?.isDir
+    ? t('type.folder')
+    : ext
+      ? `${ext} · ${t('type.file')}`
+      : t('type.file');
 
   const applicable = mode === 'exif' ? imageTargets : mode === 'encoding' ? textTargets : targets;
   const emptyMessage =
@@ -65,8 +105,13 @@ export function Inspector() {
             {targets.length === 1 ? targets[0].name : `${targets[0].name} …`}
           </span>
         )}
-        <span className="dw-scope" data-testid="inspector-scope">
-          {t('inspector.scope', { count: targets.length })}
+        <span
+          className="dw-scope"
+          data-testid="inspector-scope"
+          data-count={targets.length}
+          title={t('inspector.scope', { count: targets.length })}
+        >
+          {t('inspector.details')}
         </span>
         <div className="dw-seg" role="tablist" aria-label={t('inspector.title')}>
           {TABS.map((tab) => (
@@ -119,11 +164,154 @@ export function Inspector() {
               <p>{emptyMessage}</p>
             </div>
           ) : mode === 'attrs' ? (
-            <AttrBody targets={targets} onClose={closeInspector} />
+            <div className="hig-insp-content" data-attr-open={attrOpen ? 'true' : 'false'}>
+                <div className="hig-insp-split">
+                  <aside
+                    className="hig-insp-preview"
+                    data-kind={ext === 'PDF' ? 'pdf' : ['DOC', 'DOCX', 'TXT', 'MD', 'RTF'].includes(ext) ? 'doc' : 'other'}
+                    data-testid="inspector-preview"
+                  >
+                    {previewUrl ? (
+                      <img src={previewUrl} alt={previewTarget?.name ?? ''} />
+                    ) : (
+                      <span className="hig-insp-preview-fallback">
+                        <Icon name="image" size={22} />
+                      </span>
+                    )}
+                    {subject && <span className="hig-insp-thumb-label">{one ? ext || 'FILE' : 'MIXED'}</span>}
+                  </aside>
+                  <div className="hig-insp-detail">
+                    <div className="hig-insp-summary" data-testid="inspector-summary">
+                      <div className="hig-insp-sum-head">
+                        <span className="hig-insp-sum-name" title={subject?.name}>
+                          {one ? one.name : t('inspector.multiTitle', { count: targets.length })}
+                        </span>
+                        <span>
+                          {one
+                            ? `${formatSize(one.size)} · ${kindLabel}`
+                            : `${t('inspector.filesCount', { count: targets.length })} · ${t('inspector.mixedTypes')}`}
+                        </span>
+                      </div>
+                      <div className="hig-insp-sum-grid">
+                        <div className="hig-insp-item">
+                          <span className="k">{t('lc.type')}</span>
+                          <b>{one ? kindLabel : t('inspector.mixedTypes')}</b>
+                        </div>
+                        <div className="hig-insp-item">
+                          <span className="k">{t('lc.location')}</span>
+                          <b title={one?.parent}>{one?.parent ?? t('inspector.multiLocation')}</b>
+                        </div>
+                        <div className="hig-insp-item">
+                          <span className="k">{t('lc.modified')}</span>
+                          <b>{one ? formatTime(one.modified) : t('inspector.mixedModified')}</b>
+                        </div>
+                        <div className="hig-insp-item">
+                          <span className="k">{t('ops.readonly')}</span>
+                          <b>{one ? (one.readonly ? t('inspector.readOnly') : t('inspector.readWrite')) : t('inspector.mixedPermission')}</b>
+                        </div>
+                        <div className="hig-insp-item">
+                          <span className="k">{t('inspector.newNameShort')}</span>
+                          <b className="new" title={one ? subjectRow?.newName ?? one.name : undefined}>
+                            {one ? subjectRow?.newName ?? one.name : t('inspector.ruleGenerated')}
+                          </b>
+                        </div>
+                        <div className="hig-insp-item">
+                          <span className="k">{t('column.status')}</span>
+                          <b data-status={subjectRow?.status ?? (one?.selected ? 'ready' : 'off')}>
+                            {one
+                              ? subjectRow
+                                ? t(STATUS_KEY[subjectRow.status])
+                                : t(one.selected ? 'row.ready' : 'row.off')
+                              : t('inspector.selectedCount', { count: targets.length })}
+                          </b>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="hig-insp-detail-actions">
+                      {subject && (
+                        <button
+                          className="hig-insp-action"
+                          type="button"
+                          onClick={() => void revealPath(subject.path).catch(() => undefined)}
+                        >
+                          <Icon name="folder" size={11} />{t('menu.reveal')}
+                        </button>
+                      )}
+                      <button
+                        className="hig-insp-action"
+                        type="button"
+                        disabled={!previewTarget}
+                        onClick={() => setPreviewNonce((n) => n + 1)}
+                      >
+                        <Icon name="refresh" size={11} />{t('inspector.refreshPreview')}
+                      </button>
+                      <button
+                        className={`hig-insp-action hig-insp-writeback${attrOpen ? ' on' : ''}`}
+                        type="button"
+                        data-testid="hig-attr-toggle"
+                        aria-expanded={attrOpen}
+                        aria-controls="hig-attr-ops"
+                        onClick={() => setAttrOpen((v) => !v)}
+                      >
+                        <Icon name="shield" size={11} />
+                        {attrOpen ? t('inspector.writebackClose') : t('inspector.writeback')}
+                      </button>
+                    </div>
+                  </div>
+                  <aside className="hig-insp-side">
+                    <button
+                      className="hig-insp-side-btn"
+                      type="button"
+                      data-testid="hig-edit-meta"
+                      onClick={() => {
+                        setInspectorMode('meta');
+                        setCollapsed(false);
+                      }}
+                    >
+                      <Icon name="tag" size={12} />{t('inspector.editMeta')}
+                    </button>
+                    <button
+                      className="hig-insp-side-btn"
+                      type="button"
+                      data-testid="hig-organize"
+                      onClick={() => {
+                        setInspectorMode('organize');
+                        setCollapsed(false);
+                      }}
+                    >
+                      <Icon name="folder" size={12} />{t('inspector.organizeAction')}
+                    </button>
+                    <span className="hig-insp-side-hint">{t('inspector.attrHint')}</span>
+                  </aside>
+                </div>
+                <div
+                  className="hig-insp-ops"
+                  id="hig-attr-ops"
+                  data-open={attrOpen ? 'true' : 'false'}
+                  data-testid="hig-attr-ops"
+                  aria-hidden={!attrOpen}
+                >
+                  <div className="hig-insp-ops-head">
+                    <span>
+                      <Icon name="shield" size={12} />{t('inspector.writeback')}
+                    </span>
+                    <button
+                      className="btn-icon"
+                      type="button"
+                      title={t('inspector.writebackClose')}
+                      aria-label={t('inspector.writebackClose')}
+                      onClick={() => setAttrOpen(false)}
+                    >
+                      <Icon name="chevron-up" size={13} />
+                    </button>
+                  </div>
+                  <AttrBody targets={targets} onClose={closeInspector} />
+                </div>
+              </div>
           ) : mode === 'meta' ? (
-            <MetaEditorBody paths={targets.map((e) => e.path)} note={t('inspector.metaNote')} />
+            <MetaEditorBody paths={targets.map((e) => e.path)} note={t('inspector.metaNote')} compact />
           ) : mode === 'time' ? (
-            <TimeBody targets={targets} onClose={closeInspector} />
+            <TimeBody targets={targets} onClose={closeInspector} compact />
           ) : mode === 'exif' ? (
             <>
               <div className="meta-edit-hint page-note" data-testid="inspector-exif-note">
@@ -139,7 +327,7 @@ export function Inspector() {
               <TextEncodingBody targets={textTargets} />
             </>
           ) : (
-            <MoveBody targets={targets} onClose={closeInspector} />
+            <MoveBody targets={targets} onClose={closeInspector} compact />
           )}
         </div>
       )}

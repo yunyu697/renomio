@@ -4,6 +4,9 @@ import './styles/design-system-tokens.css';
 import '@foundation/tokens.css';
 import './styles/app.css';
 import './styles/shell.css';
+import './styles/hig-refresh.css';
+import './styles/fluent-refresh.css';
+import './styles/material-refresh.css';
 import { App } from './App';
 import { startupReport } from './lib/bridge';
 import type { StartupMark } from './lib/types';
@@ -12,6 +15,9 @@ import { settingsStore } from './runtime';
 
 const host = document.getElementById('root');
 if (!host) throw new Error('#root 未找到');
+
+// 设计语言标记：三套外观层各自只认 html[data-ui] 上的值，首帧前定好避免闪烁。
+document.documentElement.dataset.ui = settingsStore.value.uiStyle ?? 'hig';
 
 // 首帧之前确定语言：显式 ?lang= > 用户设置 > 系统语言 > 简体中文
 setUiLocale(resolveLocale(settingsStore.value.language ?? 'system'));

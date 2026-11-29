@@ -46,6 +46,7 @@ export function App() {
   const migration = useApp((s) => s.migration);
   const settings = useApp((s) => s.settings);
   const setLayout = useApp((s) => s.setLayout);
+  const setRulesCollapsed = useApp((s) => s.setRulesCollapsed);
   const panesRef = useRef<HTMLDivElement | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const [dragSize, setDragSize] = useState<number | null>(null);
@@ -86,6 +87,27 @@ export function App() {
   useEffect(() => {
     if (!narrow) setNavExpanded(false);
   }, [narrow]);
+
+  /**
+   * HIG 窄窗：默认视图（列表 + 右侧规则）把规则链让位给列表，
+   * 收进列表头的一枚按钮；打开时是贴齐主卡右缘的浮层。
+   */
+  const higNarrow = settings.uiStyle === 'hig' && narrow;
+  const higRulesOverlay = higNarrow && layout.view === 'files-left';
+  const prevHigNarrow = useRef(false);
+
+  // HIG 设计稿：进入窄窗默认把规则链收成列表头按钮，回宽窗再展开。
+  // 只在宽度 / 预设切换时动一次，不覆盖用户在窄窗里手动展开的状态。
+  useEffect(() => {
+    if (settings.uiStyle !== 'hig') {
+      prevHigNarrow.current = false;
+      return;
+    }
+    const collapse = higNarrow && layout.view === 'files-left';
+    if (collapse === prevHigNarrow.current) return;
+    prevHigNarrow.current = collapse;
+    setRulesCollapsed(collapse);
+  }, [higNarrow, layout.view, settings.uiStyle, setRulesCollapsed]);
 
   /** 高级模式下拖动分隔条；松手时把尺寸写进设置（重启后保留）。 */
   const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -145,6 +167,20 @@ export function App() {
     </div>
   );
 
+  const showRules = !higNarrow || !settings.ruleUi.collapsed;
+  const rulesLayer = (
+    <>
+      {higNarrow && showRules && (
+        <button
+          className="hig-rules-scrim"
+          type="button"
+          aria-label={t('rules.collapse')}
+          onClick={() => setRulesCollapsed(true)}
+        />
+      )}
+      {showRules && <RulesPanel />}
+    </>
+  );
   const panes = compact ? (
     <>
       <MainPane />
@@ -153,15 +189,15 @@ export function App() {
     </>
   ) : rulesFirst ? (
     <>
-      <RulesPanel />
-      {splitter}
+      {rulesLayer}
+      {showRules && splitter}
       <MainPane />
     </>
   ) : (
     <>
       <MainPane />
-      {splitter}
-      <RulesPanel />
+      {showRules && splitter}
+      {rulesLayer}
     </>
   );
   const dismissMigrationNotice = useApp((s) => s.dismissMigrationNotice);
@@ -414,6 +450,7 @@ export function App() {
         data-advanced={settings.layout.advanced}
         data-narrow={narrow ? 'true' : 'false'}
         data-nav={narrow ? (navExpanded ? 'expanded' : 'rail') : 'full'}
+        data-hig-rules-overlay={higRulesOverlay ? 'true' : 'false'}
       >
         <Nav
           narrow={narrow}

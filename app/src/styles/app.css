@@ -592,12 +592,15 @@ html[data-theme="dark"] .brand-mark {
   min-width: 0;
 }
 
+/* 三套皮肤默认共用路径行；M3 需要把左侧条件收进一枚胶囊 */
+.scope-main { display: contents; }
+
 .path {
   display: inline-flex;
   align-items: center;
   gap: var(--ds-space-role-inline);
   color: var(--ds-color-text-2);
-  font-family: var(--mono);
+  font-family: inherit;
   font-size: var(--ds-type-role-caption);
   max-width: 200px;
   flex: 0 1 auto;
@@ -648,6 +651,16 @@ html[data-theme="dark"] .brand-mark {
   cursor: pointer;
   border: 1px solid var(--ds-color-accent-weak);
   font-weight: var(--ds-font-weight-500);
+}
+
+.chip-action:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.chip-action:disabled:hover {
+  color: inherit;
+  border-color: var(--ds-color-accent-weak);
 }
 
 .chip-action:hover {
@@ -839,8 +852,8 @@ html[data-theme="dark"] .brand-mark {
 
 .panes[data-view="files-left"] > .rules,
 .panes[data-view="rules-left"] > .rules {
-  flex-basis: var(--rules-side, 400px);
-  width: var(--rules-side, 400px);
+  flex-basis: var(--rules-side, 320px);
+  width: var(--rules-side, 320px);
 }
 
 .panes[data-view="rules-left"] > .rules {
@@ -1054,10 +1067,11 @@ html[data-theme="dark"] .brand-mark {
   /* 抽屉正文高度：常规 200px，矮窗（≤760）压到 150px，把高度还给表格 */
   height: 200px;
   overflow: auto;
-  padding: var(--ds-space-4) var(--ds-space-role-field) var(--ds-space-5);
+  /* 与设计稿 .inspector-body 一致：2px 14px 12px，动作行间距 10px */
+  padding: 2px 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-4);
+  gap: 10px;
 }
 
 @media (max-height: 760px) {
@@ -1611,6 +1625,35 @@ html[data-theme="dark"] .brand-mark {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
+/* 名称两行：主名 + 类型/大小/目录，行高不撑破 42px 行 */
+.name-stack {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.name-stack .txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name-sub {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ds-font-size-10);
+  line-height: 1.15;
+  color: var(--ds-color-text-muted);
+  letter-spacing: 0;
+}
+
 /* 窄窗收敛列时：给文件名让出空间，元数据快捷键隐藏（侧栏功能页仍可进入）。 */
 
 .table[data-compact="1"] .name-cell .txt {
@@ -1630,7 +1673,15 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .file-ico {
-  width: 18px; height: 18px; flex: 0 0 auto; display: grid; place-items: center; border-radius: var(--ds-radius-role-tag); background: var(--ds-color-surface-3); color: var(--ds-color-text-2);
+  width: 24px; height: 20px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 4px; background: var(--ds-color-surface-3); color: var(--ds-color-text-2);
+}
+
+.file-ico .file-ext {
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: 0.02em;
 }
 
 .file-ico svg {
@@ -2243,6 +2294,36 @@ html[data-theme="dark"] .brand-mark {
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--ds-font-size-12);
+}
+
+.rule-row .rule-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.rule-row .rule-name b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ds-font-size-12);
+  font-weight: var(--ds-font-weight-600);
+  color: var(--ds-color-text);
+  line-height: 1.25;
+}
+
+.rule-row .rule-name > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ds-font-size-10);
+  color: var(--ds-color-text-muted);
+  line-height: 1.25;
 }
 
 .rule-step {
@@ -4102,10 +4183,6 @@ body.marquee-active * {
   flex: 0 0 auto; color: var(--ds-color-text-2);
 }
 
-.pop-sep {
-  height: 1px; margin: var(--ds-space-2) var(--ds-space-3); background: var(--ds-color-line);
-}
-
 /* 执行条：状态段落与动作之间用分隔点，不再单占一条底栏 */
 
 .actionbar .selection .sep {
@@ -4145,4 +4222,10 @@ body.marquee-active * {
   .pathbar .switch-row .lbl {
     display: none;
   }
+}
+
+/* 空列表：仍保留设计稿的表头与列头，空态落在表体里 */
+.tbody > .table-empty {
+  min-height: 360px;
+  padding: 48px var(--ds-space-role-region) 0;
 }

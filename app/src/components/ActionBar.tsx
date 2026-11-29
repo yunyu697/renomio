@@ -58,11 +58,11 @@ export function ActionBar() {
       )}
       <div className="spacer" />
       <div className="btns">
-        <button className="btn btn-outline" type="button" data-testid="action-preview" onClick={openPreview} disabled={!entries.length}>
-          <Icon name="eye" />{t('action.preview')}
-        </button>
         <button className="btn btn-soft" type="button" data-testid="action-undo" onClick={() => void undoLast()} disabled={!canUndo || undoBusy || applying}>
           <Icon name="undo" />{t('action.undo')} <span className="kbd">Ctrl Z</span>
+        </button>
+        <button className="btn btn-outline" type="button" data-testid="action-preview" onClick={openPreview} disabled={!entries.length}>
+          <Icon name="eye" />{t('action.preview')}
         </button>
         <button
           className="btn btn-primary"

@@ -6,6 +6,7 @@ import { logToDisk } from './lib/bridge';
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'light',
   palette: 'graphite',
+  uiStyle: 'hig',
   language: 'system',
   strictWindowsNames: true,
   readonlySkip: false,
@@ -45,9 +46,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   layout: {
     view: 'files-left',
     advanced: false,
-    side: 400,
+    side: 320,
     stack: 320,
-    sizes: { 'files-left': 400, 'rules-left': 400, 'files-top': 320, 'rules-top': 320 },
+    sizes: { 'files-left': 320, 'rules-left': 320, 'files-top': 320, 'rules-top': 320 },
     compactOpen: false,
   },
 };

@@ -135,6 +135,10 @@ export function validateImportedSettings(raw: unknown): { patch: Partial<AppSett
       ignoredKeys.push(`${key}（类型不符）`);
       continue;
     }
+    if (key === 'uiStyle' && value !== 'hig' && value !== 'fluent' && value !== 'material') {
+      ignoredKeys.push(`${key}（未知外观）`);
+      continue;
+    }
     if (key === 'rules') {
       const { rules, dropped } = sanitizeRules(value);
       if (dropped > 0) ignoredKeys.push(`rules（丢弃 ${dropped} 条不完整规则）`);

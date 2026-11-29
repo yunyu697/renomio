@@ -1,0 +1,507 @@
+/* Fluent 2 外观层：Windows 11 的平直表面、5px 圆角与紧凑标题栏。
+   作用域固定在 html[data-ui="fluent"]，不改布局顺序、不删任何命令入口。
+   颜色仍走项目的四套色板与明暗基调，皮肤只改形状、层级与表面关系。 */
+
+html[data-ui="fluent"] {
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI",
+    "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --fluent-chrome-titlebar: #f3f3f3;
+  --fluent-chrome-toolbar: #fbfbfb;
+  --fluent-chrome-pathbar: #f7f7f7;
+  --fluent-chrome-rules: #fafafa;
+  --fluent-chrome-actionbar: #f3f3f3;
+}
+
+/* 深色主题沿用同一套 --ds-* 色板，不能把浅灰常量继续套上去 */
+html[data-ui="fluent"][data-theme="dark"] {
+  --fluent-chrome-titlebar: var(--ds-color-surface-2);
+  --fluent-chrome-toolbar: var(--ds-color-surface);
+  --fluent-chrome-pathbar: var(--ds-color-surface-2);
+  --fluent-chrome-rules: var(--ds-color-surface);
+  --fluent-chrome-actionbar: var(--ds-color-surface-2);
+}
+
+html[data-ui="fluent"] body {
+  font-family: var(--font);
+}
+
+/* 标题栏：38px，品牌与标题靠左，系统式方形窗口按钮 */
+
+html[data-ui="fluent"] .titlebar {
+  height: 38px;
+  padding: 0 0 0 10px;
+  gap: 8px;
+  background: var(--fluent-chrome-titlebar);
+  border-bottom: 1px solid var(--ds-color-line);
+}
+
+html[data-ui="fluent"] .titlebar .brand-mark {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+html[data-ui="fluent"] .titlebar .tb-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+html[data-ui="fluent"] .titlebar .tb-settings {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+html[data-ui="fluent"] .titlebar .tb-settings:hover {
+  background: var(--ds-color-surface-3);
+}
+
+html[data-ui="fluent"] .titlebar .win-controls {
+  gap: 0;
+  align-self: stretch;
+}
+
+html[data-ui="fluent"] .titlebar .win-controls span {
+  width: 46px;
+  height: 30px;
+  border-radius: 0;
+}
+
+html[data-ui="fluent"] .titlebar .win-controls span:hover {
+  background: var(--ds-color-surface-3);
+}
+
+html[data-ui="fluent"] .titlebar .win-controls span.close:hover {
+  background: var(--ds-color-danger);
+  color: var(--ds-color-on-accent);
+}
+
+/* 命令条：53px，5px 圆角，搜索框与按钮同一高度 */
+
+html[data-ui="fluent"] .toolbar {
+  min-height: 53px;
+  padding: 0 12px;
+  gap: 6px;
+  background: var(--fluent-chrome-toolbar);
+  border-bottom: 1px solid var(--ds-color-line);
+}
+
+html[data-ui="fluent"] .toolbar .btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-weight: 500;
+}
+
+html[data-ui="fluent"] .toolbar .btn-primary {
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-color-accent) 24%, transparent);
+}
+
+html[data-ui="fluent"] .toolbar .btn-soft {
+  background: var(--ds-color-surface-2);
+  border-color: var(--ds-color-line);
+}
+
+html[data-ui="fluent"] .toolbar .btn-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+}
+
+html[data-ui="fluent"] .toolbar > .search {
+  flex-basis: 268px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-line-strong);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ds-color-text) 4%, transparent);
+}
+
+/* 路径条：39px 的浅灰工具带，筛选与布局开关都在同一行 */
+
+html[data-ui="fluent"] .pathbar {
+  min-height: 39px;
+  padding: 0 12px;
+  gap: 6px;
+  background: var(--fluent-chrome-pathbar);
+  border-bottom: 1px solid var(--ds-color-line);
+}
+
+html[data-ui="fluent"] .pathbar .chip {
+  border-radius: 4px;
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-line);
+}
+
+html[data-ui="fluent"] .pathbar .chip-ghost {
+  border-color: var(--ds-color-line);
+  background: var(--ds-color-surface);
+}
+
+/* 工作区：列表与规则栏直接贴边，用 1px 线分区，不套卡片 */
+
+html[data-ui="fluent"] .workspace {
+  grid-template-columns: 54px minmax(0, 1fr);
+  background: var(--ds-color-surface);
+}
+
+/* Fluent 2 主稿是 54px 图标导航栏，不是文字侧栏。 */
+html[data-ui="fluent"] .nav {
+  align-items: center;
+  padding: 8px 0;
+  gap: 4px;
+}
+
+html[data-ui="fluent"] .nav-group {
+  width: 100%;
+}
+
+html[data-ui="fluent"] .nav-group .nav-label {
+  display: none;
+}
+
+html[data-ui="fluent"] .nav-items-inner {
+  align-items: center;
+  gap: 2px;
+}
+
+html[data-ui="fluent"] .nav-item {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+html[data-ui="fluent"] .nav-item > span {
+  display: none;
+}
+
+html[data-ui="fluent"] .workbench {
+  padding: 0;
+}
+
+html[data-ui="fluent"] .panes {
+  gap: 10px;
+}
+
+html[data-ui="fluent"] .main {
+  background: var(--ds-color-surface);
+  border: 0;
+  border-radius: 0;
+}
+
+html[data-ui="fluent"] .rules {
+  background: var(--fluent-chrome-rules);
+  border-left: 1px solid var(--ds-color-line);
+  border-radius: 0;
+  align-self: start;
+  max-height: 100%;
+}
+
+html[data-ui="fluent"] .rules.collapsed {
+  border-radius: 0;
+}
+
+/* 列表头与表头：44px / 32px，靠底色分层，不额外加圆角 */
+
+html[data-ui="fluent"] .list-head,
+html[data-ui="fluent"] .page-head {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--ds-color-surface);
+  border-bottom: 1px solid var(--ds-color-line);
+}
+
+html[data-ui="fluent"] .list-head .page-head {
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+html[data-ui="fluent"] .list-head .page-head h1,
+html[data-ui="fluent"] .page-head h1 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+html[data-ui="fluent"] .list-stats {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-size: 11px;
+  color: var(--ds-color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-ui="fluent"] .list-stats i {
+  font-style: normal;
+  margin: 0 6px;
+  opacity: 0.5;
+}
+
+html[data-ui="fluent"] .list-filters {
+  margin-left: auto;
+}
+
+html[data-ui="fluent"] .list-actions {
+  gap: 2px;
+  margin-left: 0;
+}
+
+html[data-ui="fluent"] .list-actions .page-actions {
+  margin-left: 0;
+  gap: 2px;
+}
+
+html[data-ui="fluent"] .list-actions .mini,
+html[data-ui="fluent"] .list-actions .clear-btn {
+  height: 24px;
+}
+
+html[data-ui="fluent"] .thead {
+  background: transparent;
+  border-bottom: 1px solid var(--ds-color-line);
+  font-weight: 600;
+}
+
+html[data-ui="fluent"] .trow:hover {
+  background: var(--ds-color-surface-hover);
+}
+
+html[data-ui="fluent"] .trow.selected {
+  background: var(--ds-color-surface-selected);
+  box-shadow: inset 3px 0 0 var(--ds-color-accent);
+}
+
+/* 规则链：Windows 设置页式的平直卡片，左侧 3px 强调条 */
+
+html[data-ui="fluent"] .panel-head {
+  height: 44px;
+  padding: 0 12px;
+  background: var(--ds-color-surface-2);
+  border-bottom: 1px solid var(--ds-color-line);
+}
+
+html[data-ui="fluent"] .panel-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html[data-ui="fluent"] .rule-list {
+  padding: 8px;
+  gap: 6px;
+}
+
+html[data-ui="fluent"] .rule-card {
+  border: 1px solid var(--ds-color-line);
+  border-left: 3px solid var(--ds-color-accent);
+  border-radius: 6px;
+  background: var(--ds-color-surface);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-color-text) 5%, transparent);
+}
+
+html[data-ui="fluent"] .rule-card.active,
+html[data-ui="fluent"] .rule-card.open {
+  border-color: var(--ds-color-line-strong);
+  border-left-color: var(--ds-color-accent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ds-color-text) 9%, transparent);
+}
+
+/* 检查器：底部抽屉，头部 44px，平直无外圆角 */
+
+html[data-ui="fluent"] .inspector-drawer {
+  border-top: 1px solid var(--ds-color-line);
+  background: var(--ds-color-surface);
+}
+
+html[data-ui="fluent"] .dw-head {
+  height: 44px;
+  padding: 0 12px;
+}
+
+html[data-ui="fluent"] .dw-tag {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 底部执行条：与 Fluent 命令条同高，方角 */
+
+html[data-ui="fluent"] .actionbar {
+  height: 52px;
+  padding: 0 12px;
+  border-top: 1px solid var(--ds-color-line);
+  background: var(--fluent-chrome-actionbar);
+}
+
+html[data-ui="fluent"] .actionbar .btn {
+  border-radius: 5px;
+}
+
+/* 左侧导航：列表选择用 3px 左侧条 + 浅灰底 */
+
+html[data-ui="fluent"] .nav {
+  background: var(--ds-color-surface-2);
+  border-right: 1px solid var(--ds-color-line);
+  padding: 12px 8px;
+}
+
+html[data-ui="fluent"] .nav-item {
+  height: 32px;
+  border-radius: 4px;
+}
+
+html[data-ui="fluent"] .nav-item.active {
+  background: var(--ds-color-surface-3);
+  color: var(--ds-color-text);
+  box-shadow: inset 3px 0 0 var(--ds-color-accent);
+}
+
+html[data-ui="fluent"] .nav-item.active svg {
+  color: var(--ds-color-accent);
+}
+
+@media (max-width: 1180px) {
+  html[data-ui="fluent"] .list-stats {
+    display: none;
+  }
+
+  html[data-ui="fluent"] .list-actions .page-actions .clear-btn {
+    width: 24px;
+    min-width: 24px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+
+  html[data-ui="fluent"] .list-actions .page-actions > .mini {
+    width: auto;
+    min-width: 24px;
+    padding: 0 4px;
+    gap: 3px;
+  }
+
+  html[data-ui="fluent"] .list-actions .page-actions > .mini .num {
+    font-size: 10px;
+  }
+}
+
+/* 对齐 Fluent 2 设计稿：38 / 53 / 39 三段，表头 31、行 39 */
+html[data-ui="fluent"] .titlebar { height: 38px; }
+html[data-ui="fluent"] .toolbar { min-height: 53px; }
+html[data-ui="fluent"] .pathbar { min-height: 39px; }
+html[data-ui="fluent"] .list-head { height: 44px; min-height: 44px; }
+html[data-ui="fluent"] .thead { height: 31px; }
+html[data-ui="fluent"] .trow { height: 39px; }
+html[data-ui="fluent"] .dw-body { height: 119px; }
+
+/* Fluent 设计稿命令条只保留添加入口；低频命令在左侧图标轨 */
+html[data-ui="fluent"] .toolbar .tb-plans,
+html[data-ui="fluent"] .toolbar .tb-history,
+html[data-ui="fluent"] .toolbar .tb-io {
+  display: none;
+}
+
+/* Fluent 2 设计稿：路径条不放布局切换，列表头只留筛选 / 列 / 清空 / 规则链 */
+html[data-ui="fluent"] .pathbar .layout-switch {
+  display: none;
+}
+
+html[data-ui="fluent"] .list-actions [data-testid="edit-meta"] {
+  display: none;
+}
+
+html[data-ui="fluent"] .list-actions .page-actions .clear-btn {
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+}
+
+html[data-ui="fluent"] .hig-rules-open:not(.closed) {
+  display: none;
+}
+
+html[data-ui="fluent"] .hig-rules-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 2px;
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text-2);
+  font-size: 12px;
+}
+
+/* Fluent 检查器常驻底部，列表头不另设开关；页签紧跟标题 */
+html[data-ui="fluent"] .list-actions [data-testid="inspector-toggle"],
+html[data-ui="fluent"] .inspector [data-testid="inspector-close"] {
+  display: none;
+}
+
+
+html[data-ui="fluent"] .dw-seg {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+html[data-ui="fluent"] .rules .rules-add {
+  border-color: var(--ds-color-accent-weak-2);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-accent-hover);
+}
+html[data-ui="fluent"] .rules .rules-add:hover {
+  background: var(--ds-color-accent-weak);
+  border-color: var(--ds-color-accent);
+}
+@media (min-width: 1221px) {
+  html[data-ui="fluent"] .rules .panel-head [data-testid="collapse-rules"] { display: none; }
+}
+
+
+html[data-ui="fluent"] .pathbar .path {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 4px;
+  background: var(--ds-color-surface);
+}
+
+
+@media (min-width: 1221px) {
+  html[data-ui="fluent"] .hig-rules-open { display: none !important; }
+}
+
+
+/* 设计稿行卡：视觉层左右内缩、4px 圆角，行本身保持整宽以复用表头网格 */
+html[data-ui="fluent"] .trow {
+  margin: 0;
+  padding: 0 var(--ds-space-5);
+  border-radius: 0;
+  background: transparent;
+  isolation: isolate;
+}
+html[data-ui="fluent"] .trow::before {
+  content: "";
+  position: absolute;
+  inset: 0 9px;
+  border-radius: 4px;
+  background: var(--ds-color-surface);
+  z-index: -1;
+}
+html[data-ui="fluent"] .trow.selected { background: transparent; }
+html[data-ui="fluent"] .trow.selected::before { background: var(--ds-color-accent-weak); }
+html[data-ui="fluent"] .trow:hover { background: transparent; }
+html[data-ui="fluent"] .trow:hover::before { background: var(--ds-color-surface-2); }
+
+html[data-ui="fluent"] .trow { border-radius: 4px; }

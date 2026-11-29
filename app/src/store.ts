@@ -29,7 +29,7 @@ import type {
   DuplicateReportDto, Entry, EntryFacts, EnvInfo, InspectorMode, LayoutState, ListTab, MetadataInfo, MetaFields, MigrationInfo,
   OpsOutcome, PhotoGroup, PreviewRow, PrivilegeInfo, Rule, RuleType, ScanEntryDto, SessionDto, SkippedChange,
   SnapshotPlanItemDto, SnapshotProgress, SnapshotRestoreResult, SnapshotSummaryDto, StartupMark, ThemeSetting,
-  PaletteId,
+  PaletteId, UiStyle,
 } from './lib/types';
 import { logger, queue, settingsStore } from './runtime';
 
@@ -380,6 +380,11 @@ function applyPalette(palette: PaletteId) {
   document.documentElement.dataset.palette = palette;
 }
 
+/** 外观只切视觉语言；布局、命令集合、持久化键都不变。 */
+function applyUiStyle(uiStyle: UiStyle) {
+  document.documentElement.dataset.ui = uiStyle;
+}
+
 /** 系统主题变化时，仅在「跟随系统」下生效。 */
 function watchSystemTheme() {
   let media: MediaQueryList;
@@ -644,6 +649,7 @@ export const useApp = create<AppState>((set, get) => ({
     const ruleHistory = (await loadRuleHistory()) ?? emptyHistory();
     applyTheme(settings.theme);
     applyPalette(settings.palette);
+    applyUiStyle(settings.uiStyle ?? 'hig');
     watchSystemTheme();
     if (settings.language && settings.language !== 'system') setUiLocale(settings.language);
     const reportMark = (name: string) => {
@@ -1745,6 +1751,7 @@ export const useApp = create<AppState>((set, get) => ({
     set({ settings, applyPolicy: settings.conflictPolicy });
     if (patch.theme) applyTheme(patch.theme);
     if (patch.palette) applyPalette(patch.palette);
+    if (patch.uiStyle) applyUiStyle(patch.uiStyle);
     if (patch.language) {
       setUiLocale(patch.language === 'system' ? detectLocale(navigator.language) : patch.language);
     }

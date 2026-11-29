@@ -7,11 +7,10 @@ import { Icon } from './Icon';
 /**
  * 工具栏末尾的「更多」菜单。
  * HIG：低频命令不进工具栏，收进「更多」；变宽变窄时只由系统/本品做溢出，不额外造一条工具栏。
- * 这里承接「筛选跳转」「快捷键帮助」「设置」三件低频事。
+ * 这里只承接「筛选跳转」「快捷键帮助」两件低频事；设置常驻标题栏右侧，不再藏进菜单。
  */
 export function ToolbarMore() {
   const { t } = useTranslation();
-  const openDrawer = useApp((s) => s.openDrawer);
   const openShortcuts = useApp((s) => s.openShortcuts);
   const openCommands = useApp((s) => s.openCommands);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -100,17 +99,6 @@ export function ToolbarMore() {
           >
             <Icon name="help" size={14} />
             <span>{t('toolbar.shortcuts')}</span>
-          </button>
-          <div className="pop-sep" />
-          <button
-            type="button"
-            role="menuitem"
-            className="pop-item"
-            data-testid="open-settings"
-            onClick={() => { close(); openDrawer('settings'); }}
-          >
-            <Icon name="settings" size={14} />
-            <span>{t('toolbar.settings')}</span>
           </button>
         </div>,
         document.body,

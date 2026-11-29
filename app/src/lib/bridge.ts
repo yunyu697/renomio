@@ -682,6 +682,16 @@ export async function readMetadata(path: string): Promise<MetadataInfo> {
   return invoke<MetadataInfo>('read_metadata', { path });
 }
 
+/** 检查器图片预览：桌面端返回 data URL；演示模式或读不到时返回 null。 */
+export async function readImagePreview(path: string): Promise<string | null> {
+  if (!isDesktop) return null;
+  try {
+    return await invoke<string | null>('read_image_preview', { path });
+  } catch {
+    return null;
+  }
+}
+
 /** 系统文件类型图标：按扩展名（或 `folder`）取与资源管理器一致的 16×16 图标；取不到返回空数组。 */
 export async function fileTypeIcons(exts: string[]): Promise<FileTypeIconDto[]> {
   if (!isDesktop || !exts.length) return [];

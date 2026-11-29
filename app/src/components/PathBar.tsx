@@ -45,47 +45,49 @@ export function PathBar() {
 
   return (
     <div className="pathbar">
-      <span className="path" title={rootLabel}>
-        <Icon name="folder" size={14} style={{ color: 'var(--ds-color-accent)' }} />
-        {rootLabel}
-      </span>
-      <span className={`chip ${includePattern ? 'chip-accent' : 'chip-ghost'}`}>
-        {t('path.keep')}
-        <input
-          id="include-pattern"
-          className="chip-input"
-          value={includePattern}
-          placeholder="*.jpg;*.png"
-          aria-label={t('path.keepAria')}
-          data-testid="include-pattern"
-          onChange={(e) => setIncludePattern(e.target.value)}
-          onKeyDown={(e) => keyInFilter(e, () => setIncludePattern(''))}
-        />
-        {includePattern && (
-          <span className="x" onClick={() => setIncludePattern('')} role="button" aria-label={t('path.clearKeep')}>×</span>
-        )}
-      </span>
-      <span className={`chip ${excludePattern ? 'chip-warn' : 'chip-ghost'}`}>
-        {t('path.exclude')}
-        <input
-          className="chip-input"
-          value={excludePattern}
-          placeholder="*副本*"
-          aria-label={t('path.excludeAria')}
-          data-testid="exclude-pattern"
-          onChange={(e) => setExcludePattern(e.target.value)}
-          onKeyDown={(e) => keyInFilter(e, () => setExcludePattern(''))}
-        />
-        {excludePattern && (
-          <span className="x" onClick={() => setExcludePattern('')} role="button" aria-label={t('path.clearExclude')}>×</span>
-        )}
-      </span>
-      {/* 执行筛选只在填了条件时出现，就贴在条件旁边；Enter 同效，Esc 清空当前输入框 */}
-      {hasPattern && (
+      <div className="scope-main">
+        <span className="path" title={rootLabel}>
+          <Icon name="folder" size={14} style={{ color: 'var(--ds-color-accent)' }} />
+          {rootLabel}
+          {entries.length > 0 && <Icon name="chevron-down" size={11} />}
+        </span>
+        <span className={`chip ${includePattern ? 'chip-accent' : 'chip-ghost'}`}>
+          {t('path.keep')}
+          <input
+            id="include-pattern"
+            className="chip-input"
+            value={includePattern}
+            placeholder="*.jpg;*.png"
+            aria-label={t('path.keepAria')}
+            data-testid="include-pattern"
+            onChange={(e) => setIncludePattern(e.target.value)}
+            onKeyDown={(e) => keyInFilter(e, () => setIncludePattern(''))}
+          />
+          {includePattern && (
+            <span className="x" onClick={() => setIncludePattern('')} role="button" aria-label={t('path.clearKeep')}>×</span>
+          )}
+        </span>
+        <span className={`chip ${excludePattern ? 'chip-warn' : 'chip-ghost'}`}>
+          {t('path.exclude')}
+          <input
+            className="chip-input"
+            value={excludePattern}
+            placeholder="*副本*"
+            aria-label={t('path.excludeAria')}
+            data-testid="exclude-pattern"
+            onChange={(e) => setExcludePattern(e.target.value)}
+            onKeyDown={(e) => keyInFilter(e, () => setExcludePattern(''))}
+          />
+          {excludePattern && (
+            <span className="x" onClick={() => setExcludePattern('')} role="button" aria-label={t('path.clearExclude')}>×</span>
+          )}
+        </span>
+        {/* 设计稿里「筛选」是路径条的常驻入口；没有条件时置灰，填了条件即可执行 */}
         <button
           type="button"
           className="chip chip-accent chip-action"
           data-testid="filter-apply"
+          disabled={!hasPattern}
           title={t('path.applyFilterHint')}
           aria-label={t('path.applyFilter')}
           onClick={applyCurrentFilter}
@@ -93,7 +95,7 @@ export function PathBar() {
           <Icon name="filter" size={12} />
           {t('path.applyFilter')}
         </button>
-      )}
+      </div>
       <div className="right">
         <LayoutSwitch />
         <span className="switch-row" title={t('path.recursiveHint')}>

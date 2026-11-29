@@ -5,7 +5,7 @@ export type IconName =
   | 'doc' | 'video' | 'file' | 'search' | 'filter' | 'undo' | 'play' | 'check' | 'alert'
   | 'info' | 'clock' | 'shield' | 'eye' | 'trash' | 'refresh' | 'minus' | 'maximize' | 'x'
   | 'chevron-down' | 'chevron-right' | 'chevron-up' | 'history' | 'settings' | 'layers'
-  | 'tag' | 'bolt' | 'grid' | 'save' | 'import' | 'help' | 'sort' | 'lock' | 'ban' | 'plus'
+  | 'tag' | 'bolt' | 'grid' | 'columns' | 'save' | 'import' | 'help' | 'sort' | 'lock' | 'ban' | 'plus'
   | 'arrow-up' | 'arrow-down' | 'drag' | 'menu' | 'more' | 'rules';
 
 const PATHS: Record<IconName, string> = {
@@ -43,6 +43,7 @@ const PATHS: Record<IconName, string> = {
   tag: 'M4 4h7l9 9-7 7-9-9z M8 8h.01',
   bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
   grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  columns: 'M4 5h7v14H4z M13 5h7v14h-7z',
   save: 'M5 4h11l3 3v13H5z M8 4v5h7V4 M8 15h8',
   import: 'M12 4v10 M8 10l4 4 4-4 M5 19h14',
   help: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17 M9.5 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.3 M12 16.4a.9.9 0 1 0 0 1.8a.9.9 0 0 0 0-1.8',
