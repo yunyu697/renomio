@@ -47,11 +47,27 @@ M3 的图标导航此前是贴边灰板，和设置页的圆角左栏不是同�
 
 ## 产物
 
-本版三平台产物由 tag CI 构建，带 updater `.sig`；完整 SHA-256 见同 Release 的 `SHA256SUMS`。产物表在 CI 完成后补入。
+本版三平台产物由 tag CI `46323534238` 构建，10/10 通过，带 updater `.sig`；完整 SHA-256 见同 Release 的 `SHA256SUMS`。
+
+| 平台 | 文件 | 大小 (B) | SHA-256 |
+| --- | --- | ---: | --- |
+| Windows | `Renomio_1.3.2_x64-setup.exe` | 3,391,628 | `D305E84035BAF2F29FB5496FEDCDFA22F954B15CD7405F39BEAEE48179474917` |
+| Windows | `Renomio_1.3.2_x64_en-US.msi` | 4,276,224 | `4DC5D0C5DF9841266044E1679727E0474A0F1E3A0426F1780342DE895B74BC73` |
+| macOS | `Renomio_1.3.2_aarch64.dmg` | 4,564,300 | `1AA1DABF4D563C10A5EBCE5E647A864B29FFD37DBEFA4D7D4269DBCF2CB6D03C` |
+| macOS | `Renomio_1.3.2_arm64.app.zip` | 3,988,544 | `82E5229A7D852BC56119215886D3FD60A885C8ACAEDEB1416A4EC7E9A24574EA` |
+| macOS | `Renomio.app.tar.gz` | 4,116,196 | `8029FD5DDB108C4B59F354E0971D1ED7A49FC1D9F0C0A60285A702B8914E2A84` |
+| Linux | `Renomio_1.3.2_amd64.AppImage` | 87,845,368 | `62ED764F3631A720A25EF086A90C6929546AC61D7EF8E10E04F879B624591673` |
+| Linux | `Renomio_1.3.2_amd64.deb` | 4,373,036 | `77864E9BABC2F81A29FC66908F9FD34B34D24B10C090006935C72CEBE1551142` |
+
+6 个 updater 包均通过离线文件签名校验，keyid `a1d8edb60bbc50fd`，trusted comment 的 `file` 与 `version:1.3.2` 均与包一致。
 
 ## 验证
 
 - 三套皮肤 E2E：各 467 通过 / 0 失败
+- 前端 20 个功能自测脚本、TypeScript 与 Vite 生产构建：通过
+- Rust core `cargo test`：通过；tag CI 的 Windows / macOS / Linux 契约测试全绿
+- 安装包合规断言（MSI 机器级、NSIS 双范围、版本一致性）：通过
+- 6 个 updater 包离线文件签名校验：6/6 通过，keyid `a1d8edb60bbc50fd`
 - 真实 EXE 1758×1108 实测：Fluent 2 零间距、Material 3 两侧各 16px、HIG 居中；M3 导航 left=16 / width=54 / radius=16
 - 版本校验：`VERSION=1.3.2`，清单 5 处一致
 
