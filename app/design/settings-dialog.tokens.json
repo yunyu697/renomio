@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "component": "settings-dialog",
+  "global": {
+    "width": 980,
+    "height": 600,
+    "maskPadding": 16,
+    "headerHeight": 56,
+    "mainPaddingX": 20,
+    "navCategoryCount": 6
+  },
+  "skins": {
+    "hig": {
+      "radius": 14,
+      "navWidth": 208,
+      "navItemHeight": 34,
+      "navItemRadius": 7,
+      "sectionRadius": 10,
+      "headerHeight": 56
+    },
+    "fluent": {
+      "radius": 8,
+      "navWidth": 212,
+      "navItemHeight": 36,
+      "navItemRadius": 4,
+      "sectionRadius": 4,
+      "headerHeight": 56
+    },
+    "material": {
+      "radius": 28,
+      "navWidth": 220,
+      "navItemHeight": 40,
+      "navItemRadius": 999,
+      "sectionRadius": 16,
+      "headerHeight": 62
+    }
+  }
+}

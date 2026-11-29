@@ -1090,3 +1090,40 @@ html[data-ui="hig"] .trow:hover { background: transparent; }
 html[data-ui="hig"] .trow:hover::before { background: var(--ds-color-surface-2); }
 
 html[data-ui="hig"] .trow { border-radius: 8px; }
+
+/* 设置弹窗：HIG 的窄侧栏、发丝线分隔与轻材质头部。 */
+html[data-ui="hig"] .drawer.settings-dialog {
+  --settings-dialog-radius: 14px;
+  --settings-nav-width: 208px;
+  --settings-nav-bg: color-mix(in srgb, var(--ds-color-surface-2) 92%, var(--ds-color-surface));
+  --settings-nav-item-radius: 7px;
+  --settings-nav-item-height: 34px;
+  border-color: color-mix(in srgb, var(--ds-color-line-strong) 72%, transparent);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.30), 0 2px 8px rgba(0, 0, 0, 0.12);
+  background: var(--ds-color-surface);
+}
+
+html[data-ui="hig"] .settings-dialog-head {
+  background: color-mix(in srgb, var(--ds-color-surface) 86%, transparent);
+  backdrop-filter: blur(20px) saturate(1.2);
+}
+
+html[data-ui="hig"] .settings-dialog-heading h3 {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+html[data-ui="hig"] .settings-nav-item.on {
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent);
+}
+
+html[data-ui="hig"] .settings-nav-item.on svg {
+  opacity: 1;
+}
+
+html[data-ui="hig"] .settings-dialog .settings-section {
+  border: 1px solid var(--ds-color-line);
+  background: color-mix(in srgb, var(--ds-color-surface-2) 90%, var(--ds-color-surface));
+  box-shadow: none;
+}

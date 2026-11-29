@@ -39,11 +39,24 @@ export function Drawer() {
 
   if (!drawer) return null;
 
+  if (!drawer) return null;
+
+  if (drawer === 'settings') {
+    return (
+      <div
+        className="modal-mask drawer-mask settings-mask"
+        data-drawer={drawer}
+        onClick={closeDrawer}
+      >
+        <SettingsPanel />
+      </div>
+    );
+  }
+
   return (
-    <div className="modal-mask drawer-mask" onClick={closeDrawer}>
-      <div className="drawer" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-mask drawer-mask" data-drawer={drawer} onClick={closeDrawer}>
+      <div className="drawer" data-drawer={drawer} onClick={(e) => e.stopPropagation()}>
         {drawer === 'history' && <HistoryPanel />}
-        {drawer === 'settings' && <SettingsPanel />}
         {drawer === 'about' && <AboutPanel />}
       </div>
     </div>
@@ -593,8 +606,26 @@ const PALETTE_SWATCH: Record<PaletteId, Record<'light' | 'dark', Swatch>> = {
   },
 };
 
+const SETTINGS_TABS = [
+  { id: 'appearance', labelKey: 'settings.navAppearance', icon: 'grid' },
+  { id: 'names', labelKey: 'settings.navNames', icon: 'shield' },
+  { id: 'vars', labelKey: 'settings.navVars', icon: 'tag' },
+  { id: 'data', labelKey: 'settings.navData', icon: 'save' },
+  { id: 'system', labelKey: 'settings.navSystem', icon: 'bolt' },
+  { id: 'updates', labelKey: 'settings.navUpdates', icon: 'refresh' },
+] as const;
+
+type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
+
 function SettingsPanel() {
   const { t } = useTranslation();
+  const closeDrawer = useApp((s) => s.closeDrawer);
+  const [tab, setTab] = useState<SettingsTab>('appearance');
+  useEffect(() => {
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-testid="settings-dialog"]')?.focus();
+    });
+  }, []);
   const settings = useApp((s) => s.settings);
   const previewTheme = resolveTheme(settings.theme);
   const uiStyle = settings.uiStyle ?? 'hig';
@@ -739,10 +770,94 @@ function SettingsPanel() {
     }
   };
 
+  const selectTab = (id: SettingsTab, focus = false) => {
+    setTab(id);
+    if (focus && typeof document !== 'undefined') {
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLButtonElement>(`[data-settings-tab="${id}"]`)?.focus();
+      });
+    }
+  };
+
+  const onNavKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const keys = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    const index = SETTINGS_TABS.findIndex((item) => item.id === tab);
+    let next = index;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = SETTINGS_TABS.length - 1;
+    else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (index + 1) % SETTINGS_TABS.length;
+    else next = (index - 1 + SETTINGS_TABS.length) % SETTINGS_TABS.length;
+    selectTab(SETTINGS_TABS[next].id, true);
+  };
+
   return (
-    <>
-      <DrawerHead title={t('settings.title')} sub={t('settings.sub')} />
-      <div className="drawer-body">
+    <div
+      className="drawer settings-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-dialog-title"
+      data-testid="settings-dialog"
+      data-ui-style={uiStyle}
+      tabIndex={-1}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <div className="settings-dialog-head">
+        <div className="settings-dialog-heading">
+          <h3 id="settings-dialog-title">{t('settings.title')}</h3>
+          <p>{t('settings.sub')}</p>
+        </div>
+        <button
+          className="btn-icon settings-dialog-close"
+          type="button"
+          title={t('drawer.close')}
+          data-testid="settings-close"
+          onClick={closeDrawer}
+        >
+          <Icon name="x" size={15} />
+        </button>
+      </div>
+
+      <div className="settings-dialog-body">
+        <nav className="settings-nav" aria-label={t('settings.navLabel')} data-testid="settings-nav">
+          <div className="settings-nav-eyebrow">{t('settings.navLabel')}</div>
+          <div className="settings-nav-list" role="tablist" aria-orientation="vertical">
+            {SETTINGS_TABS.map((item) => {
+              const selected = item.id === tab;
+              return (
+                <button
+                  key={item.id}
+                  className={`settings-nav-item${selected ? ' on' : ''}`}
+                  id={`settings-tab-${item.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`settings-pane-${item.id}`}
+                  tabIndex={selected ? 0 : -1}
+                  data-settings-tab={item.id}
+                  data-testid={`settings-nav-${item.id}`}
+                  onClick={() => selectTab(item.id)}
+                  onKeyDown={onNavKeyDown}
+                >
+                  <Icon name={item.icon} size={15} />
+                  <span>{t(item.labelKey)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="settings-nav-size">{t('settings.fixedSize')}</div>
+        </nav>
+
+        <div className="settings-main" data-testid="settings-main">
+          <div
+            className="settings-pane"
+            id="settings-pane-appearance"
+            role="tabpanel"
+            aria-labelledby="settings-tab-appearance"
+            hidden={tab !== 'appearance'}
+            data-pane="appearance"
+          >
         <section className="settings-section">
           <h4>{t('settings.interface')}</h4>
           <Row label={t('settings.uiStyle')} hint={t('settings.uiStyleHint')}>
@@ -814,7 +929,16 @@ function SettingsPanel() {
         </section>
 
         <LayoutSection />
+          </div>
 
+          <div
+            className="settings-pane"
+            id="settings-pane-names"
+            role="tabpanel"
+            aria-labelledby="settings-tab-names"
+            hidden={tab !== 'names'}
+            data-pane="names"
+          >
         <section className="settings-section">
           <h4>{t('settings.nameSafety')}</h4>
           <Row label={t('settings.strictNames')} hint={t('settings.strictNamesHint')}>
@@ -914,6 +1038,16 @@ function SettingsPanel() {
           </Row>
         </section>
 
+          </div>
+
+          <div
+            className="settings-pane"
+            id="settings-pane-vars"
+            role="tabpanel"
+            aria-labelledby="settings-tab-vars"
+            hidden={tab !== 'vars'}
+            data-pane="vars"
+          >
         <section className="settings-section" data-testid="user-vars-settings">
           <h4>{t('settings.userVars')}</h4>
           <div className="drawer-note">{t('settings.userVarsHint')}</div>
@@ -949,6 +1083,16 @@ function SettingsPanel() {
           </div>
         </section>
 
+          </div>
+
+          <div
+            className="settings-pane"
+            id="settings-pane-data"
+            role="tabpanel"
+            aria-labelledby="settings-tab-data"
+            hidden={tab !== 'data'}
+            data-pane="data"
+          >
         <section className="settings-section" data-testid="history-settings">
           <h4>{t('settings.historyGroup')}</h4>
           <Row label={t('settings.historyLimit')} hint={t('settings.historyLimitHint')}>
@@ -1179,9 +1323,27 @@ function SettingsPanel() {
             </div>
           )}
         </section>
+          </div>
 
+          <div
+            className="settings-pane"
+            id="settings-pane-updates"
+            role="tabpanel"
+            aria-labelledby="settings-tab-updates"
+            hidden={tab !== 'updates'}
+            data-pane="updates"
+          >
         <UpdateSection />
+          </div>
 
+          <div
+            className="settings-pane"
+            id="settings-pane-system"
+            role="tabpanel"
+            aria-labelledby="settings-tab-system"
+            hidden={tab !== 'system'}
+            data-pane="system"
+          >
         <section className="settings-section">
           <h4>{t('settings.privilege')}</h4>
           <Row label={t('settings.alwaysAdmin')} hint={t('settings.alwaysAdminHint')}>
@@ -1268,8 +1430,10 @@ function SettingsPanel() {
           )}
           {isDemo && <div className="drawer-note" style={{ marginTop: 10 }}>{t('settings.demoEnv')}</div>}
         </section>
+          </div>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 

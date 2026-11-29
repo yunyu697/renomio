@@ -506,3 +506,60 @@ html[data-ui="fluent"] .trow:hover { background: transparent; }
 html[data-ui="fluent"] .trow:hover::before { background: var(--ds-color-surface-2); }
 
 html[data-ui="fluent"] .trow { border-radius: 4px; }
+
+/* 设置弹窗：Fluent 2 的 8px 圆角、Mica 侧栏与左侧强调条。 */
+html[data-ui="fluent"] .drawer.settings-dialog {
+  --settings-dialog-radius: 8px;
+  --settings-nav-width: 212px;
+  --settings-nav-bg: color-mix(in srgb, var(--ds-color-surface-3) 74%, var(--ds-color-surface));
+  --settings-nav-item-radius: 4px;
+  --settings-nav-item-height: 36px;
+  --settings-section-radius: 4px;
+  border-color: var(--ds-color-line-strong);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.30), 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+html[data-ui="fluent"] .settings-dialog-head {
+  border-bottom-color: var(--ds-color-line-strong);
+  background: color-mix(in srgb, var(--ds-color-surface) 88%, transparent);
+  backdrop-filter: blur(24px) saturate(1.35);
+}
+
+html[data-ui="fluent"] .settings-dialog-heading h3 {
+  font-family: "Segoe UI Variable Display", "Segoe UI", var(--font);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html[data-ui="fluent"] .settings-nav {
+  border-right-color: var(--ds-color-line-strong);
+}
+
+html[data-ui="fluent"] .settings-nav-item {
+  padding-left: 14px;
+  border-radius: 4px;
+}
+
+html[data-ui="fluent"] .settings-nav-item.on {
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  box-shadow: inset 3px 0 0 var(--ds-color-accent), 0 0 0 1px var(--ds-color-line);
+}
+
+html[data-ui="fluent"] .settings-nav-item.on svg {
+  color: var(--ds-color-accent);
+  opacity: 1;
+}
+
+html[data-ui="fluent"] .settings-dialog .settings-section {
+  border: 1px solid var(--ds-color-line);
+  border-radius: 4px;
+  background: var(--ds-color-surface);
+  box-shadow: none;
+}
+
+html[data-ui="fluent"] .settings-dialog .settings-section h4::before {
+  width: 2px;
+  height: 12px;
+  background: var(--ds-color-accent);
+}

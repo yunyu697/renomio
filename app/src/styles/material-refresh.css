@@ -751,3 +751,80 @@ html[data-ui="material"] .trow:first-of-type { margin-top: 6px; }
 
 
 html[data-ui="material"] .trow { border-radius: 13px; }
+
+/* 设置弹窗：M3 的 28px 大圆角、tonal 侧栏与填充式选中胶囊。 */
+html[data-ui="material"] .drawer.settings-dialog {
+  --settings-dialog-radius: 28px;
+  --settings-nav-width: 220px;
+  --settings-header-height: 62px;
+  --settings-nav-bg: var(--ds-color-surface-2);
+  --settings-nav-item-radius: 999px;
+  --settings-nav-item-height: 40px;
+  --settings-main-pad-x: 22px;
+  --settings-section-radius: 16px;
+  border: 0;
+  box-shadow: 0 38px 90px rgba(0, 0, 0, 0.34), 0 4px 14px rgba(0, 0, 0, 0.16);
+}
+
+html[data-ui="material"] .settings-dialog-head {
+  border-bottom: 0;
+}
+
+html[data-ui="material"] .settings-dialog-heading h3 {
+  font-family: "Roboto", "Segoe UI Variable Text", var(--font);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+html[data-ui="material"] .settings-dialog-heading p {
+  font-size: var(--ds-type-role-body);
+}
+
+html[data-ui="material"] .settings-nav {
+  border-right: 0;
+  padding-top: 4px;
+}
+
+html[data-ui="material"] .settings-nav-eyebrow {
+  letter-spacing: 0.12em;
+}
+
+html[data-ui="material"] .settings-nav-item {
+  padding: 0 16px;
+  font-size: var(--ds-type-role-body);
+}
+
+html[data-ui="material"] .settings-nav-item.on {
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent);
+  font-weight: 600;
+}
+
+html[data-ui="material"] .settings-nav-item.on svg {
+  color: var(--ds-color-accent);
+  opacity: 1;
+}
+
+html[data-ui="material"] .settings-dialog .settings-section {
+  border: 0;
+  border-radius: var(--settings-section-radius);
+  background: var(--ds-color-surface-2);
+  box-shadow: none;
+}
+
+html[data-ui="material"] .settings-dialog .settings-section h4::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ds-color-accent);
+}
+
+html[data-ui="material"] .settings-dialog .settings-section h4 {
+  color: var(--ds-color-text);
+  font-weight: 500;
+}
+
+html[data-ui="material"] .settings-dialog .settings-row {
+  padding: 10px 0;
+}

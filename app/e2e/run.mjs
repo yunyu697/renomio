@@ -15,6 +15,7 @@ const DIST = path.join(APP_ROOT, 'dist');
 const SHOTS = path.join(HERE, 'screenshots');
 const REPORT_JSON = path.join(HERE, 'report.json');
 const REPORT_MD = path.join(HERE, 'report.md');
+const SETTINGS_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'settings-dialog.tokens.json'), 'utf8'));
 let HTTP_PORT = Number(process.env.E2E_PORT || 4173);
 let CDP_PORT = Number(process.env.E2E_CDP_PORT || 9333);
 const RUN_LOG = path.join(HERE, 'run.log');
@@ -291,6 +292,17 @@ async function main() {
     const openSettings = async () => {
       await click('[data-testid="titlebar-settings"]');
       await waitFor(`document.querySelector('.drawer')`, '设置抽屉打开');
+    };
+    const openSettingsTab = async (tab) => {
+      if (!(await evaluate(`Boolean(document.querySelector('.drawer.settings-dialog'))`))) {
+        await openSettings();
+      }
+      await click(`[data-testid="settings-nav-${tab}"]`);
+      await waitFor(
+        `!document.querySelector('#settings-pane-${tab}')?.hasAttribute('hidden')`,
+        `设置分类 ${tab}`,
+      );
+      await sleep(120);
     };
     /** 检查器已改为列表下方的底部抽屉：六类操作走分段控件，入口仍是页头的检查器开关 */
     const openInspectorMode = async (mode) => {
@@ -782,6 +794,71 @@ async function main() {
     // 主题
     await openSettings();
     await waitFor(`document.querySelector('.drawer')`, '设置抽屉');
+    await sleep(240);
+    const settingsGeometry = await evaluate(`(() => {
+      const dialog = document.querySelector('.drawer.settings-dialog');
+      const mask = document.querySelector('.settings-mask');
+      if (!dialog || !mask) return null;
+      const box = dialog.getBoundingClientRect();
+      const nav = document.querySelector('[data-testid="settings-nav"]');
+      const main = document.querySelector('[data-testid="settings-main"]');
+      const active = document.querySelector('.settings-nav-item.on');
+      const style = getComputedStyle(dialog);
+      return {
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        tokenWidth: style.getPropertyValue('--settings-dialog-width').trim(),
+        tokenHeight: style.getPropertyValue('--settings-dialog-height').trim(),
+        tokenHeader: style.getPropertyValue('--settings-header-height').trim(),
+        centeredX: Math.abs((box.left + box.right) / 2 - window.innerWidth / 2),
+        centeredY: Math.abs((box.top + box.bottom) / 2 - window.innerHeight / 2),
+        resize: getComputedStyle(dialog).resize,
+        navWidth: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
+        mainOverflow: main ? getComputedStyle(main).overflowY : '',
+        navCount: document.querySelectorAll('.settings-nav-item').length,
+        active: active?.getAttribute('data-settings-tab') || '',
+        dialogTestId: dialog.getAttribute('data-testid'),
+      };
+    })()`);
+    check(
+      'UI',
+      '设置改为居中弹窗：固定 980×600、不可缩放、左侧 6 类导航 + 右侧滚动内容',
+      Boolean(settingsGeometry)
+        && settingsGeometry.width === SETTINGS_TOKENS.global.width
+        && settingsGeometry.height === SETTINGS_TOKENS.global.height
+        && settingsGeometry.tokenWidth === `${SETTINGS_TOKENS.global.width}px`
+        && settingsGeometry.tokenHeight === `${SETTINGS_TOKENS.global.height}px`
+        && settingsGeometry.tokenHeader === `${SETTINGS_TOKENS.global.headerHeight}px`
+        && settingsGeometry.centeredX <= 1
+        && settingsGeometry.centeredY <= 1
+        && settingsGeometry.resize === 'none'
+        && settingsGeometry.navWidth > 180
+        && settingsGeometry.mainOverflow === 'auto'
+        && settingsGeometry.navCount === SETTINGS_TOKENS.global.navCategoryCount
+        && settingsGeometry.active === 'appearance'
+        && settingsGeometry.dialogTestId === 'settings-dialog',
+      JSON.stringify(settingsGeometry),
+    );
+    await shot('settings-hig-light.png');
+    await click('[data-testid="settings-nav-names"]');
+    await sleep(160);
+    const namesPane = await evaluate(`(() => ({
+      active: document.querySelector('.settings-nav-item.on')?.getAttribute('data-settings-tab') || '',
+      visible: !document.querySelector('#settings-pane-names')?.hasAttribute('hidden'),
+      appearanceHidden: document.querySelector('#settings-pane-appearance')?.hasAttribute('hidden') || false,
+    }))()`);
+    check('UI', '设置分类导航可切换：命名安全面板显示且外观面板隐藏', namesPane.active === 'names' && namesPane.visible && namesPane.appearanceHidden, JSON.stringify(namesPane));
+    await shot('30-settings-dialog-hig.png');
+    await evaluate(`document.querySelector('[data-settings-tab="names"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))`);
+    await sleep(150);
+    const keyboardNav = await evaluate(`({
+      active: document.querySelector('.settings-nav-item.on')?.getAttribute('data-settings-tab') || '',
+      focused: document.activeElement?.getAttribute('data-settings-tab') || '',
+      visible: !document.querySelector('#settings-pane-vars')?.hasAttribute('hidden'),
+    })`);
+    check('UI', '设置分类支持键盘：↓ 从命名安全移到用户变量并同步焦点', keyboardNav.active === 'vars' && keyboardNav.focused === 'vars' && keyboardNav.visible, JSON.stringify(keyboardNav));
+    await click('[data-testid="settings-nav-appearance"]');
+    await sleep(160);
     await clickText('.drawer .seg-ctrl span', '深色');
     await sleep(250);
     const theme = await evaluate(`({
@@ -1045,12 +1122,14 @@ async function main() {
     // 出图：Fluent 2 / Material 3 浅色各一张，最后回到 HIG 继续后续用例
     await click('[data-testid="ui-fluent"]');
     await sleep(250);
+    await shot('skin-fluent-settings-light.png');
     await click('.drawer-mask');
     await sleep(220);
     await shot('skin-fluent-light.png');
     await openSettings();
     await click('[data-testid="ui-material"]');
     await sleep(250);
+    await shot('skin-material-settings-light.png');
     await click('.drawer-mask');
     await sleep(220);
     await shot('skin-material-light.png');
@@ -1131,10 +1210,34 @@ async function main() {
       };
     })()`);
     const darkChrome = {};
+    const settingsSkins = {};
     for (const skin of ['hig', 'fluent', 'material']) {
       await openSettings();
       await click(`[data-testid="ui-${skin}"]`);
       await sleep(220);
+      settingsSkins[skin] = await evaluate(`(() => {
+        const dialog = document.querySelector('.drawer.settings-dialog');
+        const nav = document.querySelector('[data-testid="settings-nav"]');
+        const active = document.querySelector('.settings-nav-item.on');
+        const section = document.querySelector('.settings-pane:not([hidden]) .settings-section');
+        const style = dialog ? getComputedStyle(dialog) : null;
+        return {
+          radius: style?.borderRadius || '',
+          tokenRadius: style?.getPropertyValue('--settings-dialog-radius').trim() || '',
+          tokenNavWidth: style?.getPropertyValue('--settings-nav-width').trim() || '',
+          tokenHeader: style?.getPropertyValue('--settings-header-height').trim() || '',
+          tokenItemRadius: style?.getPropertyValue('--settings-nav-item-radius').trim() || '',
+          tokenItemHeight: style?.getPropertyValue('--settings-nav-item-height').trim() || '',
+          tokenSectionRadius: style?.getPropertyValue('--settings-section-radius').trim() || '',
+          navWidth: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
+          itemHeight: active ? Math.round(active.getBoundingClientRect().height) : 0,
+          itemRadius: active ? getComputedStyle(active).borderRadius : '',
+          itemBg: active ? getComputedStyle(active).backgroundColor : '',
+          navBg: nav ? getComputedStyle(nav).backgroundColor : '',
+          sectionRadius: section ? getComputedStyle(section).borderRadius : '',
+        };
+      })()`);
+      await shot(`skin-${skin}-settings-dark.png`);
       await click('.drawer-mask');
       await sleep(240);
       const surfaces = await readChrome();
@@ -1148,6 +1251,29 @@ async function main() {
         JSON.stringify(surfaces),
       );
     }
+    const settingsTokenParity = ['hig', 'fluent', 'material'].every((skin) => {
+      const token = SETTINGS_TOKENS.skins[skin];
+      const actual = settingsSkins[skin];
+      return actual.radius === `${token.radius}px`
+        && actual.tokenRadius === `${token.radius}px`
+        && actual.navWidth === token.navWidth
+        && actual.tokenNavWidth === `${token.navWidth}px`
+        && actual.itemHeight === token.navItemHeight
+        && actual.tokenItemHeight === `${token.navItemHeight}px`
+        && actual.itemRadius === `${token.navItemRadius}px`
+        && actual.tokenItemRadius === `${token.navItemRadius}px`
+        && actual.sectionRadius === `${token.sectionRadius}px`
+        && actual.tokenSectionRadius === `${token.sectionRadius}px`
+        && actual.tokenHeader === `${token.headerHeight}px`;
+    });
+    check(
+      'UI',
+      '设置弹窗三套皮肤各自落地：HIG 14px / Fluent 8px / M3 28px，侧栏宽度与选中胶囊也不同',
+      settingsTokenParity
+        && settingsSkins.hig.navBg !== settingsSkins.fluent.navBg
+        && settingsSkins.fluent.navBg !== settingsSkins.material.navBg,
+      JSON.stringify({ tokens: SETTINGS_TOKENS.skins, actual: settingsSkins }),
+    );
     await openSettings();
     await click('[data-testid="ui-hig"]');
     await sleep(220);
@@ -1156,6 +1282,9 @@ async function main() {
     await click('[data-testid="inspector-close"]').catch(() => undefined);
     await openSettings();
     await click('[data-testid="palette-graphite"]');
+    await shot('07-settings-dark-hig.png');
+    await click('[data-testid="settings-nav-names"]');
+    await sleep(160);
 
     // 智能更名策略面板：默认值与「空名处理」联动
     const policyUi = await evaluate(`(() => {
@@ -1774,12 +1903,13 @@ async function main() {
       toastBare ? `vw=${toastBare.vw} pillRight=${toastBare.pillRight.toFixed(1)} space6=${space6} data-drawer=${toastBare.drawer}` : '取不到提示条',
     );
 
-    // 右侧抽屉（440px 设置抽屉）展开：提示条左移让位，矩形不相交
-    await openSettings();
+    // 右侧抽屉（440px 历史抽屉）展开：提示条左移让位，矩形不相交
+    await click('[data-testid="hig-history"]');
+    await waitFor(`document.querySelector('.drawer[data-drawer="history"]')`, '历史抽屉', 4000);
     await sleep(300);
     const toastWithDrawer = await toastBox();
     const drawerBox = await evaluate(`(() => {
-      const d = document.querySelector('.drawer');
+      const d = document.querySelector('.drawer[data-drawer="history"]');
       if (!d) return null;
       const b = d.getBoundingClientRect();
       return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, w: b.width };
@@ -2554,6 +2684,35 @@ async function main() {
     check('UI', '1100×640 @150% DPI 操作条与工具栏未被裁切', layout.actionBottom <= 641 && layout.actionRight <= 1101 && layout.toolbarBottom <= 641, JSON.stringify(layout));
     await shot('14-min-1100x640-150dpi.png');
 
+    // 设置弹窗在最小窗口 + 150% DPI 下仍保持固定 980×600，且四边不越界
+    await openSettings();
+    await sleep(240);
+    const minSettings = await evaluate(`(() => {
+      const d = document.querySelector('.drawer.settings-dialog');
+      if (!d) return null;
+      const b = d.getBoundingClientRect();
+      return {
+        w: Math.round(b.width), h: Math.round(b.height),
+        left: Math.round(b.left), top: Math.round(b.top),
+        right: Math.round(b.right), bottom: Math.round(b.bottom),
+        vw: window.innerWidth, vh: window.innerHeight,
+        dpr: window.devicePixelRatio,
+      };
+    })()`);
+    check(
+      'UI',
+      '1100×640 @150% DPI：设置弹窗仍为固定 980×600，四边完整落在窗口内',
+      minSettings && minSettings.w === SETTINGS_TOKENS.global.width && minSettings.h === SETTINGS_TOKENS.global.height
+        && minSettings.left >= 0 && minSettings.top >= 0
+        && minSettings.right <= minSettings.vw && minSettings.bottom <= minSettings.vh
+        && Math.abs(minSettings.dpr - 1.5) < 0.01,
+      JSON.stringify(minSettings),
+    );
+    await shot('14-min-settings-1100x640-150dpi.png');
+    await click('.drawer-mask');
+    await waitFor(`!document.querySelector('.drawer.settings-dialog')`, '关闭最小窗口设置弹窗');
+    await sleep(200);
+
     // HIG 窄窗规则链默认收起；核对浮层几何前先从列表头展开
     await evaluate(`(() => {
       const btn = document.querySelector('[data-testid="hig-rules-open"]');
@@ -2802,7 +2961,7 @@ async function main() {
       !(await evaluate(`Boolean(document.querySelector('[data-testid="migration-notice"]'))`)),
     );
 
-    await openSettings();
+    await openSettingsTab('system');
     await waitFor(`document.querySelector('[data-testid="legacy-section"]')`, '设置里的旧版数据区', 8000);
     check('UI', '设置提供「从旧版导入数据」手动入口', (await countOf('[data-testid="import-legacy"]')) === 1);
     await click('[data-testid="import-legacy"]');
@@ -5075,7 +5234,7 @@ async function main() {
     await sleep(200);
 
     // --- 4) 设置页「检查更新」按钮显隐状态机 ---
-    await openSettings();
+    await openSettingsTab('updates');
     await waitFor(`document.querySelector('[data-testid="update-settings"]')`, '设置页更新区块', 8000);
     await sleep(300);
 
@@ -5130,6 +5289,7 @@ async function main() {
     check('UI', '之后显示已最新时仍保留「安装」按钮', retained.phase === 'latest' && retained.latest === 1 && retained.install === 1 && retained.action === 0, JSON.stringify(retained));
 
     // --- 5) 设置页「设置文件（.ini）」导入导出（演示模式禁用但必须可见且文案本地化） ---
+    await openSettingsTab('data');
     const fileSection = await evaluate(`(() => {
       const sec = document.querySelector('[data-testid="settings-file"]');
       if (!sec) return null;

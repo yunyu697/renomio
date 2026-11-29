@@ -411,6 +411,200 @@ body {
   flex: 1 1 auto; overflow: auto; padding: var(--ds-space-5) var(--ds-space-6) var(--ds-space-6);
 }
 
+/* 设置弹窗：固定尺寸、居中、左侧分类导航 + 右侧独立滚动内容区。
+   历史与关于仍是右侧抽屉，只有 .settings-dialog 覆盖 .drawer 的宽度与位置。 */
+.modal-mask.settings-mask {
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--ds-color-overlay) 58%, transparent);
+}
+
+.drawer.settings-dialog {
+  --settings-dialog-width: 980px;
+  --settings-dialog-height: 600px;
+  --settings-nav-width: 208px;
+  --settings-header-height: 56px;
+  --settings-dialog-radius: var(--ds-radius-xl);
+  --settings-nav-bg: var(--ds-color-surface-2);
+  --settings-nav-item-radius: var(--ds-radius-sm);
+  --settings-nav-item-height: 34px;
+  --settings-main-pad-x: 20px;
+  --settings-section-radius: var(--ds-radius-lg);
+
+  width: var(--settings-dialog-width);
+  max-width: calc(100vw - 32px);
+  height: var(--settings-dialog-height);
+  max-height: calc(100vh - 32px);
+  border: 1px solid var(--ds-color-line-strong);
+  border-left: 1px solid var(--ds-color-line-strong);
+  border-radius: var(--settings-dialog-radius);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34), 0 3px 12px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  resize: none;
+  animation: settings-pop-in var(--ds-dur-3) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.drawer.settings-dialog:focus {
+  outline: none;
+}
+
+@keyframes settings-pop-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.settings-dialog-head {
+  height: var(--settings-header-height);
+  flex: 0 0 var(--settings-header-height);
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-5);
+  padding: 0 var(--settings-main-pad-x) 0 24px;
+  border-bottom: 1px solid var(--ds-color-line);
+  background: var(--ds-color-surface);
+}
+
+.settings-dialog-heading {
+  min-width: 0;
+}
+
+.settings-dialog-heading h3 {
+  margin: 0 0 1px;
+  font-size: var(--ds-type-role-card);
+  font-weight: var(--ds-font-weight-600);
+  letter-spacing: 0.01em;
+}
+
+.settings-dialog-heading p {
+  margin: 0;
+  color: var(--ds-color-text-2);
+  font-size: var(--ds-type-role-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-dialog-close {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.settings-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--settings-nav-width) minmax(0, 1fr);
+}
+
+.settings-nav {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-4);
+  border-right: 1px solid var(--ds-color-line);
+  background: var(--settings-nav-bg);
+}
+
+.settings-nav-eyebrow {
+  padding: 0 var(--ds-space-3) var(--ds-space-2);
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-type-role-micro);
+  font-weight: var(--ds-font-weight-600);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.settings-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+}
+
+.settings-nav-item {
+  width: 100%;
+  height: var(--settings-nav-item-height);
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  padding: 0 var(--ds-space-4);
+  border: 0;
+  border-radius: var(--settings-nav-item-radius);
+  background: transparent;
+  color: var(--ds-color-text-2);
+  font: inherit;
+  font-size: var(--ds-type-role-body);
+  text-align: left;
+  cursor: default;
+  transition: background-color var(--ds-dur-2) ease, color var(--ds-dur-2) ease;
+}
+
+.settings-nav-item svg {
+  flex: 0 0 auto;
+  opacity: 0.8;
+}
+
+.settings-nav-item:hover {
+  background: var(--ds-color-hover);
+  color: var(--ds-color-text);
+}
+
+.settings-nav-item.on {
+  background: var(--ds-color-selected);
+  color: var(--ds-color-text);
+  font-weight: var(--ds-font-weight-600);
+}
+
+.settings-nav-item:focus-visible {
+  outline: 2px solid var(--ds-color-focus-ring);
+  outline-offset: 1px;
+}
+
+.settings-nav-size {
+  margin-top: auto;
+  padding: var(--ds-space-4) var(--ds-space-3) 0;
+  border-top: 1px solid var(--ds-color-line);
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-type-role-micro);
+  letter-spacing: 0.03em;
+}
+
+.settings-main {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: var(--ds-space-5) var(--settings-main-pad-x) var(--ds-space-6);
+  background: var(--ds-color-surface);
+}
+
+.settings-pane[hidden] {
+  display: none;
+}
+
+.settings-pane {
+  animation: fade-in var(--ds-dur-2) ease;
+}
+
+.settings-dialog .settings-section {
+  margin-bottom: var(--ds-space-5);
+  padding: var(--ds-space-5);
+  border-radius: var(--settings-section-radius);
+}
+
+.settings-dialog .settings-section:last-child {
+  margin-bottom: 0;
+}
+
+.settings-dialog .settings-row {
+  padding: var(--ds-space-4) 0;
+}
+
+.settings-dialog .settings-hint,
+.settings-dialog .drawer-note {
+  line-height: 1.45;
+}
+
 .drawer-foot {
   display: flex;
   align-items: center;
