@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-29T07:57:55.969Z",
+  "generatedAt": "2026-11-29T09:20:55.447Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）",
-  "passed": 444,
+  "passed": 445,
   "failed": 0,
   "results": [
     {
@@ -76,7 +76,7 @@
       "layer": "UI",
       "name": "状态列：表头文字与行内徽标左缘对齐（偏差 ≤1px）",
       "ok": true,
-      "detail": "textL=990.00 chipL=990.00 Δ=0.00"
+      "detail": "textL=983.98 chipL=983.98 Δ=0.00"
     },
     {
       "layer": "UI",
@@ -160,13 +160,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-11-29 15:54 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-11-29 17:17 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-29 15:54 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-29 17:17 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -280,7 +280,7 @@
       "layer": "UI",
       "name": "M3 属性页按设计稿：104×76 缩略图 + 概览/动作三栏，底部按钮完整可见",
       "ok": true,
-      "detail": "{\"thumb\":[104,76],\"columns\":\"104px 700px 238px\",\"barH\":170}"
+      "detail": "{\"thumb\":[104,76],\"columns\":\"104px 694px 238px\",\"barH\":170}"
     },
     {
       "layer": "UI",
@@ -424,7 +424,7 @@
       "layer": "UI",
       "name": "拖动表头调整列宽并持久化",
       "ok": true,
-      "detail": "418→458px, stored=458"
+      "detail": "415→455px, stored=455"
     },
     {
       "layer": "UI",
@@ -580,7 +580,7 @@
       "layer": "UI",
       "name": "打开检查器 → 文件列表与规则链仍在同一屏（不整页替换工作台）",
       "ok": true,
-      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":1089,\"mainWidth\":1091,\"below\":true,\"expanded\":\"true\"}"
+      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":1083,\"mainWidth\":1085,\"below\":true,\"expanded\":\"true\"}"
     },
     {
       "layer": "UI",
@@ -592,7 +592,7 @@
       "layer": "UI",
       "name": "检查器是压在列表下方的底部抽屉（与内容列同宽、位于表格之下，不再占右栏 320px）",
       "ok": true,
-      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":1089,\"mainWidth\":1091,\"below\":true,\"expanded\":\"true\"}"
+      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":1083,\"mainWidth\":1085,\"below\":true,\"expanded\":\"true\"}"
     },
     {
       "layer": "UI",
@@ -610,19 +610,25 @@
       "layer": "UI",
       "name": "≤1100 窄窗：抽屉依旧在内容列底部（不降级成覆盖列表的浮层）",
       "ok": true,
-      "detail": "{\"position\":\"static\",\"mainWidth\":1028,\"inMain\":true}"
+      "detail": "{\"position\":\"static\",\"mainWidth\":689,\"inMain\":true}"
     },
     {
       "layer": "UI",
-      "name": "1221–1279 窄窗规则链收起后仍有展开入口（按钮不被 1220 断点隐藏）",
+      "name": "1272 窄窗规则链常驻、分隔条可见，不再自动收起",
       "ok": true,
-      "detail": "{\"innerWidth\":1272,\"btn\":{\"display\":\"flex\",\"visible\":true},\"rules\":false,\"scrim\":false}"
+      "detail": "{\"innerWidth\":1272,\"btn\":{\"display\":\"none\",\"visible\":false},\"rules\":true,\"scrim\":false,\"splitter\":7}"
     },
     {
       "layer": "UI",
-      "name": "1272 窄窗点击入口 → 规则链以浮层展开，且有遮罩可关闭",
+      "name": "1272 手动收起后规则链移除，列表头「规则链 N」按钮出现",
       "ok": true,
-      "detail": "{\"rules\":true,\"collapsed\":false,\"scrim\":true}"
+      "detail": "{\"rules\":false,\"btn\":{\"display\":\"flex\",\"visible\":true}}"
+    },
+    {
+      "layer": "UI",
+      "name": "1272 点击入口 → 规则链原地展开（不浮层、无遮罩），分隔条恢复",
+      "ok": true,
+      "detail": "{\"rules\":true,\"collapsed\":false,\"scrim\":false,\"splitter\":7}"
     },
     {
       "layer": "UI",
@@ -640,7 +646,7 @@
       "layer": "UI",
       "name": "底部检查器展开：提示条与检查器矩形不相交",
       "ok": true,
-      "detail": "pill=[1004,625,1424,663] dock=[9,675,1098,839]"
+      "detail": "pill=[1004,625,1424,663] dock=[9,675,1092,839]"
     },
     {
       "layer": "UI",
@@ -652,7 +658,7 @@
       "layer": "UI",
       "name": "HIG 检查器属性页为缩略图 + 文件概览 + 右侧动作三栏，属性写回默认收起",
       "ok": true,
-      "detail": "{\"w\":104,\"h\":76,\"cols\":[\"104px\",\"693px\",\"238px\"],\"side\":true,\"sideButtons\":[\"编辑元数据\",\"加入整理队列\"],\"opsDisplay\":\"none\"}"
+      "detail": "{\"w\":104,\"h\":76,\"cols\":[\"104px\",\"687px\",\"238px\"],\"side\":true,\"sideButtons\":[\"编辑元数据\",\"加入整理队列\"],\"opsDisplay\":\"none\"}"
     },
     {
       "layer": "UI",
@@ -1012,19 +1018,19 @@
       "layer": "UI",
       "name": "1100×640 @150% DPI 外层无横向溢出",
       "ok": true,
-      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"scrollHeight\":640,\"actionBottom\":640,\"actionRight\":1100,\"toolbarBottom\":101,\"dpr\":1.5,\"rulesVisible\":false}"
+      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"scrollHeight\":640,\"actionBottom\":640,\"actionRight\":1100,\"toolbarBottom\":101,\"dpr\":1.5,\"rulesVisible\":true}"
     },
     {
       "layer": "UI",
       "name": "1100×640 @150% DPI 窄窗单列不出现表格横向滚动（列按可用宽度排布）",
       "ok": true,
-      "detail": "{\"clientWidth\":1011,\"scrollWidth\":1011,\"scrollable\":false}"
+      "detail": "{\"clientWidth\":672,\"scrollWidth\":672,\"scrollable\":false}"
     },
     {
       "layer": "UI",
       "name": "1100×640 @150% DPI 操作条与工具栏未被裁切",
       "ok": true,
-      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"scrollHeight\":640,\"actionBottom\":640,\"actionRight\":1100,\"toolbarBottom\":101,\"dpr\":1.5,\"rulesVisible\":false}"
+      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"scrollHeight\":640,\"actionBottom\":640,\"actionRight\":1100,\"toolbarBottom\":101,\"dpr\":1.5,\"rulesVisible\":true}"
     },
     {
       "layer": "UI",
@@ -1036,11 +1042,11 @@
       "layer": "UI",
       "name": "1100×640 @150% DPI：底部抽屉不撑破页面，抽屉头部六段与内容都可读",
       "ok": true,
-      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"tabsClient\":360,\"tabsScroll\":360,\"tabsDir\":\"row\",\"tabsWrap\":\"nowrap\",\"tabRect\":{\"x\":295,\"w\":360},\"mainW\":1028,\"rulesW\":312,\"navW\":56,\"panesW\":1028,\"panesX\":64,\"rulesX\":780,\"panesKids\":[\"main:1028@64\",\"splitter:0@0\",\"hig-rules-scrim:1028@64\",\"rules:312@780\"],\"viewBottom\":578,\"viewHeight\":118,\"segItems\":6,\"segOverflow\":false}"
+      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"tabsClient\":360,\"tabsScroll\":360,\"tabsDir\":\"row\",\"tabsWrap\":\"nowrap\",\"tabRect\":{\"x\":295,\"w\":360},\"mainW\":689,\"rulesW\":312,\"navW\":56,\"panesW\":1028,\"panesX\":64,\"rulesX\":780,\"panesKids\":[\"main:689@64\",\"splitter:7@763\",\"rules:312@780\"],\"viewBottom\":578,\"viewHeight\":118,\"segItems\":6,\"segOverflow\":false}"
     },
     {
       "layer": "UI",
-      "name": "HIG 窄窗规则浮层贴齐主卡右缘（右侧不留 1px 缝）",
+      "name": "规则链贴齐主卡右缘（右侧不留 1px 缝，三套规范一致）",
       "ok": true,
       "detail": "{\"rulesX\":780,\"rulesW\":312,\"panesX\":64,\"panesW\":1028,\"innerWidth\":1100}"
     },
@@ -1048,7 +1054,7 @@
       "layer": "UI",
       "name": "「清空列表」先弹二次确认，文案写明只移出列表、磁盘文件不动，且弹层不越出内容列",
       "ok": true,
-      "detail": "{\"text\":\"列表中的 11 个对象会被移出，磁盘上的文件不会被删除或修改。取消清空\",\"rows\":11,\"confirmLeft\":1077,\"mainRight\":1092}"
+      "detail": "{\"text\":\"列表中的 11 个对象会被移出，磁盘上的文件不会被删除或修改。取消清空\",\"rows\":11,\"confirmLeft\":738,\"mainRight\":753}"
     },
     {
       "layer": "UI",
@@ -1072,7 +1078,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "startup_report,load_rule_history,plugin:event|listen,env_info,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "startup_report,load_rule_history,env_info,plugin:event|listen,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -1552,7 +1558,7 @@
       "layer": "UI",
       "name": "所有开关滑块居中（上下等间隙、开态贴右关态贴左、滑块为正圆）",
       "ok": true,
-      "detail": "{\"seen\":129,\"bad\":0,\"samples\":[]}"
+      "detail": "{\"seen\":135,\"bad\":0,\"samples\":[]}"
     },
     {
       "layer": "UI",
@@ -1564,7 +1570,7 @@
       "layer": "UI",
       "name": "五种预设视图、五种窗口规模：控件文字截断 = 0",
       "ok": true,
-      "detail": "{\"clipped\":0,\"horizontal\":0,\"truncated\":0,\"combos\":25,\"pageOverflow\":0,\"switchBad\":0,\"switchSeen\":129,\"samples\":[]}"
+      "detail": "{\"clipped\":0,\"horizontal\":0,\"truncated\":0,\"combos\":25,\"pageOverflow\":0,\"switchBad\":0,\"switchSeen\":135,\"samples\":[]}"
     },
     {
       "layer": "UI",
@@ -1610,15 +1616,15 @@
     },
     {
       "layer": "UI",
-      "name": "布局为独立按钮：菜单 5 个预设且无高级开关，另提供重置当前尺寸",
+      "name": "布局为列表头独立按钮且真实可见：菜单 5 个预设、无高级开关、可重置当前尺寸",
       "ok": true,
-      "detail": "{\"trigger\":\"Stacked · rules on top\",\"items\":[\"Side by side · files left\",\"Side by side · rules left\",\"Stacked · files on top\",\"Stacked · rules on top\",\"Compact single column\"],\"advanced\":false,\"reset\":true}"
+      "detail": "{\"trigger\":\"Layout\",\"inListActions\":true,\"visible\":true,\"items\":[\"Side by side · files left\",\"Side by side · rules left\",\"Stacked · files on top\",\"Stacked · rules on top\",\"Compact single column\"],\"advanced\":false,\"reset\":true}"
     },
     {
       "layer": "UI",
-      "name": "分隔条默认存在且可拖动（不再依赖高级开关）",
+      "name": "分隔条默认存在、真实可见且命中区至少 6px（rules-top 为横向拖动）",
       "ok": true,
-      "detail": "{\"count\":1,\"attr\":null}"
+      "detail": "{\"count\":1,\"attr\":null,\"display\":\"block\",\"hit\":7}"
     },
     {
       "layer": "UI",
@@ -1634,7 +1640,7 @@
     },
     {
       "layer": "UI",
-      "name": "设置中没有布局分区，布局只保留路径条上的独立按钮",
+      "name": "设置中没有布局分区，布局只保留列表头动作区的独立按钮",
       "ok": true,
       "detail": "{\"section\":false,\"picks\":0,\"advanced\":false,\"sizeInput\":false,\"reset\":false,\"switchButton\":true}"
     },
@@ -1696,7 +1702,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx1jpadz1\",\"jumpState\":{\"openId\":\"rmx1jpadz1\",\"detail\":1,\"focused\":\"rmx1jpadz1\"}}"
+      "detail": "{\"firstRuleId\":\"rmx1mo2ml1\",\"jumpState\":{\"openId\":\"rmx1mo2ml1\",\"detail\":1,\"focused\":\"rmx1mo2ml1\"}}"
     },
     {
       "layer": "UI",
@@ -2158,7 +2164,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/29, 03:57 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/29, 05:20 PM\"}"
     },
     {
       "layer": "UI",
@@ -2230,7 +2236,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedmeta.restore写入：titleBackup：D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1795939035619.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedmeta.restore写入：titleBackup：D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1795944017214.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2434,7 +2440,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/11/29 15:57:253 条 · 仅映射预览还原删除"
+      "detail": "2026/11/29 17:20:273 条 · 仅映射预览还原删除"
     },
     {
       "layer": "UI",
@@ -2494,7 +2500,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-11-29 15:57 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-11-29 17:20 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",

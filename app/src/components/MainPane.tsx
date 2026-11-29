@@ -17,6 +17,7 @@ import { blankMenuItems, dispatchMenu, rowMenuItems, type MenuActions } from '..
 import { Icon } from './Icon';
 import { Inspector } from './Inspector';
 import { ContextMenu } from './ContextMenu';
+import { LayoutSwitch } from './LayoutSwitch';
 
 interface ColumnDef {
   key: ColumnKey;
@@ -743,6 +744,7 @@ export function MainPane() {
           )}
         </div>
         <div className="list-actions">
+          <LayoutSwitch />
           <span className="mini" data-testid="edit-meta" onClick={() => {
             const targets = entries.filter((e) => !e.isDir && e.selected).map((e) => e.path);
             if (!targets.length) {

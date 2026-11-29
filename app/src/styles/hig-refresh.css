@@ -239,49 +239,7 @@ html[data-ui="hig"] .dw-tag {
   }
 }
 
-/* HIG 窄窗：规则链收成列表头的一枚按钮，展开时贴齐主卡右缘浮出。
-   右侧不留 1px 缝，避免浮层阴影被窗边裁掉；上下与主卡同一条边。 */
-html[data-ui="hig"] .hig-rules-open {
-  display: none;
-}
-
-html[data-ui="hig"] .workspace[data-narrow="true"] .hig-rules-open.closed {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px;
-  white-space: nowrap;
-}
-
-html[data-ui="hig"] .workspace[data-hig-rules-overlay="true"] .panes {
-  position: relative;
-}
-
-html[data-ui="hig"] .workspace[data-hig-rules-overlay="true"] .panes > .rules {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: auto;
-  width: min(320px, calc(100% - 8px));
-  max-height: none;
-  margin: 0;
-  flex: 0 0 auto;
-  z-index: 60;
-  border-radius: 14px;
-  box-shadow: 0 22px 64px rgba(20, 26, 38, 0.2);
-}
-
-html[data-ui="hig"] .hig-rules-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 59;
-  padding: 0;
-  border: 0;
-  background: rgba(16, 20, 28, 0.13);
-  cursor: default;
-}
+/* 三套规范统一：规则链收起后由列表头按钮恢复，不再做 HIG 专属窄窗浮层。 */
 
 /* 检查器：缩略图 + 文件概览 + 右侧动作，对照 HIG 稿的底部抽屉 */
 html[data-ui] .hig-insp-content {
@@ -946,10 +904,7 @@ html[data-ui] .inspector .exif-scopes {
   margin: 4px 0;
 }
 
-/* 三套设计稿共用的宽窗列表头：全部 / 列 / 清空 / 规则链 */
-html[data-ui="hig"] .pathbar .layout-switch {
-  display: none;
-}
+/* 三套设计稿共用的宽窗列表头：布局 / 全部 / 列 / 清空 / 规则链 */
 
 html[data-ui="hig"] .list-actions [data-testid="edit-meta"] {
   display: none;
@@ -1063,9 +1018,7 @@ html[data-ui="hig"] .rules:not(.collapsed) {
   width: 312px !important;
 }
 
-@media (min-width: 1281px) {
-  html[data-ui="hig"] .hig-rules-open { display: none !important; }
-}
+/* 宽窗不再隐藏「规则链 N」按钮：收起状态在三套规范里保持一致。 */
 
 
 /* 设计稿行卡：视觉层左右内缩、圆角，行本身保持整宽以复用表头网格 */

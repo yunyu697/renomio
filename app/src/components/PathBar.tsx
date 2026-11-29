@@ -3,7 +3,6 @@ import { parentPath } from '../lib/format';
 import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import { Icon } from './Icon';
-import { LayoutSwitch } from './LayoutSwitch';
 
 export function PathBar() {
   const { t } = useTranslation();
@@ -101,7 +100,6 @@ export function PathBar() {
         </button>
       </div>
       <div className="right">
-        <LayoutSwitch />
         <span className="switch-row" title={t('path.recursiveHint')}>
           <span className="lbl">{t('path.recursive')}</span>
           <span

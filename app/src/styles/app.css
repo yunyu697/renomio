@@ -728,11 +728,19 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .layout-trigger {
-  height: var(--ds-control-h-xs); padding: 0 var(--ds-space-role-control); font-size: var(--ds-type-role-caption); gap: var(--ds-space-role-inline);
+  height: var(--ds-control-h-sm);
+  padding: 0 var(--ds-space-3);
+  gap: 5px;
+  font-size: var(--ds-type-role-caption);
+  color: var(--ds-color-text);
 }
 
 .layout-trigger > span {
   white-space: nowrap;
+}
+
+.layout-trigger > svg:last-child {
+  opacity: .55;
 }
 
 .layout-pop {
@@ -905,32 +913,73 @@ html[data-theme="dark"] .brand-mark {
 /* 分隔条：布局的基础能力，非紧凑视图始终可拖动；视觉上始终是 1px 线，不占布局宽度 */
 
 .splitter {
-  flex: 0 0 1px;
+  flex: 0 0 7px;
   align-self: stretch;
-  background: var(--ds-color-line);
+  background: transparent;
   position: relative;
   cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+/* 7px 实际命中区，视觉上仍是中间一条 1px 线；悬停/拖动时线加粗为强调色。 */
+.splitter::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--ds-color-line);
+  transition: width var(--ds-dur-2) ease, background var(--ds-dur-2) ease;
 }
 
 .splitter::after {
   content: "";
   position: absolute;
-  inset: 0 -4px;
+  inset: 0;
   cursor: col-resize;
+}
+
+.splitter:hover::before,
+.panes[data-dragging="true"] > .splitter::before {
+  width: 2px;
+  background: var(--ds-color-accent);
 }
 
 .panes[data-view="files-top"] > .splitter,
 .panes[data-view="rules-top"] > .splitter {
-  flex-basis: 1px;
-  height: 1px;
+  flex-basis: 7px;
+  height: 7px;
   width: auto;
   align-self: auto;
   cursor: row-resize;
 }
 
+.panes[data-view="files-top"] > .splitter::before,
+.panes[data-view="rules-top"] > .splitter::before {
+  top: 50%;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  width: auto;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.panes[data-view="files-top"] > .splitter:hover::before,
+.panes[data-view="rules-top"] > .splitter:hover::before,
+.panes[data-dragging="true"][data-view="files-top"] > .splitter::before,
+.panes[data-dragging="true"][data-view="rules-top"] > .splitter::before {
+  width: auto;
+  height: 2px;
+}
+
 .panes[data-view="files-top"] > .splitter::after,
 .panes[data-view="rules-top"] > .splitter::after {
-  cursor: row-resize; inset: -4px 0;
+  cursor: row-resize;
+  inset: 0;
 }
 
 /* ---------------- 底部抽屉检查器 ---------------- */
@@ -3117,9 +3166,7 @@ html[data-theme="dark"] .brand-mark {
 
 /* 窄窗：工作台分区方向保持不变（不因窗口变窄从左右翻成上下，SPEC §1.19） */
 
-.workspace[data-narrow="true"] .panes > .splitter {
-  display: none;
-}
+/* 窄窗不再隐藏分隔条：规则链未收起时，任何宽度都可拖动调宽。 */
 
 /* 兜底：极端窄视口（含缩放）的其他收敛项；侧栏形态由 data-nav 统一控制 */
 

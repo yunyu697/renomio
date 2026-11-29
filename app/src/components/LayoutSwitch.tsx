@@ -89,15 +89,17 @@ export function LayoutSwitch() {
       <button
         ref={triggerRef}
         type="button"
-        className="btn btn-ghost layout-trigger"
+        className="mini layout-trigger"
         data-testid="layout-switch"
         aria-haspopup="menu"
         aria-expanded={!!pos}
-        title={t('layout.title')}
+        aria-label={`${t('layout.title')} · ${t(VIEW_LABEL[layout.view])}`}
+        title={`${t('layout.title')} · ${t(VIEW_LABEL[layout.view])}`}
         onClick={() => (pos ? close() : open())}
       >
-        <Icon name="grid" size={13} />
-        <span>{t(VIEW_LABEL[layout.view])}</span>
+        <Icon name="grid" size={12} />
+        <span>{t('layout.title')}</span>
+        <Icon name="chevron-down" size={10} />
       </button>
       {pos && createPortal(
         <div

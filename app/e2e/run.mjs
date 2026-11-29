@@ -1824,43 +1824,60 @@ async function main() {
     await viewport(1440, 900, 1);
     await sleep(350);
 
-    // 断点一致性回归：布局在 <1280 收起规则链，展开按钮不能被更早的 1221 断点吞掉
+    // 断点一致性回归：三套规范在 1272 都保持规则链常驻，收起后由列表头按钮原地恢复
     await viewport(1272, 800, 1);
     await sleep(450);
     const rulesStrip = await evaluate(`(() => {
       const btn = document.querySelector('[data-testid="hig-rules-open"]');
       const rules = document.querySelector('.rules');
+      const splitter = document.querySelector('[data-testid="layout-splitter"]');
       return {
         innerWidth: window.innerWidth,
         btn: btn ? { display: getComputedStyle(btn).display, visible: btn.getBoundingClientRect().width > 0 } : null,
         rules: Boolean(rules),
         scrim: Boolean(document.querySelector('.hig-rules-scrim')),
+        splitter: splitter ? Math.round(splitter.getBoundingClientRect().width) : 0,
       };
     })()`);
     check(
       'UI',
-      '1221–1279 窄窗规则链收起后仍有展开入口（按钮不被 1220 断点隐藏）',
-      rulesStrip.innerWidth === 1272 && rulesStrip.btn?.display !== 'none' && rulesStrip.btn.visible && !rulesStrip.rules && !rulesStrip.scrim,
+      '1272 窄窗规则链常驻、分隔条可见，不再自动收起',
+      rulesStrip.innerWidth === 1272 && rulesStrip.btn?.display === 'none' && rulesStrip.rules && !rulesStrip.scrim && rulesStrip.splitter >= 6,
       JSON.stringify(rulesStrip),
+    );
+    await click('[data-testid="collapse-rules"]');
+    await sleep(350);
+    const rulesCollapsed = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="hig-rules-open"]');
+      return {
+        rules: Boolean(document.querySelector('.rules')),
+        btn: btn ? { display: getComputedStyle(btn).display, visible: btn.getBoundingClientRect().width > 0 } : null,
+      };
+    })()`);
+    check(
+      'UI',
+      '1272 手动收起后规则链移除，列表头「规则链 N」按钮出现',
+      !rulesCollapsed.rules && rulesCollapsed.btn?.display !== 'none' && rulesCollapsed.btn.visible,
+      JSON.stringify(rulesCollapsed),
     );
     await click('[data-testid="hig-rules-open"]');
     await sleep(400);
     const rulesReopen = await evaluate(`(() => {
       const rules = document.querySelector('.rules');
+      const splitter = document.querySelector('[data-testid="layout-splitter"]');
       return {
         rules: Boolean(rules),
         collapsed: rules?.classList.contains('collapsed') ?? null,
         scrim: Boolean(document.querySelector('.hig-rules-scrim')),
+        splitter: splitter ? Math.round(splitter.getBoundingClientRect().width) : 0,
       };
     })()`);
     check(
       'UI',
-      '1272 窄窗点击入口 → 规则链以浮层展开，且有遮罩可关闭',
-      rulesReopen.rules && rulesReopen.collapsed === false && rulesReopen.scrim,
+      '1272 点击入口 → 规则链原地展开（不浮层、无遮罩），分隔条恢复',
+      rulesReopen.rules && rulesReopen.collapsed === false && !rulesReopen.scrim && rulesReopen.splitter >= 6,
       JSON.stringify(rulesReopen),
     );
-    await click('.hig-rules-scrim').catch(() => undefined);
-    await sleep(300);
     await shot('30-rules-entry-1272.png');
     await viewport(1440, 900, 1);
     await sleep(400);
@@ -2713,7 +2730,7 @@ async function main() {
     await waitFor(`!document.querySelector('.drawer.settings-dialog')`, '关闭最小窗口设置弹窗');
     await sleep(200);
 
-    // HIG 窄窗规则链默认收起；核对浮层几何前先从列表头展开
+    // 规则链若处于收起状态，先恢复常驻形态再核对几何
     await evaluate(`(() => {
       const btn = document.querySelector('[data-testid="hig-rules-open"]');
       if (btn && getComputedStyle(btn).display !== 'none') btn.click();
@@ -2764,7 +2781,7 @@ async function main() {
     );
     check(
       'UI',
-      'HIG 窄窗规则浮层贴齐主卡右缘（右侧不留 1px 缝）',
+      '规则链贴齐主卡右缘（右侧不留 1px 缝，三套规范一致）',
       tabLayout.rulesW === 312 &&
         tabLayout.rulesX + tabLayout.rulesW === tabLayout.panesX + tabLayout.panesW &&
         tabLayout.panesX + tabLayout.panesW === tabLayout.innerWidth - 8,
@@ -2844,7 +2861,7 @@ async function main() {
     await waitFor(`document.querySelectorAll('.trow').length === 4`, '重载后添加 4 个文件');
     await evaluate(`(() => { for (const cb of [...document.querySelectorAll('.trow .checkbox[aria-checked="false"]')]) cb.click(); })()`);
     await waitFor(`document.querySelectorAll('.trow .checkbox[aria-checked="true"]').length === 4`, '重载后选中 4 个文件');
-    // HIG 窄窗规则链默认收起，从列表头按钮展开（设计稿的窄窗形态）
+    // 规则链若处于收起状态，从列表头按钮恢复常驻形态
     await evaluate(`(() => {
       const btn = document.querySelector('[data-testid="hig-rules-open"]');
       if (btn && getComputedStyle(btn).display !== 'none') btn.click();
@@ -3821,26 +3838,38 @@ async function main() {
     await setView('rules-top');
     await click('[data-testid="layout-switch"]');
     await waitFor(`document.querySelector('[data-testid="layout-menu"]')`, '布局菜单', 4000);
-    const layoutLabel = await evaluate(`(() => ({
-      trigger: document.querySelector('[data-testid="layout-switch"]').innerText.trim(),
-      items: [...document.querySelectorAll('[data-testid="layout-menu"] [role="menuitemradio"]')].map((n) => n.innerText.replace(/\\n/g, ' ')),
-      advanced: !!document.querySelector('[data-testid="layout-advanced"]'),
-      reset: !!document.querySelector('[data-testid="layout-reset-size"]'),
-    }))()`);
+    const layoutLabel = await evaluate(`(() => {
+      const trigger = document.querySelector('[data-testid="layout-switch"]');
+      const r = trigger.getBoundingClientRect();
+      return {
+        trigger: trigger.innerText.trim(),
+        inListActions: !!trigger.closest('.list-actions'),
+        visible: getComputedStyle(trigger).display !== 'none' && r.width > 0 && r.height > 0,
+        items: [...document.querySelectorAll('[data-testid="layout-menu"] [role="menuitemradio"]')].map((n) => n.innerText.replace(/\\n/g, ' ')),
+        advanced: !!document.querySelector('[data-testid="layout-advanced"]'),
+        reset: !!document.querySelector('[data-testid="layout-reset-size"]'),
+      };
+    })()`);
     check(
       'UI',
-      '布局为独立按钮：菜单 5 个预设且无高级开关，另提供重置当前尺寸',
-      !layoutLabel.trigger.includes('layout.') && !layoutLabel.items.join('|').includes('layout.') && layoutLabel.items.length === 5 && !layoutLabel.advanced && layoutLabel.reset,
+      '布局为列表头独立按钮且真实可见：菜单 5 个预设、无高级开关、可重置当前尺寸',
+      layoutLabel.inListActions && layoutLabel.visible && !layoutLabel.trigger.includes('layout.') && !layoutLabel.items.join('|').includes('layout.') && layoutLabel.items.length === 5 && !layoutLabel.advanced && layoutLabel.reset,
       JSON.stringify(layoutLabel),
     );
     await sleep(250);
     await click('[data-testid="layout-switch"]');
     await sleep(300);
-    const splitterReady = await evaluate(`(() => ({
-      count: document.querySelectorAll('[data-testid="layout-splitter"]').length,
-      attr: document.querySelector('.workspace').getAttribute('data-advanced'),
-    }))()`);
-    check('UI', '分隔条默认存在且可拖动（不再依赖高级开关）', splitterReady.count === 1 && splitterReady.attr === null, JSON.stringify(splitterReady));
+    const splitterReady = await evaluate(`(() => {
+      const splitter = document.querySelector('[data-testid="layout-splitter"]');
+      const r = splitter?.getBoundingClientRect();
+      return {
+        count: document.querySelectorAll('[data-testid="layout-splitter"]').length,
+        attr: document.querySelector('.workspace').getAttribute('data-advanced'),
+        display: splitter ? getComputedStyle(splitter).display : null,
+        hit: r ? Math.round(r.height) : 0,
+      };
+    })()`);
+    check('UI', '分隔条默认存在、真实可见且命中区至少 6px（rules-top 为横向拖动）', splitterReady.count === 1 && splitterReady.attr === null && splitterReady.display !== 'none' && splitterReady.hit >= 6, JSON.stringify(splitterReady));
     const h1 = await evaluate(`Math.round(document.querySelector('.rules').getBoundingClientRect().height)`);
     const layoutBefore = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout`);
     await evaluate(`(() => {
@@ -3885,7 +3914,7 @@ async function main() {
       JSON.stringify({ saved: layoutSaved.sizes, stateAfterReload }),
     );
 
-    // 设置面板不再重复布局分区；唯一布局入口是路径条右侧的独立按钮
+    // 设置面板不再重复布局分区；唯一布局入口是列表头动作区的独立按钮
     await openSettings();
     const settingsLayout = await evaluate(`(() => ({
       section: !!document.querySelector('[data-testid="layout-settings"]'),
@@ -3897,7 +3926,7 @@ async function main() {
     }))()`);
     check(
       'UI',
-      '设置中没有布局分区，布局只保留路径条上的独立按钮',
+      '设置中没有布局分区，布局只保留列表头动作区的独立按钮',
       !settingsLayout.section && settingsLayout.picks === 0 && !settingsLayout.advanced && !settingsLayout.sizeInput && !settingsLayout.reset && settingsLayout.switchButton,
       JSON.stringify(settingsLayout),
     );

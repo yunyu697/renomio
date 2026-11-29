@@ -636,10 +636,7 @@ html[data-ui="material"] .hig-rules-open {
   font-size: 12px;
 }
 
-/* 路径条按设计稿：布局切换不进 M3；隐藏项按窗口宽度逐级收起 */
-html[data-ui="material"] .pathbar .layout-switch {
-  display: none;
-}
+/* 路径条按设计稿只放路径与筛选；布局切换在列表头动作区 */
 
 @media (max-width: 1180px) {
   html[data-ui="material"] .pathbar .right > .switch-row:nth-child(4) {
@@ -721,9 +718,7 @@ html[data-ui="material"] .pathbar .path {
 }
 
 
-@media (min-width: 1281px) {
-  html[data-ui="material"] .hig-rules-open { display: none !important; }
-}
+/* 宽窗不再隐藏「规则链 N」按钮：收起状态在三套规范里保持一致。 */
 
 
 /* 设计稿行卡：视觉层左右内缩、13px 圆角，行本身保持整宽以复用表头网格 */

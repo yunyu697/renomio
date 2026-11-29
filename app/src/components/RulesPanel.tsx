@@ -48,14 +48,8 @@ export function RulesPanel() {
   const ruleMenuOpen = useApp((s) => s.ruleMenuOpen);
   const preview = usePreview();
   const collapsed = ruleUi.collapsed;
-  // 设计稿宽窗把规则链固定在右侧（≥1280 不提供收起），收起只在窄窗浮层形态成立
-  const [wide, setWide] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth >= 1280));
-  useEffect(() => {
-    const onResize = () => setWide(window.innerWidth >= 1280);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  const collapsedNow = collapsed && !wide;
+  // 三套规范统一：收起在任何宽度都生效，由列表头「规则链 N」按钮恢复。
+  const collapsedNow = collapsed;
   const dragIndex = useRef<number | null>(null);
   const dragOver = useRef<number | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);

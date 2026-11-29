@@ -410,10 +410,7 @@ html[data-ui="fluent"] .toolbar .tb-io {
   display: none;
 }
 
-/* Fluent 2 设计稿：路径条不放布局切换，列表头只留筛选 / 列 / 清空 / 规则链 */
-html[data-ui="fluent"] .pathbar .layout-switch {
-  display: none;
-}
+/* Fluent 2 设计稿：布局切换在列表头动作区，路径条只留筛选开关 */
 
 html[data-ui="fluent"] .list-actions [data-testid="edit-meta"] {
   display: none;
@@ -479,9 +476,7 @@ html[data-ui="fluent"] .pathbar .path {
 }
 
 
-@media (min-width: 1281px) {
-  html[data-ui="fluent"] .hig-rules-open { display: none !important; }
-}
+/* 宽窗不再隐藏「规则链 N」按钮：收起状态在三套规范里保持一致。 */
 
 
 /* 设计稿行卡：视觉层左右内缩、4px 圆角，行本身保持整宽以复用表头网格 */
