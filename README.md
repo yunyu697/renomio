@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。稳定版仍为 `v1.0.0`。**当前最新发布是预发布 `v1.3.0-RC13`（2026-11-29，启动空列表 + 窄窗规则链入口 + Fluent 三键对齐）**：Windows / macOS / Linux 三平台产物由 CI 在 tag 上构建并带 updater `.sig`，统一上传到同一 Release；滚动更新清单 `latest.json` 已指向本版（三平台键齐全，version / size / 文件名 / 签名四项与实际包对齐）。下表为 Release 中的两个 Windows 包：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。稳定版仍为 `v1.0.0`。**当前最新发布是预发布 `v1.3.0-RC14`（2026-11-29，设置改为固定尺寸分类弹窗 + 三皮肤独立设计）**：Windows / macOS / Linux 三平台产物由 CI 在 tag 上构建并带 updater `.sig`，统一上传到同一 Release；滚动更新清单 `latest.json` 已指向本版（三平台键齐全，version / size / 文件名 / 签名四项与实际包对齐）。下表为 Release 中的两个 Windows 包：
 
-| 包 | 文件 | 大小 | SHA-256（1.3.0-RC13） |
+| 包 | 文件 | 大小 | SHA-256（1.3.0-RC14） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.3.0-RC13_x64-setup.exe` | 3,388,795 字节（3.23 MiB） | `BB007740124260CC498FA2E4D9AB23FC9632239E3A57846E61541424300376AA` |
-| MSI（机器级单一包） | `Renomio_1.3.0-RC13_x64_en-US.msi` | 4,272,128 字节（4.07 MiB） | `CBEDA2E8F870A8DFCD55F730E9B230DDDA142DDD560F53531C0B3ED7B8C6FD7B` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.3.0-RC14_x64-setup.exe` | 3,387,610 字节（3.23 MiB） | `35E3FC7F6FC168BEA562A2F36C543EF2618CEA331E3A1B37BE8B2529C2B989CE` |
+| MSI（机器级单一包） | `Renomio_1.3.0-RC14_x64_en-US.msi` | 4,272,128 字节（4.07 MiB） | `D672D210064CC233A2D17490F5FF6260E3340A6F118BFC67F58E771AC0E4226C` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 

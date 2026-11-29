@@ -50,14 +50,15 @@ HIG、Fluent 2、Material 3 使用同一信息架构，但各自落地对应的�
 
 ## 发布产物
 
-| 平台 | 文件 |
-| --- | --- |
-| Windows | `Renomio_1.3.0-RC14_x64-setup.exe` |
-| Windows | `Renomio_1.3.0-RC14_x64_en-US.msi` |
-| macOS（Apple Silicon） | `Renomio_1.3.0-RC14_aarch64.dmg` |
-| macOS（Apple Silicon，更新包） | `Renomio.app.tar.gz` |
-| Linux | `Renomio_1.3.0-RC14_amd64.AppImage` |
-| Linux | `Renomio_1.3.0-RC14_amd64.deb` |
+| 平台 | 文件 | 大小 |
+| --- | --- | --- |
+| Windows | `Renomio_1.3.0-RC14_x64-setup.exe` | 3,387,610 B |
+| Windows | `Renomio_1.3.0-RC14_x64_en-US.msi` | 4,272,128 B |
+| macOS（Apple Silicon） | `Renomio_1.3.0-RC14_aarch64.dmg` | 4,558,387 B |
+| macOS（Apple Silicon，更新包） | `Renomio.app.tar.gz` | 4,113,603 B |
+| macOS（Apple Silicon，应用打包） | `Renomio_1.3.0-RC14_arm64.app.zip` | 3,984,762 B |
+| Linux | `Renomio_1.3.0-RC14_amd64.AppImage` | 87,837,176 B |
+| Linux | `Renomio_1.3.0-RC14_amd64.deb` | 4,366,652 B |
 
 完整 SHA-256 见同 Release 的 `SHA256SUMS`。
 

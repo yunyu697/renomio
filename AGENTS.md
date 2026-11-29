@@ -102,12 +102,14 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 
 文件名加解密（1.3.0-RC1，域三 3.13 最后一块）——新增规则类型 `encrypt` 与 `src/lib/encrypt.ts`，**只改文件名主干**、扩展名保留，不碰文件内容、不做 Windows EFS。密文 `rnc1-` + base64url(IV 16B + AES-256-CBC + HMAC-SHA256 截断 16B)；口令走 PBKDF2-SHA256（10000 次、固定 salt、768 bit 分加密/认证/IV 三钥匙），派生结果按口令缓存 8 条，批量同一口令只算一次。IV 由认证密钥 + 明文确定性派生，同名同口令同密文，预览与撤销稳定；代价是相同明文可看出相等，已在说明行、README 与确认清单写明。明文上限 140 UTF-8 字节（密文稳在 255 字节内）；空口令被 `ruleError` 拦，错误口令 / 篡改 / 无前缀 / 坏载荷 / 超长一律保留原名，不写半截密文。编辑器 `EncryptEditor` 有模式切换、password 口令框（`encrypt-passphrase`）、说明与按模式变化的实时示例；五语种各补 15 键。真实文件层 `vars/rules-fs/policy/number-advanced` 与 `test-preview-finalize` 补 `encrypt` + `crypto-js` 转译。守卫：`test:encrypt` **61/0**、e2e 新增 6 条后全量 **409/0**、core **449/0**（含新增 RC 契约 2 条与 `update.rs` RC 单测）。版本闸门同步支持 `1.3.0-RC1`：`check-version.mjs` 认 `-RC<N>`、RC 按数值比较、RC 不得复用/倒退，Rust `Prerelease::Rc(u64)` 顺序 `alpha < beta < RC < 正式版`；`version:selftest 23/23`、`test:update 40/40`。见 `docs/FEATURE-GAP.md` 末条与 `docs/规则语义确认清单.md`「文件名加解密」。（2026-11-28，1.3.0-RC1）
 
+设置弹窗重构（1.3.0-RC14）——设置从右侧单列长抽屉改为居中固定 **980 × 600** 弹窗（`role=dialog`、`aria-modal=true`、`resize:none`），左侧 6 类导航（appearance / names / vars / data / system / updates），右侧 `.settings-main` 独立滚动，面板用 `.settings-pane[hidden]` 切换；点击与 `↑↓←→/Home/End` 均可用，打开焦点落容器，保留 X / Esc / 遮罩关闭。HIG / Fluent 2 / Material 3 **各自实现**圆角、侧栏、导航项、选中态与内容卡（HIG 14/208/34/7/10、Fluent 8/212/36/4/4、M3 28/220/40/999/16），不是同一 DOM 只换色。设计交付新增 `app/design/settings-dialog.tokens.json` 与 `settings-dialog-spec.md`；E2E 直接解析同一令牌文件，与三皮肤 computed style 逐项比对，并断言 980×600、居中偏差 0、最小窗口 1100×640 @150% DPI 不越界。全量 e2e **441/0**、`test:css` 0 孤儿、设计令牌 69 项通过；本版未改 core。（2026-11-29，1.3.0-RC14）
+
 
 已知缺口：
 - Windows 安装包未做 Authenticode 代码签名（本机无 OV/EV 证书），SmartScreen 会警告；更新用 `.sig` 已验过。
 - PDF 写回对对象流里 LZW / ASCII85 等非 Flate / Hex 编码仍只能新建 Info 并告警，加密 PDF 一律拒写。
 - 域三 3.13 高级规则已全部落地：对照表、编码转换、脚本执行、中文内码（GBK↔Big5）、文件名加解密；加解密只改文件名主干，不碰文件内容、不做 EFS。
-已发布：`v1.3.0-RC13`（2026-11-29，Pre-release，15 资产）为当前最新；滚动清单 release `updates` 的 `latest.json` 已指向 RC13（三平台键齐全：windows 3,388,795 / linux 87,837,176 / darwin 4,110,686；2182 B，SHA-256 `80dd286a6ef449f3648cd64b1fe66a49686d50d398da8bc1370e8858ed10df16`，pub_date `2026-11-29T05:32:25Z`）；全部包与 `SHA256SUMS` 逐条 digest 相符，六个更新包 `file sig` / `global sig` 双 PASS；tag CI 46229037513（十 job 全绿）、main CI 46229024322（success）。
+已发布：`v1.3.0-RC14`（2026-11-29，Pre-release，15 资产）为当前最新；滚动清单 release `updates` 的 `latest.json` 已指向 RC14（三平台键齐全：windows 3,387,610 / linux 87,837,176 / darwin 4,113,603；2157 B，SHA-256 `9f1fe443b4c3cb0348f6444e140e3b23cacf99e2dd43c754d2f181e819824237`，pub_date `2026-11-29T06:34:23Z`）；全部包与 `SHA256SUMS` 逐条 digest 相符，六个更新包 `file sig` / `global sig` 双 PASS；tag CI 46233563272（十 job 全绿）、main CI 46233556312（success）。
 
 - `renomio-core` 的 `rename::tests::directory_junction_is_renamed_as_a_link` 在部分环境因联接点权限失败，属环境问题。
 - 界面层遗留（2026-11-25 清零）：`.list-tabs/.tab` 旧样式块连同 105 个死选择器一并删除（app.css −17%、shell.css −8.5%），`npm run test:css` 孤儿守卫进 CI，`scripts/test-css-orphans.mjs` 当前 0 孤儿；toast 改为让位式（右侧抽屉展开左移到抽屉左侧、底部检查器展开抬到检查器上方）；表头与行逐列几何断言实测 7 列 Δ=0、状态列表头文字与徽标 Δ=0.00（`e2e/run.mjs` 第 4 条断言起）。
