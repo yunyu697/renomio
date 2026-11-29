@@ -231,7 +231,7 @@ app/                  Tauri 2 + React 应用源码
   e2e/                无头 E2E 与截图
   scripts/            打包与校验脚本
 design/               界面静态设计稿（HTML）
-docs/                 实证分析、规则语义确认、签名与打包流程、完成度说明
+docs/                 文档索引、当前工程文档、releases/ 与 archive/ 历史归档
 CONTRIBUTING.md       项目工作约定
 ```
 

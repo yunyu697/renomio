@@ -200,7 +200,7 @@ powershell -ExecutionPolicy Bypass -File scripts/hold-lock.ps1 -Seconds 90
 
 `npm run test:corpus -- --dir D:\样本 --clean` 可指定目录。生成的 `_manifest.json` 列出全部样本与用途。
 
-真实跑过的结果见 [../docs/P0-完成度与验证说明.md](../docs/P0-完成度与验证说明.md)。
+P0 阶段的真实跑测记录已归档：[../docs/archive/P0-完成度与验证说明.md](../docs/archive/P0-完成度与验证说明.md)。当前验证口径见 [../docs/FEATURE-GAP.md](../docs/FEATURE-GAP.md)。
 
 ## 规则语义
 
