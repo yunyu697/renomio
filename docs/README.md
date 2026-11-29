@@ -15,7 +15,8 @@
 
 ## 版本说明
 
-- [1.3.0-RC14](releases/Renomio-1.3.0-RC14-RELEASE-NOTES.md) — 设置弹窗与三皮肤，当前发布版
+- [1.3.0](releases/Renomio-1.3.0-RELEASE-NOTES.md) — 输入框修复与布局独立入口，当前正式版
+- [1.3.0-RC14](releases/Renomio-1.3.0-RC14-RELEASE-NOTES.md) — 设置弹窗与三皮肤
 - [1.3.0-RC13](releases/Renomio-1.3.0-RC13-RELEASE-NOTES.md)
 - [1.3.0-RC12](releases/Renomio-1.3.0-RC12-RELEASE-NOTES.md)
 

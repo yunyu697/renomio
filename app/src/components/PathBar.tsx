@@ -60,6 +60,8 @@ export function PathBar() {
             placeholder="*.jpg;*.png"
             aria-label={t('path.keepAria')}
             data-testid="include-pattern"
+            autoComplete="off"
+            spellCheck={false}
             onChange={(e) => setIncludePattern(e.target.value)}
             onKeyDown={(e) => keyInFilter(e, () => setIncludePattern(''))}
           />
@@ -75,6 +77,8 @@ export function PathBar() {
             placeholder="*副本*"
             aria-label={t('path.excludeAria')}
             data-testid="exclude-pattern"
+            autoComplete="off"
+            spellCheck={false}
             onChange={(e) => setExcludePattern(e.target.value)}
             onKeyDown={(e) => keyInFilter(e, () => setExcludePattern(''))}
           />

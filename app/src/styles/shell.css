@@ -1479,34 +1479,3 @@ body {
   background: var(--ds-color-accent);
 }
 
-.layout-picks {
-  display: flex; flex-direction: column; gap: var(--ds-space-2);
-}
-
-.layout-pick {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-4);
-  width: 100%;
-  padding: var(--ds-space-3) var(--ds-space-4);
-  border: 1px solid var(--ds-color-line);
-  border-radius: var(--ds-radius-role-card);
-  background: var(--ds-color-surface);
-  color: var(--ds-color-text-2);
-  font-family: inherit;
-  font-size: var(--ds-font-size-12);
-  cursor: pointer;
-  text-align: left;
-}
-
-.layout-pick:hover {
-  border-color: var(--ds-color-line-strong); background: var(--ds-color-surface-3);
-}
-
-.layout-pick.on {
-  border-color: var(--ds-color-accent-weak-2); background: var(--ds-color-accent-weak); color: var(--ds-color-accent-hover);
-}
-
-.layout-pick > span:nth-child(2) {
-  flex: 1 1 auto; min-width: 0;
-}

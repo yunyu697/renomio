@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import type {
@@ -82,6 +82,31 @@ function TextInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const dirty = useRef(false);
 
+  /**
+   * 历史/变量面板打开时，任何“面板外”的按下都立即收起；窗口失焦也收起。
+   * 只靠输入框 onBlur 不够：点击非聚焦区域、切到别的窗口，WebView 不一定触发 blur。
+   */
+  useEffect(() => {
+    if (!open && !varsOpen) return;
+    const close = () => {
+      setOpen(false);
+      setActive(-1);
+      setConfirming(false);
+      setVarsOpen(false);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target || wrapRef.current?.contains(target)) return;
+      close();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('blur', close);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('blur', close);
+    };
+  }, [open, varsOpen]);
+
   const rememberCurrent = () => {
     if (!historyKey || !dirty.current) return;
     dirty.current = false;
@@ -120,6 +145,8 @@ function TextInput({
         data-testid={testId}
         className={`input ${mono ? 'mono' : ''} ${small ? 'small' : ''} ${vars ? 'has-vars' : ''}`}
         value={value}
+        autoComplete="off"
+        spellCheck={false}
         placeholder={placeholder}
         onChange={(e) => {
           dirty.current = true;

@@ -23,6 +23,7 @@ import { detectLocale, setUiLocale, t as translate } from './i18n';
 import { conflictOf, DEFAULT_SHORTCUTS, normalizeBinding, type ShortcutId } from './lib/shortcuts';
 import { createRuleDefaults } from './lib/ruleDefaults';
 import { splitName, joinName, normalizeRules } from './lib/rules';
+import { resetStartupRuleInputs } from './lib/startupRules';
 import { normalizePath, targetPath } from './lib/validate';
 import type {
   AppSettings, ApplyItemDto, ApplyOutcome, ApplyProgress, Batch, BatchSummary, ConflictPolicy,
@@ -647,6 +648,9 @@ export const useApp = create<AppState>((set, get) => ({
     const stored = settingsStore.value;
     const settings = themeOverride ? { ...stored, theme: themeOverride } : stored;
     const ruleHistory = (await loadRuleHistory()) ?? emptyHistory();
+    const persistedRules = normalizeRules(settings.rules);
+    const startupRules = resetStartupRuleInputs(persistedRules);
+    const demoStartupRules = resetStartupRuleInputs(settings.rules.length ? persistedRules : demoRules());
     applyTheme(settings.theme);
     applyPalette(settings.palette);
     applyUiStyle(settings.uiStyle ?? 'hig');
@@ -692,7 +696,7 @@ export const useApp = create<AppState>((set, get) => ({
           entries: restored ?? demoEntries().map((e, i) => ({ ...e, addedSeq: i + 1 })),
           manualOrder: !!saved?.manualOrder,
           nameOverrides: saved?.nameOverrides ?? {},
-          rules: normalizeRules(settings.rules.length ? settings.rules : demoRules()),
+          rules: demoStartupRules,
           applyPolicy: settings.conflictPolicy,
           diskExists: Object.fromEntries(
             demoExistingPaths.map((p) => [normalizePath(p, demoEnv), true]),
@@ -719,7 +723,7 @@ export const useApp = create<AppState>((set, get) => ({
         settings,
         ruleHistory,
         entries: [],
-        rules: normalizeRules(settings.rules),
+        rules: startupRules,
         applyPolicy: settings.conflictPolicy,
         batches: [],
         lastBatchId: null,

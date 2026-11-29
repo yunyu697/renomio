@@ -72,11 +72,9 @@ export interface RuleUiState {
   collapsed: boolean;
 }
 
-/** 布局设置：预设视图 + 可选高级自由拖动尺寸。 */
+/** 布局设置：预设视图 + 每种视图各自记住的拖动尺寸。 */
 export interface LayoutState {
   view: LayoutView;
-  /** 高级模式：允许拖动分隔条自由调整（默认关闭，使用预设比例） */
-  advanced: boolean;
   /** 并排视图下规则栏宽度（旧字段，保留作默认值） */
   side: number;
   /** 上下视图下规则栏高度（旧字段，保留作默认值） */

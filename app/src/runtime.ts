@@ -45,7 +45,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ruleUi: { expanded: [], openId: null, collapsed: false },
   layout: {
     view: 'files-left',
-    advanced: false,
     side: 320,
     stack: 320,
     sizes: { 'files-left': 320, 'rules-left': 320, 'files-top': 320, 'rules-top': 320 },

@@ -27,7 +27,7 @@ export function LayoutThumb({ view }: { view: LayoutView }) {
 
 /**
  * 预设布局切换：文件在左 / 规则在左 / 上下两种 / 紧凑单列。
- * 选择与「高级」开关随设置持久化；菜单用 portal 渲染，任何视图下都不会被裁切。
+ * 这是布局的唯一入口（设置里不再重复放一份）；尺寸拖动是基本能力，不另设开关。
  */
 export function LayoutSwitch() {
   const { t } = useTranslation();
@@ -43,6 +43,14 @@ export function LayoutSwitch() {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
     setPos({ top: rect.bottom + 6, left: Math.max(8, rect.left) });
+  };
+
+  /** 删除当前视图的自定义尺寸，回落到该视图的默认值。 */
+  const resetCurrentSize = () => {
+    const sizes = { ...(layout.sizes ?? {}) };
+    delete sizes[layout.view];
+    setLayout({ sizes });
+    close();
   };
 
   useLayoutEffect(() => {
@@ -118,17 +126,14 @@ export function LayoutSwitch() {
           <div className="layout-sep" />
           <button
             type="button"
-            role="menuitemcheckbox"
-            aria-checked={layout.advanced}
-            className={`layout-item ${layout.advanced ? 'active' : ''}`}
-            data-testid="layout-advanced"
-            onClick={() => setLayout({ advanced: !layout.advanced })}
+            role="menuitem"
+            className="layout-item"
+            data-testid="layout-reset-size"
+            onClick={resetCurrentSize}
           >
-            <span className={`checkbox ${layout.advanced ? 'on' : ''}`} aria-hidden="true" />
-            <span>{t('layout.advanced')}</span>
-            {layout.advanced && <Icon name="check" size={12} />}
+            <Icon name="refresh" size={12} />
+            <span>{t('layout.resetSize')}</span>
           </button>
-          <div className="layout-hint">{t('layout.advancedHint')}</div>
         </div>,
         document.body,
       )}

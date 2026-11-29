@@ -766,7 +766,7 @@ html[data-theme="dark"] .brand-mark {
   text-align: left;
 }
 
-.layout-item > span:not(.checkbox):not(.layout-thumb) {
+.layout-item > span:not(.layout-thumb) {
   flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: var(--ds-leading-snug);
 }
 
@@ -780,10 +780,6 @@ html[data-theme="dark"] .brand-mark {
 
 .layout-sep {
   height: 1px; background: var(--ds-color-line); margin: var(--ds-space-2) var(--ds-space-1);
-}
-
-.layout-hint {
-  padding: var(--ds-space-1) var(--ds-space-4) var(--ds-space-2); font-size: var(--ds-font-size-11); line-height: var(--ds-leading-base); color: var(--ds-color-text-muted);
 }
 
 .checkbox {
@@ -906,27 +902,20 @@ html[data-theme="dark"] .brand-mark {
   border: 0;
 }
 
-/* 分隔条：仅高级模式可拖动；视觉上始终是 1px 线，不占布局宽度 */
+/* 分隔条：布局的基础能力，非紧凑视图始终可拖动；视觉上始终是 1px 线，不占布局宽度 */
 
 .splitter {
   flex: 0 0 1px;
   align-self: stretch;
   background: var(--ds-color-line);
   position: relative;
+  cursor: col-resize;
 }
 
 .splitter::after {
   content: "";
   position: absolute;
   inset: 0 -4px;
-  cursor: default;
-}
-
-.splitter.active {
-  cursor: col-resize;
-}
-
-.splitter.active::after {
   cursor: col-resize;
 }
 
@@ -936,15 +925,11 @@ html[data-theme="dark"] .brand-mark {
   height: 1px;
   width: auto;
   align-self: auto;
-}
-
-.panes[data-view="files-top"] > .splitter.active,
-.panes[data-view="rules-top"] > .splitter.active {
   cursor: row-resize;
 }
 
-.panes[data-view="files-top"] > .splitter.active::after,
-.panes[data-view="rules-top"] > .splitter.active::after {
+.panes[data-view="files-top"] > .splitter::after,
+.panes[data-view="rules-top"] > .splitter::after {
   cursor: row-resize; inset: -4px 0;
 }
 

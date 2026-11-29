@@ -14,11 +14,20 @@ buildSync({
   outfile,
   logLevel: 'silent',
 });
+const startupOutfile = path.join(here, '..', 'node_modules', '.cache', 'startup-rules-test.mjs');
+buildSync({
+  entryPoints: [path.join(here, '..', 'src', 'lib', 'startupRules.ts')],
+  bundle: true,
+  format: 'esm',
+  outfile: startupOutfile,
+  logLevel: 'silent',
+});
 const {
   HISTORY_DEFAULT_LIMIT, HISTORY_MAX_LIMIT, HISTORY_MIN_LIMIT,
   applyHistoryLimit, clampHistoryLimit, emptyHistory, normalizeHistory,
   pushHistoryEntry, removeHistoryEntry, truncateHistory,
 } = await import(pathToFileURL(outfile).href);
+const { resetStartupRuleInputs } = await import(pathToFileURL(startupOutfile).href);
 
 let pass = 0;
 let fail = 0;
@@ -89,6 +98,23 @@ check('重复与非字符串被清理', dirty.fields.k.join(',') === 'a,b', dirt
 check('非数组字段被忽略', !('bad' in dirty.fields));
 check('空历史默认 limit 50', emptyHistory().limit === 50);
 check('truncate 不改动短列表', truncateHistory(['a', 'b'], 50).length === 2);
+
+// 7. 启动复位：带输入历史的文本字段回默认，规则结构与非文本选项保留
+const startupSource = [
+  { id: 'a1', type: 'add', enabled: false, mode: 'direct', text: 'last-add', anchor: 'start', position: 1, fromEnd: false, padTo: 4, padChar: '0' },
+  { id: 'r1', type: 'replace', enabled: true, find: 'last-find', replace: 'last-replace', caseSensitive: true, regex: true, nth: 2 },
+  { id: 'c1', type: 'case', enabled: true, mode: 'upper', separators: 'last-seps', protect: 'last-protect' },
+  { id: 'm1', type: 'map', enabled: true, table: 'last=table', caseSensitive: false },
+  { id: 's1', type: 'script', enabled: true, source: 'upper(name) + "-last"' },
+];
+const startupRules = resetStartupRuleInputs(startupSource);
+const byId = Object.fromEntries(startupRules.map((r) => [r.id, r]));
+check('启动复位 add.text → 默认', byId.a1.text === '前缀_', byId.a1.text);
+check('启动复位 replace.find/replace → 默认', byId.r1.find === ' ' && byId.r1.replace === '_', `${byId.r1.find}|${byId.r1.replace}`);
+check('启动复位 case.separators/protect → 默认', byId.c1.separators === ' -_.' && byId.c1.protect === '', `${byId.c1.separators}|${byId.c1.protect}`);
+check('非文本选项保留（add.enabled / replace.regex / case.mode）', byId.a1.enabled === false && byId.r1.regex === true && byId.c1.mode === 'upper');
+check('非历史文本字段不被动（map.table / script.source）', byId.m1.table === 'last=table' && byId.s1.source === 'upper(name) + "-last"');
+check('不修改输入数组对象', startupSource[0].text === 'last-add' && startupSource[1].find === 'last-find');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

@@ -109,9 +109,8 @@ export function App() {
     setRulesCollapsed(collapse);
   }, [higNarrow, layout.view, settings.uiStyle, setRulesCollapsed]);
 
-  /** 高级模式下拖动分隔条；松手时把尺寸写进设置（重启后保留）。 */
+  /** 拖动分隔条调整当前视图的规则栏尺寸；松手写进设置，重启后保留。 */
   const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!layout.advanced) return;
     const panes = panesRef.current;
     if (!panes) return;
     const rect = panes.getBoundingClientRect();
@@ -139,17 +138,26 @@ export function App() {
     window.addEventListener('pointerup', up);
   };
 
-  const splitter = layout.advanced ? (
+  /** 双击分隔条恢复当前视图的默认尺寸。 */
+  const resetCurrentSize = () => {
+    const sizes = { ...(layout.sizes ?? {}) };
+    delete sizes[layout.view];
+    setDragSize(null);
+    setLayout({ sizes });
+  };
+
+  const splitter = (
     <div
-      className="splitter active"
+      className="splitter"
       role="separator"
       aria-orientation={sideView ? 'vertical' : 'horizontal'}
       aria-label={t('layout.resize')}
+      title={t('layout.resizeHint')}
       data-testid="layout-splitter"
-      data-enabled="true"
       onPointerDown={startResize}
+      onDoubleClick={resetCurrentSize}
     />
-  ) : null;
+  );
 
   const compactBar = (
     <div className="compact-bar">
@@ -447,7 +455,6 @@ export function App() {
         className="workspace"
         ref={workspaceRef}
         data-view={settings.layout.view}
-        data-advanced={settings.layout.advanced}
         data-narrow={narrow ? 'true' : 'false'}
         data-nav={narrow ? (navExpanded ? 'expanded' : 'rail') : 'full'}
         data-hig-rules-overlay={higRulesOverlay ? 'true' : 'false'}

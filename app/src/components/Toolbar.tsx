@@ -146,6 +146,8 @@ export function Toolbar() {
           placeholder={t('toolbar.search')}
           aria-label={t('toolbar.searchAria')}
           value={search}
+          autoComplete="off"
+          spellCheck={false}
           onChange={(e) => setSearch(e.target.value)}
         />
         <span className="kbd">{displayBinding(shortcuts.search)}</span>

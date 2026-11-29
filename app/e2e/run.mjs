@@ -3239,11 +3239,56 @@ async function main() {
     const expandedBefore = await openRule();
     check('UI', '拖拽后展开项仍为 case（未误触折叠）', expandedBefore === 'case', expandedBefore);
 
+    // --- 1.9) 输入历史面板：点外部/窗口失焦收起；启动不回填上次文本 ---
+    const caseProtect = '[data-testid="case-protect"]';
+    await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.focus()`);
+    await setInput(caseProtect, 'E2E_HIST_OUTSIDE');
+    await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.blur()`);
+    await waitFor(`document.querySelector('[data-testid="hist-toggle"]')`, '历史入口出现（失焦记录）');
+    await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.focus()`);
+    await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))`);
+    await waitFor(`document.querySelector('[data-testid="hist-panel"]')`, '历史面板打开');
+    await evaluate(`document.querySelector('.thead')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))`);
+    await sleep(220);
+    check(
+      'UI',
+      '历史面板：点面板外立即收起（即使输入框尚未失焦）',
+      (await countOf('[data-testid="hist-panel"]')) === 0,
+      `panels=${await countOf('[data-testid="hist-panel"]')}`,
+    );
+
+    await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.focus()`);
+    await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))`);
+    await waitFor(`document.querySelector('[data-testid="hist-panel"]')`, '历史面板再次打开');
+    await evaluate(`window.dispatchEvent(new Event('blur'))`);
+    await sleep(220);
+    check(
+      'UI',
+      '历史面板：窗口失焦收起',
+      (await countOf('[data-testid="hist-panel"]')) === 0,
+      `panels=${await countOf('[data-testid="hist-panel"]')}`,
+    );
+    const searchAutocomplete = await evaluate(`document.querySelector('#global-search')?.getAttribute('autocomplete') || ''`);
+    check('UI', '搜索框禁用浏览器自动填充（autocomplete=off）', searchAutocomplete === 'off', searchAutocomplete);
+
+    // 留下哨兵值，重载后应回到 case.protect 默认值，而不是上次输入
+    await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.focus()`);
+    await setInput(caseProtect, 'E2E_STARTUP_PROBE');
+    await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.blur()`);
+    await sleep(260);
+
     await reloadApp();
     const orderReload = await ruleOrder();
     const openReload = await openRule();
     check('UI', '重启后规则顺序保留（number,case,replace）', orderReload === 'number,case,replace', orderReload);
     check('UI', '重启后展开的规则保留（case）', openReload === 'case', openReload);
+    const startupInput = await evaluate(`document.querySelector('[data-testid="case-protect"]')?.value ?? ''`);
+    check(
+      'UI',
+      '重启后规则文本输入不回填上次内容（case.protect 回到默认空串）',
+      startupInput === '',
+      startupInput,
+    );
 
     await evaluate(`document.querySelector('.rule-card.open [data-testid="rule-toggle"]').click()`);
     await sleep(300);
@@ -3772,21 +3817,32 @@ async function main() {
     })()`);
     check('UI', '恢复宽窗后回落到用户视图 rules-left（并排）', wideState.narrow === 'false' && wideState.view === 'rules-left' && wideState.dir === 'row', JSON.stringify(wideState));
 
-    // 高级拖动 + 尺寸持久化
+    // 布局是独立按钮：菜单只有 5 个预设 + 重置当前尺寸，没有高级开关
     await setView('rules-top');
     await click('[data-testid="layout-switch"]');
     await waitFor(`document.querySelector('[data-testid="layout-menu"]')`, '布局菜单', 4000);
     const layoutLabel = await evaluate(`(() => ({
       trigger: document.querySelector('[data-testid="layout-switch"]').innerText.trim(),
       items: [...document.querySelectorAll('[data-testid="layout-menu"] [role="menuitemradio"]')].map((n) => n.innerText.replace(/\\n/g, ' ')),
+      advanced: !!document.querySelector('[data-testid="layout-advanced"]'),
+      reset: !!document.querySelector('[data-testid="layout-reset-size"]'),
     }))()`);
-    check('UI', '布局菜单文字全部本地化（无 layout. 原始 key）', !layoutLabel.trigger.includes('layout.') && !layoutLabel.items.join('|').includes('layout.') && layoutLabel.items.length === 5, JSON.stringify(layoutLabel));
-    await waitFor(`document.querySelector('[data-testid="layout-advanced"]')`, '布局高级开关', 6000);
-    await click('[data-testid="layout-advanced"]');
-    await sleep(300);
+    check(
+      'UI',
+      '布局为独立按钮：菜单 5 个预设且无高级开关，另提供重置当前尺寸',
+      !layoutLabel.trigger.includes('layout.') && !layoutLabel.items.join('|').includes('layout.') && layoutLabel.items.length === 5 && !layoutLabel.advanced && layoutLabel.reset,
+      JSON.stringify(layoutLabel),
+    );
+    await sleep(250);
     await click('[data-testid="layout-switch"]');
     await sleep(300);
+    const splitterReady = await evaluate(`(() => ({
+      count: document.querySelectorAll('[data-testid="layout-splitter"]').length,
+      attr: document.querySelector('.workspace').getAttribute('data-advanced'),
+    }))()`);
+    check('UI', '分隔条默认存在且可拖动（不再依赖高级开关）', splitterReady.count === 1 && splitterReady.attr === null, JSON.stringify(splitterReady));
     const h1 = await evaluate(`Math.round(document.querySelector('.rules').getBoundingClientRect().height)`);
+    const layoutBefore = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout`);
     await evaluate(`(() => {
       const splitter = document.querySelector('[data-testid="layout-splitter"]');
       const r = splitter.getBoundingClientRect();
@@ -3797,36 +3853,52 @@ async function main() {
       return true;
     })()`);
     await sleep(400);
-    const h2 = await evaluate(`Math.round(document.querySelector('.rules').getBoundingClientRect().height)`);
+    const appliedSize = await evaluate(`parseInt(getComputedStyle(document.querySelector('.panes')).getPropertyValue('--rules-stack'), 10)`);
     const layoutSaved = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout`);
     check(
       'UI',
-      '高级模式记录规则栏尺寸并写入该视图独立尺寸（规则卡按设计稿内容高度，不强制拉伸）',
-      layoutSaved.advanced === true && layoutSaved.sizes?.['rules-top'] > 300 && layoutSaved.sizes?.['rules-left'] === 320,
-      JSON.stringify({ h1, h2, sizes: layoutSaved.sizes }),
+      '拖动分隔条记录规则栏尺寸、只写入当前视图并立即生效（无 advanced 字段）',
+      !layoutSaved.advanced &&
+        layoutSaved.sizes?.['rules-top'] > (layoutBefore.sizes?.['rules-top'] ?? 0) + 20 &&
+        Math.abs(appliedSize - layoutSaved.sizes?.['rules-top']) <= 1 &&
+        layoutSaved.sizes?.['rules-left'] === layoutBefore.sizes?.['rules-left'],
+      JSON.stringify({ before: layoutBefore.sizes, after: layoutSaved.sizes, appliedSize, advanced: layoutSaved.advanced }),
     );
     await reloadApp();
-    const h3 = await evaluate(`Math.round(document.querySelector('.rules').getBoundingClientRect().height)`);
     const stateAfterReload = await evaluate(`(() => {
       const ws = document.querySelector('.workspace');
-      return { view: ws.getAttribute('data-view'), advanced: ws.getAttribute('data-advanced'), h: Math.round(document.querySelector('.rules').getBoundingClientRect().height) };
+      const panes = document.querySelector('.panes');
+      return {
+        view: ws.getAttribute('data-view'),
+        advanced: ws.getAttribute('data-advanced'),
+        splitter: document.querySelectorAll('[data-testid="layout-splitter"]').length,
+        applied: parseInt(getComputedStyle(panes).getPropertyValue('--rules-stack'), 10),
+      };
     })()`);
-    check('UI', '重启后保留视图 rules-top 与拖动尺寸', stateAfterReload.view === 'rules-top' && stateAfterReload.advanced === 'true' && Math.abs(h3 - h2) <= 3, JSON.stringify({ before: h2, after: h3, stateAfterReload }));
+    check(
+      'UI',
+      '重启后保留视图 rules-top 与拖动尺寸，分隔条仍在且无 data-advanced',
+      stateAfterReload.view === 'rules-top' &&
+        stateAfterReload.advanced === null &&
+        stateAfterReload.splitter === 1 &&
+        stateAfterReload.applied === layoutSaved.sizes?.['rules-top'],
+      JSON.stringify({ saved: layoutSaved.sizes, stateAfterReload }),
+    );
 
-    // 设置面板的布局分区：preset 缩略图 + 本地化文字 + 独立尺寸 + advanced 关闭时无分隔条
+    // 设置面板不再重复布局分区；唯一布局入口是路径条右侧的独立按钮
     await openSettings();
-    await waitFor(`document.querySelector('[data-testid="layout-settings"]')`, '设置面板布局分区', 6000);
     const settingsLayout = await evaluate(`(() => ({
+      section: !!document.querySelector('[data-testid="layout-settings"]'),
       picks: document.querySelectorAll('[data-testid^="settings-layout-"]').length,
-      thumbs: document.querySelectorAll('[data-testid="layout-settings"] .layout-thumb').length,
-      rawKeys: document.querySelector('[data-testid="layout-settings"]').innerText.includes('layout.'),
+      advanced: !!document.querySelector('[data-testid="switch-layout-advanced"]'),
       sizeInput: !!document.querySelector('[data-testid="input-layout-size"]'),
       reset: !!document.querySelector('[data-testid="layout-reset-sizes"]'),
+      switchButton: !!document.querySelector('[data-testid="layout-switch"]'),
     }))()`);
     check(
       'UI',
-      '设置面板含布局分区：5 个 preset 缩略示意图 + 尺寸输入 + 重置，且无 layout. 原始 key',
-      settingsLayout.picks === 5 && settingsLayout.thumbs === 5 && !settingsLayout.rawKeys && settingsLayout.sizeInput && settingsLayout.reset,
+      '设置中没有布局分区，布局只保留路径条上的独立按钮',
+      !settingsLayout.section && settingsLayout.picks === 0 && !settingsLayout.advanced && !settingsLayout.sizeInput && !settingsLayout.reset && settingsLayout.switchButton,
       JSON.stringify(settingsLayout),
     );
     // 数据目录来源：默认（非便携）必须渲染出来源文案（五语种任一，且不能是原始 key）
@@ -3855,22 +3927,27 @@ async function main() {
       portableNoteVisible === false,
       String(portableNoteVisible),
     );
-    await click('[data-testid="settings-layout-compact"]');
-    await sleep(300);
-    const settingsView = await evaluate(`document.querySelector('.workspace').getAttribute('data-view')`);
-    check('UI', '设置面板切换 preset → 视图立即切换到 compact', settingsView === 'compact', String(settingsView));
-    await click('[data-testid="settings-layout-files-left"]');
-    await sleep(300);
-    await click('[data-testid="switch-layout-advanced"]');
-    await sleep(300);
-    const advOff = await evaluate(`document.querySelectorAll('[data-testid="layout-splitter"]').length`);
-    check('UI', 'advanced 关闭 → 不再渲染不可拖的分隔条', advOff === 0, String(advOff));
-    await click('[data-testid="switch-layout-advanced"]');
-    await sleep(300);
-    const advOn = await evaluate(`document.querySelectorAll('[data-testid="layout-splitter"]').length`);
-    check('UI', 'advanced 开启 → 分隔条恢复渲染', advOn === 1, String(advOn));
     await click('.drawer-mask');
     await sleep(250);
+
+    // 重置当前视图尺寸：回到默认值，不影响其他视图
+    await setView('rules-top');
+    await click('[data-testid="layout-switch"]');
+    await waitFor(`document.querySelector('[data-testid="layout-reset-size"]')`, '重置当前尺寸', 6000);
+    await click('[data-testid="layout-reset-size"]');
+    await sleep(300);
+    const resetState = await evaluate(`(() => ({
+      h: Math.round(document.querySelector('.rules').getBoundingClientRect().height),
+      saved: JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout,
+    }))()`);
+    check(
+      'UI',
+      '重置当前视图尺寸：rules-top 回落到拖动前的默认实测高度，rules-left 尺寸保留',
+      resetState.saved.sizes?.['rules-top'] === undefined &&
+        resetState.saved.sizes?.['rules-left'] === layoutSaved.sizes?.['rules-left'] &&
+        Math.abs(resetState.h - h1) <= 4,
+      JSON.stringify({ beforeDrag: h1, afterReset: resetState.h, saved: resetState.saved.sizes }),
+    );
 
     // compact：规则区默认收起为底部面板，一键展开并持久化
     await setView('compact');

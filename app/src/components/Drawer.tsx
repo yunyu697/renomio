@@ -14,7 +14,6 @@ import { actionLabelKey, countReport, findingTitleKey, isClean, sortFindings, wo
 import { resolveTheme, useApp } from '../store';
 import { BrandMark } from './BrandMark';
 import { Icon } from './Icon';
-import { LayoutThumb, VIEWS, VIEW_LABEL } from './LayoutSwitch';
 
 const STATE_KEY: Record<BatchSummary['state'], string> = {
   pending: 'history.statePending',
@@ -478,98 +477,6 @@ function UpdateSection() {
   );
 }
 
-/** 设置面板内的布局分区：预设缩略图 + 高级拖动开关 + 当前视图尺寸（按视图独立保存）。 */
-function LayoutSection() {
-  const { t } = useTranslation();
-  const layout = useApp((s) => s.settings.layout);
-  const setLayout = useApp((s) => s.setLayout);
-  const sideView = layout.view === 'files-left' || layout.view === 'rules-left';
-  const minSize = sideView ? 300 : 160;
-  const maxSize = sideView ? 900 : 720;
-  const currentSize = clampSize(
-    layout.sizes?.[layout.view] ?? (sideView ? layout.side : layout.stack),
-    minSize,
-    maxSize,
-  );
-  const [draft, setDraft] = useState(String(currentSize));
-  useEffect(() => setDraft(String(currentSize)), [currentSize]);
-
-  const commit = () => {
-    const parsed = Number(draft);
-    if (!Number.isFinite(parsed)) {
-      setDraft(String(currentSize));
-      return;
-    }
-    const next = clampSize(Math.round(parsed), minSize, maxSize);
-    setDraft(String(next));
-    setLayout({ sizes: { ...layout.sizes, [layout.view]: next } });
-  };
-
-  return (
-    <section className="settings-section" data-testid="layout-settings">
-      <h4>{t('layout.settingsTitle')}</h4>
-      <div className="layout-picks">
-        {VIEWS.map((view) => (
-          <button
-            key={view}
-            type="button"
-            className={`layout-pick${layout.view === view ? ' on' : ''}`}
-            data-testid={`settings-layout-${view}`}
-            aria-pressed={layout.view === view}
-            onClick={() => setLayout({ view })}
-          >
-            <LayoutThumb view={view} />
-            <span>{t(VIEW_LABEL[view])}</span>
-            {layout.view === view && <Icon name="check" size={12} />}
-          </button>
-        ))}
-      </div>
-      <Row label={t('layout.advanced')} hint={t('layout.advancedHint')}>
-        <Switch
-          testId="switch-layout-advanced"
-          on={layout.advanced}
-          onChange={(v) => setLayout({ advanced: v })}
-        />
-      </Row>
-      <Row label={t('layout.size')} hint={t('layout.sizeHint')}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <input
-            className="input small mono"
-            type="number"
-            min={minSize}
-            max={maxSize}
-            style={{ width: 78 }}
-            data-testid="input-layout-size"
-            value={draft}
-            disabled={layout.view === 'compact'}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') commit();
-            }}
-          />
-          <span className="foot-note">px</span>
-        </div>
-      </Row>
-      <div className="drawer-note" style={{ marginBottom: 8 }}>{t('layout.sizesNote')}</div>
-      <Row label={t('layout.resetSizes')} hint={t('layout.resetSizesHint')}>
-        <button
-          className="btn btn-outline"
-          type="button"
-          data-testid="layout-reset-sizes"
-          onClick={() => setLayout({ sizes: {} })}
-        >
-          <Icon name="refresh" size={12} />{t('layout.resetSizes')}
-        </button>
-      </Row>
-    </section>
-  );
-}
-
-function clampSize(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
 const UI_STYLES: Array<{ id: UiStyle; labelKey: string }> = [
   { id: 'hig', labelKey: 'uiStyle.hig' },
   { id: 'fluent', labelKey: 'uiStyle.fluent' },
@@ -928,7 +835,6 @@ function SettingsPanel() {
           {unreviewed && <div className="drawer-note" data-testid="lang-unreviewed">{t('settings.unreviewed')}</div>}
         </section>
 
-        <LayoutSection />
           </div>
 
           <div
