@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-29T09:56:02.939Z",
+  "generatedAt": "2026-11-29T10:34:47.537Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）",
-  "passed": 449,
+  "passed": 455,
   "failed": 0,
   "results": [
     {
@@ -76,7 +76,7 @@
       "layer": "UI",
       "name": "状态列：表头文字与行内徽标左缘对齐（偏差 ≤1px）",
       "ok": true,
-      "detail": "textL=983.98 chipL=983.98 Δ=0.00"
+      "detail": "textL=976.00 chipL=976.00 Δ=0.00"
     },
     {
       "layer": "UI",
@@ -160,13 +160,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-11-29 17:52 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-11-29 18:31 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-29 17:52 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-29 18:31 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -256,13 +256,13 @@
       "layer": "UI",
       "name": "三套界面风格（HIG / Fluent 2 / Material 3）：data-ui 生效，标题栏与卡片形状按各自规范切换",
       "ok": true,
-      "detail": "{\"hig\":{\"attr\":\"hig\",\"titleH\":47,\"toolbarH\":54,\"mainRadius\":\"14px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(238, 241, 246)\",\"listHeadBg\":\"rgba(0, 0, 0, 0)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":41,\"listHeadH\":44,\"theadH\":31,\"rowH\":42,\"rulesBg\":\"rgb(248, 248, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"none\",\"navW\":0,\"rulesWidth\":312,\"dwHeadH\":44,\"dwBodyH\":118,\"settingsCenterY\":23,\"settingsH\":32,\"winCenters\":[23,23,23],\"winHeights\":[30,30,30],\"planGroup\":\"none\"},\"fluent\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(255, 255, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"rowH\":39,\"rulesBg\":\"rgb(250, 250, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"flex\",\"navW\":54,\"rulesWidth\":320,\"dwHeadH\":44,\"dwBodyH\":119,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28],\"planGroup\":\"none\"},\"material\":{\"attr\":\"material\",\"titleH\":56,\"toolbarH\":58,\"mainRadius\":\"0px\",\"mainBg\":\"rgba(0, 0, 0, 0)\",\"workspaceBg\":\"rgb(254, 247, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgb(255, 255, 255)\",\"tableRadius\":\"20px\",\"pathH\":38,\"listHeadH\":44,\"theadH\":34,\"rowH\":47,\"rulesBg\":\"rgb(255, 255, 255)\",\"pathRadius\":\"999px\",\"navDisplay\":\"none\",\"navW\":0,\"rulesWidth\":306,\"dwHeadH\":44,\"dwBodyH\":126,\"settingsCenterY\":28,\"settingsH\":34,\"winCenters\":[28,28,28],\"winHeights\":[34,34,34],\"planGroup\":\"none\"}}"
+      "detail": "{\"hig\":{\"attr\":\"hig\",\"titleH\":47,\"toolbarH\":54,\"mainRadius\":\"14px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(238, 241, 246)\",\"listHeadBg\":\"rgba(0, 0, 0, 0)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":41,\"listHeadH\":44,\"theadH\":31,\"rowH\":42,\"rulesBg\":\"rgb(248, 248, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"none\",\"navW\":0,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":44,\"dwBodyH\":118,\"settingsCenterY\":23,\"settingsH\":32,\"winCenters\":[23,23,23],\"winHeights\":[30,30,30],\"planGroup\":\"none\"},\"fluent\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(255, 255, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"rowH\":39,\"rulesBg\":\"rgb(250, 250, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"flex\",\"navW\":54,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":44,\"dwBodyH\":119,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28],\"planGroup\":\"none\"},\"material\":{\"attr\":\"material\",\"titleH\":56,\"toolbarH\":58,\"mainRadius\":\"0px\",\"mainBg\":\"rgba(0, 0, 0, 0)\",\"workspaceBg\":\"rgb(254, 247, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgb(255, 255, 255)\",\"tableRadius\":\"20px\",\"pathH\":38,\"listHeadH\":44,\"theadH\":34,\"rowH\":47,\"rulesBg\":\"rgb(255, 255, 255)\",\"pathRadius\":\"999px\",\"navDisplay\":\"none\",\"navW\":0,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":44,\"dwBodyH\":126,\"settingsCenterY\":28,\"settingsH\":34,\"winCenters\":[28,28,28],\"winHeights\":[34,34,34],\"planGroup\":\"none\"}}"
     },
     {
       "layer": "UI",
-      "name": "M3 按设计稿：无左侧导航轨、规则链固定 306、命令条收起低频命令",
+      "name": "M3 按设计稿：无左侧导航轨、规则链宽度跟随分隔条设置、命令条收起低频命令",
       "ok": true,
-      "detail": "{\"nav\":\"none\",\"rules\":306,\"plan\":\"none\"}"
+      "detail": "{\"nav\":\"none\",\"rules\":320,\"plan\":\"none\"}"
     },
     {
       "layer": "UI",
@@ -286,7 +286,7 @@
       "layer": "UI",
       "name": "M3 属性页按设计稿：104×76 缩略图 + 概览/动作三栏，底部按钮完整可见",
       "ok": true,
-      "detail": "{\"thumb\":[104,76],\"columns\":\"104px 694px 238px\",\"barH\":170}"
+      "detail": "{\"thumb\":[104,76],\"columns\":\"104px 680px 238px\",\"barH\":170}"
     },
     {
       "layer": "UI",
@@ -436,7 +436,7 @@
       "layer": "UI",
       "name": "拖动表头调整列宽并持久化",
       "ok": true,
-      "detail": "415→455px, stored=455"
+      "detail": "411→451px, stored=451"
     },
     {
       "layer": "UI",
@@ -592,7 +592,7 @@
       "layer": "UI",
       "name": "打开检查器 → 文件列表与规则链仍在同一屏（不整页替换工作台）",
       "ok": true,
-      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":1083,\"mainWidth\":1085,\"below\":true,\"expanded\":\"true\"}"
+      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":1075,\"mainWidth\":1077,\"below\":true,\"expanded\":\"true\"}"
     },
     {
       "layer": "UI",
@@ -604,7 +604,7 @@
       "layer": "UI",
       "name": "检查器是压在列表下方的底部抽屉（与内容列同宽、位于表格之下，不再占右栏 320px）",
       "ok": true,
-      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":1083,\"mainWidth\":1085,\"below\":true,\"expanded\":\"true\"}"
+      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":1075,\"mainWidth\":1077,\"below\":true,\"expanded\":\"true\"}"
     },
     {
       "layer": "UI",
@@ -622,7 +622,7 @@
       "layer": "UI",
       "name": "≤1100 窄窗：抽屉依旧在内容列底部（不降级成覆盖列表的浮层）",
       "ok": true,
-      "detail": "{\"position\":\"static\",\"mainWidth\":689,\"inMain\":true}"
+      "detail": "{\"position\":\"static\",\"mainWidth\":681,\"inMain\":true}"
     },
     {
       "layer": "UI",
@@ -658,7 +658,7 @@
       "layer": "UI",
       "name": "底部检查器展开：提示条与检查器矩形不相交",
       "ok": true,
-      "detail": "pill=[1004,625,1424,663] dock=[9,675,1092,839]"
+      "detail": "pill=[1004,625,1424,663] dock=[9,675,1084,839]"
     },
     {
       "layer": "UI",
@@ -670,7 +670,7 @@
       "layer": "UI",
       "name": "HIG 检查器属性页为缩略图 + 文件概览 + 右侧动作三栏，属性写回默认收起",
       "ok": true,
-      "detail": "{\"w\":104,\"h\":76,\"cols\":[\"104px\",\"687px\",\"238px\"],\"side\":true,\"sideButtons\":[\"编辑元数据\",\"加入整理队列\"],\"opsDisplay\":\"none\"}"
+      "detail": "{\"w\":104,\"h\":76,\"cols\":[\"104px\",\"679px\",\"238px\"],\"side\":true,\"sideButtons\":[\"编辑元数据\",\"加入整理队列\"],\"opsDisplay\":\"none\"}"
     },
     {
       "layer": "UI",
@@ -1036,7 +1036,7 @@
       "layer": "UI",
       "name": "1100×640 @150% DPI 窄窗单列不出现表格横向滚动（列按可用宽度排布）",
       "ok": true,
-      "detail": "{\"clientWidth\":672,\"scrollWidth\":672,\"scrollable\":false}"
+      "detail": "{\"clientWidth\":664,\"scrollWidth\":664,\"scrollable\":false}"
     },
     {
       "layer": "UI",
@@ -1054,19 +1054,19 @@
       "layer": "UI",
       "name": "1100×640 @150% DPI：底部抽屉不撑破页面，抽屉头部六段与内容都可读",
       "ok": true,
-      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"tabsClient\":360,\"tabsScroll\":360,\"tabsDir\":\"row\",\"tabsWrap\":\"nowrap\",\"tabRect\":{\"x\":295,\"w\":360},\"mainW\":689,\"rulesW\":312,\"navW\":56,\"panesW\":1028,\"panesX\":64,\"rulesX\":780,\"panesKids\":[\"main:689@64\",\"splitter:7@763\",\"rules:312@780\"],\"viewBottom\":578,\"viewHeight\":118,\"segItems\":6,\"segOverflow\":false}"
+      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"tabsClient\":360,\"tabsScroll\":360,\"tabsDir\":\"row\",\"tabsWrap\":\"nowrap\",\"tabRect\":{\"x\":295,\"w\":360},\"mainW\":681,\"rulesW\":320,\"rulesVar\":320,\"navW\":56,\"panesW\":1028,\"panesX\":64,\"rulesX\":772,\"panesKids\":[\"main:681@64\",\"splitter:7@755\",\"rules:320@772\"],\"viewBottom\":578,\"viewHeight\":118,\"segItems\":6,\"segOverflow\":false}"
     },
     {
       "layer": "UI",
-      "name": "规则链贴齐主卡右缘（右侧不留 1px 缝，三套规范一致）",
+      "name": "规则链贴齐主卡右缘，宽度跟随分隔条设置（三套规范一致）",
       "ok": true,
-      "detail": "{\"rulesX\":780,\"rulesW\":312,\"panesX\":64,\"panesW\":1028,\"innerWidth\":1100}"
+      "detail": "{\"rulesX\":772,\"rulesW\":320,\"rulesVar\":320,\"panesX\":64,\"panesW\":1028,\"innerWidth\":1100}"
     },
     {
       "layer": "UI",
       "name": "「清空列表」先弹二次确认，文案写明只移出列表、磁盘文件不动，且弹层不越出内容列",
       "ok": true,
-      "detail": "{\"text\":\"列表中的 11 个对象会被移出，磁盘上的文件不会被删除或修改。取消清空\",\"rows\":11,\"confirmLeft\":738,\"mainRight\":753}"
+      "detail": "{\"text\":\"列表中的 11 个对象会被移出，磁盘上的文件不会被删除或修改。取消清空\",\"rows\":11,\"confirmLeft\":730,\"mainRight\":745}"
     },
     {
       "layer": "UI",
@@ -1090,7 +1090,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "startup_report,load_rule_history,env_info,plugin:event|listen,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "load_rule_history,startup_report,plugin:event|listen,env_info,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -1642,13 +1642,13 @@
       "layer": "UI",
       "name": "拖动分隔条记录规则栏尺寸、只写入当前视图并立即生效（无 advanced 字段）",
       "ok": true,
-      "detail": "{\"before\":{\"files-left\":320,\"rules-left\":320,\"files-top\":320,\"rules-top\":320},\"after\":{\"files-left\":320,\"rules-left\":320,\"files-top\":320,\"rules-top\":382},\"appliedSize\":382}"
+      "detail": "{\"before\":{\"files-left\":320,\"rules-left\":320,\"files-top\":320,\"rules-top\":320},\"after\":{\"files-left\":320,\"rules-left\":320,\"files-top\":320,\"rules-top\":390},\"appliedSize\":390}"
     },
     {
       "layer": "UI",
       "name": "重启后保留视图 rules-top 与拖动尺寸，分隔条仍在且无 data-advanced",
       "ok": true,
-      "detail": "{\"saved\":{\"files-left\":320,\"rules-left\":320,\"files-top\":320,\"rules-top\":382},\"stateAfterReload\":{\"view\":\"rules-top\",\"advanced\":null,\"splitter\":1,\"applied\":382}}"
+      "detail": "{\"saved\":{\"files-left\":320,\"rules-left\":320,\"files-top\":320,\"rules-top\":390},\"stateAfterReload\":{\"view\":\"rules-top\",\"advanced\":null,\"splitter\":1,\"applied\":390}}"
     },
     {
       "layer": "UI",
@@ -1672,7 +1672,7 @@
       "layer": "UI",
       "name": "重置当前视图尺寸：rules-top 回落到拖动前的默认实测高度，rules-left 尺寸保留",
       "ok": true,
-      "detail": "{\"beforeDrag\":312,\"afterReset\":312,\"saved\":{\"files-left\":320,\"rules-left\":320,\"files-top\":320}}"
+      "detail": "{\"beforeDrag\":320,\"afterReset\":320,\"saved\":{\"files-left\":320,\"rules-left\":320,\"files-top\":320}}"
     },
     {
       "layer": "UI",
@@ -1684,13 +1684,31 @@
       "layer": "UI",
       "name": "compact 展开 → 规则区是底部面板（不再固定 260px），高度按窗口比例伸缩",
       "ok": true,
-      "detail": "{\"expanded\":\"true\",\"ruleH\":312,\"panesH\":690,\"flexBasis\":\"312px\",\"rulesBelowMain\":true}"
+      "detail": "{\"expanded\":\"true\",\"ruleH\":378,\"panesH\":690,\"flexBasis\":\"auto\",\"rulesBelowMain\":true}"
     },
     {
       "layer": "UI",
       "name": "重启后保留 compact 展开状态（规则区仍展开）",
       "ok": true,
       "detail": "{\"view\":\"compact\",\"rules\":true,\"expanded\":\"true\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "三规范一致：hig 下拖动分隔条真实改变规则栏宽度并写入设置",
+      "ok": true,
+      "detail": "{\"before\":{\"ui\":\"hig\",\"view\":\"files-left\",\"rulesW\":320,\"splitX\":1098.5,\"splitY\":495,\"splitW\":7,\"cssVar\":320},\"mid\":{\"dragging\":\"true\",\"lineWidth\":2,\"lineColor\":\"rgb(130, 155, 255)\"},\"after\":{\"rulesW\":404,\"cssWidth\":\"404px\",\"flexBasis\":\"404px\",\"applied\":404,\"saved\":404},\"delta\":84}"
+    },
+    {
+      "layer": "UI",
+      "name": "三规范一致：fluent 下拖动分隔条真实改变规则栏宽度并写入设置",
+      "ok": true,
+      "detail": "{\"before\":{\"ui\":\"fluent\",\"view\":\"files-left\",\"rulesW\":404,\"splitX\":1022.5,\"splitY\":489,\"splitW\":7,\"cssVar\":404},\"mid\":{\"dragging\":\"true\",\"lineWidth\":2,\"lineColor\":\"rgb(130, 155, 255)\"},\"after\":{\"rulesW\":488,\"cssWidth\":\"488px\",\"flexBasis\":\"488px\",\"applied\":488,\"saved\":488},\"delta\":84}"
+    },
+    {
+      "layer": "UI",
+      "name": "三规范一致：material 下拖动分隔条真实改变规则栏宽度并写入设置",
+      "ok": true,
+      "detail": "{\"before\":{\"ui\":\"material\",\"view\":\"files-left\",\"rulesW\":488,\"splitX\":934.5,\"splitY\":500,\"splitW\":7,\"cssVar\":488},\"mid\":{\"dragging\":\"true\",\"lineWidth\":2,\"lineColor\":\"rgb(130, 155, 255)\"},\"after\":{\"rulesW\":576,\"cssWidth\":\"576px\",\"flexBasis\":\"576px\",\"applied\":576,\"saved\":576},\"delta\":88}"
     },
     {
       "layer": "UI",
@@ -1714,7 +1732,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx1nx7wo1\",\"jumpState\":{\"openId\":\"rmx1nx7wo1\",\"detail\":1,\"focused\":\"rmx1nx7wo1\"}}"
+      "detail": "{\"firstRuleId\":\"rmx1paw5v1\",\"jumpState\":{\"openId\":\"rmx1paw5v1\",\"detail\":1,\"focused\":\"rmx1paw5v1\"}}"
     },
     {
       "layer": "UI",
@@ -2176,7 +2194,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/29, 05:55 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/29, 06:33 PM\"}"
     },
     {
       "layer": "UI",
@@ -2248,7 +2266,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedmeta.restore写入：titleBackup：D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1795946123507.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedmeta.restore写入：titleBackup：D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1795948441055.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2452,7 +2470,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/11/29 17:55:333 条 · 仅映射预览还原删除"
+      "detail": "2026/11/29 18:34:103 条 · 仅映射预览还原删除"
     },
     {
       "layer": "UI",
@@ -2512,7 +2530,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-11-29 17:55 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-11-29 18:34 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",
@@ -2678,6 +2696,24 @@
     },
     {
       "layer": "UI",
+      "name": "三规范一致：hig 下拖拽插入线可见且贴合真实行边界",
+      "ok": true,
+      "detail": "{\"ui\":\"hig\",\"line\":true,\"lineTop\":352,\"visualDelta\":0,\"height\":2,\"width\":1075,\"display\":\"block\",\"visibility\":\"visible\",\"opacity\":\"1\",\"background\":\"rgb(143, 212, 127)\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "三规范一致：fluent 下拖拽插入线可见且贴合真实行边界",
+      "ok": true,
+      "detail": "{\"ui\":\"fluent\",\"line\":true,\"lineTop\":322,\"visualDelta\":0,\"height\":2,\"width\":1039,\"display\":\"block\",\"visibility\":\"visible\",\"opacity\":\"1\",\"background\":\"rgb(143, 212, 127)\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "三规范一致：material 下拖拽插入线可见且贴合真实行边界",
+      "ok": true,
+      "detail": "{\"ui\":\"material\",\"line\":true,\"lineTop\":391,\"visualDelta\":0,\"height\":2,\"width\":1074,\"display\":\"block\",\"visibility\":\"visible\",\"opacity\":\"1\",\"background\":\"rgb(143, 212, 127)\"}"
+    },
+    {
+      "layer": "UI",
       "name": "Esc 取消拖动：不改变顺序且清掉插入线与拖拽态",
       "ok": true,
       "detail": "{\"beforeCancel\":[\"旧照片 002.jpg\",\"旧照片 003.jpg\",\"旧照片 001.jpg\",\"logo.png\"],\"afterCancel\":[\"旧照片 002.jpg\",\"旧照片 003.jpg\",\"旧照片 001.jpg\",\"logo.png\"],\"cancelClean\":true}"
@@ -2698,7 +2734,7 @@
       "layer": "UI",
       "name": "重启保持：界面风格持久化，重载后首帧 data-ui=material 且保持 56px 顶栏与胶囊路径条",
       "ok": true,
-      "detail": "{\"before\":\"material\",\"after\":{\"attr\":\"material\",\"titleH\":56,\"toolbarH\":58,\"mainRadius\":\"0px\",\"mainBg\":\"rgba(0, 0, 0, 0)\",\"workspaceBg\":\"rgb(20, 18, 24)\",\"listHeadBg\":\"rgb(33, 31, 38)\",\"tableBg\":\"rgb(33, 31, 38)\",\"tableRadius\":\"20px\",\"pathH\":38,\"listHeadH\":44,\"theadH\":34,\"rowH\":0,\"rulesBg\":\"rgb(33, 31, 38)\",\"pathRadius\":\"999px\",\"navDisplay\":\"none\",\"navW\":0,\"rulesWidth\":306,\"dwHeadH\":0,\"dwBodyH\":0,\"settingsCenterY\":28,\"settingsH\":34,\"winCenters\":[28,28,28],\"winHeights\":[34,34,34],\"planGroup\":\"none\"}}"
+      "detail": "{\"before\":\"material\",\"after\":{\"attr\":\"material\",\"titleH\":56,\"toolbarH\":58,\"mainRadius\":\"0px\",\"mainBg\":\"rgba(0, 0, 0, 0)\",\"workspaceBg\":\"rgb(20, 18, 24)\",\"listHeadBg\":\"rgb(33, 31, 38)\",\"tableBg\":\"rgb(33, 31, 38)\",\"tableRadius\":\"20px\",\"pathH\":38,\"listHeadH\":44,\"theadH\":34,\"rowH\":0,\"rulesBg\":\"rgb(33, 31, 38)\",\"pathRadius\":\"999px\",\"navDisplay\":\"none\",\"navW\":0,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":0,\"dwBodyH\":0,\"settingsCenterY\":28,\"settingsH\":34,\"winCenters\":[28,28,28],\"winHeights\":[34,34,34],\"planGroup\":\"none\"}}"
     }
   ],
   "screenshots": [
@@ -2766,6 +2802,9 @@
     "30-rules-entry-1272.png",
     "30-settings-dialog-hig.png",
     "30-snapshot-undo.png",
+    "drag-line-fluent.png",
+    "drag-line-hig.png",
+    "drag-line-material.png",
     "m3-attrs-debug.png",
     "settings-hig-light.png",
     "skin-fluent-dark.png",

@@ -566,11 +566,7 @@ html[data-ui="material"] .toolbar .tb-io {
   display: none;
 }
 
-/* 规则链固定设计稿的 320px 宽度 */
-html[data-ui="material"] .panes[data-view="files-left"] > .rules:not(.collapsed) {
-  flex-basis: 306px !important;
-  width: 306px !important;
-}
+/* 规则链宽度由布局分隔条统一控制，三套规范共用 --rules-side / --rules-stack，不再写死设计稿宽度。 */
 
 /* 收起时不保留 320px 空列 */
 html[data-ui="material"] .panes[data-view="files-left"] > .rules.collapsed {

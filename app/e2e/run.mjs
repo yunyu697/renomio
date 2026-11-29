@@ -998,6 +998,7 @@ async function main() {
       const table = getComputedStyle(document.querySelector('.table'));
       const pathEl = document.querySelector('.pathbar');
       const path = getComputedStyle(pathEl);
+      const panes = document.querySelector('.panes');
       const listHeadEl = document.querySelector('.list-head');
       const theadEl = document.querySelector('.thead');
       const nav = document.querySelector('.nav');
@@ -1031,6 +1032,7 @@ async function main() {
         navDisplay: nav ? getComputedStyle(nav).display : 'missing',
         navW: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
         rulesWidth: rules ? Math.round(rules.getBoundingClientRect().width) : 0,
+        rulesVar: panes ? parseInt(getComputedStyle(panes).getPropertyValue('--rules-side'), 10) : 0,
         dwHeadH: dwHeadEl ? Math.round(dwHeadEl.getBoundingClientRect().height) : 0,
         dwBodyH: dwBodyEl ? Math.round(dwBodyEl.getBoundingClientRect().height) : 0,
         settingsCenterY: settingsEl ? centerY(settingsEl) : null,
@@ -1070,10 +1072,13 @@ async function main() {
       && skins.material.dwHeadH === 44 && skins.material.dwBodyH === 126
       && skins.hig.mainRadius === '14px' && skins.fluent.mainRadius === '0px' && skins.material.mainRadius === '0px'
       && skins.material.pathRadius === '999px';
-    const skinShellOk = skins.hig.rulesWidth === 312 && skins.fluent.rulesWidth === 320 && skins.material.rulesWidth === 306
+    const skinShellOk = skins.hig.rulesWidth === skins.hig.rulesVar
+      && skins.fluent.rulesWidth === skins.fluent.rulesVar
+      && skins.material.rulesWidth === skins.material.rulesVar
+      && skins.hig.rulesWidth >= 300 && skins.fluent.rulesWidth >= 300 && skins.material.rulesWidth >= 300
       && skins.hig.navW === 0 && skins.fluent.navW === 54 && skins.material.navW === 0;
     const skinM3LayoutOk = skins.material.navDisplay === 'none'
-      && skins.material.rulesWidth === 306
+      && skins.material.rulesWidth === skins.material.rulesVar
       && skins.material.planGroup === 'none';
     const skinM3SurfaceOk = skins.material.mainBg === 'rgba(0, 0, 0, 0)'
       && skins.material.tableBg === 'rgb(255, 255, 255)'
@@ -1089,7 +1094,7 @@ async function main() {
     );
     check(
       'UI',
-      'M3 按设计稿：无左侧导航轨、规则链固定 306、命令条收起低频命令',
+      'M3 按设计稿：无左侧导航轨、规则链宽度跟随分隔条设置、命令条收起低频命令',
       skinM3LayoutOk,
       JSON.stringify({ nav: skins.material.navDisplay, rules: skins.material.rulesWidth, plan: skins.material.planGroup }),
     );
@@ -2779,6 +2784,7 @@ async function main() {
         tabRect: tabRect ? { x: Math.round(tabRect.x), w: Math.round(tabRect.width) } : null,
         mainW: main ? Math.round(main.getBoundingClientRect().width) : 0,
         rulesW: rules ? Math.round(rules.getBoundingClientRect().width) : 0,
+        rulesVar: Math.round(parseFloat(getComputedStyle(document.querySelector('.panes') || document.documentElement).getPropertyValue('--rules-side')) || 0),
         navW: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
         panesW: (() => { const p = document.querySelector('.panes'); return p ? Math.round(p.getBoundingClientRect().width) : 0; })(),
         panesX: (() => { const p = document.querySelector('.panes'); return p ? Math.round(p.getBoundingClientRect().x) : 0; })(),
@@ -2802,11 +2808,12 @@ async function main() {
     );
     check(
       'UI',
-      '规则链贴齐主卡右缘（右侧不留 1px 缝，三套规范一致）',
-      tabLayout.rulesW === 312 &&
+      '规则链贴齐主卡右缘，宽度跟随分隔条设置（三套规范一致）',
+      tabLayout.rulesW === tabLayout.rulesVar &&
+        tabLayout.rulesW >= 300 &&
         tabLayout.rulesX + tabLayout.rulesW === tabLayout.panesX + tabLayout.panesW &&
         tabLayout.panesX + tabLayout.panesW === tabLayout.innerWidth - 8,
-      JSON.stringify({ rulesX: tabLayout.rulesX, rulesW: tabLayout.rulesW, panesX: tabLayout.panesX, panesW: tabLayout.panesW, innerWidth: tabLayout.innerWidth }),
+      JSON.stringify({ rulesX: tabLayout.rulesX, rulesW: tabLayout.rulesW, rulesVar: tabLayout.rulesVar, panesX: tabLayout.panesX, panesW: tabLayout.panesW, innerWidth: tabLayout.innerWidth }),
     );
     await shot('15-min-tabs-1100x640-150dpi.png');
     await sleep(300);
@@ -3627,6 +3634,14 @@ async function main() {
       await click(`[data-testid="layout-option-${view}"]`);
       await sleep(500);
     };
+    /** 三套规范必须共用同一套交互；切换皮肤只改外观，不改功能。 */
+    const setUi = async (skin) => {
+      await openSettings();
+      await click(`[data-testid="ui-${skin}"]`);
+      await sleep(300);
+      await click('.drawer-mask');
+      await sleep(250);
+    };
     const measureLayout = () => evaluate(`(() => {
       const root = document.documentElement;
       const workspace = document.querySelector('.workspace');
@@ -4040,6 +4055,80 @@ async function main() {
       expanded: document.querySelector('[data-testid="compact-toggle"]')?.getAttribute('aria-expanded') || '',
     }))()`);
     check('UI', '重启后保留 compact 展开状态（规则区仍展开）', compactPersist.view === 'compact' && compactPersist.rules && compactPersist.expanded === 'true', JSON.stringify(compactPersist));
+
+    // 布局分隔条必须与皮肤无关：HIG / Fluent 2 / Material 3 下拖动都应真实改变规则栏宽度并写入同一份设置。
+    const sideResize = {};
+    for (const skin of ['hig', 'fluent', 'material']) {
+      await setUi(skin);
+      await setView('files-left');
+      await sleep(350);
+      const before = await evaluate(`(() => {
+        const rules = document.querySelector('.rules');
+        const splitter = document.querySelector('[data-testid="layout-splitter"]');
+        const panes = document.querySelector('.panes');
+        const rr = rules?.getBoundingClientRect();
+        const sr = splitter?.getBoundingClientRect();
+        return {
+          ui: document.documentElement.getAttribute('data-ui'),
+          view: panes?.getAttribute('data-view'),
+          rulesW: rr ? Math.round(rr.width) : 0,
+          splitX: sr ? sr.left + sr.width / 2 : 0,
+          splitY: sr ? sr.top + sr.height / 2 : 0,
+          splitW: sr ? Math.round(sr.width) : 0,
+          cssVar: parseInt(getComputedStyle(panes).getPropertyValue('--rules-side'), 10),
+        };
+      })()`);
+      await evaluate(`(() => {
+        const splitter = document.querySelector('[data-testid="layout-splitter"]');
+        const r = splitter.getBoundingClientRect();
+        const opts = { bubbles: true, cancelable: true, pointerId: 1, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+        splitter.dispatchEvent(new PointerEvent('pointerdown', opts));
+        window.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: opts.clientX - 70 }));
+        return true;
+      })()`);
+      await sleep(350);
+      const mid = await evaluate(`(() => {
+        const panes = document.querySelector('.panes');
+        const splitter = document.querySelector('[data-testid="layout-splitter"]');
+        const line = getComputedStyle(splitter, '::before');
+        return {
+          dragging: panes?.getAttribute('data-dragging'),
+          lineWidth: parseFloat(line.width),
+          lineColor: line.backgroundColor,
+        };
+      })()`);
+      await evaluate(`(() => {
+        const splitter = document.querySelector('[data-testid="layout-splitter"]');
+        const r = splitter.getBoundingClientRect();
+        window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, buttons: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+        return true;
+      })()`);
+      await sleep(350);
+      const after = await evaluate(`(() => {
+        const rules = document.querySelector('.rules');
+        const panes = document.querySelector('.panes');
+        const rr = rules.getBoundingClientRect();
+        return {
+          rulesW: Math.round(rr.width),
+          cssWidth: getComputedStyle(rules).width,
+          flexBasis: getComputedStyle(rules).flexBasis,
+          applied: parseInt(getComputedStyle(panes).getPropertyValue('--rules-side'), 10),
+          saved: JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout.sizes?.['files-left'],
+        };
+      })()`);
+      sideResize[skin] = { before, mid, after, delta: after.rulesW - before.rulesW };
+      check(
+        'UI',
+        `三规范一致：${skin} 下拖动分隔条真实改变规则栏宽度并写入设置`,
+        before.ui === skin && before.view === 'files-left' && before.splitW >= 6
+          && mid.dragging === 'true' && mid.lineWidth >= 1.5 && mid.lineColor !== 'rgba(0, 0, 0, 0)'
+          && after.rulesW > before.rulesW + 45 && after.rulesW - before.rulesW <= 95
+          && Math.abs(after.applied - after.saved) <= 1,
+        JSON.stringify(sideResize[skin]),
+      );
+    }
+    await setUi('hig');
+    await setView('files-left');
 
     // --- 3) 规则冲突：四类命中 + 不命中 + 合并 + 跳转 ---
     await setView('files-left');
@@ -6273,6 +6362,58 @@ async function main() {
         && afterDrag.sort === 'none' && !afterDrag.line && !afterDrag.chip && afterDrag.toast.includes('手动顺序'),
       JSON.stringify({ duringDrag, afterDrag }),
     );
+
+    // 行拖拽插入线也必须与皮肤无关：三套规范下都用同一套真实行边界定位，且画在行之上。
+    const dragLineBySkin = {};
+    for (const skin of ['hig', 'fluent', 'material']) {
+      await setUi(skin);
+      await sleep(400);
+      const from = await pointOf('.trow', 0);
+      const to = await pointOf('.trow', 2, 12);
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: from.x, y: from.y, button: 'left', buttons: 1, clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y + 10, button: 'left', buttons: 1 });
+      await sleep(100);
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: to.x, y: to.y, button: 'left', buttons: 1 });
+      await sleep(180);
+      const line = await evaluate(`(() => {
+        const el = document.querySelector('[data-testid="drop-line"]');
+        const rows = [...document.querySelectorAll('.trow')];
+        const r = el?.getBoundingClientRect();
+        const boundaries = rows.map((row) => Math.round(row.getBoundingClientRect().top));
+        const last = rows[rows.length - 1];
+        if (last) boundaries.push(Math.round(last.getBoundingClientRect().bottom));
+        const lineTop = r ? Math.round(r.top) : -999;
+        const visualDelta = Math.min(...boundaries.map((top) => Math.abs(lineTop - top)));
+        const cs = el ? getComputedStyle(el) : null;
+        return {
+          ui: document.documentElement.getAttribute('data-ui'),
+          line: !!el,
+          lineTop,
+          visualDelta,
+          height: r ? Math.round(r.height) : 0,
+          width: r ? Math.round(r.width) : 0,
+          display: cs?.display || '',
+          visibility: cs?.visibility || '',
+          opacity: cs?.opacity || '',
+          background: cs?.backgroundColor || '',
+        };
+      })()`);
+      await shot(`drag-line-${skin}.png`);
+      await typeKey('Escape', 'Escape', 27);
+      await sleep(150);
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', buttons: 0, clickCount: 1 });
+      await sleep(200);
+      dragLineBySkin[skin] = line;
+      check(
+        'UI',
+        `三规范一致：${skin} 下拖拽插入线可见且贴合真实行边界`,
+        line.ui === skin && line.line && line.visualDelta <= 1 && line.height >= 2 && line.width > 200
+          && line.display !== 'none' && line.visibility !== 'hidden' && Number(line.opacity) > 0,
+        JSON.stringify(line),
+      );
+    }
+    await setUi('hig');
+    await sleep(300);
 
     // Esc 取消拖动不改顺序
     const beforeCancel = await visibleNames();

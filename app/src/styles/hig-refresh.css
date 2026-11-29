@@ -109,11 +109,6 @@ html[data-ui="hig"] .rules {
   max-height: calc(100% - 16px);
 }
 
-html[data-ui="hig"] .rules:not(.collapsed) {
-  flex-basis: 312px !important;
-  width: 312px !important;
-}
-
 html[data-ui="hig"] .rules.collapsed {
   border-radius: 10px;
 }
@@ -1013,10 +1008,6 @@ html[data-ui="hig"] .inspector-drawer {
 }
 html[data-ui="hig"] .actionbar { background: var(--hig-chrome-actionbar); }
 html[data-ui="hig"] .thead { background: transparent; }
-html[data-ui="hig"] .rules:not(.collapsed) {
-  flex-basis: 312px !important;
-  width: 312px !important;
-}
 
 /* 宽窗不再隐藏「规则链 N」按钮：收起状态在三套规范里保持一致。 */
 
