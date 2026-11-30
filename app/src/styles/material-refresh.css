@@ -859,12 +859,13 @@ html[data-ui="material"] .settings-dialog .settings-row {
 
 /* 规则链浮层：M3 大圆角，只保留左侧两角，去掉浮层里的外边距 */
 html[data-ui="material"] .rules-peek-panel {
-  border-radius: 22px 0 0 22px;
+  --rules-panel-r: 22px;
+  border-radius: 22px;
 }
 
 html[data-ui="material"] .rules-peek-panel > .rules {
   align-self: stretch;
   max-height: 100%;
   margin: 0;
-  border-radius: 22px 0 0 22px;
+  border-radius: 22px;
 }

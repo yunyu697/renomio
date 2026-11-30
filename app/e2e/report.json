@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-30T08:57:37.818Z",
+  "generatedAt": "2026-11-30T13:22:57.175Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）",
-  "passed": 485,
+  "passed": 486,
   "failed": 0,
   "results": [
     {
@@ -196,13 +196,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-11-30 16:54 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-11-30 21:19 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-30 16:54 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-30 21:19 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -698,9 +698,15 @@
     },
     {
       "layer": "UI",
-      "name": "1272 贴右缘 → 浮层延迟浮出（贴窗口右缘、宽 400、不挤压列表）",
+      "name": "1272 进热区即亮提示线：3px × 200…260px、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"open\":\"true\",\"panel\":true,\"rightGap\":0,\"panelWidth\":400,\"paneRules\":false,\"splitter\":false,\"mainWidth\":1256}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":195,\"edgeH\":380,\"edgeW\":32,\"tableTop\":195,\"tableH\":380,\"cueW\":\"3px\",\"cueH\":\"260px\",\"cueOpacity\":0.851119,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 12%, rgb(0, 0, 0) 88%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+    },
+    {
+      "layer": "UI",
+      "name": "1272 贴右缘 → 浮层延迟浮出（四边让出 20px、宽 400、不挤压列表）",
+      "ok": true,
+      "detail": "{\"open\":\"true\",\"panel\":true,\"rightGap\":20,\"topGap\":20,\"bottomGap\":20,\"panelWidth\":400,\"paneRules\":false,\"splitter\":false,\"mainWidth\":1256}"
     },
     {
       "layer": "UI",
@@ -710,9 +716,9 @@
     },
     {
       "layer": "UI",
-      "name": "1272 热区获焦 → 浮层展开且只点亮左缘分隔线（1px 渐隐提示，面板不位移）",
+      "name": "1272 热区获焦 → 浮层展开且左缘分隔线换成强调色 + 44px 渐隐，竖向满高但上下各让一个圆角",
       "ok": true,
-      "detail": "{\"kbd\":true,\"open\":\"true\",\"borderLeft\":\"rgb(130, 155, 255)\",\"cueContent\":\"\\\"\\\"\",\"cueWidth\":\"1px\",\"cueOpacity\":0.92,\"shifted\":871}"
+      "detail": "{\"kbd\":true,\"open\":\"true\",\"borderLeft\":\"rgb(130, 155, 255)\",\"cueContent\":\"\\\"\\\"\",\"cueWidth\":\"44px\",\"cueOpacity\":0.919635,\"cueTop\":\"14px\",\"cueBottom\":\"14px\",\"panelRadius\":\"14px\",\"panelH\":0,\"shifted\":889}"
     },
     {
       "layer": "UI",
@@ -1160,9 +1166,9 @@
     },
     {
       "layer": "UI",
-      "name": "1100 贴右缘 → 浮层浮出，主列宽度不变、无分隔条",
+      "name": "1100 贴右缘 → 浮层浮出（右侧留 20px），主列宽度不变、无分隔条",
       "ok": true,
-      "detail": "{\"open\":\"true\",\"panelWidth\":400,\"rightGap\":0,\"splitter\":false,\"mainWidth\":1028}"
+      "detail": "{\"open\":\"true\",\"panelWidth\":400,\"rightGap\":20,\"splitter\":false,\"mainWidth\":1028}"
     },
     {
       "layer": "UI",
@@ -1210,7 +1216,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "load_rule_history,startup_report,plugin:event|listen,env_info,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "load_rule_history,startup_report,env_info,plugin:event|listen,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -1894,7 +1900,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx319tz71\",\"jumpState\":{\"openId\":\"rmx319tz71\",\"detail\":1,\"focused\":\"rmx319tz71\"}}"
+      "detail": "{\"firstRuleId\":\"rmx3ar13t1\",\"jumpState\":{\"openId\":\"rmx3ar13t1\",\"detail\":1,\"focused\":\"rmx3ar13t1\"}}"
     },
     {
       "layer": "UI",
@@ -2356,7 +2362,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/30, 04:56 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/30, 09:22 PM\"}"
     },
     {
       "layer": "UI",
@@ -2434,7 +2440,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796029012821.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796044931806.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2638,7 +2644,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/11/30 16:57:023 条 · 仅映射预览还原删除"
+      "detail": "2026/11/30 21:22:213 条 · 仅映射预览还原删除"
     },
     {
       "layer": "UI",
@@ -2698,7 +2704,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-11-30 16:57 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-11-30 21:22 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",

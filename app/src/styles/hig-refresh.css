@@ -1050,5 +1050,5 @@ html[data-ui="hig"] .rules-peek-panel > .rules {
   max-height: 100%;
   margin: 0;
   border-right: 0;
-  border-radius: var(--ds-radius-role-panel) 0 0 var(--ds-radius-role-panel);
+  border-radius: var(--ds-radius-role-panel);
 }

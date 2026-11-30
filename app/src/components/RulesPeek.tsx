@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '../i18n';
 import { RulesPanel } from './RulesPanel';
 
-/** 右侧边缘热区宽度：指针进入窗口最右侧这么多像素就准备浮出规则链 */
+/** 右缘热区宽度：提示线与展开判定共用这一个宽度，不允许出现「线亮了却不展开」 */
+const ZONE_W = 32;
 /** 展开延迟：贴边就弹会显得苍蝇一样，给一点点确认时间 */
-const OPEN_DELAY_MS = 160;
+const OPEN_DELAY_MS = 200;
 /** 折叠延迟：指针从面板移向列表时不要立刻收，留够回摆余量 */
 const CLOSE_DELAY_MS = 420;
 
@@ -23,15 +24,59 @@ export const rulesPeekControl: { toggle: (focus?: boolean) => void; close: () =>
 export function RulesPeek() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  /** 指针/焦点落在热区内但还没到展开时间：只亮提示线 */
+  const [armed, setArmed] = useState(false);
   /** 本次展开是否由键盘触发：只有键盘进入才描焦点环，鼠标点击面板内部不画 */
   const [viaKeyboard, setViaKeyboard] = useState(false);
   const openRef = useRef(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const edgeRef = useRef<HTMLButtonElement | null>(null);
   const openTimer = useRef(0);
   const closeTimer = useRef(0);
   /** Esc 收起后要把焦点送回热区，但热区获焦本身会触发展开——这一次获焦必须忽略 */
   const ignoreFocusRef = useRef(false);
+
+  /**
+   * 热区只覆盖文件列表那一段高度：把 .table（没有列表时退回列表头以下到主区底部）
+   * 的实测矩形写进 --rules-zone-top / --rules-zone-h，顶部按钮行与底部操作条就不在热区内，
+   * 点「更多」「布局」这些按钮不会被右缘热区抢走。
+   */
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return undefined;
+    const apply = () => {
+      const base = wrap.getBoundingClientRect();
+      const table = document.querySelector('.main .table');
+      const head = document.querySelector('.main .list-head');
+      const main = document.querySelector('.main');
+      let top = 0;
+      let height = base.height;
+      if (table) {
+        const r = table.getBoundingClientRect();
+        top = r.top - base.top;
+        height = r.height;
+      } else if (main) {
+        const m = main.getBoundingClientRect();
+        const h = head ? head.getBoundingClientRect() : null;
+        top = (h ? h.bottom : m.top) - base.top;
+        height = m.bottom - (h ? h.bottom : m.top);
+      }
+      if (height < 80) return;
+      wrap.style.setProperty('--rules-zone-top', `${Math.round(top)}px`);
+      wrap.style.setProperty('--rules-zone-h', `${Math.round(height)}px`);
+      wrap.style.setProperty('--rules-zone-w', `${ZONE_W}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    const targets = [wrap.parentElement, document.querySelector('.main .table'), document.querySelector('.main')];
+    targets.forEach((el) => el && ro.observe(el));
+    window.addEventListener('resize', apply);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', apply);
+    };
+  }, [open]);
 
   const clearTimers = useCallback(() => {
     if (openTimer.current) {
@@ -72,6 +117,7 @@ export function RulesPeek() {
 
   const collapse = useCallback(() => {
     clearTimers();
+    setArmed(false);
     if (!openRef.current) return;
     openRef.current = false;
     setOpen(false);
@@ -155,7 +201,17 @@ export function RulesPeek() {
   }, [open, scheduleCollapse]);
 
   return (
-    <div className={`rules-peek${open ? ' open' : ''}${open && viaKeyboard ? ' kbd' : ''}`} data-testid="rules-peek" data-open={open ? 'true' : 'false'}>
+    <div
+      ref={wrapRef}
+      className={`rules-peek${open ? ' open' : ''}${open && viaKeyboard ? ' kbd' : ''}${armed ? ' armed' : ''}`}
+      data-testid="rules-peek"
+      data-open={open ? 'true' : 'false'}
+      data-armed={armed ? 'true' : 'false'}
+    >
+      {/* 收起态提示：与展开后面板左缘同一条线，只是短一截；进区即亮，160→200ms 后展开 */}
+      <span className="rules-cue" aria-hidden="true" data-testid="rules-cue">
+        <i />
+      </span>
       <button
         ref={edgeRef}
         className="rules-edge"
@@ -165,13 +221,21 @@ export function RulesPeek() {
         aria-label={t('rules.peekEdge')}
         aria-expanded={open}
         data-testid="rules-edge"
-        onPointerEnter={() => scheduleExpand(false)}
-        onPointerLeave={scheduleCollapse}
+        onPointerEnter={() => {
+          setArmed(true);
+          scheduleExpand(false);
+        }}
+        onPointerLeave={() => {
+          setArmed(false);
+          scheduleCollapse();
+        }}
         onFocus={() => {
           if (ignoreFocusRef.current) return;
+          setArmed(true);
           scheduleExpand(true);
         }}
         onBlur={(e) => {
+          setArmed(false);
           const next = e.relatedTarget as Node | null;
           if (next && panelRef.current?.contains(next)) return;
           scheduleCollapse();

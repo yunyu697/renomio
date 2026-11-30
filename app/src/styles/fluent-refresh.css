@@ -603,6 +603,7 @@ html[data-ui="fluent"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-
 
 /* 规则链浮层：Fluent 直角面板，直接贴满右缘 */
 html[data-ui="fluent"] .rules-peek-panel {
+  --rules-panel-r: 0px;
   border-radius: 0;
 }
 

@@ -2108,16 +2108,60 @@ async function main() {
       JSON.stringify(rulesIdle),
     );
 
-    // 贴右缘 → 延迟后浮出
+    // 贴右缘 → 先亮提示线（进区即亮），200ms 后浮出
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
-    await sleep(320);
-    const peekOpen = await evaluate(`(() => {
-      const panel = document.querySelector('[data-testid="rules-peek-panel"]');
+    await sleep(120);
+    const armedCue = await evaluate(`(() => {
+      const wrap = document.querySelector('[data-testid="rules-peek"]');
+      const edge = document.querySelector('[data-testid="rules-edge"]');
+      const table = document.querySelector('.main .table');
+      const cue = document.querySelector('[data-testid="rules-cue"]');
+      const bar = cue?.querySelector('i');
+      const cs = bar ? getComputedStyle(bar) : null;
+      const er = edge?.getBoundingClientRect();
+      const tr = table?.getBoundingClientRect();
       return {
-        open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
+        armed: wrap?.getAttribute('data-armed') ?? 'none',
+        open: wrap?.getAttribute('data-open') ?? 'none',
+        edgeTop: er ? Math.round(er.top) : -1,
+        edgeH: er ? Math.round(er.height) : -1,
+        edgeW: er ? Math.round(er.width) : -1,
+        tableTop: tr ? Math.round(tr.top) : -1,
+        tableH: tr ? Math.round(tr.height) : -1,
+        cueW: cs ? cs.width : '',
+        cueH: cs ? cs.height : '',
+        cueOpacity: cue ? Number(getComputedStyle(cue).opacity) : 0,
+        cueMask: cs ? (cs.maskImage || cs.webkitMaskImage || '') : '',
+        innerHeight: window.innerHeight,
+      };
+    })()`);
+    check(
+      'UI',
+      '1272 进热区即亮提示线：3px × 200…260px、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）',
+      armedCue.armed === 'true' && armedCue.open === 'false'
+        && armedCue.edgeW === 32 && armedCue.edgeH === armedCue.tableH
+        && Math.abs(armedCue.edgeTop - armedCue.tableTop) <= 1
+        && armedCue.edgeH < armedCue.innerHeight
+        && armedCue.cueW === '3px'
+        && parseFloat(armedCue.cueH) >= 200 && parseFloat(armedCue.cueH) <= 260
+        && armedCue.cueOpacity > 0.5 && armedCue.cueMask.includes('gradient'),
+      JSON.stringify(armedCue),
+    );
+
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await sleep(700);
+    const peekOpen = await evaluate(`(() => {
+      const wrap = document.querySelector('[data-testid="rules-peek"]');
+      const panel = document.querySelector('[data-testid="rules-peek-panel"]');
+      const pr = panel?.getBoundingClientRect();
+      const wr = wrap?.getBoundingClientRect();
+      return {
+        open: wrap?.getAttribute('data-open') ?? 'none',
         panel: Boolean(panel),
-        rightGap: panel ? Math.round(window.innerWidth - panel.getBoundingClientRect().right) : -1,
-        panelWidth: panel ? Math.round(panel.getBoundingClientRect().width) : 0,
+        rightGap: pr && wr ? Math.round(wr.right - pr.right) : -1,
+        topGap: pr && wr ? Math.round(pr.top - wr.top) : -1,
+        bottomGap: pr && wr ? Math.round(wr.bottom - pr.bottom) : -1,
+        panelWidth: pr ? Math.round(pr.width) : 0,
         paneRules: Boolean(document.querySelector('.panes > .rules')),
         splitter: Boolean(document.querySelector('[data-testid="layout-splitter"]')),
         mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
@@ -2125,8 +2169,9 @@ async function main() {
     })()`);
     check(
       'UI',
-      '1272 贴右缘 → 浮层延迟浮出（贴窗口右缘、宽 400、不挤压列表）',
-      peekOpen.open === 'true' && peekOpen.panel && peekOpen.rightGap === 0 && peekOpen.panelWidth === 400
+      '1272 贴右缘 → 浮层延迟浮出（四边让出 20px、宽 400、不挤压列表）',
+      peekOpen.open === 'true' && peekOpen.panel && peekOpen.rightGap === 20
+        && peekOpen.topGap === 20 && peekOpen.bottomGap === 20 && peekOpen.panelWidth === 400
         && !peekOpen.paneRules && !peekOpen.splitter && peekOpen.mainWidth > 700,
       JSON.stringify(peekOpen),
     );
@@ -2148,6 +2193,7 @@ async function main() {
       const panel = document.querySelector('[data-testid="rules-peek-panel"]');
       const inner = panel?.firstElementChild;
       const cue = panel ? getComputedStyle(panel, '::after') : null;
+      const pr = panel?.getBoundingClientRect();
       return {
         kbd: wrap?.classList.contains('kbd') ?? false,
         open: wrap?.getAttribute('data-open') ?? 'none',
@@ -2155,14 +2201,19 @@ async function main() {
         cueContent: cue ? cue.content : 'none',
         cueWidth: cue ? cue.width : '0px',
         cueOpacity: cue ? Number(cue.opacity) : 0,
-        shifted: panel ? Math.round(panel.getBoundingClientRect().left) : 0,
+        cueTop: cue ? cue.top : '',
+        cueBottom: cue ? cue.bottom : '',
+        panelRadius: panel ? getComputedStyle(panel).borderTopLeftRadius : '',
+        panelH: pr ? Math.round(pr.height) : 0,
+        shifted: pr ? Math.round(pr.left) : 0,
       };
     })()`);
     check(
       'UI',
-      '1272 热区获焦 → 浮层展开且只点亮左缘分隔线（1px 渐隐提示，面板不位移）',
+      '1272 热区获焦 → 浮层展开且左缘分隔线换成强调色 + 44px 渐隐，竖向满高但上下各让一个圆角',
       peekKbd.kbd && peekKbd.open === 'true' && peekKbd.cueContent !== 'none'
-        && peekKbd.cueWidth === '1px' && peekKbd.cueOpacity > 0.5,
+        && peekKbd.cueWidth === '44px' && peekKbd.cueOpacity > 0.5
+        && peekKbd.cueTop === peekKbd.panelRadius && peekKbd.panelRadius === '14px',
       JSON.stringify(peekKbd),
     );
     await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
@@ -3122,21 +3173,24 @@ async function main() {
       JSON.stringify(narrowRulesClosed),
     );
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 320, button: 'none', buttons: 0 });
-    await sleep(350);
+    await sleep(700);
     const narrowPeek = await evaluate(`(() => {
+      const wrap = document.querySelector('[data-testid="rules-peek"]');
       const panel = document.querySelector('[data-testid="rules-peek-panel"]');
+      const pr = panel?.getBoundingClientRect();
+      const wr = wrap?.getBoundingClientRect();
       return {
-        open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
-        panelWidth: panel ? Math.round(panel.getBoundingClientRect().width) : 0,
-        rightGap: panel ? Math.round(window.innerWidth - panel.getBoundingClientRect().right) : -1,
+        open: wrap?.getAttribute('data-open') ?? 'none',
+        panelWidth: pr ? Math.round(pr.width) : 0,
+        rightGap: pr && wr ? Math.round(wr.right - pr.right) : -1,
         splitter: Boolean(document.querySelector('[data-testid="layout-splitter"]')),
         mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
       };
     })()`);
     check(
       'UI',
-      '1100 贴右缘 → 浮层浮出，主列宽度不变、无分隔条',
-      narrowPeek.open === 'true' && narrowPeek.rightGap === 0 && narrowPeek.panelWidth > 280
+      '1100 贴右缘 → 浮层浮出（右侧留 20px），主列宽度不变、无分隔条',
+      narrowPeek.open === 'true' && narrowPeek.rightGap === 20 && narrowPeek.panelWidth > 280
         && !narrowPeek.splitter && narrowPeek.mainWidth === narrowMainBefore,
       JSON.stringify(narrowPeek),
     );

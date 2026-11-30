@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "component": "rules-peek",
+  "note": "规则链右缘浮层的触发与指示几何。方案 04「分隔线渐隐」，2026-11-30 定稿。",
+  "global": {
+    "zoneWidth": 32,
+    "openDelayMs": 200,
+    "closeDelayMs": 420,
+    "panelInset": 20,
+    "panelMaxWidth": 400,
+    "cueWidth": 3,
+    "cueHeight": 260,
+    "cueMaxHeightRatio": 0.6,
+    "cueRightOffset": 3,
+    "cueMaskStops": [0, 0.12, 0.88, 1],
+    "cueArmedOpacity": 0.92,
+    "cueFadeMs": 150,
+    "cueFadeOutMs": 120,
+    "slideDurationMs": 300,
+    "slideEasing": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "lineWidth": 1,
+    "fadeWidth": 44,
+    "fadeStops": [0.22, 0.08, 0]
+  },
+  "zone": {
+    "bound": "file-list",
+    "selector": ".main .table",
+    "fallback": ".main 内列表头以下到主区底部",
+    "vars": ["--rules-zone-top", "--rules-zone-h", "--rules-zone-w"],
+    "excludes": ["标题栏", "列表头", "底部操作条"]
+  },
+  "skins": {
+    "hig": { "panelRadius": 14, "lineInsetY": 14 },
+    "fluent": { "panelRadius": 0, "lineInsetY": 0 },
+    "material": { "panelRadius": 22, "lineInsetY": 22 }
+  },
+  "verification": {
+    "e2e": [
+      "热区高度等于 .main .table 高度，顶部按钮行落在热区外",
+      "收起态提示线：宽 3px、高 260px（不超过区间 60%）、竖向 mask 两端淡出",
+      "展开态：面板 inset 20px、四角圆角、左缘分隔线为强调色 + 44px 向外渐隐",
+      "指示线竖向范围 = 面板高 - 2 × 圆角半径，不进入圆角"
+    ]
+  }
+}

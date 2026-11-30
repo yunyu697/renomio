@@ -1858,12 +1858,8 @@ html[data-theme="dark"] .brand-mark {
   min-height: 0;
 }
 
-@keyframes rules-slide-in {
-  from { transform: translateX(12px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
 
-/* 右缘浮层：未固定时的规则链。热区贴右缘，面板从右侧滑入；焦点进入面板才显示 accent 焦点环 */
+/* 右缘浮层：未固定时的规则链。热区只覆盖文件列表那一段高度；面板从窗口右缘外侧滑入 */
 
 .rules-peek {
   position: absolute;
@@ -1872,13 +1868,15 @@ html[data-theme="dark"] .brand-mark {
   pointer-events: none;
 }
 
-/* 不可见的触发热区：只负责接收指针与键盘焦点，不画任何常驻图形 */
+/* 不可见的触发热区：只负责接收指针与键盘焦点，不画任何常驻图形。
+   高度与位置由 JS 按文件列表实测写入（--rules-zone-*），顶部按钮行与底部操作条不在区内，
+   否则点工具栏/操作条上的按钮会被右缘热区抢走。宽度与提示线同区，不再出现「线亮了却不展开」。 */
 .rules-edge {
   position: absolute;
-  top: 0;
   right: 0;
-  bottom: 0;
-  width: 10px;
+  top: var(--rules-zone-top, 0px);
+  height: var(--rules-zone-h, 100%);
+  width: var(--rules-zone-w, 32px);
   margin: 0;
   padding: 0;
   border: 0;
@@ -1886,6 +1884,43 @@ html[data-theme="dark"] .brand-mark {
   pointer-events: auto;
   cursor: default;
   outline: none;
+}
+
+/* 收起态的提示线：与展开后同一条线，只是短一截。
+   两端按比例竖向淡出，不做侧向泛光（短尺寸下叠加会糊成橄榄形）。 */
+.rules-cue {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--rules-zone-top, 0px);
+  height: var(--rules-zone-h, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 3px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.rules-cue i {
+  display: block;
+  width: 3px;
+  height: 260px;
+  max-height: 76%;
+  border-radius: 2px;
+  background: var(--ds-color-accent);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+
+.rules-peek.armed .rules-cue {
+  opacity: 0.92;
+}
+
+.rules-peek.open .rules-cue {
+  opacity: 0;
+  transition-duration: 120ms;
 }
 
 .rules-edge:focus-visible {
@@ -1898,48 +1933,57 @@ html[data-theme="dark"] .brand-mark {
 
 .rules-peek-panel {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  /* 四边让出 20px：面板不再贴窗口右缘被裁，圆角与投影都能完整露出来 */
+  top: 20px;
+  right: 20px;
+  bottom: 20px;
   display: flex;
-  width: min(400px, calc(100% - 48px));
+  width: min(400px, calc(100% - 56px));
   min-width: 0;
   pointer-events: auto;
   outline: none;
-  /* 与面板同形：右侧贴窗口边取直角，左侧跟随皮肤圆角 */
-  border-radius: var(--ds-radius-role-panel) 0 0 var(--ds-radius-role-panel);
-  animation: rules-slide-in var(--ds-dur-3) cubic-bezier(0.22, 1, 0.36, 1);
+  --rules-panel-r: var(--ds-radius-role-panel);
+  border-radius: var(--rules-panel-r);
+  animation: rules-slide-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: box-shadow var(--ds-dur-2) ease;
+}
+
+/* 从窗口右缘外侧滑入：起点正好是收起态提示线所在的位置，展开读作「线长成面板」 */
+@keyframes rules-slide-in {
+  from { transform: translateX(calc(100% + 20px)); }
+  to { transform: translateX(0); }
 }
 
 .rules-peek-panel > .rules {
   width: 100%;
   height: 100%;
   min-width: 0;
+  overflow: hidden;
   border-left: 1px solid var(--ds-color-line);
+  border-radius: inherit;
   box-shadow: var(--ds-elevation-3, var(--shadow-lg));
 }
 
-/* 焦点指示（分隔线语言）：只有键盘进入右缘热区才点亮，鼠标悬停、点击面板内部都不打扰。
-   提示长在面板自己的左缘分隔线上，两端渐隐，不贴窗口外缘、不加整块描边。 */
-.rules-peek.kbd .rules-peek-panel > .rules {
+/* 焦点指示（分隔线语言）：面板展开时左缘分隔线换成强调色并向内渐隐 44px，
+   竖向与面板等高、上下各让一个圆角半径，不越过圆角。收起态由 .rules-cue 那条短线负责，
+   两者是同一条线的两种长度，不是两套指示。 */
+.rules-peek.open .rules-peek-panel > .rules {
   border-left-color: var(--ds-color-accent);
 }
 
-.rules-peek.kbd .rules-peek-panel::after {
+.rules-peek.open .rules-peek-panel::after {
   content: '';
   position: absolute;
   left: 0;
-  top: 7%;
-  bottom: 7%;
-  width: 1px;
+  top: var(--rules-panel-r);
+  bottom: var(--rules-panel-r);
+  width: 44px;
   pointer-events: none;
   background: linear-gradient(
-    180deg,
-    transparent,
-    var(--ds-color-accent) 20%,
-    var(--ds-color-accent) 80%,
-    transparent
+    90deg,
+    color-mix(in srgb, var(--ds-color-accent) 22%, transparent),
+    color-mix(in srgb, var(--ds-color-accent) 8%, transparent) 38%,
+    transparent 100%
   );
   animation: rules-cue-in var(--ds-dur-2) ease both;
 }
@@ -1954,7 +1998,7 @@ html[data-theme="dark"] .brand-mark {
     animation: none;
   }
 
-  .rules-peek.kbd .rules-peek-panel::after {
+  .rules-peek.open .rules-peek-panel::after {
     animation: none;
     opacity: 0.92;
   }
