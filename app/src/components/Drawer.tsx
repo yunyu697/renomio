@@ -508,7 +508,7 @@ const PALETTE_SWATCH: Record<PaletteId, Record<'light' | 'dark', Swatch>> = {
     dark: { bg: '#100b18', panel: '#181122', accent: '#c79bff', accent2: '#e0a6e8' },
   },
   amber: {
-    light: { bg: '#f6f0e4', panel: '#fffdf7', accent: '#9a5a00', accent2: '#c07d12' },
+    light: { bg: '#f6f0e4', panel: '#fffdf7', accent: '#955600', accent2: '#c07d12' },
     dark: { bg: '#17110a', panel: '#211a10', accent: '#f0b35a', accent2: '#e2c06a' },
   },
 };
@@ -599,7 +599,7 @@ function SettingsPanel() {
     updateSettings(res.patch);
     const ignored = res.ignoredKeys ?? [];
     if (ignored.length > 0) {
-      showToast('warn', t('toast.settingsImportPartial', { applied: applied.length, ignored: ignored.join('、') }));
+      showToast('warn', t('toast.settingsImportPartial', { applied: applied.length, ignored: ignored.join(', ') }));
     } else {
       showToast('info', t('toast.settingsImportOk', { applied: applied.length }));
     }

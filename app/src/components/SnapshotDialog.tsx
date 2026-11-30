@@ -1,4 +1,5 @@
 import { useTranslation } from '../i18n';
+import { explainFailure } from '../lib/permission';
 import { useApp } from '../store';
 import { Icon } from './Icon';
 
@@ -39,6 +40,17 @@ export function SnapshotDialog() {
   const removeItem = useApp((s) => s.deleteSnapshotItem);
 
   if (!open) return null;
+
+  /** 还原结果来自 Rust `SkippedChange`，没有 code；按已知原因映射到预览同款词条。 */
+  const resultReason = (code: string | undefined, reason: string) => {
+    if (code) return explainFailure(code, reason).title;
+    if (reason.includes('SHA-256')) return t('snapshot.reasonChanged');
+    if (reason.includes('不存在')) return t('snapshot.reasonMissing');
+    if (reason.includes('占用')) return t('snapshot.reasonOccupied');
+    if (reason.includes('未变更')) return t('snapshot.reasonAlready');
+    if (reason.includes('名称为空') || reason.includes('路径无效') || reason.includes('路径非法')) return t('snapshot.reasonBadPath');
+    return reason;
+  };
 
   const restorable = (plan ?? []).filter((p) => p.action === 'restore').length;
   const planSkipped = (plan ?? []).length - restorable;
@@ -214,7 +226,7 @@ export function SnapshotDialog() {
                     <span className="snapshot-row-to" title={c.source}>
                       {c.source}
                     </span>
-                    <span className="snapshot-row-state">{t('snapshot.stateSkipped', { reason: c.reason })}</span>
+                    <span className="snapshot-row-state">{t('snapshot.stateSkipped', { reason: resultReason(c.code, c.reason) })}</span>
                   </div>
                 ))}
               </div>

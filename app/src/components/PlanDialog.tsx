@@ -71,7 +71,7 @@ export function PlanDialog() {
                     </span>
                     <span className="plan-badge">v{dialog.version ?? 1}</span>
                     <span className="plan-badge">{t('plan.ruleCount', { count: dialog.rules.length })}</span>
-                    <span className="plan-badge">「{dialog.name || t('plan.unnamed')}」</span>
+                    <span className="plan-badge">{t('plan.badgeName', { name: dialog.name || t('plan.unnamed') })}</span>
                   </div>
                   {currentRules > 0 && (
                     <div className="plan-conflict" data-testid="plan-conflict">

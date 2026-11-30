@@ -179,6 +179,7 @@ npm run dev          # 浏览器演示模式（不读写磁盘）
 npm run tauri dev    # 真实桌面应用
 npm run build        # tsc --noEmit + vite build
 npm run test:core    # renomio-core 测试：单测 + 真实文件系统回归（202 项）
+npm run test:i18n    # 五语种文案守卫：源码引用的每个 key 与 {placeholder} 均须齐全
 npm run test:iptc    # IPTC-IIM 守卫：静态断言 + 真实 JPEG 用 Pillow 独立回读 APP13 8BIM（45 条）
 npm run test:platform # 平台能力契约守卫：跑 platform_probe 与宿主 OS 逐字段比对（28 条）
 npm run test:datadir # 数据目录契约守卫：跑 datadir_probe 覆盖便携/命令行/环境变量/回落五场景（44 条）

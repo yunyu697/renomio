@@ -11,6 +11,7 @@ import { randomMsOf } from '../lib/time';
 import { useTranslation } from '../i18n';
 import type { AttrBackupSummaryDto, AttrInfo, AttrSpecDto, Entry, OpsOutcome, TimeField, TimeInfo, TimeSpecDto } from '../lib/types';
 import { normalizePath } from '../lib/validate';
+import { explainFailure } from '../lib/permission';
 import { useApp } from '../store';
 import { Icon } from './Icon';
 
@@ -60,13 +61,13 @@ function ResultPanel({ outcome, onClose }: { outcome: OpsOutcome; onClose: () =>
           {outcome.failed.map((f) => (
             <div className="ops-result-row bad" key={`f-${f.id}`}>
               <span className="n">{f.source}</span>
-              <span className="reason">{f.reason}</span>
+              <span className="reason" title={f.reason}>{f.code ? explainFailure(f.code, f.reason).title : f.reason}</span>
             </div>
           ))}
           {outcome.skipped.map((s) => (
             <div className="ops-result-row" key={`s-${s.id}`}>
               <span className="n">{s.source}</span>
-              <span className="reason">{s.reason}</span>
+              <span className="reason" title={s.reason}>{s.code ? explainFailure(s.code, s.reason).title : s.reason}</span>
             </div>
           ))}
         </div>

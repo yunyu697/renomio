@@ -58,9 +58,11 @@ export function App() {
   const sideView = layout.view === 'files-left' || layout.view === 'rules-left';
   const rulesFirst = layout.view === 'rules-left' || layout.view === 'rules-top';
   const compact = layout.view === 'compact';
-  // 每个视图各自记住尺寸；旧字段 side/stack 只作缺省值，读取时统一 clamp
+  // 每个视图各自记住尺寸；首次使用按皮肤规范取默认宽度，拖动后才写入 sizes。
+  const defaultRulesWidth = settings.uiStyle === 'material' ? 306 : settings.uiStyle === 'fluent' ? 320 : 312;
+  const storedSize = layout.sizes?.[layout.view] ?? (sideView ? layout.side : layout.stack);
   const presetSize = clamp(
-    layout.sizes?.[layout.view] ?? (sideView ? layout.side : layout.stack),
+    storedSize || (sideView ? defaultRulesWidth : 320),
     sideView ? 300 : 160,
     sideView ? 900 : 720,
   );
@@ -131,7 +133,9 @@ export function App() {
     const sizes = { ...(layout.sizes ?? {}) };
     delete sizes[layout.view];
     setDragSize(null);
-    setLayout({ sizes });
+    // 旧版全局 side/stack 默认是 320；不清掉的话，升级用户点重置仍回 320，
+    // 拿不到当前皮肤规范里的默认宽度（HIG 312 / Fluent 320 / M3 306）。
+    setLayout({ sizes, side: 0, stack: 0 });
   };
 
   const splitter = (

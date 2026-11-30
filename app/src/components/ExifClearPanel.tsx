@@ -8,6 +8,14 @@ import { Icon } from './Icon';
 
 const EMPTY_SCOPES: ExifClearScopesDto = { gps: false, camera: false, time: false, thumbnail: false, all: false };
 
+/** Rust 返回的组名是中文；id 与设置项一一对应，界面按当前语言重新取词。 */
+const EXIF_GROUP_KEY: Record<string, string> = {
+  gps: 'exif.scope.gps',
+  camera: 'exif.scope.camera',
+  time: 'exif.scope.time',
+  thumbnail: 'exif.scope.thumbnail',
+};
+
 /** 图片信息 → EXIF 清除：预览（实际存在项）→ 备份 → 分组清除 → 回读校验 → 可还原。 */
 export function ExifClearPanel({ paths }: { paths: string[] }) {
   const { t } = useTranslation();
@@ -24,6 +32,7 @@ export function ExifClearPanel({ paths }: { paths: string[] }) {
   const [restoring, setRestoring] = useState<string | null>(null);
 
   const anyScope = scopes.gps || scopes.camera || scopes.time || scopes.thumbnail || scopes.all;
+  const groupName = (group: ExifGroupDto) => (EXIF_GROUP_KEY[group.id] ? t(EXIF_GROUP_KEY[group.id]) : group.label);
 
   const toggle = (id: keyof ExifClearScopesDto, on: boolean) => {
     setPreviewed(false);
@@ -181,7 +190,7 @@ export function ExifClearPanel({ paths }: { paths: string[] }) {
                   <div className="exif-groups">
                     {item.groups.map((group) => (
                       <div className={`exif-group${selectedGroup(group, scopes) ? ' removing' : ''}`} key={group.id} data-testid={`exif-group-${index}-${group.id}`}>
-                        <span className="exif-group-name">{group.label}</span>
+                        <span className="exif-group-name">{groupName(group)}</span>
                         <span className="exif-group-items">{group.items.join(' / ')}</span>
                         <span className="exif-group-state">
                           {selectedGroup(group, scopes) ? t('exif.willRemove') : t('exif.willKeep')}
@@ -192,7 +201,11 @@ export function ExifClearPanel({ paths }: { paths: string[] }) {
                 )}
                 {removing.length > 0 && (
                   <div className="exif-line exif-remove-line" data-testid={`exif-remove-${index}`}>
-                    {t('exif.removeList')}：{removing.map((g) => `${g.label}（${g.items.join('、')}）`).join('；')}
+                    {t('exif.removeList', {
+                      list: removing
+                        .map((g) => t('exif.removeEntry', { label: groupName(g), items: g.items.join(t('exif.itemSeparator')) }))
+                        .join(t('exif.groupSeparator')),
+                    })}
                   </div>
                 )}
                 {item.warnings.map((w) => (

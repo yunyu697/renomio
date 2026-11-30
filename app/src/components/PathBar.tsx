@@ -73,7 +73,7 @@ export function PathBar() {
           <input
             className="chip-input"
             value={excludePattern}
-            placeholder="*副本*"
+            placeholder={t('ph.excludeCopy')}
             aria-label={t('path.excludeAria')}
             data-testid="exclude-pattern"
             autoComplete="off"

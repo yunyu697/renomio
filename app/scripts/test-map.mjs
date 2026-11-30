@@ -95,7 +95,7 @@ const emptyKey = tbl('=照片');
 check('旧词为空 → empty-key', emptyKey.errors.length === 1 && emptyKey.errors[0].code === 'empty-key', JSON.stringify(emptyKey.errors));
 
 const dup = tbl('IMG=1\nIMG=2');
-check('重复键 → dup-key 并提示与第 1 行重复', dup.entries.length === 1 && dup.errors[0].code === 'dup-key' && dup.errors[0].text.includes('第 1 行'), JSON.stringify(dup.errors));
+check('重复键 → dup-key，首次出现行号单独给出（文案层负责翻译，不拼中文）', dup.entries.length === 1 && dup.errors[0].code === 'dup-key' && dup.errors[0].prev === 1 && dup.errors[0].text === 'IMG', JSON.stringify(dup.errors));
 
 const dupCi = parseMapTable('A=1\na=2', false);
 check('大小写不敏感时 A 与 a 视为重复', dupCi.entries.length === 1 && dupCi.errors.length === 1 && dupCi.errors[0].code === 'dup-key', JSON.stringify(dupCi));
@@ -155,6 +155,11 @@ check('坏行报错并带行号',
     const msg = ruleError(normalizeRule({ id: 'e', type: 'map', enabled: true, table: 'IMG=照片\n这一行没有等号', caseSensitive: false }));
     return typeof msg === 'string' && msg.includes('2');
   })(), ruleError(normalizeRule({ id: 'e', type: 'map', enabled: true, table: 'IMG=照片\n这一行没有等号', caseSensitive: false })));
+check('重复键摘要带首次行号且不残留占位',
+  (() => {
+    const msg = ruleError(normalizeRule({ id: 'e', type: 'map', enabled: true, table: 'IMG=1\nIMG=2', caseSensitive: false }));
+    return typeof msg === 'string' && msg.includes('1') && !msg.includes('{prev}');
+  })(), ruleError(normalizeRule({ id: 'e', type: 'map', enabled: true, table: 'IMG=1\nIMG=2', caseSensitive: false })));
 check('合法表不报错', ruleError(normalizeRule({ id: 'e', type: 'map', enabled: true, table: 'IMG=照片', caseSensitive: false })) === null);
 
 check('旧存档缺字段时 normalizeRule 补齐（table 空串、区分大小写 false）', (() => {

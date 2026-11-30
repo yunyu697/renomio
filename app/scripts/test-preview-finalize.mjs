@@ -52,6 +52,7 @@ const urls = {
   encrypt: transpile('encrypt'),
 };
 const P = await import(urls.preview);
+const R = await import(urls.rules);
 const V = await import(urls.validate);
 const { t } = await import(pathToFileURL(join(outDir, 'i18n.mjs')).href);
 
@@ -339,6 +340,27 @@ function randomCase(seed) {
     incFar.built.every((item, i) => item.row.newName === fullFar[i].row.newName && item.status === fullFar[i].status),
     '逐条比对失败');
 }
+
+// 旧存档兼容：replace 分支曾对 nth === 0 做严格判断，缺字段时界面显示「全部」但引擎静默跳过
+const legacyReplace = R.normalizeRule({
+  id: 'legacy-replace',
+  type: 'replace',
+  enabled: true,
+  find: '2026-11-05',
+  replace: '2026-11-03',
+  regex: false,
+  caseSensitive: false,
+});
+check('旧替换规则缺 nth → 归一为「全部」', legacyReplace.nth === 0, String(legacyReplace.nth));
+const legacyApplied = R.applyRules(
+  { stem: '2026-11-05_报告', ext: '.pdf' },
+  false,
+  [legacyReplace],
+  DIR,
+  { nextNumber: () => 1, peekNumber: () => 1, vars: { users: [] } },
+  true,
+);
+check('缺 nth 的替换规则仍然改写名称', legacyApplied.stem === '2026-11-03_报告', legacyApplied.stem);
 
 rmSync(outDir, { recursive: true, force: true });
 

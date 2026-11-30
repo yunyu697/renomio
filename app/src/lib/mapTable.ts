@@ -25,6 +25,8 @@ export interface MapParseError {
   line: number;
   /** 出问题的原文（截断到 60 字，仅供界面展示） */
   text: string;
+  /** 重复键首次出现的行号；仅 dup-key 使用，文案层负责组织提示句 */
+  prev?: number;
 }
 
 export interface MapTable {
@@ -118,7 +120,7 @@ export function parseMapTable(text: string, caseSensitive: boolean): MapTable {
     const norm = caseSensitive ? key : key.toLowerCase();
     const prev = seen.get(norm);
     if (prev !== undefined) {
-      errors.push({ code: 'dup-key', line: lineNo, text: `${clip(key)}（与第 ${prev} 行重复）` });
+      errors.push({ code: 'dup-key', line: lineNo, text: clip(key), prev });
       continue;
     }
     if (entries.length >= MAP_MAX_ENTRIES) {

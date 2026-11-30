@@ -157,7 +157,7 @@ async function main() {
   check('defaults.nameMaxLength=255', rt.nameMaxLength, 255);
   check('defaults.longNameAction=block', rt.longNameAction, 'block');
   check('defaults.emptyNameAction=block', rt.emptyNameAction, 'block');
-  check('defaults.emptyNameFallback=未命名', rt.emptyNameFallback, '未命名');
+  check('defaults.emptyNameFallback=空（按语言取默认）', rt.emptyNameFallback, '');
   check('defaults.skipSystemHidden=false', rt.skipSystemHidden, false);
   check('defaults.replaceInvalid=false', rt.replaceInvalid, false);
   check('defaults.readonlySkip=false', rt.readonlySkip, false);

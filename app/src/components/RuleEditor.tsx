@@ -225,7 +225,14 @@ function TextInput({
           </div>
           <div className="var-example">
             <span>{t('vars.example')}</span>
-            <code>{expandTemplate(value || '<NAME>_<#><DOTEXT>', { ...SAMPLE_VARS, counter: '1', counterRaw: 1 })}</code>
+            <code>{expandTemplate(value || '<NAME>_<#><DOTEXT>', {
+              ...SAMPLE_VARS,
+              dirName: t('vars.sampleDir'),
+              users: [t('vars.sampleUser'), ...SAMPLE_VARS.users.slice(1)],
+              user0: t('vars.sampleUser0'),
+              counter: '1',
+              counterRaw: 1,
+            })}</code>
           </div>
         </div>
       )}
@@ -804,7 +811,7 @@ function MapEditor({ rule, patch }: { rule: MapRule; patch: Patch }) {
       {shown.length > 0 && (
         <div className="hint-line map-error" data-testid="map-errors">
           {shown.map((err) => (
-            <div key={`${err.line}-${err.code}`}>{t(mapErrorKey(err.code), { line: err.line, text: err.text })}</div>
+            <div key={`${err.line}-${err.code}`}>{t(mapErrorKey(err.code), { line: err.line, text: err.text, prev: err.prev ?? '' })}</div>
           ))}
           <div data-testid="map-entries-count">{t('f.mapCount', { n: parsed.entries.length })}</div>
         </div>
@@ -924,12 +931,10 @@ function CodepageEditor({ rule, patch }: { rule: CodepageRule; patch: Patch }) {
 }
 
 /** 文件名加解密：只做主干，密文带 rnc1- 前缀；扩展名留给扩展名规则。 */
-const ENCRYPT_SAMPLE = '财务 2024 Q1';
-
 function EncryptEditor({ rule, patch }: { rule: EncryptRule; patch: Patch }) {
   const { t } = useTranslation();
   const mode = isEncryptMode(rule.mode) ? rule.mode : 'encrypt';
-  let before = ENCRYPT_SAMPLE;
+  let before = t('rule.encryptSample');
   let result = rule.passphrase
     ? applyFilenameEncrypt(before, rule.passphrase, 'encrypt')
     : null;

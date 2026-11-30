@@ -178,6 +178,14 @@ if (!html.includes('data-palette="graphite"')) {
   failed += 1;
   console.error('FAIL index.html 缺少默认 data-palette="graphite"');
 }
+// 首帧脚本的 known 表必须包含全部色板，否则本地设置里的颜色会在重启首帧被忽略。
+const knownBlock = (html.match(/var known = \{([\s\S]*?)\};/) || [])[1] || '';
+for (const palette of palettes) {
+  if (!new RegExp(`\\b${palette}\\s*:`).test(knownBlock)) {
+    failed += 1;
+    console.error(`FAIL ${palette}: index.html 首帧 known 表未登记该配色`);
+  }
+}
 
 const combos = Object.entries(perCombo).map(([k, v]) => `${k} ${v}`).join(' · ');
 console.log(`配色对比度检查：${palettes.length} 套配色 × 2 种基调，共 ${checks.length} 对颜色`);

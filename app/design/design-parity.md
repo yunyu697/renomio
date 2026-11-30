@@ -1,23 +1,41 @@
-# 设计一致性报告（渲染级）
+# 设计契约一致性报告
 
-- 基准：三份定稿设计 HTML 在同一浏览器、同一视口渲染后的实际矩形、底色与圆角
-- 采集：`npm run design:verify`（构建后在 1500×862 下同时渲染应用与设计稿）
-- 逐项明细：`design/render-audit/audit.md`（结构化数据 `audit.json`）
-- 结果：**30 个元素 × 3 套皮肤（共 90 组）全部通过 / 0 项未达标**
+- 设计契约：`design/design-contract.json`（由三份设计 HTML 自动解析）
+- 应用实测：`e2e/skins.json`（E2E 无头浏览器 computed style）
+- 结果：**33 项通过 / 0 项不一致**
 
-## 关键实测值
-
-| 皮肤 | 标题栏 | 命令条 | 路径条 | 列表头 | 表头 | 行高 | 规则栏 | 检查器 | 执行条 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Apple HIG | 47 | 54 | 41 | 44 | 31 | 42 | 312 | 164 | 52 |
-| Fluent 2 | 38 | 53 | 39 | 44 | 31 | 39 | 320 | 164 | 52 |
-| Material 3 | 56 | 58 | 38 | 44 | 34 | 47 | 306 | 170 | 52 |
-
-## 验收规则
-
-- 几何：x / y / 宽 / 高偏差 ≤ 2px；行卡宽度按设计稿可视区（设计稿有滚动条）单独放宽到 10px
-- 规则卡高度随规则条数变化，不参与固定高度比对；宽度、圆角、底色仍严格比对
-- 颜色：rgba 按白底合成后比对，避免 `transparent` 与 `#fff` 被误判
-- 令牌：`design-contract.json` 的 `themes.*.light` 尺寸令牌和 `render` 段由同一次实测回写，CSS 与验收共用一组数字
-
-旧版 `design-parity.md` 里 33 项结果来自 E2E 手写期望值，已废弃；以本文件和 `render-audit/audit.md` 为准。
+| 皮肤 | 项目 | 设计稿令牌 | 设计值 | 应用实测 | 结果 |
+| --- | --- | --- | --- | --- | --- |
+| hig | 标题栏 | --titlebar-h | 47 | 47 | ✅ |
+| hig | 命令条 | --command-h | 54 | 54 | ✅ |
+| hig | 路径条 | --scope-h | 41 | 41 | ✅ |
+| hig | 列表头 | --list-head-h | 44 | 44 | ✅ |
+| hig | 表头 | --thead-h | 31 | 31 | ✅ |
+| hig | 数据行 | --row-h | 42 | 42 | ✅ |
+| hig | 规则链宽 | --rules-w | 312 | 312 | ✅ |
+| hig | 左轨宽 | --rail-w | 0 | 0 | ✅ |
+| hig | 检查器总高 | --inspector-h | 164 | 164 | ✅ |
+| fluent | 标题栏 | --titlebar-h | 38 | 38 | ✅ |
+| fluent | 命令条 | --command-h | 53 | 53 | ✅ |
+| fluent | 路径条 | --scope-h | 39 | 39 | ✅ |
+| fluent | 列表头 | --list-head-h | 44 | 44 | ✅ |
+| fluent | 表头 | --thead-h | 31 | 31 | ✅ |
+| fluent | 数据行 | --row-h | 39 | 39 | ✅ |
+| fluent | 规则链宽 | --rules-w | 320 | 320 | ✅ |
+| fluent | 左轨宽 | --rail-w | 54 | 54 | ✅ |
+| fluent | 检查器总高 | --inspector-h | 164 | 164 | ✅ |
+| material | 标题栏 | --titlebar-h | 56 | 56 | ✅ |
+| material | 命令条 | --command-h | 58 | 58 | ✅ |
+| material | 路径条 | --scope-h | 38 | 38 | ✅ |
+| material | 列表头 | --list-head-h | 44 | 44 | ✅ |
+| material | 表头 | --thead-h | 34 | 34 | ✅ |
+| material | 数据行 | --row-h | 47 | 47 | ✅ |
+| material | 规则链宽 | --rules-w | 306 | 306 | ✅ |
+| material | 左轨宽 | --rail-w | 54 | 54 | ✅ |
+| material | 检查器总高 | --inspector-h | 170 | 170 | ✅ |
+| material | 工作区底色 | color | rgb(254, 247, 255) | rgb(254, 247, 255) | ✅ |
+| material | 文件列表外框透明 | color | rgba(0, 0, 0, 0) | rgba(0, 0, 0, 0) | ✅ |
+| material | 文件列表表体白卡 | color | rgb(255, 255, 255) | rgb(255, 255, 255) | ✅ |
+| material | 列表标题条白卡 | color | rgb(255, 255, 255) | rgb(255, 255, 255) | ✅ |
+| material | 规则链白卡 | color | rgb(255, 255, 255) | rgb(255, 255, 255) | ✅ |
+| material | 表体下圆角 | color | 20px | 20px | ✅ |

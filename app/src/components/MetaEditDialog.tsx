@@ -80,7 +80,9 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onApplie
         }
       });
       setSnaps(ok);
-      setLoadError(errors.length ? errors.map((e) => `${baseName(e.path)}：${e.error}`).join('；') : null);
+      setLoadError(errors.length
+        ? errors.map((e) => t('meta.loadErrorEntry', { name: baseName(e.path), error: e.error })).join(t('meta.loadErrorSeparator'))
+        : null);
       const nextValues: Partial<Record<MetaFieldId, string>> = {};
       for (const field of FIELD_ORDER) {
         const shared = ok.every((snap) => (snap.fields[field] ?? '') === (ok[0].fields[field] ?? ''));
@@ -237,10 +239,10 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onApplie
             {unsupportedGroups.map((group) => (
               <div key={group.key}>
                 <strong>
-                  {group.names.slice(0, 3).join('、')}
+                  {group.names.slice(0, 3).join(t('meta.fileSeparator'))}
                   {group.names.length > 3 ? ` +${group.names.length - 3}` : ''}
                 </strong>
-                （{group.formats.join('/')}）：{group.reason}
+                <span title={group.reason}>{t('meta.unsupportedGroup', { formats: group.formats.join('/'), reason: t('meta.unsupportedTarget') })}</span>
               </div>
             ))}
           </div>
@@ -408,13 +410,13 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onApplie
               {item.error && <div className="meta-result-msg">{item.error}</div>}
               {item.ok && (
                 <div className="meta-result-msg">
-                  {item.written.length > 0 && `写入：${item.written.join(', ')}`}
-                  {item.cleared.length > 0 && ` · 清空：${item.cleared.join(', ')}`}
-                  {item.ignored.length > 0 && ` · 忽略：${item.ignored.join(', ')}`}
+                  {item.written.length > 0 && t('meta.resultWritten', { fields: item.written.join(', ') })}
+                  {item.cleared.length > 0 && ` · ${t('meta.resultCleared', { fields: item.cleared.join(', ') })}`}
+                  {item.ignored.length > 0 && ` · ${t('meta.resultIgnored', { fields: item.ignored.join(', ') })}`}
                 </div>
               )}
               <div className="meta-result-msg">
-                {t('meta.backupPath')}：
+                {t('meta.backupPath')}
                 {item.backup ? (
                   <button
                     className="linkish"

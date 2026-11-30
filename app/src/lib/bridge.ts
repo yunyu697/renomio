@@ -13,6 +13,7 @@ import type {
   UpdateInfo, UpdateProgress,
 } from './types';
 import { PRODUCT_NAME } from './branding';
+import { t } from '../i18n';
 import { normalizeHistory, type RuleHistory } from './history';
 
 export const isDesktop: boolean =
@@ -293,7 +294,7 @@ export async function listBatches(): Promise<BatchSummary[]> {
 export async function pickFiles(): Promise<string[]> {
   if (!isDesktop) return [];
   const { open } = await import('@tauri-apps/plugin-dialog');
-  const result = await open({ multiple: true, directory: false, title: `添加文件到 ${PRODUCT_NAME}` });
+  const result = await open({ multiple: true, directory: false, title: t('dialog.addFiles', { product: PRODUCT_NAME }) });
   if (!result) return [];
   return Array.isArray(result) ? result : [result];
 }
@@ -301,7 +302,7 @@ export async function pickFiles(): Promise<string[]> {
 export async function pickFolders(): Promise<string[]> {
   if (!isDesktop) return [];
   const { open } = await import('@tauri-apps/plugin-dialog');
-  const result = await open({ multiple: true, directory: true, title: `添加文件夹到 ${PRODUCT_NAME}` });
+  const result = await open({ multiple: true, directory: true, title: t('dialog.addFolders', { product: PRODUCT_NAME }) });
   if (!result) return [];
   return Array.isArray(result) ? result : [result];
 }
@@ -313,8 +314,8 @@ export async function pickCoverImage(): Promise<string | null> {
   const result = await open({
     multiple: false,
     directory: false,
-    title: '选择封面图片（JPEG/PNG，≤ 5 MB）',
-    filters: [{ name: '图片', extensions: ['jpg', 'jpeg', 'png'] }],
+    title: t('dialog.cover'),
+    filters: [{ name: t('dialog.images'), extensions: ['jpg', 'jpeg', 'png'] }],
   });
   if (!result) return null;
   return Array.isArray(result) ? result[0] ?? null : result;
@@ -742,7 +743,7 @@ export async function saveTextFile(
   }
   const { save } = await import('@tauri-apps/plugin-dialog');
   const target = await save({
-    title: '保存到',
+    title: t('dialog.saveTo'),
     defaultPath: defaultName,
     filters,
   });
@@ -778,7 +779,7 @@ export async function saveBinaryFile(
   }
   const { save } = await import('@tauri-apps/plugin-dialog');
   const target = await save({
-    title: '保存到',
+    title: t('dialog.saveTo'),
     defaultPath: defaultName,
     filters,
   });
@@ -815,14 +816,14 @@ export async function openTextFile(filters: TextFileFilter[]): Promise<{ cancele
         }
         const reader = new FileReader();
         reader.onload = () => resolve({ path: file.name, text: String(reader.result ?? '') });
-        reader.onerror = () => resolve({ error: '读取文件失败' });
+        reader.onerror = () => resolve({ error: t('dialog.readFileFailed') });
         reader.readAsText(file, 'utf-8');
       };
       input.click();
     });
   }
   const { open } = await import('@tauri-apps/plugin-dialog');
-  const picked = await open({ multiple: false, directory: false, title: '打开方案', filters });
+  const picked = await open({ multiple: false, directory: false, title: t('dialog.openPlan'), filters });
   if (!picked) return { canceled: true };
   const path = Array.isArray(picked) ? picked[0] : picked;
   try {

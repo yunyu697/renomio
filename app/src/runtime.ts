@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   longNameAction: 'block',
   /** 空名处理：block 阻止 / fallback 用备用名 */
   emptyNameAction: 'block',
-  emptyNameFallback: '未命名',
+  emptyNameFallback: '',
   /** 是否跳过带系统/隐藏属性的文件 */
   skipSystemHidden: false,
   /** USER1–USER9：供名称模板 <USERn> 使用；默认全空 */
@@ -46,9 +46,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ruleUi: { expanded: [], openId: null, collapsed: false },
   layout: {
     view: 'files-left',
-    side: 320,
-    stack: 320,
-    sizes: { 'files-left': 320, 'rules-left': 320, 'files-top': 320, 'rules-top': 320 },
+    side: 0,
+    stack: 0,
+    sizes: {},
     compactOpen: false,
   },
   inspectorOpen: false,

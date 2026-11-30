@@ -1191,7 +1191,7 @@ export const useApp = create<AppState>((set, get) => ({
   setDragging: (value) => set({ dragging: value }),
 
   addRule: (type) => {
-    const rule = createRuleDefaults(type, nextId('r'));
+    const rule = createRuleDefaults(type, nextId('r'), translate('rule.defaultPrefix'));
     set((s) => ({
       rules: [...s.rules, rule],
       openRuleId: rule.id,

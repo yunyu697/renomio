@@ -2033,10 +2033,11 @@ html[data-theme="dark"] .brand-mark {
 
 .rule-detail .field-row {
   flex-wrap: wrap;
+  align-items: flex-start;
 }
 
 .rule-detail .field-row > .field {
-  flex: 1 1 96px;
+  flex: 1 1 120px;
 }
 
 .rule-detail .seg-ctrl {

@@ -170,7 +170,7 @@ export function ruleError(rule: Rule): string | null {
       const parsed = parseMapTable(rule.table, rule.caseSensitive);
       if (parsed.errors.length) {
         const first = parsed.errors[0];
-        return t(mapErrorKey(first.code), { line: first.line, text: first.text });
+        return t(mapErrorKey(first.code), { line: first.line, text: first.text, prev: first.prev ?? '' });
       }
       if (parsed.entries.length === 0) return t('ruleErr.mapEmpty');
       return null;
@@ -310,13 +310,16 @@ function applyReplace(stem: string, rule: ReplaceRule, vars: VarContext): string
   }
   const expanded = expandTemplate(rule.replace, vars);
   const replacement = rule.regex ? convertBackslashRefs(expanded) : expanded;
-  if (rule.nth === 0) return stem.replace(re, replacement);
+  // 旧存档 / 手改计划可能缺 nth（或存成字符串）：一律按「全部」处理，
+  // 不能因为 undefined 落到下面的第 N 个匹配分支后静默返回原名。
+  const nth = Number(rule.nth ?? 0);
+  if (!Number.isFinite(nth) || nth <= 0) return stem.replace(re, replacement);
   // 只替换第 nth 个匹配：用 exec 逐个找，命中后按捕获组自行展开替换串
   let count = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(stem)) !== null) {
     count += 1;
-    if (count === rule.nth) {
+    if (count === nth) {
       const head = stem.slice(0, m.index);
       const tail = stem.slice(m.index + m[0].length);
       return head + expandDollarRefs(replacement, m) + tail;
@@ -803,6 +806,18 @@ export function normalizeRule(rule: Rule): Rule {
       includeLeft: legacy.includeLeft ?? true,
       includeRight: legacy.includeRight ?? true,
       insert: legacy.insert === 'after' ? 'after' : 'before',
+    };
+  }
+  if (rule.type === 'replace') {
+    // 旧存档可能没有 nth，或从计划文件读回字符串；统一成 0（全部）。
+    // 否则编辑器会显示「全部」，但引擎的 nth === 0 判断不成立，整条替换被跳过。
+    const legacy = rule as ReplaceRule & Partial<Pick<ReplaceRule, 'nth' | 'find' | 'replace'>>;
+    const nth = Number(legacy.nth ?? 0);
+    return {
+      ...legacy,
+      find: typeof legacy.find === 'string' ? legacy.find : '',
+      replace: typeof legacy.replace === 'string' ? legacy.replace : '',
+      nth: Number.isInteger(nth) && nth > 0 ? nth : 0,
     };
   }
   if (rule.type === 'delete') {

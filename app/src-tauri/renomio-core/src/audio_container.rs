@@ -298,6 +298,11 @@ fn extended_80(bytes: &[u8]) -> Option<f64> {
 // APE（Monkey's Audio）
 // ---------------------------------------------------------------------------
 
+/// APE 描述符里的帧字节数：两个 32 位字段拼成 64 位，低 32 位在前。
+fn ape_frame_bytes(low: u32, high: u32) -> u64 {
+    (low as u64) | ((high as u64) << 32)
+}
+
 fn ape(data: &[u8], tail: &[u8]) -> AudioProbe {
     let mut p = AudioProbe::new("APE 无损音频（Monkey's Audio）");
     let version = le_u16(data, 4).unwrap_or(0);
@@ -309,7 +314,11 @@ fn ape(data: &[u8], tail: &[u8]) -> AudioProbe {
     // apeFrameDataBytes(24) apeFrameDataBytesHigh(28) terminatingDataBytes(32) md5(36..52)
     let descriptor = le_u32(data, 8).unwrap_or(0) as usize;
     let header_data_len = le_u32(data, 20).unwrap_or(0) as usize;
-    let frame_bytes = le_u32(data, 24).unwrap_or(0) as u64 + (le_u32(data, 28).unwrap_or(0) as u64) << 32;
+    // 低 32 位在前、高 32 位在后；必须先低位，再把高位左移 32 位，不能先相加再整体左移。
+    let frame_bytes = ape_frame_bytes(
+        le_u32(data, 24).unwrap_or(0),
+        le_u32(data, 28).unwrap_or(0),
+    );
 
     if version < 3980 {
         p.warn("旧版 APE（3.98 之前）头结构不同，只读 APEv2 标签");
@@ -689,5 +698,13 @@ mod tests {
         assert_eq!(decode_text(b"Hello\0\0"), "Hello");
         // 0xE9 在 cp1252 里是 é，单独一个字节不是合法 UTF-8
         assert_eq!(decode_text(&[b'C', b'a', b'f', 0xE9, 0]), "Café");
+    }
+
+    #[test]
+    fn ape_frame_bytes_combines_low_and_high_without_wrapping() {
+        assert_eq!(ape_frame_bytes(1024, 0), 1024);
+        assert_eq!(ape_frame_bytes(1, 1), 0x1_0000_0001);
+        // 低 32 位全 1、高 32 位为 1：先加再左移会溢出成 0，误报“帧长度为 0”。
+        assert_eq!(ape_frame_bytes(u32::MAX, 1), 0x1_FFFF_FFFF);
     }
 }

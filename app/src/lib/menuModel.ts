@@ -10,6 +10,7 @@ export interface MenuState {
   multi: boolean;
   anyOverride: boolean;
   canPaste: boolean;
+  hasEntries: boolean;
   density: 'comfortable' | 'compact';
   sort: SortState;
 }
@@ -23,6 +24,7 @@ export interface MenuActions {
   cut: () => void;
   paste: () => void;
   remove: () => void;
+  clearList: () => void;
   details: () => void;
   selectAll: () => void;
   deselect: () => void;
@@ -103,6 +105,13 @@ export function blankMenuItems(state: MenuState): MenuItem[] {
       ],
     },
     { id: 'refresh', label: t('menu.refresh'), icon: 'refresh', separator: true },
+    {
+      id: 'clear-list',
+      label: t('menu.clearList'),
+      icon: 'trash',
+      disabled: !state.hasEntries,
+      separator: true,
+    },
   ];
 }
 
@@ -150,6 +159,9 @@ export function dispatchMenu(id: string, actions: MenuActions): void {
       return;
     case 'refresh':
       actions.refresh();
+      return;
+    case 'clear-list':
+      actions.clearList();
       return;
     case 'sort-name':
       actions.sortBy('name');

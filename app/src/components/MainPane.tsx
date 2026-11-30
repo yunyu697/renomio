@@ -618,6 +618,7 @@ export function MainPane() {
     selectAll: selection.selectAll,
     deselect: selection.clear,
     refresh: () => window.dispatchEvent(new CustomEvent('rename:refresh')),
+    clearList: () => setClearOpen(true),
     sortBy: (key) => setSort(nextSort(listSort, key)),
     sortManual: resetSort,
     setDensity: (value) => updateSettings({ listDensity: value }),
@@ -635,6 +636,7 @@ export function MainPane() {
     multi: selectedCount > 1,
     anyOverride: selectedRows.some((row) => row.entry.path in nameOverrides),
     canPaste: !!clipboard?.entries.length,
+    hasEntries: entries.length > 0,
     density,
     sort: listSort,
   };

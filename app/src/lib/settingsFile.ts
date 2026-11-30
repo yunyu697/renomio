@@ -9,6 +9,7 @@
 import { isDesktop, openTextFile, saveTextFile, settingsFromIni, settingsToIni } from './bridge';
 import type { SaveTextResult } from './bridge';
 import { DEFAULT_SETTINGS } from '../runtime';
+import { t } from '../i18n';
 import type { AppSettings } from './types';
 
 /** 导出文件的标识：导入时用来区分「Renomio 设置文件」和随便一个 ini。 */
@@ -128,27 +129,27 @@ export function validateImportedSettings(raw: unknown): { patch: Partial<AppSett
   for (const [key, value] of Object.entries(envelope)) {
     const template = (DEFAULT_SETTINGS as unknown as Record<string, unknown>)[key];
     if (template === undefined) {
-      ignoredKeys.push(`${key}（未知键）`);
+      ignoredKeys.push(t('settings.importIgnoredUnknownKey', { key }));
       continue;
     }
     if (!sameKind(template, value)) {
-      ignoredKeys.push(`${key}（类型不符）`);
+      ignoredKeys.push(t('settings.importIgnoredWrongType', { key }));
       continue;
     }
     if (key === 'uiStyle' && value !== 'hig' && value !== 'fluent' && value !== 'material') {
-      ignoredKeys.push(`${key}（未知外观）`);
+      ignoredKeys.push(t('settings.importIgnoredUnknownStyle', { key }));
       continue;
     }
     if (key === 'rules') {
       const { rules, dropped } = sanitizeRules(value);
-      if (dropped > 0) ignoredKeys.push(`rules（丢弃 ${dropped} 条不完整规则）`);
+      if (dropped > 0) ignoredKeys.push(t('settings.importIgnoredRules', { count: dropped }));
       patch.rules = rules as AppSettings['rules'];
       appliedKeys.push(key);
       continue;
     }
     if (key === 'shortcuts') {
       const { shortcuts, dropped } = sanitizeShortcuts(value);
-      if (dropped > 0) ignoredKeys.push(`shortcuts（丢弃 ${dropped} 条非文本绑定）`);
+      if (dropped > 0) ignoredKeys.push(t('settings.importIgnoredShortcuts', { count: dropped }));
       patch.shortcuts = shortcuts as AppSettings['shortcuts'];
       appliedKeys.push(key);
       continue;

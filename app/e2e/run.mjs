@@ -214,7 +214,7 @@ async function main() {
     throw new Error(`找不到构建产物 ${DIST}，请先运行 npm run build`);
   }
   fs.mkdirSync(SHOTS, { recursive: true });
-  for (const old of fs.readdirSync(SHOTS)) fs.rmSync(path.join(SHOTS, old), { force: true });
+  for (const old of fs.readdirSync(SHOTS)) fs.rmSync(path.join(SHOTS, old), { recursive: true, force: true });
 
   HTTP_PORT = process.env.E2E_PORT ? Number(process.env.E2E_PORT) : await pickPort(4173);
   CDP_PORT = process.env.E2E_CDP_PORT ? Number(process.env.E2E_CDP_PORT) : await pickPort(9333);
@@ -438,6 +438,12 @@ async function main() {
     await click('[data-testid="add-files"]');
     await waitFor(`document.querySelectorAll('.trow').length === 4`, '添加 4 个文件');
     check('UI', '添加文件 → 列表出现 4 行', (await countOf('.trow')) === 4);
+    const clearBtnLabel = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="clear-all"]');
+      const rect = btn.getBoundingClientRect();
+      return { text: (btn.textContent || '').trim(), width: Math.round(rect.width) };
+    })()`);
+    check('UI', '宽窗「清空列表」按钮保留文字标签（不只图标）', clearBtnLabel.text.includes('清空') && clearBtnLabel.width >= 44, JSON.stringify(clearBtnLabel));
     const rowReadability = await evaluate(`(() => {
       const texts = [...document.querySelectorAll('.trow .name-stack .txt, .trow .name-sub, .trow .cell.mono .txt')];
       const clipped = texts.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim());
@@ -536,6 +542,18 @@ async function main() {
     await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 1`, '替换规则卡');
     await setInput('.rule-detail .input', '旧照片 ', 0);
     await setInput('.rule-detail .input', '旅行_', 1);
+    const replaceGeom = await evaluate(`(() => {
+      const row = document.querySelector('.rule-detail .field-row');
+      const a = row?.querySelectorAll('.input')[0]?.getBoundingClientRect();
+      const b = row?.querySelectorAll('.input')[1]?.getBoundingClientRect();
+      return a && b ? { topA: a.top, topB: b.top, wA: a.width, wB: b.width } : null;
+    })()`);
+    check(
+      'UI',
+      '替换规则「查找 / 替换为」输入框顶边与宽度对齐（≤1px）',
+      !!replaceGeom && Math.abs(replaceGeom.topA - replaceGeom.topB) <= 1 && Math.abs(replaceGeom.wA - replaceGeom.wB) <= 1,
+      JSON.stringify(replaceGeom),
+    );
     await waitFor(`document.querySelector('.trow')?.textContent.includes('旅行_001')`, '替换规则即时预览');
     check('UI', '规则编辑 → 原名/新名实时预览', (await textOf('.trow')).includes('旅行_001'));
     await waitFor(`[...document.querySelectorAll('.trow')].some((r) => r.textContent.includes('冲突'))`, '冲突检测', 15000);
@@ -1120,6 +1138,7 @@ async function main() {
       const rowEl = document.querySelector('.trow');
       const dwHeadEl = document.querySelector('.dw-head');
       const dwBodyEl = document.querySelector('.dw-body');
+      const dwEl = document.querySelector('.inspector-drawer');
       const settingsEl = document.querySelector('.tb-settings');
       const winEls = [...document.querySelectorAll('.win-controls span')];
       const centerY = (el) => {
@@ -1149,6 +1168,7 @@ async function main() {
         rulesVar: panes ? parseInt(getComputedStyle(panes).getPropertyValue('--rules-side'), 10) : 0,
         dwHeadH: dwHeadEl ? Math.round(dwHeadEl.getBoundingClientRect().height) : 0,
         dwBodyH: dwBodyEl ? Math.round(dwBodyEl.getBoundingClientRect().height) : 0,
+        inspectorH: dwEl ? Math.round(dwEl.getBoundingClientRect().height) : 0,
         settingsCenterY: settingsEl ? centerY(settingsEl) : null,
         settingsH: settingsEl ? h(settingsEl) : 0,
         winCenters: winEls.map(centerY),
@@ -1188,12 +1208,14 @@ async function main() {
       && skins.hig.dwHeadH === 44 && skins.hig.dwBodyH === 118
       && skins.fluent.dwHeadH === 44 && skins.fluent.dwBodyH === 119
       && skins.material.dwHeadH === 44 && skins.material.dwBodyH === 126
+      && skins.hig.inspectorH === 164 && skins.fluent.inspectorH === 164 && skins.material.inspectorH === 170
       && skins.hig.mainRadius === '14px' && skins.fluent.mainRadius === '0px' && skins.material.mainRadius === '0px'
       && skins.material.pathRadius === '999px';
     const skinShellOk = skins.hig.rulesWidth === skins.hig.rulesVar
       && skins.fluent.rulesWidth === skins.fluent.rulesVar
       && skins.material.rulesWidth === skins.material.rulesVar
       && skins.hig.rulesWidth >= 300 && skins.fluent.rulesWidth >= 300 && skins.material.rulesWidth >= 300
+      && skins.hig.rulesWidth === 312 && skins.fluent.rulesWidth === 320 && skins.material.rulesWidth === 306
       && skins.hig.navW === 0 && skins.fluent.navW === 54 && skins.material.navW === 54;
     const skinM3LayoutOk = skins.material.navDisplay === 'flex'
       && skins.material.navW === 54
@@ -1441,15 +1463,17 @@ async function main() {
       const skip = document.querySelector('[data-testid="switch-skip-system-hidden"]');
       return {
         max: max?.value, long: long?.value, empty: empty?.value,
-        fallback: fallback?.value, fallbackDisabled: fallback?.disabled ?? null,
+        fallback: fallback?.value, fallbackPlaceholder: fallback?.placeholder,
+        fallbackDisabled: fallback?.disabled ?? null,
         skip: skip?.getAttribute('aria-checked'),
       };
     })()`);
     check(
       'UI',
-      '策略面板默认值（255 / 阻止 / 阻止 / 未命名 / 关）',
+      '策略面板默认值（255 / 阻止 / 阻止 / 本地化备用名 / 关）',
       policyUi.max === '255' && policyUi.long === 'block' && policyUi.empty === 'block'
-        && policyUi.fallback === '未命名' && policyUi.fallbackDisabled === true && policyUi.skip === 'false',
+        && policyUi.fallback === '' && policyUi.fallbackPlaceholder === '未命名'
+        && policyUi.fallbackDisabled === true && policyUi.skip === 'false',
       JSON.stringify(policyUi),
     );
     await evaluate(`(() => {
@@ -4197,11 +4221,13 @@ async function main() {
     }))()`);
     check(
       'UI',
-      '重置当前视图尺寸：rules-top 回落到拖动前的默认实测高度，rules-left 尺寸保留',
+      '重置当前视图尺寸：rules-top 回落到拖动前的默认实测高度，rules-left 尺寸保留，旧版 side/stack 清零',
       resetState.saved.sizes?.['rules-top'] === undefined &&
         resetState.saved.sizes?.['rules-left'] === layoutSaved.sizes?.['rules-left'] &&
+        resetState.saved.side === 0 &&
+        resetState.saved.stack === 0 &&
         Math.abs(resetState.h - h1) <= 4,
-      JSON.stringify({ beforeDrag: h1, afterReset: resetState.h, saved: resetState.saved.sizes }),
+      JSON.stringify({ beforeDrag: h1, afterReset: resetState.h, saved: resetState.saved }),
     );
 
     // compact：规则区默认收起为底部面板，一键展开并持久化
@@ -6511,9 +6537,21 @@ async function main() {
       'UI',
       '空白右键菜单给排序/显示方式；「紧凑」把行高从 44 降到 32（设计系统 row-h 阶梯）',
       blankMenu.open && blankMenu.ids.includes('sort') && blankMenu.ids.includes('density')
+        && blankMenu.ids.includes('clear-list')
         && compact.density === 'compact' && Math.round(compact.h) === 32,
       JSON.stringify({ blankMenu, compact }),
     );
+    // 空白右键 → 清空列表：复用页头二次确认，不在菜单里直接动列表
+    await evaluate(`(() => { document.querySelector('[data-testid="file-table"]').scrollTop = 0; return true; })()`);
+    await sleep(200);
+    const blankClear = await blankPoint();
+    await rightClick(blankClear.x, blankClear.y);
+    await click('[data-menu-id="clear-list"]');
+    await waitFor(`document.querySelector('[data-testid="clear-confirm"]')`, '右键清空确认弹层', 4000);
+    check('UI', '空白右键「清空列表」→ 打开同一确认弹层', (await countOf('.trow')) === lastRowCount, `rows=${await countOf('.trow')}`);
+    await click('[data-testid="clear-cancel"]');
+    await sleep(200);
+    check('UI', '右键清空取消后列表不变', (await countOf('.trow')) === lastRowCount, `rows=${await countOf('.trow')}`);
     // 恢复舒适
     const blank2 = await blankPoint();
     await rightClick(blank2.x, blank2.y);

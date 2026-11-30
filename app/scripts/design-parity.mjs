@@ -48,7 +48,8 @@ for (const id of ['hig', 'fluent', 'material']) {
     rows.push({ theme: id, metric: label, token, expected, actual: got, pass });
   }
   const expectedInspector = px(tokens['--inspector-h']);
-  const gotInspector = actual.dwHeadH + actual.dwBodyH;
+  // 设计令牌是检查器外框总高，实测也必须取外框，不能把头/正文相加后漏掉边框。
+  const gotInspector = actual.inspectorH;
   const pass = expectedInspector === gotInspector;
   if (!pass) failed += 1;
   rows.push({
@@ -83,7 +84,6 @@ const lines = [
   '| 皮肤 | 项目 | 设计稿令牌 | 设计值 | 应用实测 | 结果 |',
   '| --- | --- | --- | --- | --- | --- |',
   ...rows.map((r) => `| ${r.theme} | ${r.metric} | ${r.token} | ${r.expected} | ${r.actual} | ${r.pass ? '✅' : '❌'} |`),
-  '',
 ];
 
 fs.writeFileSync(OUT, `${lines.join('\n')}\n`, 'utf8');

@@ -437,14 +437,6 @@ html[data-ui="fluent"] .list-actions [data-testid="edit-meta"] {
   display: none;
 }
 
-html[data-ui="fluent"] .list-actions .page-actions .clear-btn {
-  width: 28px;
-  min-width: 28px;
-  padding: 0;
-  gap: 0;
-  font-size: 0;
-}
-
 html[data-ui="fluent"] .hig-rules-open:not(.closed) {
   display: none;
 }

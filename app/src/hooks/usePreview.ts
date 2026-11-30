@@ -6,6 +6,7 @@ import {
 } from '../lib/preview';
 import type { EntryFacts, EnvInfo, Entry, MetaFields, Rule } from '../lib/types';
 import { useApp } from '../store';
+import { useTranslation } from '../i18n';
 
 interface Cache {
   entries: Entry[];
@@ -37,6 +38,7 @@ interface Cache {
 let cache: Cache | null = null;
 
 export function usePreview(): PreviewResult {
+  const { t } = useTranslation();
   const entries = useApp((s) => s.entries);
   const rules = useApp((s) => s.rules);
   const env = useApp((s) => s.env);
@@ -53,7 +55,9 @@ export function usePreview(): PreviewResult {
   const nameMaxLength = useApp((s) => s.settings.nameMaxLength ?? 255);
   const longNameAction = useApp((s) => s.settings.longNameAction ?? 'block');
   const emptyNameAction = useApp((s) => s.settings.emptyNameAction ?? 'block');
-  const emptyNameFallback = useApp((s) => s.settings.emptyNameFallback ?? '');
+  const emptyNameFallbackSetting = useApp((s) => s.settings.emptyNameFallback ?? '');
+  /** 未填时按当前语言取默认备用名；设置里清空即回到本地化默认值。 */
+  const emptyNameFallback = emptyNameFallbackSetting.trim() || t('settings.emptyFallbackPlaceholder');
   const skipSystemHidden = useApp((s) => s.settings.skipSystemHidden ?? false);
   const nameOverrides = useApp((s) => s.nameOverrides);
 

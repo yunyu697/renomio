@@ -49,7 +49,8 @@ export function LayoutSwitch() {
   const resetCurrentSize = () => {
     const sizes = { ...(layout.sizes ?? {}) };
     delete sizes[layout.view];
-    setLayout({ sizes });
+    // 同时清掉旧版全局 side/stack=320，否则升级用户重置后仍回 320。
+    setLayout({ sizes, side: 0, stack: 0 });
     close();
   };
 

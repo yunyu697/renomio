@@ -4,12 +4,12 @@ import type {
   NumberRule, ReplaceRule, Rule, RuleType, ScriptRule,
 } from './types';
 
-export function createRuleDefaults(type: RuleType, id: string): Rule {
+export function createRuleDefaults(type: RuleType, id: string, addPrefix = '前缀_'): Rule {
   switch (type) {
     case 'add': {
       const rule: AddRule = {
         id, type: 'add', enabled: true,
-        mode: 'direct', text: '前缀_', anchor: 'start', position: 1, fromEnd: false,
+        mode: 'direct', text: addPrefix, anchor: 'start', position: 1, fromEnd: false,
         padTo: 4, padChar: '0',
       };
       return rule;

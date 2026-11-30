@@ -14,6 +14,10 @@
       html[data-palette="ocean"][data-theme="dark"] { background: #071318; }
       html[data-palette="moss"] { background: #eff2ea; }
       html[data-palette="moss"][data-theme="dark"] { background: #0e140f; }
+      html[data-palette="violet"] { background: #f1eff7; }
+      html[data-palette="violet"][data-theme="dark"] { background: #100b18; }
+      html[data-palette="amber"] { background: #f6f0e4; }
+      html[data-palette="amber"][data-theme="dark"] { background: #17110a; }
       body { margin: 0; background: inherit; }
     </style>
     <script>
@@ -23,7 +27,7 @@
           var params = new URLSearchParams(location.search);
           var forced = params.get('theme');
           var theme = forced === 'dark' || forced === 'light' ? forced : 'light';
-          var known = { graphite: 1, paper: 1, ocean: 1, moss: 1 };
+          var known = { graphite: 1, paper: 1, ocean: 1, moss: 1, violet: 1, amber: 1 };
           var forcedPalette = params.get('palette');
           var palette = known[forcedPalette] ? forcedPalette : 'graphite';
           var raw = localStorage.getItem('rename-studio.settings');
