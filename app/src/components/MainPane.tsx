@@ -504,7 +504,6 @@ export function MainPane() {
       }
       setSelected([...new Set([...marqueeBase.current, ...ids])]);
     },
-    onClear: selection.clear,
   });
 
   const beginMarquee = (event: React.PointerEvent) => {

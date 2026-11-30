@@ -611,6 +611,7 @@ export const enUS: Dict = {
   'ruleErr.badRegex': 'Invalid regular expression',
   'ruleErr.refExceedsGroups': 'Replacement references \\{ref} but the pattern has only {groups} capture group(s)',
   'ruleHint.backslashRefs': 'With regex on, \\1…\\9 in the replacement are group references (same as $1…$9) and \\0 is the whole match; write \\\\1 for a literal backslash',
+  'ruleHint.findEdgeSpace': 'The find text has leading or trailing spaces; if it matches nothing exactly, those spaces are ignored so the replacement is not silently skipped',
   'ruleErr.negativeNth': 'Replace count cannot be negative',
   'ruleErr.rangePositive': 'Start and length must be greater than 0',
   'ruleErr.markerRequired': 'Marker mode needs at least one marker',

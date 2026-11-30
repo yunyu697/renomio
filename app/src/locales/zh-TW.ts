@@ -611,6 +611,7 @@ export const zhTW: Dict = {
   'ruleErr.badRegex': '正規表示式無效',
   'ruleErr.refExceedsGroups': '取代字串引用了 \\{ref} 分組，但正規表示式只有 {groups} 個捕獲組',
   'ruleHint.backslashRefs': '開啟正規表示式時，取代字串中的 \\1…\\9 視為分組引用（等於 $1…$9），\\0 代表整段符合；要寫字面反斜線請用 \\\\1',
+  'ruleHint.findEdgeSpace': '尋找字串首尾含空白：精確比對不到時會自動忽略首尾空白，避免整條取代沒有命中',
   'ruleErr.negativeNth': '取代次數不能為負',
   'ruleErr.rangePositive': '起始位置與長度需大於 0',
   'ruleErr.markerRequired': '按標記移動時，起止標記至少要填一個',

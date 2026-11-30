@@ -6469,7 +6469,7 @@ async function main() {
     const blank = await blankPoint();
     await mouseClick(blank.x, blank.y);
     const selBlank = await selectedNow();
-    check('UI', '点击列表空白清除选择', selBlank === 0, String(selBlank));
+    check('UI', '点击列表空白保留选择（防误触）', selBlank === selCtrl, JSON.stringify({ before: selCtrl, after: selBlank }));
 
     // 框选：从空白处向上拖过末尾两行
     const lastRowCount = await evaluate(`document.querySelectorAll('.trow').length`);

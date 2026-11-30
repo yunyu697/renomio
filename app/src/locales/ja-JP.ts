@@ -611,6 +611,7 @@ export const jaJP: Dict = {
   'ruleErr.badRegex': '正規表現が無効です',
   'ruleErr.refExceedsGroups': '置換文字列が \\{ref} を参照していますが、正規表現の捕獲グループは {groups} 個です',
   'ruleHint.backslashRefs': '正規表現を有効にすると、置換文字列の \\1…\\9 はグループ参照（$1…$9 と同じ）、\\0 は一致部分全体として扱われます。文字としての円記号は \\\\1 と書きます',
+  'ruleHint.findEdgeSpace': '検索語の前後に空白があります。完全一致しない場合は前後の空白を無視して置換します（置換が黙って飛ばされるのを防ぐため）',
   'ruleErr.negativeNth': '置換回数は負にできません',
   'ruleErr.rangePositive': '開始位置と長さは 0 より大きい必要があります',
   'ruleErr.markerRequired': 'マーカー指定では開始／終了マーカーを 1 つ以上入力してください',

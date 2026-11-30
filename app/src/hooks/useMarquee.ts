@@ -14,16 +14,15 @@ export interface MarqueeRect {
 interface Options {
   containerRef: React.RefObject<HTMLElement | null>;
   onSelect: (ids: string[], additive: boolean) => void;
-  onClear: () => void;
 }
 
 const THRESHOLD = 3;
 
-export function useMarquee({ containerRef, onSelect, onClear }: Options) {
+export function useMarquee({ containerRef, onSelect }: Options) {
   const [rect, setRect] = useState<MarqueeRect | null>(null);
   const session = useRef<{ x: number; y: number; active: boolean; shift: boolean } | null>(null);
-  const optsRef = useRef({ containerRef, onSelect, onClear });
-  optsRef.current = { containerRef, onSelect, onClear };
+  const optsRef = useRef({ containerRef, onSelect });
+  optsRef.current = { containerRef, onSelect };
 
   const cleanup = useCallback(() => {
     window.removeEventListener('pointermove', onMove);
@@ -76,11 +75,7 @@ export function useMarquee({ containerRef, onSelect, onClear }: Options) {
   );
 
   const onUp = useCallback(() => {
-    const s = session.current;
-    const active = s?.active ?? false;
-    const shift = s?.shift ?? false;
     cleanup();
-    if (!active && !shift) optsRef.current.onClear();
   }, [cleanup]);
 
   const onCancel = useCallback(() => cleanup(), [cleanup]);

@@ -436,6 +436,11 @@ function ReplaceEditor({ rule, patch }: { rule: ReplaceRule; patch: Patch }) {
           {t('ruleHint.backslashRefs')}
         </div>
       )}
+      {!rule.regex && rule.find !== rule.find.trim() && (
+        <div className="hint-line" style={{ marginBottom: 9 }} data-testid="replace-space-hint">
+          {t('ruleHint.findEdgeSpace')}
+        </div>
+      )}
       <Field label={t('f.replaceScope')}>
         <div className="field-row">
           <Seg

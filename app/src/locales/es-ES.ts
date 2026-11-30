@@ -611,6 +611,7 @@ export const esES: Dict = {
   'ruleErr.badRegex': 'Expresión regular no válida',
   'ruleErr.refExceedsGroups': 'El reemplazo cita \\{ref} pero el patrón solo tiene {groups} grupo(s) de captura',
   'ruleHint.backslashRefs': 'Con regex activo, \\1…\\9 en el reemplazo son referencias de grupo (igual que $1…$9) y \\0 es la coincidencia completa; para una barra invertida literal escribe \\\\1',
+  'ruleHint.findEdgeSpace': 'El texto a buscar tiene espacios al inicio o al final; si no coincide exactamente, se ignoran para que el reemplazo no se omita en silencio',
   'ruleErr.negativeNth': 'El número de reemplazos no puede ser negativo',
   'ruleErr.rangePositive': 'La posición y la longitud deben ser mayores que 0',
   'ruleErr.markerRequired': 'El modo marcadores necesita al menos un marcador',

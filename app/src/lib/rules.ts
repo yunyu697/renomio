@@ -300,7 +300,15 @@ function groupCount(pattern: string): number {
 
 function applyReplace(stem: string, rule: ReplaceRule, vars: VarContext): string {
   if (!rule.find) return stem;
-  const source = rule.regex ? rule.find : regexEscape(rule.find);
+  // 输入框里首尾空格肉眼不可见，很容易把「1」输成「 1」，导致整条替换无命中、
+  // 预览全变「未变更」、应用更名置灰。精确匹配优先，精确找不到时再回退到去首尾空格的
+  // 查找词；正则模式不改写 pattern，保持原有语义。
+  let find = rule.find;
+  if (!rule.regex && find !== find.trim() && !stem.includes(find)) {
+    const trimmed = find.trim();
+    if (trimmed && stem.includes(trimmed)) find = trimmed;
+  }
+  const source = rule.regex ? find : regexEscape(find);
   const flags = `g${rule.caseSensitive ? '' : 'i'}`;
   let re: RegExp;
   try {

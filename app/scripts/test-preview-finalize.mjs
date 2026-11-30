@@ -362,6 +362,34 @@ const legacyApplied = R.applyRules(
 );
 check('缺 nth 的替换规则仍然改写名称', legacyApplied.stem === '2026-11-03_报告', legacyApplied.stem);
 
+// 查找词带不可见首尾空格：精确无命中时忽略首尾空格，避免整条替换静默失效
+const spacedReplace = {
+  id: 'spaced-replace', type: 'replace', enabled: true,
+  find: ' 1', replace: '_', regex: false, caseSensitive: false, nth: 0,
+};
+const spacedApplied = R.applyRules(
+  { stem: '1_914400007076854103_d4412fc59a72436480902f29673b46fe', ext: '.pdf' },
+  false,
+  [spacedReplace],
+  DIR,
+  { nextNumber: () => 1, peekNumber: () => 1, vars: { users: [] } },
+  true,
+);
+check(
+  '查找词前导空格、文件名无该空格 → 回退到去空格查找并改写',
+  spacedApplied.stem.startsWith('__9') && !spacedApplied.stem.includes('1'),
+  spacedApplied.stem,
+);
+const literalSpaced = R.applyRules(
+  { stem: 'a 1b', ext: '.txt' },
+  false,
+  [spacedReplace],
+  DIR,
+  { nextNumber: () => 1, peekNumber: () => 1, vars: { users: [] } },
+  true,
+);
+check('文件名真的含前导空格 → 仍按精确查找命中', literalSpaced.stem === 'a_b', literalSpaced.stem);
+
 rmSync(outDir, { recursive: true, force: true });
 
 console.log(`\n${pass} passed, ${fail} failed`);
