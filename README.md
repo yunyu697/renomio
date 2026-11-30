@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新发布是正式版 `v1.3.3`（2026-11-30，修复旧存档替换规则缺 `nth` 导致整条替换被静默跳过，清空列表恢复文字标签并新增空白右键入口，查找/替换为输入框对齐）**：Windows / macOS / Linux 三平台产物由 tag CI `46338950230` 构建并带 updater `.sig`，统一上传到同一 Release；滚动更新清单 `latest.json` 已指向本版（三平台键齐全，version / size / 文件名 / 签名四项与实际包对齐）。下表为 Release 中的两个 Windows 包：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新发布是正式版 `v1.3.4`（2026-11-30，修复替换规则查找词首尾不可见空格导致整条规则静默失效，并让列表空白单击保留已选项目）**：Windows / macOS / Linux 三平台产物由 tag CI `46343828369` 构建并带 updater `.sig`，统一上传到同一 Release；滚动更新清单 `latest.json` 已指向本版（三平台键齐全，version / size / 文件名 / 签名四项与实际包对齐）。下表为 Release 中的两个 Windows 包：
 
-| 包 | 文件 | 大小 | SHA-256（1.3.3） |
+| 包 | 文件 | 大小 | SHA-256（1.3.4） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.3.3_x64-setup.exe` | 3,396,477 字节（3.24 MiB） | `3108A445CCEA9DC234FDC66859133AC255D1B1F29768E6AF0F995BDF8BB9484F` |
-| MSI（机器级单一包） | `Renomio_1.3.3_x64_en-US.msi` | 4,280,320 字节（4.08 MiB） | `B95E45FD83990531FEDBFD96F00E3C2539BCF2068E90178D78474B79DE5401C9` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.3.4_x64-setup.exe` | 3,396,825 字节（3.24 MiB） | `696C33B743C194074C7DF8F9D55D8C4881523F42E65CEF3B81971E9C1BE9F0FE` |
+| MSI（机器级单一包） | `Renomio_1.3.4_x64_en-US.msi` | 4,280,320 字节（4.08 MiB） | `99DFE2FD35BC9FEFBA4A158E79C79871DCB1401F3E114DC3F53860D85FAB259F` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 
@@ -144,7 +144,7 @@ Get-FileHash .\Renomio_<版本>_x64-setup.exe -Algorithm SHA256
 
 ## Linux 与 macOS 产物（ad-hoc / updater 签名）
 
-**来源**：CI 的 `bundle-linux` / `bundle-macos` / `bundle-windows` job 会真实执行 `tauri build`，产物以 Actions artifact 形式提供（`renomio-linux-x64`、`renomio-macos-arm64`、`renomio-windows-x64`）。构建时用仓库 secret `TAURI_SIGNING_PRIVATE_KEY` 为安装包生成 updater 签名（`.sig`，与 `tauri.conf.json` 的 `plugins.updater.pubkey` 配对，应用内下载后会验签）。**三平台产物都已进入 `v1.3.3` 正式版 Release，`latest.json` 三键齐全（windows-x86_64 / linux-x86_64 / darwin-aarch64）**，macOS / Linux 的应用内「检查更新」已可用。
+**来源**：CI 的 `bundle-linux` / `bundle-macos` / `bundle-windows` job 会真实执行 `tauri build`，产物以 Actions artifact 形式提供（`renomio-linux-x64`、`renomio-macos-arm64`、`renomio-windows-x64`）。构建时用仓库 secret `TAURI_SIGNING_PRIVATE_KEY` 为安装包生成 updater 签名（`.sig`，与 `tauri.conf.json` 的 `plugins.updater.pubkey` 配对，应用内下载后会验签）。**三平台产物都已进入 `v1.3.4` 正式版 Release，`latest.json` 三键齐全（windows-x86_64 / linux-x86_64 / darwin-aarch64）**，macOS / Linux 的应用内「检查更新」已可用。
 
 | 平台 | 产物 | 架构 | 签名状态 |
 | --- | --- | --- | --- |
