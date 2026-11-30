@@ -145,7 +145,13 @@ export function MainPane() {
   const layoutNarrow = useApp((s) => s.layoutNarrow);
   const rulesOverlayOpen = useApp((s) => s.rulesOverlayOpen);
   const openRules = useApp((s) => s.openRules);
-  const rulesVisible = layoutNarrow ? rulesOverlayOpen : !rulesCollapsed;
+  const layoutView = useApp((s) => s.settings.layout.view);
+  const compactOpen = useApp((s) => s.settings.layout.compactOpen ?? false);
+  // 紧凑视图的规则链是底部面板，展开状态看 compactOpen，与 collapsed 无关；
+  // 之前统一按 !collapsed 判定，导致 M3 皮肤下按钮被当成「已展开」隐藏，规则链彻底没有入口。
+  const rulesVisible = layoutNarrow
+    ? rulesOverlayOpen
+    : layoutView === 'compact' ? compactOpen : !rulesCollapsed;
   const duplicates = useApp((s) => s.duplicates);
   const dupBusy = useApp((s) => s.dupBusy);
   const scanDuplicates = useApp((s) => s.scanDuplicates);
@@ -267,7 +273,6 @@ export function MainPane() {
     const width = widthOf(key);
     return sum + (width ? Math.max(60, width) : COLUMN_MIN[key]);
   }, 0);
-  const compact = false;
   const cols = `34px ${shownKeys
     .map((key) => {
       const width = widthOf(key);
@@ -916,7 +921,6 @@ export function MainPane() {
         data-virtual={virtual ? '1' : '0'}
         data-listw={listWidth}
         data-shown={shownKeys.length}
-        data-compact={compact ? '1' : '0'}
         data-sort={listSort.key}
         data-sort-dir={listSort.dir}
         data-density={density}

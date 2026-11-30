@@ -82,6 +82,22 @@ check(
   ruleError({ ...baseRule, find: 'abc', replace: '\\0' }) === null,
   String(ruleError({ ...baseRule, find: 'abc', replace: '\\0' })),
 );
+check(
+  '$2 > 分组 1 → 报错（否则 $2 会原样写进文件名）',
+  typeof ruleError({ ...baseRule, replace: '$2' }) === 'string'
+    && ruleError({ ...baseRule, replace: '$2' }).includes('2'),
+  String(ruleError({ ...baseRule, replace: '$2' })),
+);
+check(
+  '$1 ≤ 分组 1 → 不报错',
+  ruleError({ ...baseRule, replace: '[$1]' }) === null,
+  String(ruleError({ ...baseRule, replace: '[$1]' })),
+);
+check(
+  '$$1 是转义美元，不参与分组校验',
+  ruleError({ ...baseRule, find: 'abc', replace: '$$1' }) === null,
+  String(ruleError({ ...baseRule, find: 'abc', replace: '$$1' })),
+);
 
 // 4. 端到端：applyRules 里真的按捕获组替换
 const ctx = { vars: {}, nextNumber: () => 1, peekNumber: () => 1 };

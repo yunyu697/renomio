@@ -33,6 +33,9 @@ import { Toolbar } from './components/Toolbar';
 import { Titlebar } from './components/Titlebar';
 import { Icon } from './components/Icon';
 
+/** 右侧边缘热区宽度：鼠标进入窗口最右侧这么多像素就动态展开规则链 */
+const HOVER_EDGE_PX = 8;
+
 export function App() {
   const { t } = useTranslation();
   const ready = useApp((s) => s.ready);
@@ -192,12 +195,96 @@ export function App() {
       </div>
     </div>
   ) : null;
+  // 右侧边缘悬停动态展开：鼠标贴到窗口右缘就把规则链临时拉出来，离开面板自动收回。
+  // 不改变布局、不写设置；面板本身在右侧浮层里，指针进入后保持，移开约 0.3s 才收。
+  const rulesPaneVisible = narrow
+    ? rulesOverlayOpen
+    : compact ? !!settings.layout.compactOpen : wideRulesOpen;
+  const hoverRulesRef = useRef(false);
+  const [hoverRules, setHoverRules] = useState(false);
+  useEffect(() => {
+    if (rulesPaneVisible) {
+      hoverRulesRef.current = false;
+      setHoverRules(false);
+      return undefined;
+    }
+    let openTimer = 0;
+    let closeTimer = 0;
+    const openHover = () => {
+      openTimer = 0;
+      if (hoverRulesRef.current) return;
+      hoverRulesRef.current = true;
+      setHoverRules(true);
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      // 正在拖拽（滚动条、分隔条、行拖动）时不做悬停展开，避免和拖动抢焦点
+      if (event.buttons !== 0) return;
+      if (event.clientX >= window.innerWidth - HOVER_EDGE_PX) {
+        window.clearTimeout(closeTimer);
+        closeTimer = 0;
+        if (!hoverRulesRef.current && !openTimer) openTimer = window.setTimeout(openHover, 120);
+        return;
+      }
+      if (openTimer) {
+        window.clearTimeout(openTimer);
+        openTimer = 0;
+      }
+      if (!hoverRulesRef.current) return;
+      const panel = document.querySelector('[data-testid="rules-hover-drawer"]');
+      if (panel) {
+        const rect = panel.getBoundingClientRect();
+        if (event.clientX >= rect.left && event.clientX <= rect.right
+          && event.clientY >= rect.top && event.clientY <= rect.bottom) {
+          window.clearTimeout(closeTimer);
+          closeTimer = 0;
+          return;
+        }
+      }
+      if (!closeTimer) {
+        closeTimer = window.setTimeout(() => {
+          closeTimer = 0;
+          hoverRulesRef.current = false;
+          setHoverRules(false);
+        }, 320);
+      }
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.clearTimeout(openTimer);
+      window.clearTimeout(closeTimer);
+    };
+  }, [rulesPaneVisible]);
+  const hoverRulesLayer = hoverRules && !rulesPaneVisible ? (
+    <div className="rules-hover">
+      <div
+        className="rules-hover-panel"
+        data-testid="rules-hover-drawer"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <RulesPanel
+          allowPin={false}
+          onCollapse={() => {
+            hoverRulesRef.current = false;
+            setHoverRules(false);
+          }}
+        />
+      </div>
+    </div>
+  ) : null;
+  // 窄窗统一走规则覆盖层：紧凑视图的底部面板在窄窗里既容易挤掉列表，也和「窄窗只能临时展开」冲突，
+  // 因此窄窗下不再渲染紧凑条与底部面板，入口统一由列表头的规则按钮打开覆盖层。
   const panes = compact ? (
-    <>
+    narrow ? (
       <MainPane />
-      {compactBar}
-      {layout.compactOpen && <RulesPanel onCollapse={() => setLayout({ compactOpen: false })} />}
-    </>
+    ) : (
+      <>
+        <MainPane />
+        {compactBar}
+        {layout.compactOpen && <RulesPanel onCollapse={() => setLayout({ compactOpen: false })} />}
+      </>
+    )
   ) : rulesFirst ? (
     <>
       {rulesLayer}
@@ -376,6 +463,10 @@ export function App() {
           dropResetRef.current();
           // 窄窗规则覆盖层在最上层：Esc 先收起它，不误关底部检查器/设置抽屉
           if (state.layoutNarrow && state.rulesOverlayOpen) state.closeRules();
+          else if (hoverRulesRef.current) {
+            hoverRulesRef.current = false;
+            setHoverRules(false);
+          }
           else if (state.previewOpen) state.closePreview();
           else if (state.inspector.open) state.closeInspector();
           else if (state.drawer) state.closeDrawer();
@@ -483,6 +574,7 @@ export function App() {
             {panes}
             {narrowRulesLayer}
           </div>
+          {hoverRulesLayer}
         </div>
       </div>
       <ActionBar />

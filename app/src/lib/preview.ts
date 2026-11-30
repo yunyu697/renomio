@@ -290,9 +290,12 @@ export function buildRow(
   const warn = [...check.warn, ...pathCheck.warn];
   if (entry.readonly) warn.push(t('v.readonly'));
   if (opts.readonlySkip && entry.readonly) warn.push(t('v.readonlySkip'));
-  if (replacedInvalid) warn.push(t('v.replaced', { char: opts.invalidReplacement || '_' }));
-  if (usedFallback) warn.push(t('v.emptyFallback', { name: stem }));
-  if (truncated) warn.push(t('v.truncated', { limit }));
+  // 手填名之下，规则产物的「已替换非法字符 / 已被截断 / 用了备用名」都跟最终名字无关，不能当成该行的原因
+  if (override === undefined) {
+    if (replacedInvalid) warn.push(t('v.replaced', { char: opts.invalidReplacement || '_' }));
+    if (usedFallback) warn.push(t('v.emptyFallback', { name: stem }));
+    if (truncated) warn.push(t('v.truncated', { limit }));
+  }
   const excludedByRule = entry.selected
     && rules.some((rule) => rule.type === 'number' && (plans.get(rule.id)?.excluded.has(entry.id) ?? false));
   if (excludedByRule) warn.push(t('v.numberExcluded'));

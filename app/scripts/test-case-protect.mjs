@@ -17,7 +17,7 @@ buildSync({
 });
 
 const {
-  applyRules, protectTokens, restoreProtected, ruleError,
+  applyRules, protectTokens, ruleError,
 } = await import(pathToFileURL(outfile).href);
 
 let pass = 0;
@@ -107,14 +107,19 @@ check(
   runCase('photo', { mode: 'upper', protect: 'iPhone' }),
 );
 check(
-  'restoreProtected：长度变化（ß→SS）时退回原文变换结果，不越界',
-  restoreProtected('straße', 'STRASSE', 'straße') === 'STRASSE',
-  restoreProtected('straße', 'STRASSE', 'straße'),
+  '长度变化（ß→SS）时例外词仍按占位符还原，不整体放弃',
+  runCase('straße Foto', { mode: 'upper', protect: 'straße' }) === 'straße FOTO',
+  runCase('straße Foto', { mode: 'upper', protect: 'straße' }),
 );
 check(
-  'restoreProtected：空词表直通',
-  restoreProtected('abc', 'ABC', '') === 'ABC',
-  restoreProtected('abc', 'ABC', ''),
+  '连字 ﬁ 展开成 FI 时，后面的例外词照样护住',
+  runCase('ﬁle iPhone', { mode: 'upper', protect: 'iPhone' }) === 'FILE iPhone',
+  runCase('ﬁle iPhone', { mode: 'upper', protect: 'iPhone' }),
+);
+check(
+  '空词表直通（不改变大小写结果）',
+  runCase('abc', { mode: 'upper', protect: '' }) === 'ABC',
+  runCase('abc', { mode: 'upper', protect: '' }),
 );
 
 // 8. 规则校验不受影响

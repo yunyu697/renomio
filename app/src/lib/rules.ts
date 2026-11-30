@@ -35,11 +35,6 @@ function regexEscape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function separatorRegex(seps: string, flags = ''): RegExp {
-  const chars = toChars(seps.length ? seps : ' -_.');
-  return new RegExp(`[${chars.map(regexEscape).join('')}]`, flags);
-}
-
 /** 模板字段的变量校验：未知变量名、非法参数与非法算式/条件必须显式报错，不能原样输出。 */
 function templateError(text: string, allowCounter: boolean): string | null {
   const scan = scanTemplate(text);
@@ -116,7 +111,7 @@ export function ruleError(rule: Rule): string | null {
           return t('ruleErr.badRegex');
         }
         const groups = groupCount(rule.find);
-        const ref = maxBackslashRef(rule.replace);
+        const ref = Math.max(maxBackslashRef(rule.replace), maxDollarRef(rule.replace));
         if (groups >= 0 && ref > groups) return t('ruleErr.refExceedsGroups', { ref, groups });
       }
       if (rule.nth < 0) return t('ruleErr.negativeNth');
@@ -279,6 +274,24 @@ export function maxBackslashRef(replacement: string): number {
       i += 1;
       continue;
     }
+    if (next !== undefined && next >= '1' && next <= '9') {
+      max = Math.max(max, Number(next));
+      i += 1;
+    }
+  }
+  return max;
+}
+
+/** 替换串里引用的最大 `$n` 分组序号（0 = 没有引用）。`$$` 是转义美元，不算引用。 */
+export function maxDollarRef(replacement: string): number {
+  let max = 0;
+  for (let i = 0; i < replacement.length; i += 1) {
+    if (replacement[i] !== '$') continue;
+    if (replacement[i + 1] === '$') {
+      i += 1;
+      continue;
+    }
+    const next = replacement[i + 1];
     if (next !== undefined && next >= '1' && next <= '9') {
       max = Math.max(max, Number(next));
       i += 1;
@@ -492,18 +505,6 @@ function applyCaseRaw(stem: string, rule: CaseRule): string {
       }
       return fromChars(chars);
     }
-    case 'title': {
-      const re = separatorRegex(rule.separators);
-      return stem
-        .split(re)
-        .map((word) => {
-          if (!word) return word;
-          const chars = toChars(word.toLowerCase());
-          chars[0] = chars[0].toUpperCase();
-          return fromChars(chars);
-        })
-        .join((stem.match(re) ?? []).length ? stem.match(re)![0] : '');
-    }
     default:
       return stem;
   }
@@ -550,35 +551,64 @@ function wildcardPattern(token: string): string {
   return pattern;
 }
 
-/** 把例外词在原名中的原始大小写还原回变换结果（仅当变换不改变长度时） */
-export function restoreProtected(original: string, transformed: string, protect?: string): string {
-  const tokens = protectTokens(protect ?? '');
-  if (!tokens.length || original.length !== transformed.length) return transformed;
-  let result = transformed;
+/**
+ * 例外词屏蔽：把命中的原片段换成占位符再变换，最后按占位符还原。
+ * 不能按「变换前后等长」逐位置回填——ß→SS、ﬁ→FI 这类映射会改变长度，
+ * 一旦长度变了就整条放弃还原，用户设了例外词却完全不起作用。
+ */
+const PROTECT_OPEN = '\u0001';
+const PROTECT_CLOSE = '\u0002';
+
+function maskProtected(original: string, tokens: string[]): { masked: string; spans: string[] } {
+  if (!tokens.length) return { masked: original, spans: [] };
+  const hits: { start: number; end: number }[] = [];
   for (const token of tokens) {
     const re = new RegExp(wildcardPattern(token), 'gi');
     let match: RegExpExecArray | null = re.exec(original);
     while (match) {
-      const span = match[0];
-      if (span.length) {
-        const kept = original.slice(match.index, match.index + span.length);
-        result = result.slice(0, match.index) + kept + result.slice(match.index + span.length);
-        re.lastIndex = match.index + span.length;
+      if (match[0].length) {
+        hits.push({ start: match.index, end: match.index + match[0].length });
+        re.lastIndex = match.index + match[0].length;
       } else {
         re.lastIndex += 1;
       }
       match = re.exec(original);
     }
   }
-  return result;
+  if (!hits.length) return { masked: original, spans: [] };
+  // 重叠命中合并成一段，保证占位符之间不互相嵌套
+  hits.sort((a, b) => a.start - b.start || b.end - a.end);
+  const merged: { start: number; end: number }[] = [];
+  for (const hit of hits) {
+    const last = merged[merged.length - 1];
+    if (last && hit.start < last.end) last.end = Math.max(last.end, hit.end);
+    else merged.push({ ...hit });
+  }
+  const spans: string[] = [];
+  let masked = '';
+  let at = 0;
+  for (const span of merged) {
+    masked += original.slice(at, span.start);
+    spans.push(original.slice(span.start, span.end));
+    masked += `${PROTECT_OPEN}${spans.length - 1}${PROTECT_CLOSE}`;
+    at = span.end;
+  }
+  return { masked: masked + original.slice(at), spans };
+}
+
+function unmaskProtected(text: string, spans: string[]): string {
+  if (!spans.length) return text;
+  return text.replace(/\u0001(\d+)\u0002/g, (whole, index: string) => spans[Number(index)] ?? whole);
 }
 
 function applyCase(stem: string, rule: CaseRule): string {
-  return restoreProtected(stem, applyCaseRaw(stem, rule), rule.protect);
+  const { masked, spans } = maskProtected(stem, protectTokens(rule.protect ?? ''));
+  return unmaskProtected(applyCaseRaw(masked, rule), spans);
 }
 
 function applyTitle(stem: string, rule: CaseRule): string {
-  return restoreProtected(stem, applyTitleRaw(stem, rule), rule.protect);
+  const { masked, spans } = maskProtected(stem, protectTokens(rule.protect ?? ''));
+  return unmaskProtected(applyTitleRaw(masked, rule), spans);
 }
 
 export interface NumberContext {

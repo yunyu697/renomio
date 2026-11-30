@@ -2101,6 +2101,34 @@ async function main() {
     await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
     await sleep(250);
     check('UI', '1272 覆盖层按 Esc 收起', await evaluate(`!document.querySelector('[data-testid="rules-overlay"]')`));
+
+    // 动态展开：鼠标贴到窗口右缘就浮出规则链，不需要先点按钮；离开面板自动收回
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await sleep(500);
+    const hoverOpen = await evaluate(`(() => {
+      const d = document.querySelector('[data-testid="rules-hover-drawer"]');
+      const r = d?.querySelector('[data-testid="rules-module"]');
+      return {
+        drawer: Boolean(d),
+        rules: Boolean(r),
+        overlay: Boolean(document.querySelector('[data-testid="rules-overlay"]')),
+        rightGap: d ? Math.round(window.innerWidth - d.getBoundingClientRect().right) : -1,
+        mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
+      };
+    })()`);
+    check(
+      'UI',
+      '1272 鼠标贴右缘 → 规则链动态浮出（不点按钮、不遮挡成遮罩层、不挤压列表）',
+      hoverOpen.drawer && hoverOpen.rules && !hoverOpen.overlay && hoverOpen.rightGap === 0 && hoverOpen.mainWidth > 700,
+      JSON.stringify(hoverOpen),
+    );
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300, y: 420, button: 'none', buttons: 0 });
+    await sleep(600);
+    check(
+      'UI',
+      '1272 指针移开右缘与面板 → 浮出的规则链自动收回',
+      await evaluate(`!document.querySelector('[data-testid="rules-hover-drawer"]')`),
+    );
     await viewport(1440, 900, 1);
     await sleep(400);
     const rulesWide = await evaluate(`(() => {
@@ -2132,6 +2160,27 @@ async function main() {
       '1440 手动收起后规则链移除、无覆盖层，列表头「规则链 N」按钮出现',
       !rulesCollapsed.rules && !rulesCollapsed.overlay && rulesCollapsed.btn?.display !== 'none' && rulesCollapsed.btn.visible,
       JSON.stringify(rulesCollapsed),
+    );
+    // 宽窗折叠态同样支持「贴右缘自动浮出」，且浮层不占布局宽度
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1436, y: 420, button: 'none', buttons: 0 });
+    await sleep(500);
+    const hoverWide = await evaluate(`(() => ({
+      drawer: Boolean(document.querySelector('[data-testid="rules-hover-drawer"]')),
+      paneRules: Boolean(document.querySelector('.panes > .rules')),
+      mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
+    }))()`);
+    check(
+      'UI',
+      '1440 折叠态贴右缘 → 规则链浮层动态展开，不占布局宽度',
+      hoverWide.drawer && !hoverWide.paneRules && hoverWide.mainWidth > 800,
+      JSON.stringify(hoverWide),
+    );
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 700, y: 420, button: 'none', buttons: 0 });
+    await sleep(600);
+    check(
+      'UI',
+      '1440 指针离开面板 → 浮层收回，列表宽度不变',
+      await evaluate(`!document.querySelector('[data-testid="rules-hover-drawer"]') && !document.querySelector('.panes > .rules')`),
     );
     await click('[data-testid="hig-rules-open"]');
     await sleep(400);
@@ -4365,6 +4414,93 @@ async function main() {
       expanded: document.querySelector('[data-testid="compact-toggle"]')?.getAttribute('aria-expanded') || '',
     }))()`);
     check('UI', '重启后保留 compact 展开状态（规则区仍展开）', compactPersist.view === 'compact' && compactPersist.rules && compactPersist.expanded === 'true', JSON.stringify(compactPersist));
+
+    // 紧凑视图的规则链入口：M3 皮肤下「已展开」会隐藏列表头按钮，
+    // 曾经把 collapsed 当成展开态，导致按钮常隐、规则链彻底没有入口。
+    await setUi('material');
+    await setView('compact');
+    await sleep(400);
+    // 上一个用例把紧凑面板留在展开态：先收起，才验证得到「收起时入口可见」
+    if (await evaluate(`!!document.querySelector('.panes > .rules')`)) {
+      await click('[data-testid="collapse-rules"]');
+      await sleep(400);
+    }
+    const compactEntry = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="hig-rules-open"]');
+      return {
+        open: Boolean(document.querySelector('.panes > .rules')),
+        toggle: document.querySelector('[data-testid="compact-toggle"]')?.getAttribute('aria-expanded') || '',
+        display: btn ? getComputedStyle(btn).display : 'missing',
+        visible: btn ? btn.getBoundingClientRect().width > 0 : false,
+        expanded: btn ? btn.getAttribute('aria-expanded') : '',
+      };
+    })()`);
+    check(
+      'UI',
+      '紧凑视图 + M3：规则链收起时列表头入口仍可见（不再被误判成已展开而隐藏）',
+      !compactEntry.open && compactEntry.toggle === 'false' && compactEntry.display !== 'none'
+        && compactEntry.visible && compactEntry.expanded === 'false',
+      JSON.stringify(compactEntry),
+    );
+    await click('[data-testid="hig-rules-open"]');
+    await waitFor(`document.querySelector('.panes > .rules')`, '紧凑视图从列表头入口展开规则链', 4000);
+    await sleep(300);
+    const compactEntryOpened = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="hig-rules-open"]');
+      return {
+        open: Boolean(document.querySelector('.panes > .rules')),
+        toggle: document.querySelector('[data-testid="compact-toggle"]')?.getAttribute('aria-expanded') || '',
+        display: getComputedStyle(btn).display,
+      };
+    })()`);
+    check(
+      'UI',
+      '紧凑视图 + M3：入口点开后底部面板出现，入口转为隐藏态',
+      compactEntryOpened.open && compactEntryOpened.toggle === 'true' && compactEntryOpened.display === 'none',
+      JSON.stringify(compactEntryOpened),
+    );
+    await click('[data-testid="collapse-rules"]');
+    await sleep(350);
+
+    // 窄窗 + 紧凑视图：统一走覆盖层，不再渲染底部面板与紧凑条
+    await viewport(1100, 640, 1);
+    await sleep(500);
+    const narrowCompact = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="hig-rules-open"]');
+      return {
+        innerWidth: window.innerWidth,
+        toggle: Boolean(document.querySelector('[data-testid="compact-toggle"]')),
+        panel: Boolean(document.querySelector('.panes > .rules')),
+        overlay: Boolean(document.querySelector('[data-testid="rules-overlay"]')),
+        visible: btn ? btn.getBoundingClientRect().width > 0 : false,
+      };
+    })()`);
+    check(
+      'UI',
+      '1100 窄窗 + 紧凑视图：无紧凑条、无底部面板，列表头入口可见',
+      narrowCompact.innerWidth === 1100 && !narrowCompact.toggle && !narrowCompact.panel
+        && !narrowCompact.overlay && narrowCompact.visible,
+      JSON.stringify(narrowCompact),
+    );
+    await click('[data-testid="hig-rules-open"]');
+    await sleep(350);
+    const narrowCompactOpen = await evaluate(`(() => ({
+      overlay: Boolean(document.querySelector('[data-testid="rules-overlay"]')),
+      toggle: Boolean(document.querySelector('[data-testid="compact-toggle"]')),
+      panel: Boolean(document.querySelector('.panes > .rules')),
+    }))()`);
+    check(
+      'UI',
+      '1100 窄窗 + 紧凑视图：入口打开的是覆盖层（与其它视图一致）',
+      narrowCompactOpen.overlay && !narrowCompactOpen.toggle && !narrowCompactOpen.panel,
+      JSON.stringify(narrowCompactOpen),
+    );
+    await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await sleep(250);
+    check('UI', '1100 窄窗 + 紧凑视图：覆盖层按 Esc 收起', await evaluate(`!document.querySelector('[data-testid="rules-overlay"]')`));
+    await viewport(1440, 900, 1);
+    await setUi('hig');
+    await sleep(400);
 
     // 布局分隔条必须与皮肤无关：HIG / Fluent 2 / Material 3 下拖动都应真实改变规则栏宽度并写入同一份设置。
     const sideResize = {};
