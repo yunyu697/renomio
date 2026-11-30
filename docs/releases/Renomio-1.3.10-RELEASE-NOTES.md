@@ -46,17 +46,17 @@
 
 ## 产物
 
-本版三平台产物由 tag CI `__CI_TAG__` 构建，带 updater `.sig`；完整 SHA-256 见同 Release 的 `SHA256SUMS`。
+本版三平台产物由 tag CI ``v1.3.10`（run `46387062966`，10 个 job 全 success）` 构建，带 updater `.sig`；完整 SHA-256 见同 Release 的 `SHA256SUMS`。
 
 | 平台 | 文件 | 大小 (B) | SHA-256 |
 | --- | --- | ---: | --- |
-| Windows | `Renomio_1.3.10_x64-setup.exe` | __NSIS_SIZE__ | `__NSIS_SHA__` |
-| Windows | `Renomio_1.3.10_x64_en-US.msi` | __MSI_SIZE__ | `__MSI_SHA__` |
-| macOS | `Renomio_1.3.10_aarch64.dmg` | __DMG_SIZE__ | `__DMG_SHA__` |
-| macOS | `Renomio_1.3.10_arm64.app.zip` | __APPZIP_SIZE__ | `__APPZIP_SHA__` |
-| macOS | `Renomio.app.tar.gz` | __TARGZ_SIZE__ | `__TARGZ_SHA__` |
-| Linux | `Renomio_1.3.10_amd64.AppImage` | __APPIMAGE_SIZE__ | `__APPIMAGE_SHA__` |
-| Linux | `Renomio_1.3.10_amd64.deb` | __DEB_SIZE__ | `__DEB_SHA__` |
+| Windows | `Renomio_1.3.10_x64-setup.exe` | 3,399,824 | `D0F7056931B77A9D614B58C44188653E8054DC348AF2BCF1CAEBA9EE268F7478` |
+| Windows | `Renomio_1.3.10_x64_en-US.msi` | 4,284,416 | `54F10D427C91E93D4D7BB986429DCD11FB03E025359B8647E0539D62FA70F7A9` |
+| macOS | `Renomio_1.3.10_aarch64.dmg` | 4,571,109 | `DFE8BC8C521D4F08A08967A0CA4E6BD1CACAAE0E4B5413E92EF74798D593FEFA` |
+| macOS | `Renomio_1.3.10_arm64.app.zip` | 3,997,615 | `B1F90FF1A73E5EA18EEB0E5ED1589B32BD74BB97E9B2EC851A0FD9F50A345E88` |
+| macOS | `Renomio.app.tar.gz` | 4,125,062 | `0FEE5C585B0C7888667FA2A761CDF2CA9A19A3CD5040887CB8567BEA898A8619` |
+| Linux | `Renomio_1.3.10_amd64.AppImage` | 87,849,464 | `D90BC9D93DCB54BE9AEF6225D4D0EE14C5E675ED54DB43802F25B15463D10841` |
+| Linux | `Renomio_1.3.10_amd64.deb` | 4,381,982 | `B1B838E9D02652596FA60F279BA07909D9FD8913BE9D2BD90F2793E3E7B196ED` |
 
 应用内更新走滚动清单 `latest.json`（Release tag `updates`），其 `version` 已为 `1.3.10`，三平台 `url`/`size`/`signature` 与本表一一对应。
 
