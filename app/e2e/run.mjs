@@ -3528,7 +3528,7 @@ async function main() {
     const searchAutocomplete = await evaluate(`document.querySelector('#global-search')?.getAttribute('autocomplete') || ''`);
     check('UI', '搜索框禁用浏览器自动填充（autocomplete=off）', searchAutocomplete === 'off', searchAutocomplete);
 
-    // 留下哨兵值，重载后应回到 case.protect 默认值，而不是上次输入
+    // 留下哨兵值，重载后应原样带回：规则文本属于已保存规则的一部分，不能启动即清空
     await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.focus()`);
     await setInput(caseProtect, 'E2E_STARTUP_PROBE');
     await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.blur()`);
@@ -3542,8 +3542,8 @@ async function main() {
     const startupInput = await evaluate(`document.querySelector('[data-testid="case-protect"]')?.value ?? ''`);
     check(
       'UI',
-      '重启后规则文本输入不回填上次内容（case.protect 回到默认空串）',
-      startupInput === '',
+      '重启后规则文本输入原样保留（case.protect 不被清空）',
+      startupInput === 'E2E_STARTUP_PROBE',
       startupInput,
     );
 

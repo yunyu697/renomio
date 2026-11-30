@@ -23,7 +23,6 @@ import { detectLocale, setUiLocale, t as translate } from './i18n';
 import { conflictOf, DEFAULT_SHORTCUTS, normalizeBinding, type ShortcutId } from './lib/shortcuts';
 import { createRuleDefaults } from './lib/ruleDefaults';
 import { splitName, joinName, normalizeRules } from './lib/rules';
-import { resetStartupRuleInputs } from './lib/startupRules';
 import { normalizePath, targetPath } from './lib/validate';
 import type {
   AppSettings, ApplyItemDto, ApplyOutcome, ApplyProgress, Batch, BatchSummary, ConflictPolicy,
@@ -649,8 +648,7 @@ export const useApp = create<AppState>((set, get) => ({
     const settings = themeOverride ? { ...stored, theme: themeOverride } : stored;
     const ruleHistory = (await loadRuleHistory()) ?? emptyHistory();
     const persistedRules = normalizeRules(settings.rules);
-    const startupRules = resetStartupRuleInputs(persistedRules);
-    const demoStartupRules = resetStartupRuleInputs(settings.rules.length ? persistedRules : demoRules());
+    const demoStartupRules = settings.rules.length ? persistedRules : normalizeRules(demoRules());
     applyTheme(settings.theme);
     applyPalette(settings.palette);
     applyUiStyle(settings.uiStyle ?? 'hig');
@@ -723,7 +721,7 @@ export const useApp = create<AppState>((set, get) => ({
         settings,
         ruleHistory,
         entries: [],
-        rules: startupRules,
+        rules: persistedRules,
         applyPolicy: settings.conflictPolicy,
         batches: [],
         lastBatchId: null,

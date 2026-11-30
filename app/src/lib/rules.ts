@@ -303,10 +303,17 @@ function applyReplace(stem: string, rule: ReplaceRule, vars: VarContext): string
   // 输入框里首尾空格肉眼不可见，很容易把「1」输成「 1」，导致整条替换无命中、
   // 预览全变「未变更」、应用更名置灰。精确匹配优先，精确找不到时再回退到去首尾空格的
   // 查找词；正则模式不改写 pattern，保持原有语义。
+  // 精确判断必须跟随「区分大小写」开关：否则 find=" FOO" 在 foo 文件名上会误判为
+  // 精确不存在，再因大小写敏感包含判断失败而放弃兜底，整条替换仍然静默无命中。
   let find = rule.find;
-  if (!rule.regex && find !== find.trim() && !stem.includes(find)) {
-    const trimmed = find.trim();
-    if (trimmed && stem.includes(trimmed)) find = trimmed;
+  if (!rule.regex && find !== find.trim()) {
+    const probe = rule.caseSensitive ? stem : stem.toLowerCase();
+    const exact = probe.includes(rule.caseSensitive ? find : find.toLowerCase());
+    if (!exact) {
+      const trimmed = find.trim();
+      const fallback = probe.includes(rule.caseSensitive ? trimmed : trimmed.toLowerCase());
+      if (trimmed && fallback) find = trimmed;
+    }
   }
   const source = rule.regex ? find : regexEscape(find);
   const flags = `g${rule.caseSensitive ? '' : 'i'}`;
@@ -318,10 +325,14 @@ function applyReplace(stem: string, rule: ReplaceRule, vars: VarContext): string
   }
   const expanded = expandTemplate(rule.replace, vars);
   const replacement = rule.regex ? convertBackslashRefs(expanded) : expanded;
+  // 关闭正则时替换串是纯文本，`$&` / `$1` 必须原样写入文件名；
+  // 只有正则模式才允许 JS 的 `$` 分组引用语义。
   // 旧存档 / 手改计划可能缺 nth（或存成字符串）：一律按「全部」处理，
-  // 不能因为 undefined 落到下面的第 N 个匹配分支后静默返回原名。
+  // 不能因为 undefined 落到第 N 个匹配分支后静默返回原名。
   const nth = Number(rule.nth ?? 0);
-  if (!Number.isFinite(nth) || nth <= 0) return stem.replace(re, replacement);
+  if (!Number.isFinite(nth) || nth <= 0) {
+    return rule.regex ? stem.replace(re, replacement) : stem.replace(re, () => replacement);
+  }
   // 只替换第 nth 个匹配：用 exec 逐个找，命中后按捕获组自行展开替换串
   let count = 0;
   let m: RegExpExecArray | null;
@@ -330,7 +341,8 @@ function applyReplace(stem: string, rule: ReplaceRule, vars: VarContext): string
     if (count === nth) {
       const head = stem.slice(0, m.index);
       const tail = stem.slice(m.index + m[0].length);
-      return head + expandDollarRefs(replacement, m) + tail;
+      const insert = rule.regex ? expandDollarRefs(replacement, m) : replacement;
+      return head + insert + tail;
     }
     // 零宽匹配要手动前进，否则 lastIndex 不动会死循环
     if (m[0].length === 0) re.lastIndex += 1;

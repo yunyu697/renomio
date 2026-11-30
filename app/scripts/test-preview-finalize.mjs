@@ -390,6 +390,63 @@ const literalSpaced = R.applyRules(
 );
 check('文件名真的含前导空格 → 仍按精确查找命中', literalSpaced.stem === 'a_b', literalSpaced.stem);
 
+// 首尾空格兜底的精确判断必须遵守「区分大小写」开关：否则大小写不同时整条替换仍静默无命中
+const caseSpaced = {
+  id: 'case-spaced', type: 'replace', enabled: true,
+  find: ' FOO', replace: '_', regex: false, caseSensitive: false, nth: 0,
+};
+const caseSpacedApplied = R.applyRules(
+  { stem: 'foo', ext: '' },
+  false,
+  [caseSpaced],
+  DIR,
+  { nextNumber: () => 1, peekNumber: () => 1, vars: { users: [] } },
+  true,
+);
+check('不区分大小写时，带前导空格的查找词仍能回退命中', caseSpacedApplied.stem === '_', caseSpacedApplied.stem);
+const caseSpacedLiteral = R.applyRules(
+  { stem: 'a foo', ext: '' },
+  false,
+  [caseSpaced],
+  DIR,
+  { nextNumber: () => 1, peekNumber: () => 1, vars: { users: [] } },
+  true,
+);
+check('文件名真的含前导空格时不回退，按精确查找命中', caseSpacedLiteral.stem === 'a_', caseSpacedLiteral.stem);
+
+// 关闭正则时替换串是纯文本：$& / $1 不能被 JS 当成匹配引用展开
+const literalDollar = {
+  id: 'literal-dollar', type: 'replace', enabled: true,
+  find: 'a', replace: '[$&]', regex: false, caseSensitive: true, nth: 0,
+};
+const literalDollarApplied = R.applyRules(
+  { stem: 'a-a', ext: '' },
+  false,
+  [literalDollar],
+  DIR,
+  { nextNumber: () => 1, peekNumber: () => 1, vars: { users: [] } },
+  true,
+);
+check('关闭正则 → $& 原样写入文件名', literalDollarApplied.stem === '[$&]-[$&]', literalDollarApplied.stem);
+const nthDollar = R.applyRules(
+  { stem: 'a-a', ext: '' },
+  false,
+  [{ ...literalDollar, nth: 2 }],
+  DIR,
+  { nextNumber: () => 1, peekNumber: () => 1, vars: { users: [] } },
+  true,
+);
+check('关闭正则 + 仅第 N 个 → $& 仍原样写入', nthDollar.stem === 'a-[$&]', nthDollar.stem);
+const regexDollar = R.applyRules(
+  { stem: 'a-a', ext: '' },
+  false,
+  [{ ...literalDollar, regex: true }],
+  DIR,
+  { nextNumber: () => 1, peekNumber: () => 1, vars: { users: [] } },
+  true,
+);
+check('开启正则 → $& 仍展开为整段匹配', regexDollar.stem === '[a]-[a]', regexDollar.stem);
+
 rmSync(outDir, { recursive: true, force: true });
 
 console.log(`\n${pass} passed, ${fail} failed`);
