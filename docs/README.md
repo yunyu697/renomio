@@ -15,7 +15,8 @@
 
 ## 版本说明
 
-- [1.3.6](releases/Renomio-1.3.6-RELEASE-NOTES.md) — 规则错误与冲突检测修复、列表横向滚动、规则链宽窄窗折叠，当前正式版
+- [1.3.7](releases/Renomio-1.3.7-RELEASE-NOTES.md) — 规则链贴右缘自动展开、紧凑视图入口与例外词长度变化修复，当前正式版
+- [1.3.6](releases/Renomio-1.3.6-RELEASE-NOTES.md) — 规则错误与冲突检测修复、列表横向滚动、规则链宽窄窗折叠
 - [1.3.5](releases/Renomio-1.3.5-RELEASE-NOTES.md) — 规则文本持久化与替换规则静默失效修复
 - [1.3.4](releases/Renomio-1.3.4-RELEASE-NOTES.md) — 替换词首尾空格兜底
 - [1.3.3](releases/Renomio-1.3.3-RELEASE-NOTES.md) — 更新后置灰与列表选择修复

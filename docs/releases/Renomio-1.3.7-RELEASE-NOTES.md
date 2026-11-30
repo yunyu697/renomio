@@ -52,7 +52,19 @@
 
 ## 产物
 
-<!-- ARTIFACTS -->
+本版三平台产物由 tag CI `46363396218`（十 job 全绿）构建，带 updater `.sig`；完整 SHA-256 见同 Release 的 `SHA256SUMS`。
+
+| 平台 | 文件 | 大小 (B) | SHA-256 |
+| --- | --- | ---: | --- |
+| Windows | `Renomio_1.3.7_x64-setup.exe` | 3,398,632 | `CC5954B203EA1BCEDB6EC1C386C4DF155E68013A0F5749139092E90FBF14997E` |
+| Windows | `Renomio_1.3.7_x64_en-US.msi` | 4,280,320 | `E18A2E789613197B28518517C2B5259A40850C07038CA05779BF8F444EB511FA` |
+| macOS | `Renomio_1.3.7_aarch64.dmg` | 4,567,504 | `2A7D9972E7DDB45D091AE73AD2681E93B80DD1A56A995C26EFB4C485EEBCDFAF` |
+| macOS | `Renomio_1.3.7_arm64.app.zip` | 3,994,558 | `32006375177444F165158FD0395A2B3C6DE184AC0A46FDEA1AB95D1CE8DF4E2` |
+| macOS | `Renomio.app.tar.gz` | 4,121,628 | `9BC761EF6D39ABA64B4B12DCCE7D15502D59A3F20FC60454AAC8BB20A1A180DD` |
+| Linux | `Renomio_1.3.7_amd64.AppImage` | 87,849,464 | `448289775B10FA9711699A36593CD21116BDDE712964EB0BF4DD65E646CA3EFF` |
+| Linux | `Renomio_1.3.7_amd64.deb` | 4,380,862 | `DE1CFA0D3692B7DD7A0887293D724FA0B1A990E876A2366C384588561C336AC0` |
+
+应用内更新走滚动清单 `latest.json`（Release tag `updates`），其 `version` 已为 `1.3.7`，三平台 `url`/`size`/`signature` 与本表一一对应。本机签名构建与 CI 构建字节不同（时间戳与压缩差异），对外分发的唯一基准是上表 CI 产物。
 
 ## 验证
 
