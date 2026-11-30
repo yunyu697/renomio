@@ -748,7 +748,7 @@ function SettingsPanel() {
                   onKeyDown={onNavKeyDown}
                 >
                   <Icon name={item.icon} size={15} />
-                  <span>{t(item.labelKey)}</span>
+                  <span>{item.id === 'system' && env.os !== 'windows' ? t('settings.runtime') : t(item.labelKey)}</span>
                 </button>
               );
             })}
@@ -1250,7 +1250,8 @@ function SettingsPanel() {
             hidden={tab !== 'system'}
             data-pane="system"
           >
-        <section className="settings-section">
+        {env.os === 'windows' && (
+        <section className="settings-section" data-testid="privilege-section">
           <h4>{t('settings.privilege')}</h4>
           <Row label={t('settings.alwaysAdmin')} hint={t('settings.alwaysAdminHint')}>
             <Switch
@@ -1278,6 +1279,7 @@ function SettingsPanel() {
             </div>
           )}
         </section>
+        )}
 
         {migration?.oldDirExists && (
           <section className="settings-section" data-testid="legacy-section">

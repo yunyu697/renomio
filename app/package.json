@@ -56,6 +56,7 @@
     "test:integration": "node scripts/test-integration.mjs",
     "test:attrbackup": "node scripts/test-attrbackup.mjs",
     "test:i18n": "node scripts/test-i18n.mjs",
+    "test:platform-ui": "node scripts/test-platform-ui.mjs",
     "test:bundle": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/check-bundle.ps1",
     "foundation:build": "tsc -p packages/foundation/tsconfig.json",
     "test:encrypt": "node scripts/test-encrypt.mjs"

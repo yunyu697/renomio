@@ -3439,6 +3439,13 @@ async function main() {
 
     await openSettingsTab('system');
     await waitFor(`document.querySelector('[data-testid="legacy-section"]')`, '设置里的旧版数据区', 8000);
+    // Windows 上「权限」区块必须在（macOS / Linux 由 scripts/test-platform-ui.mjs 守住不出现）
+    check(
+      'UI',
+      '设置「权限与运行」页在 Windows 上含权限区块与管理员开关',
+      (await countOf('[data-testid="privilege-section"]')) === 1
+        && (await countOf('[data-testid="switch-always-admin"]')) === 1,
+    );
     check('UI', '设置提供「从旧版导入数据」手动入口', (await countOf('[data-testid="import-legacy"]')) === 1);
     await click('[data-testid="import-legacy"]');
     await waitFor(`window.__E2E__.importRequests === 1`, '手动导入调用', 5000);

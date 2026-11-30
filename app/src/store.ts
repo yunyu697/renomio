@@ -768,8 +768,9 @@ export const useApp = create<AppState>((set, get) => ({
         logger.info('app.elevated', '已以管理员身份运行；UIPI 将拦截普通权限资源管理器的拖放', {
           installDir: privilege.installDir,
         });
-      } else if (settings.alwaysAdmin) {
+      } else if (settings.alwaysAdmin && env.os === 'windows') {
         // 每次启动最多尝试一次；取消后继续以普通权限运行，不重复弹 UAC
+        // 非 Windows 不做提权：macOS / Linux 没有 UAC 与管理员重启，调用只会每次启动报一次错
         void get().relaunchElevated();
       }
     } catch (err) {
@@ -1827,6 +1828,11 @@ export const useApp = create<AppState>((set, get) => ({
   relaunchElevated: async () => {
     if (!isDesktop) {
       get().showToast('info', translate('toast.demoNoElevate'));
+      return;
+    }
+    if (get().env?.os !== 'windows') {
+      // 兜底：非 Windows 没有 UAC 也不支持管理员重启，不调用命令、不弹失败提示
+      logger.info('elevation.unsupported', '当前平台不支持以管理员身份重启，已忽略');
       return;
     }
     try {
