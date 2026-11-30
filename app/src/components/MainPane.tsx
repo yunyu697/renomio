@@ -49,8 +49,6 @@ const COLUMN_DEFS: ColumnDef[] = [
 /** 窄窗时的列收敛：列顺序由用户决定，name 固定第一列；空间不足时从后往前收起。 */
 const COLUMN_ORDER_DEFAULT: ColumnKey[] = ['name', 'location', 'size', 'modified', 'newName', 'status'];
 const COLUMN_MIN: Record<ColumnKey, number> = { name: 160, location: 346, size: 62, modified: 92, newName: 140, status: 90 };
-/** 网格里每列的真实最小宽度：预算必须按它算，不能按自动列宽的下界算，否则会溢出出横向滚动条。 */
-const COLUMN_FLOOR: Record<ColumnKey, number> = { name: 160, location: 346, size: 62, modified: 92, newName: 140, status: 90 };
 /** 未设置自定义宽度时的弹性模板：文本列走 fr，数值/时间列定宽。 */
 const COLUMN_FLEX: Record<ColumnKey, string> = {
   name: 'minmax(160px, 2fr)',
@@ -144,7 +142,10 @@ export function MainPane() {
   const uiStyle = useApp((s) => s.settings.uiStyle);
   const rules = useApp((s) => s.rules);
   const rulesCollapsed = useApp((s) => s.settings.ruleUi.collapsed);
-  const setRulesCollapsed = useApp((s) => s.setRulesCollapsed);
+  const layoutNarrow = useApp((s) => s.layoutNarrow);
+  const rulesOverlayOpen = useApp((s) => s.rulesOverlayOpen);
+  const openRules = useApp((s) => s.openRules);
+  const rulesVisible = layoutNarrow ? rulesOverlayOpen : !rulesCollapsed;
   const duplicates = useApp((s) => s.duplicates);
   const dupBusy = useApp((s) => s.dupBusy);
   const scanDuplicates = useApp((s) => s.scanDuplicates);
@@ -259,31 +260,14 @@ export function MainPane() {
     for (const key of shownKeys) next[key] = fitColumnWidth(columnSamples(key), textWidth, fitSpec(key));
     updateSettings({ columnWidths: next });
   };
-  /** 先保证 name / newName / status 这三个判断改名结果必需的列，再按用户顺序补位置/大小/时间；空间不够只收起可选列。 */
-  const shownKeys = (() => {
-    const all = visibleColumns.map((c) => c.key);
-    if (!listWidth) return all;
-    const required = all.filter((k) => k === 'name' || k === 'newName' || k === 'status');
-    const keep: ColumnKey[] = [];
-    let used = 34 + LIST_PAD;
-    for (const key of required) {
-      const width = Math.max(COLUMN_MIN[key], widthOf(key) || COLUMN_FLOOR[key]);
-      if (used + width <= listWidth) {
-        keep.push(key);
-        used += width;
-      }
-    }
-    for (const key of all) {
-      if (keep.includes(key)) continue;
-      const width = Math.max(COLUMN_MIN[key], widthOf(key) || COLUMN_FLOOR[key]);
-      if (used + width <= listWidth) {
-        keep.push(key);
-        used += width;
-      }
-    }
-    return all.filter((k) => keep.includes(k));
-  })();
-  const compact = !!listWidth && shownKeys.length < visibleColumns.length;
+  /** 先保证 name / newName / status 这三个判断改名结果必需的列，再按用户顺序补位置/大小/时间。 */
+  const shownKeys = visibleColumns.map((c) => c.key);
+  /** 行/表头的最小内容宽度：列放不下时由列表横向滚动，而不是把启用列直接藏掉。 */
+  const contentWidth = 34 + LIST_PAD + shownKeys.reduce((sum, key) => {
+    const width = widthOf(key);
+    return sum + (width ? Math.max(60, width) : COLUMN_MIN[key]);
+  }, 0);
+  const compact = false;
   const cols = `34px ${shownKeys
     .map((key) => {
       const width = widthOf(key);
@@ -882,11 +866,11 @@ export function MainPane() {
           {pageActions}
           {['hig', 'fluent', 'material'].includes(uiStyle) && (
             <button
-              className={`mini hig-rules-open${rulesCollapsed ? ' closed' : ''}`}
+              className={`mini hig-rules-open${rulesVisible ? '' : ' closed'}`}
               type="button"
               data-testid="hig-rules-open"
-              aria-expanded={!rulesCollapsed}
-              onClick={() => setRulesCollapsed(false)}
+              aria-expanded={rulesVisible}
+              onClick={openRules}
             >
               <Icon name="rules" />
               {t('rules.title')}
@@ -955,7 +939,7 @@ export function MainPane() {
               : { top: el.scrollTop, height: el.clientHeight },
           );
         }}
-        style={{ ['--cols' as string]: cols, ['--row-h' as string]: `${rowH}px` } as CSSProperties}
+        style={{ ['--cols' as string]: cols, ['--row-h' as string]: `${rowH}px`, ['--table-min-w' as string]: `${contentWidth}px` } as CSSProperties}
       >
         <div className="thead" role="row">
           <div className="th">

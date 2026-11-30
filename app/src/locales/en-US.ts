@@ -374,6 +374,8 @@ export const enUS: Dict = {
   'rules.title': 'Rule chain',
   'rules.expand': 'Expand rule chain',
   'rules.collapse': 'Collapse rules panel',
+  'rules.pin': 'Pin open',
+  'rules.unpin': 'Unpin',
   'rules.clear': 'Clear rule chain',
   'rules.executable': 'Executable',
   'rules.conflict': 'Conflicts',

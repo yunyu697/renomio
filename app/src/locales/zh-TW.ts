@@ -374,6 +374,8 @@ export const zhTW: Dict = {
   'rules.title': '規則鏈',
   'rules.expand': '展開規則鏈',
   'rules.collapse': '收合規則欄',
+  'rules.pin': '固定展開',
+  'rules.unpin': '取消固定展開',
   'rules.clear': '清空規則鏈',
   'rules.executable': '可執行',
   'rules.conflict': '衝突',

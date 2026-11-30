@@ -70,6 +70,8 @@ export interface RuleUiState {
   openId: string | null;
   /** 整块规则栏收成窄竖条 */
   collapsed: boolean;
+  /** 宽窗下固定展开：折叠/展开不随窗口变化；窄窗忽略此状态 */
+  pinned: boolean;
 }
 
 /** 布局设置：预设视图 + 每种视图各自记住的拖动尺寸。 */

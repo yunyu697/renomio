@@ -2054,58 +2054,102 @@ async function main() {
     await viewport(1440, 900, 1);
     await sleep(350);
 
-    // 断点一致性回归：三套规范在 1272 都保持规则链常驻，收起后由列表头按钮原地恢复
+    // 断点一致性回归：1272 属窄窗，规则链自动折叠，列表头按钮唤起覆盖层；
+    // 拉宽到 1440 后恢复分栏，并可手动折叠 / 固定展开。
     await viewport(1272, 800, 1);
     await sleep(450);
     const rulesStrip = await evaluate(`(() => {
       const btn = document.querySelector('[data-testid="hig-rules-open"]');
-      const rules = document.querySelector('.rules');
+      const rules = document.querySelector('[data-testid="rules-module"]');
       const splitter = document.querySelector('[data-testid="layout-splitter"]');
       return {
         innerWidth: window.innerWidth,
         btn: btn ? { display: getComputedStyle(btn).display, visible: btn.getBoundingClientRect().width > 0 } : null,
         rules: Boolean(rules),
-        scrim: Boolean(document.querySelector('.hig-rules-scrim')),
+        overlay: Boolean(document.querySelector('[data-testid="rules-overlay"]')),
         splitter: splitter ? Math.round(splitter.getBoundingClientRect().width) : 0,
+        pin: Boolean(document.querySelector('[data-testid="pin-rules"]')),
       };
     })()`);
     check(
       'UI',
-      '1272 窄窗规则链常驻、分隔条可见，不再自动收起',
-      rulesStrip.innerWidth === 1272 && rulesStrip.btn?.display === 'none' && rulesStrip.rules && !rulesStrip.scrim && rulesStrip.splitter >= 6,
+      '1272 窄窗规则链自动折叠：不占分栏、无分隔条，列表头「规则链 N」入口可见',
+      rulesStrip.innerWidth === 1272 && rulesStrip.btn?.display !== 'none' && rulesStrip.btn.visible
+        && !rulesStrip.rules && !rulesStrip.overlay && rulesStrip.splitter === 0 && !rulesStrip.pin,
       JSON.stringify(rulesStrip),
     );
+    await click('[data-testid="hig-rules-open"]');
+    await sleep(350);
+    const rulesOverlay = await evaluate(`(() => {
+      const overlay = document.querySelector('[data-testid="rules-overlay"]');
+      const rules = document.querySelector('[data-testid="rules-module"]');
+      const main = document.querySelector('.panes > .main');
+      return {
+        overlay: Boolean(overlay),
+        rules: Boolean(rules),
+        splitter: Boolean(document.querySelector('[data-testid="layout-splitter"]')),
+        pin: Boolean(document.querySelector('[data-testid="pin-rules"]')),
+        mainWidth: main ? Math.round(main.getBoundingClientRect().width) : 0,
+      };
+    })()`);
+    check(
+      'UI',
+      '1272 折叠态点击入口 → 覆盖层展开（不挤压列表、无分隔条、不可固定展开）',
+      rulesOverlay.overlay && rulesOverlay.rules && !rulesOverlay.splitter && !rulesOverlay.pin && rulesOverlay.mainWidth > 700,
+      JSON.stringify(rulesOverlay),
+    );
+    await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await sleep(250);
+    check('UI', '1272 覆盖层按 Esc 收起', await evaluate(`!document.querySelector('[data-testid="rules-overlay"]')`));
+    await viewport(1440, 900, 1);
+    await sleep(400);
+    const rulesWide = await evaluate(`(() => {
+      const rules = document.querySelector('[data-testid="rules-module"]');
+      const splitter = document.querySelector('[data-testid="layout-splitter"]');
+      const pin = document.querySelector('[data-testid="pin-rules"]');
+      return {
+        rules: Boolean(rules),
+        splitter: splitter ? Math.round(splitter.getBoundingClientRect().width) : 0,
+        pin: pin ? { visible: pin.getBoundingClientRect().width > 0, pressed: pin.getAttribute('aria-pressed') } : null,
+      };
+    })()`);
+    check('UI', '1440 宽窗规则链恢复右栏，分隔条与固定展开按钮可用', rulesWide.rules && rulesWide.splitter >= 6 && rulesWide.pin?.visible === true, JSON.stringify(rulesWide));
+    await click('[data-testid="pin-rules"]');
+    await sleep(250);
+    check('UI', '宽窗点击固定展开 → aria-pressed=true', (await evaluate(`document.querySelector('[data-testid="pin-rules"]')?.getAttribute('aria-pressed')`)) === 'true');
     await click('[data-testid="collapse-rules"]');
     await sleep(350);
     const rulesCollapsed = await evaluate(`(() => {
       const btn = document.querySelector('[data-testid="hig-rules-open"]');
       return {
-        rules: Boolean(document.querySelector('.rules')),
+        rules: Boolean(document.querySelector('[data-testid="rules-module"]')),
         btn: btn ? { display: getComputedStyle(btn).display, visible: btn.getBoundingClientRect().width > 0 } : null,
+        overlay: Boolean(document.querySelector('[data-testid="rules-overlay"]')),
       };
     })()`);
     check(
       'UI',
-      '1272 手动收起后规则链移除，列表头「规则链 N」按钮出现',
-      !rulesCollapsed.rules && rulesCollapsed.btn?.display !== 'none' && rulesCollapsed.btn.visible,
+      '1440 手动收起后规则链移除、无覆盖层，列表头「规则链 N」按钮出现',
+      !rulesCollapsed.rules && !rulesCollapsed.overlay && rulesCollapsed.btn?.display !== 'none' && rulesCollapsed.btn.visible,
       JSON.stringify(rulesCollapsed),
     );
     await click('[data-testid="hig-rules-open"]');
     await sleep(400);
     const rulesReopen = await evaluate(`(() => {
-      const rules = document.querySelector('.rules');
+      const rules = document.querySelector('[data-testid="rules-module"]');
       const splitter = document.querySelector('[data-testid="layout-splitter"]');
+      const pin = document.querySelector('[data-testid="pin-rules"]');
       return {
         rules: Boolean(rules),
-        collapsed: rules?.classList.contains('collapsed') ?? null,
-        scrim: Boolean(document.querySelector('.hig-rules-scrim')),
+        overlay: Boolean(document.querySelector('[data-testid="rules-overlay"]')),
         splitter: splitter ? Math.round(splitter.getBoundingClientRect().width) : 0,
+        pinPressed: pin?.getAttribute('aria-pressed') ?? null,
       };
     })()`);
     check(
       'UI',
-      '1272 点击入口 → 规则链原地展开（不浮层、无遮罩），分隔条恢复',
-      rulesReopen.rules && rulesReopen.collapsed === false && !rulesReopen.scrim && rulesReopen.splitter >= 6,
+      '1440 折叠态点击入口 → 规则链原地展开（不浮层），固定状态已解除',
+      rulesReopen.rules && !rulesReopen.overlay && rulesReopen.splitter >= 6 && rulesReopen.pinPressed === 'false',
       JSON.stringify(rulesReopen),
     );
     await shot('30-rules-entry-1272.png');
@@ -2926,7 +2970,24 @@ async function main() {
       const t = document.querySelector('.table');
       return t ? { clientWidth: t.clientWidth, scrollWidth: t.scrollWidth, scrollable: t.scrollWidth > t.clientWidth + 1 } : null;
     })()`);
-    check('UI', '1100×640 @150% DPI 窄窗单列不出现表格横向滚动（列按可用宽度排布）', !!tableScroll && !tableScroll.scrollable && tableScroll.clientWidth > 200, JSON.stringify(tableScroll));
+    const tableCols = await evaluate(`(() => {
+      const ths = [...document.querySelectorAll('.thead .th')];
+      return {
+        count: ths.length,
+        visible: ths.filter((el) => el.getBoundingClientRect().width > 0).length,
+        labels: ths.map((el) => (el.textContent || '').trim()).filter(Boolean),
+      };
+    })()`);
+    check('UI', '1100×640 @150% DPI 窄窗文件表格保留全部七列（不再按宽度丢列）', tableCols.count === 7 && tableCols.visible === 7 && tableCols.labels.length === 6, JSON.stringify(tableCols));
+    await viewport(900, 640, 1);
+    await sleep(350);
+    const narrowScroll = await evaluate(`(() => {
+      const t = document.querySelector('.table');
+      return t ? { clientWidth: t.clientWidth, scrollWidth: t.scrollWidth, scrollable: t.scrollWidth > t.clientWidth + 1 } : null;
+    })()`);
+    check('UI', '900 窄窗放不下全部列时文件表格出现横向滚动条（最后一列可滚到）', !!narrowScroll && narrowScroll.scrollable && narrowScroll.scrollWidth > narrowScroll.clientWidth + 100, JSON.stringify(narrowScroll));
+    await viewport(1100, 640, 1.5);
+    await sleep(350);
     check('UI', '1100×640 @150% DPI 操作条与工具栏未被裁切', layout.actionBottom <= 641 && layout.actionRight <= 1101 && layout.toolbarBottom <= 641, JSON.stringify(layout));
     await shot('14-min-1100x640-150dpi.png');
 
@@ -2959,13 +3020,47 @@ async function main() {
     await waitFor(`!document.querySelector('.drawer.settings-dialog')`, '关闭最小窗口设置弹窗');
     await sleep(200);
 
-    // 规则链若处于收起状态，先恢复常驻形态再核对几何
-    await evaluate(`(() => {
+    // 1100 窄窗：规则链自动折叠；入口唤起的覆盖层不得挤压文件列表
+    const narrowMainBefore = await evaluate(`Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width)`);
+    const narrowRulesClosed = await evaluate(`(() => {
       const btn = document.querySelector('[data-testid="hig-rules-open"]');
-      if (btn && getComputedStyle(btn).display !== 'none') btn.click();
-      return true;
+      return {
+        rules: Boolean(document.querySelector('[data-testid="rules-module"]')),
+        splitter: Boolean(document.querySelector('[data-testid="layout-splitter"]')),
+        btnVisible: btn ? btn.getBoundingClientRect().width > 0 : false,
+      };
     })()`);
+    check(
+      'UI',
+      '1100×640 @150% DPI：规则链自动折叠，不占分栏、无分隔条，入口按钮可见',
+      !narrowRulesClosed.rules && !narrowRulesClosed.splitter && narrowRulesClosed.btnVisible,
+      JSON.stringify(narrowRulesClosed),
+    );
+    await click('[data-testid="hig-rules-open"]');
+    await sleep(350);
+    const narrowOverlay = await evaluate(`(() => {
+      const overlay = document.querySelector('[data-testid="rules-overlay"]');
+      const rules = document.querySelector('[data-testid="rules-module"]');
+      return {
+        overlay: Boolean(overlay),
+        rules: Boolean(rules),
+        splitter: Boolean(document.querySelector('[data-testid="layout-splitter"]')),
+        pin: Boolean(document.querySelector('[data-testid="pin-rules"]')),
+        mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
+        overlayWidth: overlay ? Math.round(overlay.querySelector('.rules-overlay-panel')?.getBoundingClientRect().width ?? 0) : 0,
+      };
+    })()`);
+    check(
+      'UI',
+      '1100 折叠态动态展开为覆盖层：主列宽度不变、不可固定展开、无分隔条',
+      narrowOverlay.overlay && narrowOverlay.rules && !narrowOverlay.splitter && !narrowOverlay.pin
+        && narrowOverlay.mainWidth === narrowMainBefore && narrowOverlay.overlayWidth >= 280,
+      JSON.stringify(narrowOverlay),
+    );
+    await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
     await sleep(250);
+    check('UI', '1100 覆盖层按 Esc 收起，规则链回到折叠态', await evaluate(`!document.querySelector('[data-testid="rules-overlay"]') && !document.querySelector('[data-testid="rules-module"]')`));
+
     // 最小尺寸 + 150% DPI 下打开底部抽屉：页面不溢出、头部与分段可读
     await openInspectorMode('attrs');
     await sleep(400);
@@ -2973,7 +3068,6 @@ async function main() {
       const tabs = document.querySelector('.dw-seg');
       const view = document.querySelector('.dw-body');
       const main = document.querySelector('.main');
-      const rules = document.querySelector('.rules');
       const nav = document.querySelector('.nav');
       const tabRect = tabs?.getBoundingClientRect();
       return {
@@ -2987,14 +3081,10 @@ async function main() {
         tabsWrap: tabs ? getComputedStyle(tabs).flexWrap : '',
         tabRect: tabRect ? { x: Math.round(tabRect.x), w: Math.round(tabRect.width) } : null,
         mainW: main ? Math.round(main.getBoundingClientRect().width) : 0,
-        rulesW: rules ? Math.round(rules.getBoundingClientRect().width) : 0,
-        rulesVar: Math.round(parseFloat(getComputedStyle(document.querySelector('.panes') || document.documentElement).getPropertyValue('--rules-side')) || 0),
         navW: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
         panesW: (() => { const p = document.querySelector('.panes'); return p ? Math.round(p.getBoundingClientRect().width) : 0; })(),
         panesX: (() => { const p = document.querySelector('.panes'); return p ? Math.round(p.getBoundingClientRect().x) : 0; })(),
-        rulesX: rules ? Math.round(rules.getBoundingClientRect().x) : 0,
-        rulesMarginR: rules ? Math.round(parseFloat(getComputedStyle(rules).marginRight) || 0) : 0,
-        panesKids: [...(document.querySelector('.panes')?.children || [])].map((el) => el.className + ':' + Math.round(el.getBoundingClientRect().width) + '@' + Math.round(el.getBoundingClientRect().x)),
+        rules: Boolean(document.querySelector('[data-testid="rules-module"]')),
         viewBottom: view?.getBoundingClientRect().bottom ?? 0,
         viewHeight: Math.round(view?.getBoundingClientRect().height ?? 0),
         segItems: tabs ? tabs.querySelectorAll('.dw-seg-item').length : 0,
@@ -3013,12 +3103,11 @@ async function main() {
     );
     check(
       'UI',
-      '规则链贴齐主卡右缘，宽度跟随分隔条设置（三套规范一致）',
-      tabLayout.rulesW === tabLayout.rulesVar &&
-        tabLayout.rulesW >= 300 &&
-        tabLayout.rulesX + tabLayout.rulesW + tabLayout.rulesMarginR === tabLayout.panesX + tabLayout.panesW &&
+      '1100 窄窗自动折叠后文件列表独占分栏，规则链不占宽度',
+      !tabLayout.rules &&
+        tabLayout.mainW === tabLayout.panesW &&
         tabLayout.panesX + tabLayout.panesW >= tabLayout.innerWidth - 8,
-      JSON.stringify({ rulesX: tabLayout.rulesX, rulesW: tabLayout.rulesW, rulesVar: tabLayout.rulesVar, rulesMarginR: tabLayout.rulesMarginR, panesX: tabLayout.panesX, panesW: tabLayout.panesW, innerWidth: tabLayout.innerWidth }),
+      JSON.stringify({ mainW: tabLayout.mainW, panesW: tabLayout.panesW, panesX: tabLayout.panesX, innerWidth: tabLayout.innerWidth, rules: tabLayout.rules }),
     );
     await shot('15-min-tabs-1100x640-150dpi.png');
     await sleep(300);
@@ -3897,6 +3986,8 @@ async function main() {
       }
       const scrollables = [...document.querySelectorAll('*')].filter((el) => {
         if (el === document.documentElement || el === document.body) return false;
+        // 文件表格允许横向滚动以保留全部列；其余容器仍要求零横向滚动
+        if (el.classList.contains('table')) return false;
         if (!el.getClientRects().length) return false;
         const style = getComputedStyle(el);
         return el.scrollWidth > el.clientWidth + 1 && (style.overflowX === 'auto' || style.overflowX === 'scroll');
@@ -3989,8 +4080,11 @@ async function main() {
           truncated: m.truncated, ellipsis: m.ellipsis.length,
         });
         let ok = true;
-        // 分区方向只由预设决定：窗口变窄不翻转（SPEC §1.19）
-        if (view === 'compact') {
+        // 窄窗规则链自动折叠，不参与分栏；分区方向仍只由预设决定（SPEC §1.19）
+        if (m.narrow === 'true') {
+          const dir = view === 'files-left' || view === 'rules-left' ? 'row' : 'column';
+          ok = m.panesDir === dir && m.rules === null;
+        } else if (view === 'compact') {
           ok = m.panesDir === 'column' && m.rules === null;
         } else if (view === 'files-left') {
           ok = m.panesDir === 'row' && (m.rules === null || (m.main.x < m.rules.x && Math.abs(m.main.y - m.rules.y) <= sideRowTol));

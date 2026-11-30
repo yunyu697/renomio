@@ -29,7 +29,15 @@ type MenuPos = { top: number; left: number; width: number };
  * 支持拖拽、上移/下移按钮与 Alt+方向键三种排序方式，顺序持久化；
  * 顶部汇总规则与路径筛选模式之间的冲突，点击可跳转到对应条目。
  */
-export function RulesPanel() {
+export function RulesPanel({
+  allowPin = true,
+  onCollapse,
+}: {
+  /** 窄窗覆盖层里隐藏固定展开，避免把临时展开误存成常驻状态 */
+  allowPin?: boolean;
+  /** 外部容器需要自行决定收起含义（紧凑视图收起底部面板） */
+  onCollapse?: () => void;
+} = {}) {
   const { t } = useTranslation();
   const rules = useApp((s) => s.rules);
   const openRuleId = useApp((s) => s.openRuleId);
@@ -38,7 +46,9 @@ export function RulesPanel() {
   const excludePattern = useApp((s) => s.excludePattern);
   const setOpenRule = useApp((s) => s.setOpenRule);
   const setRuleExpanded = useApp((s) => s.setRuleExpanded);
-  const setRulesCollapsed = useApp((s) => s.setRulesCollapsed);
+  const setRulesPinned = useApp((s) => s.setRulesPinned);
+  const closeRules = useApp((s) => s.closeRules);
+  const openRules = useApp((s) => s.openRules);
   const hashProgress = useApp((s) => s.hashProgress);
   const cancelLoadFileFacts = useApp((s) => s.cancelLoadFileFacts);
   const addRule = useApp((s) => s.addRule);
@@ -51,6 +61,7 @@ export function RulesPanel() {
   const ruleMenuOpen = useApp((s) => s.ruleMenuOpen);
   const preview = usePreview();
   const collapsed = ruleUi.collapsed;
+  const pinned = !!ruleUi.pinned;
   // 三套规范统一：收起在任何宽度都生效，由列表头「规则链 N」按钮恢复。
   const collapsedNow = collapsed;
   const dragIndex = useRef<number | null>(null);
@@ -262,7 +273,7 @@ export function RulesPanel() {
             data-testid={rules.length === 0 ? 'add-rule' : 'expand-rules'}
             title={rules.length === 0 ? t('rules.add') : t('rules.expand')}
             onClick={() => {
-              setRulesCollapsed(false);
+              openRules();
               if (rules.length === 0) setPendingMenu(true);
             }}
           >
@@ -299,7 +310,25 @@ export function RulesPanel() {
               <Icon name="trash" size={14} />
             </button>
           )}
-          <button className="btn-icon" type="button" data-testid="collapse-rules" title={t('rules.collapse')} onClick={() => setRulesCollapsed(true)}>
+          {allowPin && (
+            <button
+              className={`btn-icon${pinned ? ' active' : ''}`}
+              type="button"
+              data-testid="pin-rules"
+              aria-pressed={pinned}
+              title={pinned ? t('rules.unpin') : t('rules.pin')}
+              onClick={() => setRulesPinned(!pinned)}
+            >
+              <Icon name="lock" size={14} />
+            </button>
+          )}
+          <button
+            className="btn-icon"
+            type="button"
+            data-testid="collapse-rules"
+            title={t('rules.collapse')}
+            onClick={() => (onCollapse ? onCollapse() : closeRules())}
+          >
             <Icon name="chevron-right" size={14} />
           </button>
         </div>

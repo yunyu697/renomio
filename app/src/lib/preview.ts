@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { applyRules, numberGroupKey, ruleError, ruleTemplateError } from './rules';
+import { applyRules, numberGroupKey, ruleError } from './rules';
 import type { EntryFacts, EnvInfo, Entry, MetaFields, NumberRule, PreviewRow, Rule } from './types';
 import { normalizePath, pathLengthCheck, sanitizeInvalid, targetPath, validateName } from './validate';
 import { splitName, joinName } from './rules';
@@ -155,9 +155,13 @@ export function planNumbers(entries: Entry[], rules: Rule[], opts: PreviewOption
   return plans;
 }
 
-/** 变量/算式/条件无法求值时规则会被跳过；整列标红提示，避免误以为「没生效」 */
+/**
+ * 任一启用规则配置不完整时，整列标红并显示第一条原因。
+ * 不能只检查模板错误：空查找词、坏正则、非法映射表等同样会让规则被跳过，
+ * 只显示「未变更 / 0 可执行」会让用户误以为规则没生效。
+ */
 export function firstTemplateError(rules: Rule[]): string | null {
-  return rules.reduce<string | null>((found, rule) => found ?? (rule.enabled ? ruleTemplateError(rule) : null), null);
+  return rules.reduce<string | null>((found, rule) => found ?? (rule.enabled ? ruleError(rule) : null), null);
 }
 
 /** 逐条结果：批次内重名、磁盘冲突等顺序相关的判定留给 finalizePreview */
@@ -424,10 +428,17 @@ export function finalizePreview(built: BuiltRow[], opts: PreviewOptions): Previe
   const movingSources = new Set<string>();
 
   // 第一遍：复制行对象、标记参与换名的行、收集本批次的源路径（同批次源文件先被移走，被占的目标不算冲突）
+  // 只有会真正执行的行才算「源会移走」：隐藏跳过（off）、校验失败（invalid）或按设置跳过只读文件的行
+  // 都不会动，别的行若以它们为目标是真实冲突，不能因为源路径在本批次里就放行。
   for (let i = 0; i < total; i += 1) {
     const item = built[i];
     rows[i] = { ...item.row, status: item.status, reasons: [...item.reasons] };
-    if (item.row.entry.selected && item.row.newName !== item.row.entry.name) {
+    const willExecute = item.row.entry.selected
+      && item.row.newName !== item.row.entry.name
+      && item.status !== 'invalid'
+      && item.status !== 'off'
+      && !(opts.readonlySkip && item.row.entry.readonly);
+    if (willExecute) {
       active[i] = 1;
       movingSources.add(item.normSource);
     }

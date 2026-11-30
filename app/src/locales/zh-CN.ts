@@ -361,6 +361,8 @@ export const zhCN: Dict = {
   'rules.title': '规则链',
   'rules.expand': '展开规则链',
   'rules.collapse': '收起规则栏',
+  'rules.pin': '固定展开',
+  'rules.unpin': '取消固定展开',
   'rules.clear': '清空规则链',
   'rules.executable': '可执行',
   'rules.conflict': '冲突',

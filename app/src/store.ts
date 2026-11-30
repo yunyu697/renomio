@@ -164,6 +164,10 @@ interface AppState {
   inspector: { open: boolean; mode: InspectorMode };
   /** 键位窗（快捷键列表与自定义）是否打开 */
   shortcutOpen: boolean;
+  /** 工作区是否处于窄窗（<1280 进、>1360 出）；规则栏据此自动折叠 */
+  layoutNarrow: boolean;
+  /** 窄窗规则栏临时展开：不参与布局，覆盖在列表上方，点击空白或 Esc 收起 */
+  rulesOverlayOpen: boolean;
   toast: Toast | null;
   ruleMenuOpen: boolean;
   dragging: boolean;
@@ -282,6 +286,13 @@ interface AppState {
   /** 展开/收起某条规则的编辑器，状态随设置持久化 */
   setRuleExpanded: (id: string, expanded: boolean) => void;
   setRulesCollapsed: (collapsed: boolean) => void;
+  /** 固定展开（仅宽窗生效）；固定后手动折叠会先取消固定 */
+  setRulesPinned: (pinned: boolean) => void;
+  /** 从折叠态展开：宽窗恢复右栏，窄窗覆盖展开 */
+  openRules: () => void;
+  /** 收起：宽窗写入 collapsed，窄窗只关临时覆盖层 */
+  closeRules: () => void;
+  setLayoutNarrow: (narrow: boolean) => void;
   setLayout: (patch: Partial<LayoutState>) => void;
   /** 记住某个输入框填过的内容（空值忽略，重复提到最前，超限淘汰最旧） */
   rememberRuleInput: (field: string, value: string) => void;
@@ -604,6 +615,8 @@ export const useApp = create<AppState>((set, get) => ({
   drawer: null,
   inspector: { open: settingsStore.value.inspectorOpen, mode: 'attrs' },
   shortcutOpen: false,
+  layoutNarrow: false,
+  rulesOverlayOpen: false,
   toast: null,
   ruleMenuOpen: false,
   dragging: false,
@@ -1288,8 +1301,52 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   setRulesCollapsed: (collapsed) => {
-    set((s) => ({ settings: { ...s.settings, ruleUi: { ...s.settings.ruleUi, collapsed } } }));
+    set((s) => ({
+      settings: {
+        ...s.settings,
+        ruleUi: { ...s.settings.ruleUi, collapsed, pinned: collapsed ? false : s.settings.ruleUi.pinned },
+      },
+    }));
     get().updateSettings({ ruleUi: get().settings.ruleUi });
+  },
+
+  setRulesPinned: (pinned) => {
+    set((s) => ({
+      settings: {
+        ...s.settings,
+        ruleUi: { ...s.settings.ruleUi, pinned, collapsed: pinned ? false : s.settings.ruleUi.collapsed },
+      },
+    }));
+    get().updateSettings({ ruleUi: get().settings.ruleUi });
+  },
+
+  openRules: () => {
+    if (get().layoutNarrow) {
+      set({ rulesOverlayOpen: true });
+      return;
+    }
+    if (get().settings.layout.view === 'compact') {
+      get().setLayout({ compactOpen: true });
+      return;
+    }
+    set((s) => ({ settings: { ...s.settings, ruleUi: { ...s.settings.ruleUi, collapsed: false } } }));
+    get().updateSettings({ ruleUi: get().settings.ruleUi });
+  },
+
+  closeRules: () => {
+    if (get().layoutNarrow) {
+      set({ rulesOverlayOpen: false });
+      return;
+    }
+    if (get().settings.layout.view === 'compact') {
+      get().setLayout({ compactOpen: false });
+      return;
+    }
+    get().setRulesCollapsed(true);
+  },
+
+  setLayoutNarrow: (narrow) => {
+    set({ layoutNarrow: narrow, rulesOverlayOpen: false });
   },
 
   setLayout: (patch) => {

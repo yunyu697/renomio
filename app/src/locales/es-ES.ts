@@ -374,6 +374,8 @@ export const esES: Dict = {
   'rules.title': 'Cadena de reglas',
   'rules.expand': 'Expandir cadena de reglas',
   'rules.collapse': 'Contraer panel de reglas',
+  'rules.pin': 'Fijar abierto',
+  'rules.unpin': 'Soltar fijación',
   'rules.clear': 'Vaciar cadena de reglas',
   'rules.executable': 'Ejecutable',
   'rules.conflict': 'Conflictos',

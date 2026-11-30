@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   listDensity: 'comfortable',
   migrationNoticeDismissed: false,
   rules: [],
-  ruleUi: { expanded: [], openId: null, collapsed: false },
+  ruleUi: { expanded: [], openId: null, collapsed: false, pinned: false },
   layout: {
     view: 'files-left',
     side: 0,

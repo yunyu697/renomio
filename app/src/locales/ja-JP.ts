@@ -374,6 +374,8 @@ export const jaJP: Dict = {
   'rules.title': 'ルールチェーン',
   'rules.expand': 'ルールチェーンを展開',
   'rules.collapse': 'ルールパネルを折りたたむ',
+  'rules.pin': '固定して展開',
+  'rules.unpin': '固定を解除',
   'rules.clear': 'ルールチェーンをクリア',
   'rules.executable': '実行可能',
   'rules.conflict': '競合',

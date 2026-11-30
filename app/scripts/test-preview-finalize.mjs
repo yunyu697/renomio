@@ -141,7 +141,11 @@ function referenceFinalize(built, opts) {
 
   const movingSources = new Set(
     rows
-      .filter((r) => r.entry.selected && r.newName !== r.entry.name)
+      .filter((r) => r.entry.selected
+        && r.newName !== r.entry.name
+        && r.status !== 'invalid'
+        && r.status !== 'off'
+        && !(opts.readonlySkip && r.entry.readonly))
       .map((r) => V.normalizePath(r.entry.path, opts.env)),
   );
 
@@ -215,7 +219,47 @@ function sameResult(a, b) {
   check('目标已存在且源不改名：判冲突', sourceStays.rows[0].status === 'conflict', sourceStays.rows[0].status);
 }
 
-// 3. 排除列表：命中项不占号，也不改名
+// 2.1 不会执行的行不能算「源会移走」：隐藏跳过行仍留在磁盘，别的行以它为目标是真实冲突
+{
+  const hidden = entry('hidden.txt', { hidden: true });
+  const normal = entry('a.txt');
+  const result = P.computePreview([hidden, normal], [], optsOf({
+    skipSystemHidden: true,
+    diskExists: { [normPath(`${DIR}\\hidden.txt`)]: true },
+    nameOverrides: { [hidden.path]: 'renamed.txt', [normal.path]: 'hidden.txt' },
+  }));
+  check('隐藏跳过行状态为 off', result.rows[0].status === 'off', result.rows[0].status);
+  check('目标指向隐藏跳过行 → 判冲突', result.rows[1].status === 'conflict' && result.rows[1].reasons[0] === t('v.exists'),
+    `${result.rows[1].status}:${result.rows[1].reasons[0]}`);
+}
+
+// 2.1b 按设置会跳过的只读行同样不算「源会移走」
+{
+  const readonly = entry('readonly.txt', { readonly: true });
+  const normal = entry('a.txt');
+  const result = P.computePreview([readonly, normal], [], optsOf({
+    readonlySkip: true,
+    diskExists: { [normPath(`${DIR}\\readonly.txt`)]: true },
+    nameOverrides: { [readonly.path]: 'renamed.txt', [normal.path]: 'readonly.txt' },
+  }));
+  check('只读跳过行保留 warn 状态', result.rows[0].status === 'warn', result.rows[0].status);
+  check('目标指向只读跳过行 → 判冲突', result.rows[1].status === 'conflict' && result.rows[1].reasons[0] === t('v.exists'),
+    `${result.rows[1].status}:${result.rows[1].reasons[0]}`);
+}
+
+{
+  const badRule = {
+    id: 'bad-empty-find', type: 'replace', enabled: true,
+    find: '', replace: 'x', regex: false, caseSensitive: false, nth: 0,
+  };
+  const result = P.computePreview([entry('a.txt')], [badRule], optsOf());
+  check('空查找词 → 行 invalid', result.rows[0].status === 'invalid', result.rows[0].status);
+  check('空查找词 → 显示规则错误', result.rows[0].reasons[0] === R.ruleError(badRule),
+    `${result.rows[0].reasons[0]} / ${R.ruleError(badRule)}`);
+  check('空查找词 → 可执行计数为 0', result.counts.ready === 0 && result.counts.invalid === 1,
+    JSON.stringify(result.counts));
+}
+
 {
   const list = [entry('a.txt'), entry('skip.tmp'), entry('b.txt')];
   const result = P.computePreview(list, [numberRule({ exclude: '*.tmp' })], optsOf());

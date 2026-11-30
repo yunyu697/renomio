@@ -1520,9 +1520,10 @@ html[data-theme="dark"] .brand-mark {
 
 .table {
   flex: 1 1 auto;
-  /* 列宽预算已按用户顺序收敛；这里禁止横向滚动，避免行背景被网格撑出、只盖住半行 */
+  /* 列放不下时保留启用列并横向滚动；表头/行用 --table-min-w 撑满内容宽度，
+     避免行底色只盖住视口这一段（§1.16） */
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: auto;
   min-height: 0;
   background: transparent;
   animation: view-in var(--ds-dur-3) ease;
@@ -1533,6 +1534,7 @@ html[data-theme="dark"] .brand-mark {
 .trow {
   display: grid;
   grid-template-columns: var(--cols);
+  min-width: var(--table-min-w, 0px);
   align-items: center;
   gap: 0;
   padding: 0 var(--ds-space-5);
@@ -1818,6 +1820,44 @@ html[data-theme="dark"] .brand-mark {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+/* 窄窗规则栏：不进分栏布局，覆盖在列表右侧；点击空白或 Esc 收起，不提供固定展开 */
+
+.rules-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--ds-color-overlay);
+  animation: rules-overlay-in var(--ds-dur-2) ease;
+}
+
+.rules-overlay-panel {
+  display: flex;
+  width: min(400px, calc(100% - 48px));
+  height: 100%;
+  min-width: 0;
+  animation: rules-slide-in var(--ds-dur-3) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rules-overlay-panel > .rules {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border-left: 1px solid var(--ds-color-line);
+  box-shadow: var(--ds-elevation-3, var(--shadow-lg));
+}
+
+@keyframes rules-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rules-slide-in {
+  from { transform: translateX(12px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
 }
 
 .panel-head {

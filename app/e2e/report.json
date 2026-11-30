@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-30T03:36:20.449Z",
+  "generatedAt": "2026-11-30T04:54:41.650Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）",
-  "passed": 471,
+  "passed": 479,
   "failed": 0,
   "results": [
     {
@@ -196,13 +196,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-11-30 11:32 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-11-30 12:51 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-30 11:32 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-30 12:51 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -688,25 +688,49 @@
       "layer": "UI",
       "name": "≤1100 窄窗：抽屉依旧在内容列底部（不降级成覆盖列表的浮层）",
       "ok": true,
-      "detail": "{\"position\":\"static\",\"mainWidth\":689,\"inMain\":true}"
+      "detail": "{\"position\":\"static\",\"mainWidth\":1028,\"inMain\":true}"
     },
     {
       "layer": "UI",
-      "name": "1272 窄窗规则链常驻、分隔条可见，不再自动收起",
+      "name": "1272 窄窗规则链自动折叠：不占分栏、无分隔条，列表头「规则链 N」入口可见",
       "ok": true,
-      "detail": "{\"innerWidth\":1272,\"btn\":{\"display\":\"none\",\"visible\":false},\"rules\":true,\"scrim\":false,\"splitter\":7}"
+      "detail": "{\"innerWidth\":1272,\"btn\":{\"display\":\"flex\",\"visible\":true},\"rules\":false,\"overlay\":false,\"splitter\":0,\"pin\":false}"
     },
     {
       "layer": "UI",
-      "name": "1272 手动收起后规则链移除，列表头「规则链 N」按钮出现",
+      "name": "1272 折叠态点击入口 → 覆盖层展开（不挤压列表、无分隔条、不可固定展开）",
       "ok": true,
-      "detail": "{\"rules\":false,\"btn\":{\"display\":\"flex\",\"visible\":true}}"
+      "detail": "{\"overlay\":true,\"rules\":true,\"splitter\":false,\"pin\":false,\"mainWidth\":1256}"
     },
     {
       "layer": "UI",
-      "name": "1272 点击入口 → 规则链原地展开（不浮层、无遮罩），分隔条恢复",
+      "name": "1272 覆盖层按 Esc 收起",
       "ok": true,
-      "detail": "{\"rules\":true,\"collapsed\":false,\"scrim\":false,\"splitter\":7}"
+      "detail": ""
+    },
+    {
+      "layer": "UI",
+      "name": "1440 宽窗规则链恢复右栏，分隔条与固定展开按钮可用",
+      "ok": true,
+      "detail": "{\"rules\":true,\"splitter\":7,\"pin\":{\"visible\":true,\"pressed\":\"false\"}}"
+    },
+    {
+      "layer": "UI",
+      "name": "宽窗点击固定展开 → aria-pressed=true",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "layer": "UI",
+      "name": "1440 手动收起后规则链移除、无覆盖层，列表头「规则链 N」按钮出现",
+      "ok": true,
+      "detail": "{\"rules\":false,\"btn\":{\"display\":\"flex\",\"visible\":true},\"overlay\":false}"
+    },
+    {
+      "layer": "UI",
+      "name": "1440 折叠态点击入口 → 规则链原地展开（不浮层），固定状态已解除",
+      "ok": true,
+      "detail": "{\"rules\":true,\"overlay\":false,\"splitter\":7,\"pinPressed\":\"false\"}"
     },
     {
       "layer": "UI",
@@ -1096,19 +1120,25 @@
       "layer": "UI",
       "name": "1100×640 @150% DPI 外层无横向溢出",
       "ok": true,
-      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"scrollHeight\":640,\"actionBottom\":640,\"actionRight\":1100,\"toolbarBottom\":101,\"dpr\":1.5,\"rulesVisible\":true}"
+      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"scrollHeight\":640,\"actionBottom\":640,\"actionRight\":1100,\"toolbarBottom\":101,\"dpr\":1.5,\"rulesVisible\":false}"
     },
     {
       "layer": "UI",
-      "name": "1100×640 @150% DPI 窄窗单列不出现表格横向滚动（列按可用宽度排布）",
+      "name": "1100×640 @150% DPI 窄窗文件表格保留全部七列（不再按宽度丢列）",
       "ok": true,
-      "detail": "{\"clientWidth\":672,\"scrollWidth\":672,\"scrollable\":false}"
+      "detail": "{\"count\":7,\"visible\":7,\"labels\":[\"名称\",\"位置\",\"大小\",\"修改时间\",\"新名称（预览）\",\"执行状态\"]}"
+    },
+    {
+      "layer": "UI",
+      "name": "900 窄窗放不下全部列时文件表格出现横向滚动条（最后一列可滚到）",
+      "ok": true,
+      "detail": "{\"clientWidth\":811,\"scrollWidth\":948,\"scrollable\":true}"
     },
     {
       "layer": "UI",
       "name": "1100×640 @150% DPI 操作条与工具栏未被裁切",
       "ok": true,
-      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"scrollHeight\":640,\"actionBottom\":640,\"actionRight\":1100,\"toolbarBottom\":101,\"dpr\":1.5,\"rulesVisible\":true}"
+      "detail": "{\"innerWidth\":1100,\"scrollWidth\":1100,\"innerHeight\":640,\"scrollHeight\":640,\"actionBottom\":640,\"actionRight\":1100,\"toolbarBottom\":101,\"dpr\":1.5,\"rulesVisible\":false}"
     },
     {
       "layer": "UI",
@@ -1118,21 +1148,39 @@
     },
     {
       "layer": "UI",
-      "name": "1100×640 @150% DPI：底部抽屉不撑破页面，抽屉头部六段与内容都可读",
+      "name": "1100×640 @150% DPI：规则链自动折叠，不占分栏、无分隔条，入口按钮可见",
       "ok": true,
-      "detail": "{\"innerWidth\":1100,\"ui\":\"hig\",\"scrollWidth\":1100,\"innerHeight\":640,\"tabsClient\":360,\"tabsScroll\":360,\"tabsDir\":\"row\",\"tabsWrap\":\"nowrap\",\"tabRect\":{\"x\":295,\"w\":360},\"mainW\":689,\"rulesW\":312,\"rulesVar\":312,\"navW\":56,\"panesW\":1028,\"panesX\":64,\"rulesX\":780,\"rulesMarginR\":0,\"panesKids\":[\"main:689@64\",\"splitter:7@763\",\"rules:312@780\"],\"viewBottom\":578,\"viewHeight\":118,\"segItems\":6,\"segOverflow\":false}"
+      "detail": "{\"rules\":false,\"splitter\":false,\"btnVisible\":true}"
     },
     {
       "layer": "UI",
-      "name": "规则链贴齐主卡右缘，宽度跟随分隔条设置（三套规范一致）",
+      "name": "1100 折叠态动态展开为覆盖层：主列宽度不变、不可固定展开、无分隔条",
       "ok": true,
-      "detail": "{\"rulesX\":780,\"rulesW\":312,\"rulesVar\":312,\"rulesMarginR\":0,\"panesX\":64,\"panesW\":1028,\"innerWidth\":1100}"
+      "detail": "{\"overlay\":true,\"rules\":true,\"splitter\":false,\"pin\":false,\"mainWidth\":1028,\"overlayWidth\":400}"
+    },
+    {
+      "layer": "UI",
+      "name": "1100 覆盖层按 Esc 收起，规则链回到折叠态",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "layer": "UI",
+      "name": "1100×640 @150% DPI：底部抽屉不撑破页面，抽屉头部六段与内容都可读",
+      "ok": true,
+      "detail": "{\"innerWidth\":1100,\"ui\":\"hig\",\"scrollWidth\":1100,\"innerHeight\":640,\"tabsClient\":360,\"tabsScroll\":360,\"tabsDir\":\"row\",\"tabsWrap\":\"nowrap\",\"tabRect\":{\"x\":295,\"w\":360},\"mainW\":1028,\"navW\":56,\"panesW\":1028,\"panesX\":64,\"rules\":false,\"viewBottom\":578,\"viewHeight\":118,\"segItems\":6,\"segOverflow\":false}"
+    },
+    {
+      "layer": "UI",
+      "name": "1100 窄窗自动折叠后文件列表独占分栏，规则链不占宽度",
+      "ok": true,
+      "detail": "{\"mainW\":1028,\"panesW\":1028,\"panesX\":64,\"innerWidth\":1100,\"rules\":false}"
     },
     {
       "layer": "UI",
       "name": "「清空列表」先弹二次确认，文案写明只移出列表、磁盘文件不动，且弹层不越出内容列",
       "ok": true,
-      "detail": "{\"text\":\"列表中的 11 个对象会被移出，磁盘上的文件不会被删除或修改。取消清空\",\"rows\":11,\"confirmLeft\":738,\"mainRight\":753}"
+      "detail": "{\"text\":\"列表中的 11 个对象会被移出，磁盘上的文件不会被删除或修改。取消清空\",\"rows\":11,\"confirmLeft\":993,\"mainRight\":1092}"
     },
     {
       "layer": "UI",
@@ -1636,7 +1684,7 @@
       "layer": "UI",
       "name": "所有开关滑块居中（上下等间隙、开态贴右关态贴左、滑块为正圆）",
       "ok": true,
-      "detail": "{\"seen\":135,\"bad\":0,\"samples\":[]}"
+      "detail": "{\"seen\":111,\"bad\":0,\"samples\":[]}"
     },
     {
       "layer": "UI",
@@ -1648,7 +1696,7 @@
       "layer": "UI",
       "name": "五种预设视图、五种窗口规模：控件文字截断 = 0",
       "ok": true,
-      "detail": "{\"clipped\":0,\"horizontal\":0,\"truncated\":0,\"combos\":25,\"pageOverflow\":0,\"switchBad\":0,\"switchSeen\":135,\"samples\":[]}"
+      "detail": "{\"clipped\":0,\"horizontal\":0,\"truncated\":0,\"combos\":25,\"pageOverflow\":0,\"switchBad\":0,\"switchSeen\":111,\"samples\":[]}"
     },
     {
       "layer": "UI",
@@ -1810,7 +1858,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx2psmeu1\",\"jumpState\":{\"openId\":\"rmx2psmeu1\",\"detail\":1,\"focused\":\"rmx2psmeu1\"}}"
+      "detail": "{\"firstRuleId\":\"rmx2sldq31\",\"jumpState\":{\"openId\":\"rmx2sldq31\",\"detail\":1,\"focused\":\"rmx2sldq31\"}}"
     },
     {
       "layer": "UI",
@@ -2194,7 +2242,7 @@
       "layer": "UI",
       "name": "两个标记都留空时规则卡就地报错，且不会把名字整串删空",
       "ok": true,
-      "detail": "{\"delMarkerErr\":\"Between mode needs at least one of the two markers\",\"delMarkerRow\":{\"name\":\"旧照片 001.jpg\",\"unchanged\":true}}"
+      "detail": "{\"delMarkerErr\":\"Between mode needs at least one of the two markers\",\"delMarkerRow\":{\"name\":\"旧照片 001.jpg\",\"unchanged\":false}}"
     },
     {
       "layer": "UI",
@@ -2272,7 +2320,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/30, 11:35 AM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/30, 12:53 PM\"}"
     },
     {
       "layer": "UI",
@@ -2350,7 +2398,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796009734098.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796014435107.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2554,7 +2602,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/11/30 11:35:433 条 · 仅映射预览还原删除"
+      "detail": "2026/11/30 12:54:043 条 · 仅映射预览还原删除"
     },
     {
       "layer": "UI",
@@ -2614,7 +2662,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-11-30 11:35 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-11-30 12:54 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",

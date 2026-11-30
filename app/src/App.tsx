@@ -46,6 +46,9 @@ export function App() {
   const migration = useApp((s) => s.migration);
   const settings = useApp((s) => s.settings);
   const setLayout = useApp((s) => s.setLayout);
+  const setLayoutNarrow = useApp((s) => s.setLayoutNarrow);
+  const rulesOverlayOpen = useApp((s) => s.rulesOverlayOpen);
+  const closeRules = useApp((s) => s.closeRules);
   const panesRef = useRef<HTMLDivElement | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const [dragSize, setDragSize] = useState<number | null>(null);
@@ -88,6 +91,11 @@ export function App() {
   useEffect(() => {
     if (!narrow) setNavExpanded(false);
   }, [narrow]);
+
+  /** 窄窗判定同步给 store：规则栏据此自动折叠；宽度切换时关闭临时覆盖层。 */
+  useEffect(() => {
+    setLayoutNarrow(narrow);
+  }, [narrow, setLayoutNarrow]);
 
   /** 拖动分隔条调整当前视图的规则栏尺寸；松手写进设置，重启后保留。 */
   const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -167,14 +175,28 @@ export function App() {
     </div>
   );
 
-  // 三套规范共用同一行为：规则链收起后从布局里移除，靠列表头的「规则链 N」按钮恢复。
-  const showRules = !settings.ruleUi.collapsed;
+  // 宽窗：固定展开或手动展开时把规则栏放进布局；手动折叠后从布局移除，靠列表头按钮恢复。
+  // 窄窗：规则栏不进布局，完全靠临时覆盖层（点击列表头按钮展开），因此不会被固定展开。
+  const pinnedRules = !!settings.ruleUi.pinned;
+  const wideRulesOpen = pinnedRules || !settings.ruleUi.collapsed;
+  const showRules = !narrow && wideRulesOpen;
   const rulesLayer = showRules ? <RulesPanel /> : null;
+  const narrowRulesLayer = narrow && rulesOverlayOpen ? (
+    <div
+      className="rules-overlay"
+      data-testid="rules-overlay"
+      onPointerDown={closeRules}
+    >
+      <div className="rules-overlay-panel" onPointerDown={(e) => e.stopPropagation()}>
+        <RulesPanel allowPin={false} onCollapse={closeRules} />
+      </div>
+    </div>
+  ) : null;
   const panes = compact ? (
     <>
       <MainPane />
       {compactBar}
-      {layout.compactOpen && <RulesPanel />}
+      {layout.compactOpen && <RulesPanel onCollapse={() => setLayout({ compactOpen: false })} />}
     </>
   ) : rulesFirst ? (
     <>
@@ -352,7 +374,9 @@ export function App() {
       if (!mod && !e.altKey) {
         if (e.key === 'Escape') {
           dropResetRef.current();
-          if (state.previewOpen) state.closePreview();
+          // 窄窗规则覆盖层在最上层：Esc 先收起它，不误关底部检查器/设置抽屉
+          if (state.layoutNarrow && state.rulesOverlayOpen) state.closeRules();
+          else if (state.previewOpen) state.closePreview();
           else if (state.inspector.open) state.closeInspector();
           else if (state.drawer) state.closeDrawer();
           else if (state.ruleMenuOpen) useApp.setState({ ruleMenuOpen: false });
@@ -457,6 +481,7 @@ export function App() {
             } as CSSProperties}
           >
             {panes}
+            {narrowRulesLayer}
           </div>
         </div>
       </div>

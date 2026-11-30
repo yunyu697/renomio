@@ -644,21 +644,7 @@ html[data-ui="material"] .hig-insp-side-btn {
   background: var(--ds-color-surface-2);
 }
 
-/* M3 列表按设计稿响应式：宽窗保留六列，≤1000 收成名称/新名称/状态三列 */
-@media (max-width: 1000px) {
-  html[data-ui="material"] .table {
-    --cols: 34px minmax(150px, 1.55fr) minmax(150px, 1.2fr) 94px !important;
-  }
-
-  html[data-ui="material"] .thead > :nth-child(3),
-  html[data-ui="material"] .thead > :nth-child(4),
-  html[data-ui="material"] .thead > :nth-child(5),
-  html[data-ui="material"] .trow > :nth-child(3),
-  html[data-ui="material"] .trow > :nth-child(4),
-  html[data-ui="material"] .trow > :nth-child(5) {
-    display: none;
-  }
-}
+/* M3 列表与 HIG/Fluent 同口径：窄窗保留全部列并允许表格横向滚动，不再隐藏位置/大小/修改时间 */
 
 /* 列表头只保留设计稿的「筛选 / 列 / 清空 / 规则链」，低频入口交给检查器与快捷键 */
 html[data-ui="material"] .list-actions [data-testid="edit-meta"] {
