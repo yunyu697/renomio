@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-30T07:06:43.657Z",
+  "generatedAt": "2026-11-30T08:57:37.818Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）",
-  "passed": 488,
+  "passed": 485,
   "failed": 0,
   "results": [
     {
@@ -94,7 +94,7 @@
       "layer": "UI",
       "name": "选中行高亮覆盖整行（无横向溢出，最后一列也在底色内）",
       "ok": true,
-      "detail": "{\"selected\":true,\"tableClient\":1083,\"tableScroll\":1083,\"rowClient\":1083,\"rowScroll\":1083,\"rowRight\":1092,\"lastRight\":1080,\"bg\":\"rgb(237, 241, 255)\"}"
+      "detail": "{\"selected\":true,\"tableClient\":1422,\"tableScroll\":1422,\"rowClient\":1422,\"rowScroll\":1422,\"rowRight\":1431,\"lastRight\":1419,\"bg\":\"rgb(237, 241, 255)\"}"
     },
     {
       "layer": "UI",
@@ -106,7 +106,7 @@
       "layer": "UI",
       "name": "状态列：表头文字与行内徽标左缘对齐（偏差 ≤1px）",
       "ok": true,
-      "detail": "textL=990.00 chipL=990.00 Δ=0.00"
+      "detail": "textL=1329.00 chipL=1329.00 Δ=0.00"
     },
     {
       "layer": "UI",
@@ -196,13 +196,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-11-30 15:03 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-11-30 16:54 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-30 15:03 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-11-30 16:54 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -692,69 +692,51 @@
     },
     {
       "layer": "UI",
-      "name": "1272 窄窗规则链自动折叠：不占分栏、无分隔条，列表头「规则链 N」入口可见",
+      "name": "1272 未固定：列表头无「规则链 N」入口、不占分栏，浮层处于收起态",
       "ok": true,
-      "detail": "{\"innerWidth\":1272,\"btn\":{\"display\":\"flex\",\"visible\":true},\"rules\":false,\"overlay\":false,\"splitter\":0,\"pin\":false}"
+      "detail": "{\"innerWidth\":1272,\"toolbarEntry\":false,\"paneRules\":false,\"peek\":true,\"peekOpen\":\"false\",\"splitter\":false,\"mainWidth\":1256}"
     },
     {
       "layer": "UI",
-      "name": "1272 折叠态点击入口 → 覆盖层展开（不挤压列表、无分隔条、不可固定展开）",
+      "name": "1272 贴右缘 → 浮层延迟浮出（贴窗口右缘、宽 400、不挤压列表）",
       "ok": true,
-      "detail": "{\"overlay\":true,\"rules\":true,\"splitter\":false,\"pin\":false,\"mainWidth\":1256}"
+      "detail": "{\"open\":\"true\",\"panel\":true,\"rightGap\":0,\"panelWidth\":400,\"paneRules\":false,\"splitter\":false,\"mainWidth\":1256}"
     },
     {
       "layer": "UI",
-      "name": "1272 覆盖层按 Esc 收起",
+      "name": "1272 指针离开 → 浮层自动折叠回收起态",
       "ok": true,
       "detail": ""
     },
     {
       "layer": "UI",
-      "name": "1272 鼠标贴右缘 → 规则链动态浮出（不点按钮、不遮挡成遮罩层、不挤压列表）",
+      "name": "1272 热区获焦 → 浮层展开且只点亮左缘分隔线（1px 渐隐提示，面板不位移）",
       "ok": true,
-      "detail": "{\"drawer\":true,\"rules\":true,\"overlay\":false,\"rightGap\":0,\"mainWidth\":1256}"
+      "detail": "{\"kbd\":true,\"open\":\"true\",\"borderLeft\":\"rgb(130, 155, 255)\",\"cueContent\":\"\\\"\\\"\",\"cueWidth\":\"1px\",\"cueOpacity\":0.92,\"shifted\":871}"
     },
     {
       "layer": "UI",
-      "name": "1272 指针移开右缘与面板 → 浮出的规则链自动收回",
+      "name": "1272 键盘浮层按 Esc 收起，焦点回到右缘热区",
       "ok": true,
-      "detail": ""
+      "detail": "{\"open\":\"false\",\"active\":\"rules-edge\"}"
     },
     {
       "layer": "UI",
-      "name": "1440 宽窗规则链恢复右栏，分隔条与固定展开按钮可用",
+      "name": "1440 浮层展开时可见固定按钮且处于未固定态，不占分栏",
       "ok": true,
-      "detail": "{\"rules\":true,\"splitter\":7,\"pin\":{\"visible\":true,\"pressed\":\"false\"}}"
+      "detail": "{\"open\":\"true\",\"paneRules\":false,\"pin\":\"false\",\"mainWidth\":1424}"
     },
     {
       "layer": "UI",
-      "name": "宽窗点击固定展开 → aria-pressed=true",
+      "name": "1440 点击固定 → 转常驻分栏（有分隔条、浮层让位、aria-pressed=true）",
       "ok": true,
-      "detail": ""
+      "detail": "{\"open\":\"none\",\"paneRules\":true,\"splitter\":7,\"pin\":\"true\",\"mainWidth\":1085}"
     },
     {
       "layer": "UI",
-      "name": "1440 手动收起后规则链移除、无覆盖层，列表头「规则链 N」按钮出现",
+      "name": "1440 取消固定 → 立刻回到自动折叠态（分栏消失、浮层收起、列表恢复宽度）",
       "ok": true,
-      "detail": "{\"rules\":false,\"btn\":{\"display\":\"flex\",\"visible\":true},\"overlay\":false}"
-    },
-    {
-      "layer": "UI",
-      "name": "1440 折叠态贴右缘 → 规则链浮层动态展开，不占布局宽度",
-      "ok": true,
-      "detail": "{\"drawer\":true,\"paneRules\":false,\"mainWidth\":1424}"
-    },
-    {
-      "layer": "UI",
-      "name": "1440 指针离开面板 → 浮层收回，列表宽度不变",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "layer": "UI",
-      "name": "1440 折叠态点击入口 → 规则链原地展开（不浮层），固定状态已解除",
-      "ok": true,
-      "detail": "{\"rules\":true,\"overlay\":false,\"splitter\":7,\"pinPressed\":\"false\"}"
+      "detail": "{\"paneRules\":false,\"splitter\":false,\"open\":\"false\",\"pin\":null,\"mainWidth\":1424}"
     },
     {
       "layer": "UI",
@@ -772,7 +754,7 @@
       "layer": "UI",
       "name": "底部检查器展开：提示条与检查器矩形不相交",
       "ok": true,
-      "detail": "pill=[1004,625,1424,663] dock=[9,675,1092,839]"
+      "detail": "pill=[1004,625,1424,663] dock=[9,675,1431,839]"
     },
     {
       "layer": "UI",
@@ -784,7 +766,7 @@
       "layer": "UI",
       "name": "HIG 检查器属性页为缩略图 + 文件概览 + 右侧动作三栏，属性写回默认收起",
       "ok": true,
-      "detail": "{\"w\":104,\"h\":76,\"cols\":[\"104px\",\"687px\",\"238px\"],\"side\":true,\"sideButtons\":[\"编辑元数据\",\"加入整理队列\"],\"opsDisplay\":\"none\"}"
+      "detail": "{\"w\":104,\"h\":76,\"cols\":[\"104px\",\"1026px\",\"238px\"],\"side\":true,\"sideButtons\":[\"编辑元数据\",\"加入整理队列\"],\"opsDisplay\":\"none\"}"
     },
     {
       "layer": "UI",
@@ -1172,19 +1154,19 @@
     },
     {
       "layer": "UI",
-      "name": "1100×640 @150% DPI：规则链自动折叠，不占分栏、无分隔条，入口按钮可见",
+      "name": "1100×640 @150% DPI：未固定时不占分栏、无分隔条、无列表头入口，浮层收起",
       "ok": true,
-      "detail": "{\"rules\":false,\"splitter\":false,\"btnVisible\":true}"
+      "detail": "{\"paneRules\":false,\"splitter\":false,\"peekOpen\":\"false\",\"toolbarEntry\":false}"
     },
     {
       "layer": "UI",
-      "name": "1100 折叠态动态展开为覆盖层：主列宽度不变、不可固定展开、无分隔条",
+      "name": "1100 贴右缘 → 浮层浮出，主列宽度不变、无分隔条",
       "ok": true,
-      "detail": "{\"overlay\":true,\"rules\":true,\"splitter\":false,\"pin\":false,\"mainWidth\":1028,\"overlayWidth\":400}"
+      "detail": "{\"open\":\"true\",\"panelWidth\":400,\"rightGap\":0,\"splitter\":false,\"mainWidth\":1028}"
     },
     {
       "layer": "UI",
-      "name": "1100 覆盖层按 Esc 收起，规则链回到折叠态",
+      "name": "1100 指针离开 → 浮层自动折叠",
       "ok": true,
       "detail": ""
     },
@@ -1204,7 +1186,7 @@
       "layer": "UI",
       "name": "「清空列表」先弹二次确认，文案写明只移出列表、磁盘文件不动，且弹层不越出内容列",
       "ok": true,
-      "detail": "{\"text\":\"列表中的 11 个对象会被移出，磁盘上的文件不会被删除或修改。取消清空\",\"rows\":11,\"confirmLeft\":993,\"mainRight\":1092}"
+      "detail": "{\"text\":\"列表中的 11 个对象会被移出，磁盘上的文件不会被删除或修改。取消清空\",\"rows\":11,\"confirmLeft\":1077,\"mainRight\":1092}"
     },
     {
       "layer": "UI",
@@ -1228,7 +1210,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "load_rule_history,env_info,startup_report,plugin:event|listen,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "load_rule_history,startup_report,plugin:event|listen,env_info,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -1646,9 +1628,15 @@
     },
     {
       "layer": "UI",
-      "name": "键位窗列出 5 条全局快捷键",
+      "name": "键位窗列出 6 条全局快捷键（含规则链）",
       "ok": true,
-      "detail": "5"
+      "detail": "6"
+    },
+    {
+      "layer": "UI",
+      "name": "规则链快捷键默认不占键位，显示「未设置」并给出预设芯片",
+      "ok": true,
+      "detail": "Not set / 4 个预设"
     },
     {
       "layer": "UI",
@@ -1832,31 +1820,25 @@
     },
     {
       "layer": "UI",
-      "name": "紧凑视图 + M3：规则链收起时列表头入口仍可见（不再被误判成已展开而隐藏）",
+      "name": "紧凑视图 + M3：紧凑条收起规则区，且不再有列表头入口与面板内收起按钮",
       "ok": true,
-      "detail": "{\"open\":false,\"toggle\":\"false\",\"display\":\"flex\",\"visible\":true,\"expanded\":\"false\"}"
+      "detail": "{\"panel\":false,\"toggle\":\"false\",\"toolbarEntry\":false,\"collapseBtn\":false}"
     },
     {
       "layer": "UI",
-      "name": "紧凑视图 + M3：入口点开后底部面板出现，入口转为隐藏态",
+      "name": "紧凑视图 + M3：紧凑条点开后底部规则面板出现且可交互",
       "ok": true,
-      "detail": "{\"open\":true,\"toggle\":\"true\",\"display\":\"none\"}"
+      "detail": "{\"panel\":true,\"toggle\":\"true\",\"paneRules\":true}"
     },
     {
       "layer": "UI",
-      "name": "1100 窄窗 + 紧凑视图：无紧凑条、无底部面板，列表头入口可见",
+      "name": "1100 窄窗 + 紧凑视图：无列表头入口、规则区不占分栏，入口退到右缘浮层",
       "ok": true,
-      "detail": "{\"innerWidth\":1100,\"toggle\":false,\"panel\":false,\"overlay\":false,\"visible\":true}"
+      "detail": "{\"innerWidth\":1100,\"narrow\":\"true\",\"toggle\":false,\"panel\":false,\"toolbarEntry\":false,\"peekOpen\":\"false\"}"
     },
     {
       "layer": "UI",
-      "name": "1100 窄窗 + 紧凑视图：入口打开的是覆盖层（与其它视图一致）",
-      "ok": true,
-      "detail": "{\"overlay\":true,\"toggle\":false,\"panel\":false}"
-    },
-    {
-      "layer": "UI",
-      "name": "1100 窄窗 + 紧凑视图：覆盖层按 Esc 收起",
+      "name": "1100 窄窗 + 紧凑视图：贴右缘仍能唤出规则浮层",
       "ok": true,
       "detail": ""
     },
@@ -1912,7 +1894,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx2xb5cb1\",\"jumpState\":{\"openId\":\"rmx2xb5cb1\",\"detail\":1,\"focused\":\"rmx2xb5cb1\"}}"
+      "detail": "{\"firstRuleId\":\"rmx319tz71\",\"jumpState\":{\"openId\":\"rmx319tz71\",\"detail\":1,\"focused\":\"rmx319tz71\"}}"
     },
     {
       "layer": "UI",
@@ -2374,7 +2356,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/30, 03:05 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 11/30, 04:56 PM\"}"
     },
     {
       "layer": "UI",
@@ -2452,7 +2434,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796022356105.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796029012821.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2656,7 +2638,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/11/30 15:06:053 条 · 仅映射预览还原删除"
+      "detail": "2026/11/30 16:57:023 条 · 仅映射预览还原删除"
     },
     {
       "layer": "UI",
@@ -2716,7 +2698,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-11-30 15:06 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-11-30 16:57 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",
@@ -2997,7 +2979,7 @@
     "28-snapshot-preview-before.png",
     "29-snapshot-preview.png",
     "29b-snapshot-restored.png",
-    "30-rules-entry-1272.png",
+    "30-rules-two-state-1272.png",
     "30-settings-dialog-hig.png",
     "30-snapshot-undo.png",
     "drag-line-fluent.png",
