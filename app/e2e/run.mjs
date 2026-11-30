@@ -23,6 +23,12 @@ const SKINS_JSON = path.join(HERE, `skins${RUN_TAG}.json`);
 const SKIP_REAL_FS = process.env.E2E_SKIP_REAL_FS === '1';
 const SETTINGS_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'settings-dialog.tokens.json'), 'utf8'));
 const SKIN_TOKENS = SETTINGS_TOKENS.skins[TARGET_UI] || SETTINGS_TOKENS.skins.hig;
+/** 规则链右缘浮层的几何期望值全部来自 design/rules-peek.tokens.json，用例里不写死数值。 */
+const PEEK_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'rules-peek.tokens.json'), 'utf8'));
+const PEEK = PEEK_TOKENS.global;
+/** 按运行期实际皮肤取值：圆角与列表右缘内衬随皮肤结构不同 */
+const peekSkin = (ui) => ({ ...PEEK, ...(PEEK_TOKENS.skins[ui] || PEEK_TOKENS.skins.hig) });
+const pct = (ratio) => `${Math.round(ratio * 1000) / 10}%`;
 let HTTP_PORT = Number(process.env.E2E_PORT || 4173);
 let CDP_PORT = Number(process.env.E2E_CDP_PORT || 9333);
 const RUN_LOG = path.join(HERE, `run${RUN_TAG}.log`);
@@ -2161,14 +2167,16 @@ async function main() {
     })()`);
     check(
       'UI',
-      '1272 进热区即亮提示线：3px × 200…260px、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）',
+      `1272 进热区即亮提示线：宽 ${PEEK.cueWidth}px、高 min(${PEEK.cueHeight}, ${Math.round(PEEK.cueMaxHeightRatio * 100)}% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）`,
       armedCue.armed === 'true' && armedCue.open === 'false'
-        && armedCue.edgeW === 32 && armedCue.edgeH === armedCue.tableH
+        && armedCue.edgeW === PEEK.zoneWidth && armedCue.edgeH === armedCue.tableH
         && Math.abs(armedCue.edgeTop - armedCue.tableTop) <= 1
         && armedCue.edgeH < armedCue.innerHeight
-        && armedCue.cueW === '3px'
-        && parseFloat(armedCue.cueH) >= 200 && parseFloat(armedCue.cueH) <= 260
-        && armedCue.cueOpacity > 0.5 && armedCue.cueMask.includes('gradient'),
+        && armedCue.cueW === `${PEEK.cueWidth}px`
+        && Math.abs(parseFloat(armedCue.cueH)
+          - Math.min(PEEK.cueHeight, PEEK.cueMaxHeightRatio * armedCue.edgeH)) <= 1
+        // 采样点落在 cueFadeMs 渐变中途，故只判"已经可见"；终值见 PEEK.cueArmedOpacity
+        && armedCue.cueOpacity >= 0.5 && armedCue.cueMask.includes('gradient'),
       JSON.stringify(armedCue),
     );
 
@@ -2193,19 +2201,21 @@ async function main() {
         cardRightGap: Math.round(window.innerWidth - document.querySelector('.main .table').getBoundingClientRect().right),
       };
     })()`);
-    // 列表右缘到窗口的留白，三套皮肤结构不同，期望值取各自实渲染实测：
-    // HIG 工作区四周 8px 内衬（卡片右缘距窗口 9 = 8 内衬 + 1 边框）、Fluent 通栏平铺无卡片（0）、M3 主区 16px 内衬（16）
-    const PEEK_CARD_GAP = { hig: 9, fluent: 0, material: 16 };
+    // 列表右缘到窗口的留白是皮肤结构值（见 tokens.skins.*.mainInset）：
+    // HIG 工作区内衬 + 卡片描边、Fluent 通栏平铺无卡片、M3 主区内衬，三者本就不同
+    const peekOpenSkin = peekSkin(peekOpen.ui);
     check(
       'UI',
-      '1272 贴右缘 → 浮层延迟浮出（右 20 / 上 20 / 下 12、宽 320、不挤压列表）',
-      peekOpen.open === 'true' && peekOpen.panel && peekOpen.rightGap === 20
-        && peekOpen.topGap === 20 && peekOpen.bottomGap === 12 && peekOpen.panelWidth === 320
+      `1272 贴右缘 → 浮层延迟浮出（右/上让 ${PEEK.panelInset}、下让 ${PEEK.panelInsetBottom}、宽 ${PEEK.panelMaxWidth}、不挤压列表）`,
+      peekOpen.open === 'true' && peekOpen.panel
+        && peekOpen.rightGap === PEEK.panelInset
+        && peekOpen.topGap === PEEK.panelInset && peekOpen.bottomGap === PEEK.panelInsetBottom
+        && peekOpen.panelWidth === PEEK.panelMaxWidth
         && !peekOpen.paneRules && !peekOpen.splitter && peekOpen.mainWidth > 700
         // 浮层模式下没有规则链分栏，列表右缘留白必须是该皮肤自己的设计值，不能被推到窗口边缘
         && peekOpen.cardRightGap !== undefined
-        && Math.abs(peekOpen.cardRightGap - (PEEK_CARD_GAP[peekOpen.ui] ?? -99)) <= 1,
-      JSON.stringify(peekOpen),
+        && Math.abs(peekOpen.cardRightGap - peekOpenSkin.mainInset) <= 1,
+      JSON.stringify({ ...peekOpen, expectCardGap: peekOpenSkin.mainInset }),
     );
 
     // 指针不动再等 900ms：展开后热区不能被 pointer-events 关掉，否则会「开—收—开」自抖
@@ -2259,6 +2269,7 @@ async function main() {
         panelRadius: panel ? getComputedStyle(panel).borderTopLeftRadius : '',
         panelH: pr ? Math.round(pr.height) : 0,
         shifted: pr ? Math.round(pr.left) : 0,
+        ui: document.documentElement.dataset.ui,
       };
     })()`);
     const accentRgb = await evaluate(`(() => {
@@ -2272,19 +2283,23 @@ async function main() {
       el.remove();
       return c;
     })()`);
+    const peekKbdSkin = peekSkin(peekKbd.ui);
     check(
       'UI',
-      '1272 热区获焦 → 浮层展开，光带按 04 规格画在面板外侧（2px 竖线 left -3px + 44px 渐隐 left -46px），不压内容',
+      `1272 热区获焦 → 浮层展开，光带画在面板外侧（${PEEK.lineWidth}px 竖线 left −${PEEK.lineOffsetX} + ${PEEK.fadeWidth}px 渐隐 left −${PEEK.fadeOffsetX}），不压内容`,
       peekKbd.kbd && peekKbd.open === 'true'
-        && peekKbd.lineContent !== 'none' && peekKbd.lineWidth === '2px'
-        && peekKbd.lineLeft === '-3px' && peekKbd.lineOpacity > 0.9
-        && /10%/.test(peekKbd.lineMask) && /90%/.test(peekKbd.lineMask)
-        && peekKbd.cueContent !== 'none' && peekKbd.cueWidth === '44px'
-        && peekKbd.cueLeft === '-46px' && peekKbd.cueOpacity > 0.9
-        && /14%/.test(peekKbd.cueMask) && /86%/.test(peekKbd.cueMask)
-        && peekKbd.cueTop === peekKbd.panelRadius
+        && peekKbd.lineContent !== 'none' && peekKbd.lineWidth === `${PEEK.lineWidth}px`
+        && peekKbd.lineLeft === `-${PEEK.lineOffsetX}px` && peekKbd.lineOpacity >= 0.9
+        && peekKbd.lineMask.includes(pct(PEEK.lineMaskStops[1]))
+        && peekKbd.lineMask.includes(pct(PEEK.lineMaskStops[2]))
+        && peekKbd.cueContent !== 'none' && peekKbd.cueWidth === `${PEEK.fadeWidth}px`
+        && peekKbd.cueLeft === `-${PEEK.fadeOffsetX}px` && peekKbd.cueOpacity >= 0.9
+        && peekKbd.cueMask.includes(pct(PEEK.fadeMaskStops[1]))
+        && peekKbd.cueMask.includes(pct(PEEK.fadeMaskStops[2]))
+        && parseFloat(peekKbd.cueTop) === peekKbdSkin.panelRadius
+        && parseFloat(peekKbd.cueBottom) === peekKbdSkin.panelRadius
         && accentRgb !== '' && peekKbd.innerBorderLeft !== accentRgb,
-      JSON.stringify({ ...peekKbd, accentRgb }),
+      JSON.stringify({ ...peekKbd, accentRgb, expectRadius: peekKbdSkin.panelRadius }),
     );
     await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
     await sleep(300);
@@ -3259,8 +3274,9 @@ async function main() {
     })()`);
     check(
       'UI',
-      '1100 贴右缘 → 浮层浮出（右侧留 20px），主列宽度不变、无分隔条',
-      narrowPeek.open === 'true' && narrowPeek.rightGap === 20 && narrowPeek.panelWidth > 280
+      `1100 贴右缘 → 浮层浮出（右侧让 ${PEEK.panelInset}px），主列宽度不变、无分隔条`,
+      narrowPeek.open === 'true' && narrowPeek.rightGap === PEEK.panelInset
+        && narrowPeek.panelWidth === PEEK.panelMaxWidth
         && !narrowPeek.splitter && narrowPeek.mainWidth === narrowMainBefore,
       JSON.stringify(narrowPeek),
     );
