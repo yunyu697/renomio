@@ -1393,6 +1393,7 @@ export const esES: Dict = {
   'v.replaced': 'Caracteres ilegales reemplazados por «{char}»',
   'v.duplicate': 'Mismo destino que la fila {row} de este lote',
   'v.exists': 'Ya existe un archivo con el mismo nombre en el destino',
+  'v.parentMoved': 'Su carpeta "{dir}" se renombra a "{to}" en este lote; renombra primero la carpeta sola',
   'v.unchanged': 'El nombre no cambia',
   'v.varPending': 'Calculando el hash del contenido…',
   'v.varFailed': 'Error al calcular el hash: {message}',

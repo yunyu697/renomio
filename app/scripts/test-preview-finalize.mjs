@@ -150,21 +150,41 @@ function referenceFinalize(built, opts) {
     }
   });
 
-  // 目标已存在：反复整表重算，直到不再出现新冲突
+  // 父目录改名与本批次腾空互相影响：反复整表重算，直到不再出现新的 invalid / conflict。
+  // 这里刻意每轮都把「会动的目录」和「会腾空的源」从当前状态整表重建，不沿用上一轮的集合。
+  const separator = env.separator;
+  const inside = (child, parent) => child !== parent && child.startsWith(parent.endsWith(separator) ? parent : `${parent}${separator}`);
   for (;;) {
+    let touched = false;
+
+    // 先判目标已存在（父目录自己撞车时不该连带拦下子项）
     const moving = new Set();
     built.forEach((item, index) => {
-      if (executes(index) && rows[index].status !== 'conflict') moving.add(item.normSource);
+      if (executes(index) && rows[index].status !== 'conflict' && rows[index].status !== 'invalid') moving.add(item.normSource);
     });
-    let touched = false;
     built.forEach((item, index) => {
-      if (!executes(index) || rows[index].status === 'conflict') return;
+      if (!executes(index) || rows[index].status === 'conflict' || rows[index].status === 'invalid') return;
       if (opts.diskExists[item.normTarget] && item.normTarget !== item.normSource && !moving.has(item.normTarget)) {
         rows[index].status = 'conflict';
         rows[index].reasons = [t('v.exists')];
         touched = true;
       }
     });
+
+    // 再拦父目录改名的子项（core 先挪临时名再改父目录，子项执行必然失败）
+    const movingDirs = built
+      .map((item, index) => ({ item, index }))
+      .filter(({ item, index }) => executes(index) && rows[index].status !== 'conflict' && rows[index].status !== 'invalid' && item.row.entry.isDir)
+      .map(({ item }) => ({ source: item.normSource, name: item.row.entry.name, newName: item.row.newName }));
+    built.forEach((item, index) => {
+      if (!executes(index) || rows[index].status === 'conflict' || rows[index].status === 'invalid') return;
+      const dir = movingDirs.find((candidate) => inside(item.normSource, candidate.source));
+      if (!dir) return;
+      rows[index].status = 'invalid';
+      rows[index].reasons = [t('v.parentMoved', { dir: dir.name, to: dir.newName })];
+      touched = true;
+    });
+
     if (!touched) break;
   }
 
@@ -268,6 +288,56 @@ function sameResult(a, b) {
   check('冲突行的源不算腾空（重名场景）',
     result.rows[2].status === 'conflict' && result.rows[2].reasons[0] === t('v.exists'),
     `${result.rows[2].status}:${result.rows[2].reasons[0]}`);
+}
+
+// 2.3 父目录在本批改名：子项执行必然失败（core 先挪临时名再改父目录，子项源/临时名都会失效）
+{
+  const dir = entry('photos', { isDir: true, parent: DIR, path: `${DIR}\\photos` });
+  const child = entry('a.txt', { parent: `${DIR}\\photos`, path: `${DIR}\\photos\\a.txt` });
+  const nested = entry('deep.txt', { parent: `${DIR}\\photos\\sub`, path: `${DIR}\\photos\\sub\\deep.txt` });
+  const result = P.computePreview([dir, child, nested], [], optsOf({
+    nameOverrides: { [dir.path]: 'albums', [child.path]: 'b.txt', [nested.path]: 'deep2.txt' },
+  }));
+  check('父目录改名：目录本身 ready', result.rows[0].status === 'ready', result.rows[0].status);
+  check('父目录改名：直接子项 invalid', result.rows[1].status === 'invalid', result.rows[1].status);
+  check('父目录改名：孙项也 invalid', result.rows[2].status === 'invalid', result.rows[2].status);
+  check('父目录改名：原因带目录与新名',
+    result.rows[1].reasons[0] === t('v.parentMoved', { dir: 'photos', to: 'albums' }), result.rows[1].reasons[0]);
+  check('父目录改名：计数 invalid=2', result.counts.invalid === 2, JSON.stringify(result.counts));
+}
+
+// 2.3b 父目录改名被取消执行（目标已存在 → conflict）时，子项不受影响
+{
+  const dir = entry('photos', { isDir: true, parent: DIR, path: `${DIR}\\photos` });
+  const child = entry('a.txt', { parent: `${DIR}\\photos`, path: `${DIR}\\photos\\a.txt` });
+  const result = P.computePreview([dir, child], [], optsOf({
+    diskExists: { [normPath(`${DIR}\\albums`)]: true },
+    nameOverrides: { [dir.path]: 'albums', [child.path]: 'b.txt' },
+  }));
+  check('父目录冲突：目录 conflict', result.rows[0].status === 'conflict', `${result.rows[0].status}:${result.rows[0].reasons[0]}`);
+  check('父目录冲突：子项仍可执行', result.rows[1].status === 'ready', result.rows[1].status);
+}
+
+// 2.3c 目录未勾选时子项照常执行（没有父目录改名这回事）
+{
+  const dir = entry('photos', { isDir: true, parent: DIR, path: `${DIR}\\photos`, selected: false });
+  const child = entry('a.txt', { parent: `${DIR}\\photos`, path: `${DIR}\\photos\\a.txt` });
+  const result = P.computePreview([dir, child], [], optsOf({
+    nameOverrides: { [dir.path]: 'albums', [child.path]: 'b.txt' },
+  }));
+  check('目录未勾选：目录 off', result.rows[0].status === 'off', result.rows[0].status);
+  check('目录未勾选：子项 ready', result.rows[1].status === 'ready', result.rows[1].status);
+}
+
+// 2.3d 父目录改名但子项未勾选：子项本来就不执行，不需要拦
+{
+  const dir = entry('photos', { isDir: true, parent: DIR, path: `${DIR}\\photos` });
+  const child = entry('a.txt', { parent: `${DIR}\\photos`, path: `${DIR}\\photos\\a.txt`, selected: false });
+  const result = P.computePreview([dir, child], [], optsOf({
+    nameOverrides: { [dir.path]: 'albums', [child.path]: 'b.txt' },
+  }));
+  check('父目录改名且子项未选：目录 ready', result.rows[0].status === 'ready', result.rows[0].status);
+  check('父目录改名且子项未选：子项保持 off', result.rows[1].status === 'off', result.rows[1].status);
 }
 {
   // 场景 b：a→b、b→d 且 d 已存在（b 判目标已存在冲突）→ a 也必须冲突

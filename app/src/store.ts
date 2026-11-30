@@ -24,6 +24,7 @@ import { conflictOf, DEFAULT_SHORTCUTS, normalizeBinding, type ShortcutId } from
 import { createRuleDefaults } from './lib/ruleDefaults';
 import { splitName, joinName, normalizeRules } from './lib/rules';
 import { normalizePath, targetPath } from './lib/validate';
+import { dropPathKeys } from './lib/pathCache';
 import type {
   AppSettings, ApplyItemDto, ApplyOutcome, ApplyProgress, Batch, BatchSummary, ConflictPolicy,
   DuplicateReportDto, Entry, EntryFacts, EnvInfo, InspectorMode, LayoutState, ListTab, MetadataInfo, MetaFields, MigrationInfo,
@@ -261,6 +262,8 @@ interface AppState {
   closeMetaEditor: () => void;
   /** 元数据写入后刷新列表里的 size/mtime（桌面端重新扫描） */
   refreshEntriesFromDisk: (paths: string[]) => Promise<void>;
+  /** 让这些路径的嗅探/元数据/哈希缓存失效（文件内容或属性变了之后必须调用，否则预览会用旧值取名） */
+  forgetPathCaches: (paths: string[]) => void;
   clearAll: () => void;
   applyCurrentFilter: () => void;
   setSearch: (value: string) => void;
@@ -795,6 +798,8 @@ export const useApp = create<AppState>((set, get) => ({
         let added = 0;
         let existed = 0;
         let updated = 0;
+        // 重新加入已有路径时文件可能已被外部改动：这些路径的嗅探/元数据/哈希缓存必须失效
+        const touched: string[] = [];
         // 加入序号只增不减：删掉条目后不复用，保证「恢复添加顺序」的先后关系稳定
         let seq = merged.reduce((max, e) => Math.max(max, e.addedSeq ?? 0), 0);
         for (const entry of incoming) {
@@ -807,6 +812,7 @@ export const useApp = create<AppState>((set, get) => ({
             if (prev.size !== entry.size || prev.modified !== entry.modified) {
               merged[at] = { ...entry, id: prev.id, selected: prev.selected };
               updated += 1;
+              touched.push(entry.path);
             }
             continue;
           }
@@ -815,8 +821,11 @@ export const useApp = create<AppState>((set, get) => ({
           indexByKey.set(key, merged.length);
           merged.push({ ...entry, addedSeq: ++seq });
           added += 1;
+          // 同一路径以前被移除过：清掉旧缓存，避免新的嗅探/哈希沿用上次的结论
+          touched.push(entry.path);
         }
         set({ entries: merged, scanning: false });
+        if (touched.length) get().forgetPathCaches(touched);
         // 最近目录：输入路径是目录时记一条（子项 parent 等于该路径即可判定）
         for (const path of paths) {
           const key = normalizePath(path, state.env);
@@ -1157,20 +1166,46 @@ export const useApp = create<AppState>((set, get) => ({
       });
       const byKey = new Map<string, ScanEntryDto>();
       for (const item of res.entries) byKey.set(normalizePath(item.path, env), item);
+      let touched: string[] = [];
       set((s) => ({
         entries: s.entries.map((e) => {
           const hit = byKey.get(normalizePath(e.path, env));
-          return hit ? { ...e, size: hit.size, modified: hit.modified, readonly: hit.readonly } : e;
+          if (!hit) return e;
+          // 元数据写回改了文件内容/时间：旧的嗅探扩展名、字段快照、内容哈希都不能再用
+          if (hit.size !== e.size || hit.modified !== e.modified) touched = [...touched, e.path];
+          return { ...e, size: hit.size, modified: hit.modified, readonly: hit.readonly };
         }),
       }));
+      if (touched.length) get().forgetPathCaches(touched);
     } catch {
       // 刷新失败不影响已完成的写入结果
     }
   },
 
+  forgetPathCaches: (paths) => {
+    if (!paths.length) return;
+    set((s) => {
+      const metaFields = dropPathKeys(s.metaFields, paths, s.env);
+      const sniffTypes = dropPathKeys(s.sniffTypes, paths, s.env);
+      const fileFacts = dropPathKeys(s.fileFacts, paths, s.env);
+      if (metaFields === s.metaFields && sniffTypes === s.sniffTypes && fileFacts === s.fileFacts) return {};
+      return { metaFields, sniffTypes, fileFacts };
+    });
+  },
+
   clearAll: () => {
-    // 列表清空后手填名必须一起清：否则重新拖入同路径文件会凭空带回旧名字
-    set({ entries: [], nameOverrides: {}, rules: get().rules, openRuleId: null });
+    // 列表清空后手填名必须一起清：否则重新拖入同路径文件会凭空带回旧名字；
+    // 以路径为键的嗅探/元数据/哈希缓存与磁盘存在性检查也一并归零，避免下次加入同路径时读到旧值
+    set({
+      entries: [],
+      nameOverrides: {},
+      metaFields: {},
+      sniffTypes: {},
+      fileFacts: {},
+      diskExists: {},
+      rules: get().rules,
+      openRuleId: null,
+    });
   },
 
   applyCurrentFilter: () => {

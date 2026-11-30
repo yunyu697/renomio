@@ -1393,6 +1393,7 @@ export const enUS: Dict = {
   'v.replaced': 'Illegal characters replaced with “{char}”',
   'v.duplicate': 'Same target as row {row} in this batch',
   'v.exists': 'A file with the same name already exists at the target',
+  'v.parentMoved': 'Its folder "{dir}" is renamed to "{to}" in this batch; rename the folder on its own first',
   'v.unchanged': 'Name unchanged',
   'v.varPending': 'Calculating content hash…',
   'v.varFailed': 'Content hash failed: {message}',

@@ -1393,6 +1393,7 @@ export const zhTW: Dict = {
   'v.replaced': '非法字元已取代為「{char}」',
   'v.duplicate': '與本批次第 {row} 列目標重名',
   'v.exists': '目標位置已存在同名檔案',
+  'v.parentMoved': '所在資料夾「{dir}」本批次改名為「{to}」，請先單獨改名該資料夾',
   'v.unchanged': '名稱未變更',
   'v.varPending': '正在計算內容雜湊…',
   'v.varFailed': '內容雜湊計算失敗：{message}',

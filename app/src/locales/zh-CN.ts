@@ -1401,6 +1401,7 @@ export const zhCN: Dict = {
   'v.replaced': '非法字符已替换为 “{char}”',
   'v.duplicate': '与本批次第 {row} 行目标重名',
   'v.exists': '目标位置已存在同名文件',
+  'v.parentMoved': '所在文件夹「{dir}」本批次改名为「{to}」，请先单独改名该文件夹',
   'v.unchanged': '名称未变更',
   'v.varPending': '正在计算内容哈希…',
   'v.varFailed': '内容哈希计算失败：{message}',

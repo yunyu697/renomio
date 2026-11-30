@@ -1393,6 +1393,7 @@ export const jaJP: Dict = {
   'v.replaced': '不正文字を「{char}」に置換しました',
   'v.duplicate': 'このバッチの {row} 行目と同じ移動先です',
   'v.exists': '移動先に同名ファイルが存在します',
+  'v.parentMoved': '親フォルダー「{dir}」がこのバッチで「{to}」に改名されます。先にフォルダーだけを改名してください',
   'v.unchanged': '名前は変更されていません',
   'v.varPending': '内容ハッシュを計算中…',
   'v.varFailed': '内容ハッシュの計算に失敗しました：{message}',

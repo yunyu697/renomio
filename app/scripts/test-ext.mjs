@@ -114,6 +114,10 @@ check('store 两处预览重算都走 previewOptionsFrom 且传 sniff（应为 2
   previewCallSites === 2 && sniffOpts === 2, `${previewCallSites}/${sniffOpts}`);
 const previewSrc = readFileSync(path.join(appRoot, 'src', 'lib', 'preview.ts'), 'utf8');
 check('preview 把每条文件的嗅探值放进 ApplyContext', previewSrc.includes('sniff: opts.sniff?.[entry.path]'));
+// 文件被外部改动 / 元数据写回后，以路径为键的嗅探缓存必须失效，否则改名仍按旧格式取值
+check('store 用 dropPathKeys 失效路径缓存', storeSrc.includes("import { dropPathKeys } from './lib/pathCache'") && storeSrc.includes('dropPathKeys(s.sniffTypes'));
+check('重新加入已改动文件时失效缓存', storeSrc.includes('touched.push(entry.path)') && storeSrc.includes('get().forgetPathCaches(touched)'));
+check('元数据写回后失效缓存', /refreshEntriesFromDisk[\s\S]{0,1600}forgetPathCaches\(touched\)/.test(storeSrc));
 // 真正的预览管线在 usePreview 缓存里：漏接这里会让「界面显示不纠正」而与后端对齐假象共存
 const hookSrc = readFileSync(path.join(appRoot, 'src', 'hooks', 'usePreview.ts'), 'utf8');
 check(

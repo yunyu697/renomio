@@ -479,7 +479,14 @@ export function reorderRows(
   return { built, numbers };
 }
 
-/** 顺序相关的收尾：批次内重名、目标已存在、计数。逐条结果可跨顺序复用，这里每次都基于副本重算 */
+/** child 是否位于 parent 之下（两边都已 normalizePath：分隔符统一、大小写按平台折叠） */
+export function isPathInside(child: string, parent: string, separator: string): boolean {
+  if (child === parent) return false;
+  const prefix = parent.endsWith(separator) ? parent : `${parent}${separator}`;
+  return child.startsWith(prefix);
+}
+
+/** 顺序相关的收尾：批次内重名、目标已存在、父目录改名、计数。逐条结果可跨顺序复用，这里每次都基于副本重算 */
 export function finalizePreview(built: BuiltRow[], opts: PreviewOptions): PreviewResult {
   const total = built.length;
   const rows: PreviewRow[] = new Array(total);
@@ -514,27 +521,51 @@ export function finalizePreview(built: BuiltRow[], opts: PreviewOptions): Previe
     }
   }
 
-  // 目标已存在：本批次别的行若先把该路径腾空，就不算冲突。
-  // 但「会腾空」的集合本身取决于谁被执行——被判成冲突的行不会真的移动，它的源仍留在磁盘上。
-  // 所以必须反复收缩这个集合直到不再产生新冲突（每轮至少多一行冲突，最多 total 轮收敛），
-  // 否则会出现「预览显示可执行、执行时报目标已存在」。
+  // 两个跨行依赖要一起收敛：
+  // 1) 父目录在本批次里改名：子项的临时名落在旧父路径下，core 先整体挪临时名、再把父目录改走，
+  //    子项随后既找不到源也找不到临时名，执行必然失败 → 拦下子项（父项照常可执行）。
+  // 2) 目标已存在：本批次别的行若先把该路径腾空，就不算冲突；但「会腾空」的集合本身取决于谁被执行。
+  // 两件事互相影响（拦下子项后它的源会留在磁盘，可能让原本「源会腾空」的目标变冲突），所以按单调收缩
+  // 反复跑到不动点：每轮至少多一行不能再执行，最多 total 轮收敛。
+  const stillMoves = (i: number) => active[i] && rows[i].status !== 'conflict' && rows[i].status !== 'invalid';
   let changed = total > 0;
   let guard = 0;
   while (changed && guard <= total) {
     guard += 1;
     changed = false;
+
+    // 先判「目标已存在」：父目录自己撞车时不该连带把子项也拦下（父项不执行，子项照常可改）
     const movingSources = new Set<string>();
     for (let i = 0; i < total; i += 1) {
-      if (active[i] && rows[i].status !== 'conflict') movingSources.add(built[i].normSource);
+      if (stillMoves(i)) movingSources.add(built[i].normSource);
     }
     for (let i = 0; i < total; i += 1) {
-      if (!active[i] || rows[i].status === 'conflict') continue;
+      if (!stillMoves(i)) continue;
       const item = built[i];
       if (opts.diskExists[item.normTarget]
         && item.normTarget !== item.normSource
         && !movingSources.has(item.normTarget)) {
         rows[i].status = 'conflict';
         rows[i].reasons = [t('v.exists')];
+        changed = true;
+      }
+    }
+
+    // 再拦「父目录在本批改名」的子项；被拦下的子项源留在磁盘，可能让上一段放过一行，
+    // 所以循环会再跑一轮让「目标已存在」重新判定
+    const movingDirs: { source: string; name: string; newName: string }[] = [];
+    for (let i = 0; i < total; i += 1) {
+      if (stillMoves(i) && built[i].row.entry.isDir) {
+        movingDirs.push({ source: built[i].normSource, name: built[i].row.entry.name, newName: built[i].row.newName });
+      }
+    }
+    if (movingDirs.length) {
+      for (let i = 0; i < total; i += 1) {
+        if (!stillMoves(i)) continue;
+        const dir = movingDirs.find((item) => isPathInside(built[i].normSource, item.source, opts.env.separator));
+        if (!dir) continue;
+        rows[i].status = 'invalid';
+        rows[i].reasons = [t('v.parentMoved', { dir: dir.name, to: dir.newName })];
         changed = true;
       }
     }
