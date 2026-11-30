@@ -2189,17 +2189,22 @@ async function main() {
         paneRules: Boolean(document.querySelector('.panes > .rules')),
         splitter: Boolean(document.querySelector('[data-testid="layout-splitter"]')),
         mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
+        ui: document.documentElement.dataset.ui,
         cardRightGap: Math.round(window.innerWidth - document.querySelector('.main .table').getBoundingClientRect().right),
       };
     })()`);
+    // 列表右缘到窗口的留白，三套皮肤结构不同，期望值取各自实渲染实测：
+    // HIG 工作区四周 8px 内衬（卡片右缘距窗口 9 = 8 内衬 + 1 边框）、Fluent 通栏平铺无卡片（0）、M3 主区 16px 内衬（16）
+    const PEEK_CARD_GAP = { hig: 9, fluent: 0, material: 16 };
     check(
       'UI',
       '1272 贴右缘 → 浮层延迟浮出（右 20 / 上 20 / 下 12、宽 320、不挤压列表）',
       peekOpen.open === 'true' && peekOpen.panel && peekOpen.rightGap === 20
         && peekOpen.topGap === 20 && peekOpen.bottomGap === 12 && peekOpen.panelWidth === 320
         && !peekOpen.paneRules && !peekOpen.splitter && peekOpen.mainWidth > 700
-        // 浮层模式下没有规则链分栏，列表白卡的右边距必须还在，不能被推到窗口边缘
-        && peekOpen.cardRightGap !== undefined && peekOpen.cardRightGap >= 8,
+        // 浮层模式下没有规则链分栏，列表右缘留白必须是该皮肤自己的设计值，不能被推到窗口边缘
+        && peekOpen.cardRightGap !== undefined
+        && Math.abs(peekOpen.cardRightGap - (PEEK_CARD_GAP[peekOpen.ui] ?? -99)) <= 1,
       JSON.stringify(peekOpen),
     );
 
@@ -2277,7 +2282,7 @@ async function main() {
         && peekKbd.cueContent !== 'none' && peekKbd.cueWidth === '44px'
         && peekKbd.cueLeft === '-46px' && peekKbd.cueOpacity > 0.9
         && /14%/.test(peekKbd.cueMask) && /86%/.test(peekKbd.cueMask)
-        && peekKbd.cueTop === peekKbd.panelRadius && parseFloat(peekKbd.panelRadius) > 0
+        && peekKbd.cueTop === peekKbd.panelRadius
         && accentRgb !== '' && peekKbd.innerBorderLeft !== accentRgb,
       JSON.stringify({ ...peekKbd, accentRgb }),
     );

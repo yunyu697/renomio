@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T19:26:31.283Z",
+  "generatedAt": "2026-11-30T19:59:03.145Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：material",
@@ -208,13 +208,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-12-01 03:22 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-12-01 03:55 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-01 03:22 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-01 03:55 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -712,13 +712,13 @@
       "layer": "UI",
       "name": "1272 进热区即亮提示线：3px × 200…260px、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"3px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.851106,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 12%, rgb(0, 0, 0) 88%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"3px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.851119,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 12%, rgb(0, 0, 0) 88%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
       "name": "1272 贴右缘 → 浮层延迟浮出（右 20 / 上 20 / 下 12、宽 320、不挤压列表）",
       "ok": true,
-      "detail": "{\"open\":\"true\",\"panel\":true,\"rightGap\":20,\"topGap\":20,\"bottomGap\":12,\"panelWidth\":320,\"paneRules\":false,\"splitter\":false,\"mainWidth\":1202,\"cardRightGap\":16}"
+      "detail": "{\"open\":\"true\",\"panel\":true,\"rightGap\":20,\"topGap\":20,\"bottomGap\":12,\"panelWidth\":320,\"paneRules\":false,\"splitter\":false,\"mainWidth\":1202,\"ui\":\"material\",\"cardRightGap\":16}"
     },
     {
       "layer": "UI",
@@ -1924,7 +1924,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx3nqj8u1\",\"jumpState\":{\"openId\":\"rmx3nqj8u1\",\"detail\":1,\"focused\":\"rmx3nqj8u1\"}}"
+      "detail": "{\"firstRuleId\":\"rmx3owa6z1\",\"jumpState\":{\"openId\":\"rmx3owa6z1\",\"detail\":1,\"focused\":\"rmx3owa6z1\"}}"
     },
     {
       "layer": "UI",
@@ -2386,7 +2386,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/1, 03:25 AM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/1, 03:58 AM\"}"
     },
     {
       "layer": "UI",
@@ -2464,7 +2464,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796066744093.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796068692772.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2668,7 +2668,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/1 03:25:543 条 · 仅映射预览还原删除"
+      "detail": "2026/12/1 03:58:223 条 · 仅映射预览还原删除"
     },
     {
       "layer": "UI",
@@ -2728,7 +2728,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-01 03:25 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-12-01 03:58 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",
