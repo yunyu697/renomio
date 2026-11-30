@@ -15,7 +15,8 @@
 
 ## 版本说明
 
-- [1.3.10](releases/Renomio-1.3.10-RELEASE-NOTES.md) — 规则链收成「固定 / 自动折叠」两态、右缘焦点指示与延迟，当前正式版
+- [1.4.0](releases/Renomio-1.4.0-RELEASE-NOTES.md) — 规则链右缘「分隔线渐隐」提示与触发区收口（方案 04），当前正式版
+- [1.3.10](releases/Renomio-1.3.10-RELEASE-NOTES.md) — 规则链收成「固定 / 自动折叠」两态、右缘焦点指示与延迟
 - [1.3.9](releases/Renomio-1.3.9-RELEASE-NOTES.md) — 父子同批改名与改名缓存失效修复
 - [1.3.8](releases/Renomio-1.3.8-RELEASE-NOTES.md) — 预览冲突单调收敛、预览选项统一来源、`<IF:>` 运算符
 - [1.3.7](releases/Renomio-1.3.7-RELEASE-NOTES.md) — 规则链贴右缘自动展开、紧凑视图入口与例外词长度变化修复
