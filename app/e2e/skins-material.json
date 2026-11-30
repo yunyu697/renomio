@@ -1,0 +1,113 @@
+{
+  "hig": {
+    "attr": "hig",
+    "titleH": 47,
+    "toolbarH": 54,
+    "mainRadius": "14px",
+    "mainBg": "rgb(255, 255, 255)",
+    "workspaceBg": "rgb(238, 241, 246)",
+    "listHeadBg": "rgba(0, 0, 0, 0)",
+    "tableBg": "rgba(0, 0, 0, 0)",
+    "tableRadius": "0px",
+    "pathH": 41,
+    "listHeadH": 44,
+    "theadH": 31,
+    "rowH": 42,
+    "rulesBg": "rgb(248, 248, 250)",
+    "pathRadius": "0px",
+    "navDisplay": "none",
+    "navW": 0,
+    "rulesWidth": 312,
+    "rulesVar": 312,
+    "dwHeadH": 44,
+    "dwBodyH": 118,
+    "inspectorH": 164,
+    "settingsCenterY": 23,
+    "settingsH": 32,
+    "winCenters": [
+      23,
+      23,
+      23
+    ],
+    "winHeights": [
+      30,
+      30,
+      30
+    ],
+    "planGroup": "none"
+  },
+  "fluent": {
+    "attr": "fluent",
+    "titleH": 38,
+    "toolbarH": 53,
+    "mainRadius": "0px",
+    "mainBg": "rgb(255, 255, 255)",
+    "workspaceBg": "rgb(255, 255, 255)",
+    "listHeadBg": "rgb(255, 255, 255)",
+    "tableBg": "rgba(0, 0, 0, 0)",
+    "tableRadius": "0px",
+    "pathH": 39,
+    "listHeadH": 44,
+    "theadH": 31,
+    "rowH": 39,
+    "rulesBg": "rgb(250, 250, 250)",
+    "pathRadius": "0px",
+    "navDisplay": "flex",
+    "navW": 54,
+    "rulesWidth": 320,
+    "rulesVar": 320,
+    "dwHeadH": 44,
+    "dwBodyH": 119,
+    "inspectorH": 164,
+    "settingsCenterY": 18.5,
+    "settingsH": 28,
+    "winCenters": [
+      18.5,
+      18.5,
+      18.5
+    ],
+    "winHeights": [
+      28,
+      28,
+      28
+    ],
+    "planGroup": "none"
+  },
+  "material": {
+    "attr": "material",
+    "titleH": 56,
+    "toolbarH": 58,
+    "mainRadius": "0px",
+    "mainBg": "rgba(0, 0, 0, 0)",
+    "workspaceBg": "rgb(254, 247, 255)",
+    "listHeadBg": "rgb(255, 255, 255)",
+    "tableBg": "rgb(255, 255, 255)",
+    "tableRadius": "20px",
+    "pathH": 38,
+    "listHeadH": 44,
+    "theadH": 34,
+    "rowH": 47,
+    "rulesBg": "rgb(255, 255, 255)",
+    "pathRadius": "999px",
+    "navDisplay": "flex",
+    "navW": 54,
+    "rulesWidth": 306,
+    "rulesVar": 306,
+    "dwHeadH": 44,
+    "dwBodyH": 126,
+    "inspectorH": 170,
+    "settingsCenterY": 28,
+    "settingsH": 34,
+    "winCenters": [
+      28,
+      28,
+      28
+    ],
+    "winHeights": [
+      34,
+      34,
+      34
+    ],
+    "planGroup": "none"
+  }
+}

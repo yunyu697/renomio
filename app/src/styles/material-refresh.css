@@ -233,8 +233,11 @@ html[data-ui="material"] .splitter {
   background: transparent;
 }
 
-/* 列表与规则链共用 32px 分隔槽：线两侧各 16px（M3 4dp 网格），且线顶底与两张卡片对齐。 */
-html[data-ui="material"] .panes[data-view="files-left"] > .main {
+/* 列表与规则链共用 32px 分隔槽：线两侧各 16px（M3 4dp 网格），且线顶底与两张卡片对齐。
+   只在规则链真的停靠成侧栏（存在 .rules 分栏）时才让出右内边距；
+   规则链走右缘浮层（peek）时没有分栏，主区的 16px 右边距必须保留，
+   否则白卡会一路铺到窗口边缘、圆角被裁掉，看起来就是「右侧边距没了」。 */
+html[data-ui="material"] .panes[data-view="files-left"]:has(> .rules) > .main {
   padding-right: 0;
 }
 
@@ -653,17 +656,7 @@ html[data-ui="material"] .list-actions [data-testid="edit-meta"] {
 
 /* 路径条按设计稿只放路径与筛选；布局切换在列表头动作区 */
 
-@media (max-width: 1180px) {
-  html[data-ui="material"] .pathbar .right > .switch-row:nth-child(4) {
-    display: none;
-  }
-}
-
-@media (max-width: 1000px) {
-  html[data-ui="material"] .pathbar .right > .switch-row:nth-child(3) {
-    display: none;
-  }
-}
+/* 扫描三选项（遍历 / 目录 / 隐藏）三套皮肤同一口径：窄窗也全部保留，不再按断点藏标签 */
 
 /* 检查器属性页宽窗三栏；≤1100 收起右侧动作，与设计稿断点一致 */
 html[data-ui="material"] .hig-insp-split {

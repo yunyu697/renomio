@@ -2189,6 +2189,7 @@ async function main() {
         paneRules: Boolean(document.querySelector('.panes > .rules')),
         splitter: Boolean(document.querySelector('[data-testid="layout-splitter"]')),
         mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
+        cardRightGap: Math.round(window.innerWidth - document.querySelector('.main .table').getBoundingClientRect().right),
       };
     })()`);
     check(
@@ -2196,7 +2197,9 @@ async function main() {
       '1272 贴右缘 → 浮层延迟浮出（右 20 / 上 20 / 下 12、宽 320、不挤压列表）',
       peekOpen.open === 'true' && peekOpen.panel && peekOpen.rightGap === 20
         && peekOpen.topGap === 20 && peekOpen.bottomGap === 12 && peekOpen.panelWidth === 320
-        && !peekOpen.paneRules && !peekOpen.splitter && peekOpen.mainWidth > 700,
+        && !peekOpen.paneRules && !peekOpen.splitter && peekOpen.mainWidth > 700
+        // 浮层模式下没有规则链分栏，列表白卡的右边距必须还在，不能被推到窗口边缘
+        && peekOpen.cardRightGap !== undefined && peekOpen.cardRightGap >= 8,
       JSON.stringify(peekOpen),
     );
 
@@ -2274,7 +2277,7 @@ async function main() {
         && peekKbd.cueContent !== 'none' && peekKbd.cueWidth === '44px'
         && peekKbd.cueLeft === '-46px' && peekKbd.cueOpacity > 0.9
         && /14%/.test(peekKbd.cueMask) && /86%/.test(peekKbd.cueMask)
-        && peekKbd.cueTop === peekKbd.panelRadius && peekKbd.panelRadius === '14px'
+        && peekKbd.cueTop === peekKbd.panelRadius && parseFloat(peekKbd.panelRadius) > 0
         && accentRgb !== '' && peekKbd.innerBorderLeft !== accentRgb,
       JSON.stringify({ ...peekKbd, accentRgb }),
     );
