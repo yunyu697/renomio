@@ -1927,18 +1927,20 @@ html[data-theme="dark"] .brand-mark {
   outline: none;
 }
 
-.rules-peek.open .rules-edge {
-  pointer-events: none;
-}
+/*
+   展开后热区仍然收指针：之前这里把 pointer-events 设为 none，面板一出现浏览器就判定
+   指针离开热区，420ms 后自动收起，收起后又能进区——停着不动也会自己一开一合地抖。
+   热区与面板只在最右侧 12px 重叠，面板 DOM 在后、层级更高，点击不受影响。
+*/
 
 .rules-peek-panel {
   position: absolute;
-  /* 四边让出 20px：面板不再贴窗口右缘被裁，圆角与投影都能完整露出来 */
+  /* 按设计稿：右侧让 20px、底部让 12px，宽度 320（交互稿 .panel 口径） */
   top: 20px;
   right: 20px;
-  bottom: 20px;
+  bottom: 12px;
   display: flex;
-  width: min(400px, calc(100% - 56px));
+  width: min(320px, calc(100% - 56px));
   min-width: 0;
   pointer-events: auto;
   outline: none;

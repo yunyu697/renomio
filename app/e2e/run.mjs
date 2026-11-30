@@ -2193,11 +2193,24 @@ async function main() {
     })()`);
     check(
       'UI',
-      '1272 贴右缘 → 浮层延迟浮出（四边让出 20px、宽 400、不挤压列表）',
+      '1272 贴右缘 → 浮层延迟浮出（右 20 / 上 20 / 下 12、宽 320、不挤压列表）',
       peekOpen.open === 'true' && peekOpen.panel && peekOpen.rightGap === 20
-        && peekOpen.topGap === 20 && peekOpen.bottomGap === 20 && peekOpen.panelWidth === 400
+        && peekOpen.topGap === 20 && peekOpen.bottomGap === 12 && peekOpen.panelWidth === 320
         && !peekOpen.paneRules && !peekOpen.splitter && peekOpen.mainWidth > 700,
       JSON.stringify(peekOpen),
+    );
+
+    // 指针不动再等 900ms：展开后热区不能被 pointer-events 关掉，否则会「开—收—开」自抖
+    await sleep(900);
+    check(
+      'UI',
+      '1272 指针停在热区不动 → 浮层保持展开（不会自己一开一合）',
+      await evaluate(`(() => {
+        const w = document.querySelector('[data-testid="rules-peek"]');
+        const p = document.querySelector('[data-testid="rules-peek-panel"]');
+        return w?.getAttribute('data-open') === 'true' && Boolean(p)
+          && getComputedStyle(document.querySelector('[data-testid="rules-edge"]')).pointerEvents !== 'none';
+      })()`),
     );
 
     // 指针离开 → 420ms 后自动折叠
