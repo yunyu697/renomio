@@ -448,6 +448,30 @@ async function main() {
     const hiddenDefault = await evaluate(`document.querySelector('[data-testid="switch-hidden"]')?.getAttribute('aria-checked')`);
     check('UI', '「含隐藏文件」开关默认开启', hiddenDefault === 'true', String(hiddenDefault));
 
+    // 窄窗回归：扫描选项「遍历 / 目录 / 隐藏」的标签必须一直在。
+    // 曾经有 @media (max-width:1280px){ .pathbar .switch-row .lbl{display:none} }，
+    // 把三个两字标签藏成裸开关，用户实机驳回；这里按真实窄视口渲染度量，不再用写死期望值。
+    await viewport(1000, 800, 1);
+    await sleep(300);
+    const narrowBar = await evaluate(`(() => {
+      const rows = [...document.querySelectorAll('.pathbar .switch-row')];
+      const labels = rows.map((r) => r.querySelector('.lbl'));
+      const visible = labels.filter((l) => l && l.getBoundingClientRect().width > 0 && getComputedStyle(l).display !== 'none');
+      const bar = document.querySelector('.pathbar').getBoundingClientRect();
+      return {
+        rows: rows.length,
+        visible: visible.length,
+        texts: visible.map((l) => l.textContent.trim()),
+        overflow: Math.round(bar.right - document.documentElement.clientWidth),
+        h: Math.round(bar.height),
+        width: document.documentElement.clientWidth,
+      };
+    })()`);
+    check('UI', '窄窗（1000px）扫描选项三个标签仍可见', narrowBar.width === 1000 && narrowBar.rows === 3 && narrowBar.visible === 3, JSON.stringify(narrowBar));
+    check('UI', '窄窗（1000px）路径条不溢出、不折行', narrowBar.overflow <= 1 && narrowBar.h <= 44, JSON.stringify(narrowBar));
+    await send('Emulation.clearDeviceMetricsOverride');
+    await sleep(200);
+
     // 窗口权限声明（配置层，不发请求、不启动窗口）
     const capabilities = JSON.parse(
       fs.readFileSync(path.join(APP_ROOT, 'src-tauri', 'capabilities', 'default.json'), 'utf8'),

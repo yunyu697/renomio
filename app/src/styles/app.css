@@ -2053,6 +2053,40 @@ html[data-theme="dark"] .brand-mark {
   min-height: 0;
 }
 
+/* 规则链滚动条：换成 10px 细覆盖式滑块。
+   WebView2 默认给的是 18px 带上下箭头的经典滚动条，它贴在面板/分栏右缘会把右侧留白
+   和圆角一起吃成直角，看着像一条灰白的竖条（用户按「指示线/右边距」反馈过两次）。
+   这里不写 scrollbar-width（写了会让 ::-webkit-scrollbar 整体失效），只留滑块与透明轨道。 */
+.rule-list::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.rule-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rule-list::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ds-color-text) 20%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+  min-height: 40px;
+}
+
+.rule-list::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ds-color-text) 32%, transparent);
+  background-clip: padding-box;
+}
+
+.rule-list::-webkit-scrollbar-button,
+.rule-list::-webkit-scrollbar-corner {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
 /* 上下分栏 / 底部面板：规则链改为横向平铺——冲突汇总立左栏，规则卡片沿宽度铺开；
    之前这类宽而矮的区域把规则压成一列，可视条目太少 */
 
@@ -4348,13 +4382,8 @@ body.marquee-active * {
   to { opacity: 1; transform: none; }
 }
 
-/* 窄窗：扫描选项只留开关本体，标签改为悬停提示，避免路径条被挤到折行 */
-
-@media (max-width: 1280px) {
-  .pathbar .switch-row .lbl {
-    display: none;
-  }
-}
+/* 窄窗：扫描选项的标签始终保留（三个标签总共约 120px，比让用户猜裸开关便宜）。
+   空间不够时先让路径胶囊与筛选胶囊收缩，开关组本身 flex:0 0 auto 不参与挤压。 */
 
 /* 空列表：仍保留设计稿的表头与列头，空态落在表体里 */
 .tbody > .table-empty {
