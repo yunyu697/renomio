@@ -1,13 +1,19 @@
 {
-  "version": 1,
+  "version": 2,
   "component": "rules-peek",
-  "note": "规则链右缘浮层的触发与指示几何。方案 04「分隔线渐隐」，2026-11-30 定稿。",
+  "note": "规则链右缘浮层的触发与指示几何。方案 04「分隔线渐隐」。v2 按交互稿 .panel::before/::after 原规格改回外侧光带（v1 误把光带画进面板内侧）。",
+  "source": {
+    "prototype": "Renomio-1.3.11-焦点指示与设置间距-交互稿.html",
+    "cssRef": "第 146-183 行 .panel::before / .panel::after / 收起态",
+    "mapRef": "第 491 / 493 行 实现映射"
+  },
   "global": {
     "zoneWidth": 32,
     "openDelayMs": 200,
     "closeDelayMs": 420,
     "panelInset": 20,
     "panelMaxWidth": 400,
+    "panelWidthPrototype": 320,
     "cueWidth": 3,
     "cueHeight": 260,
     "cueMaxHeightRatio": 0.6,
@@ -18,9 +24,15 @@
     "cueFadeOutMs": 120,
     "slideDurationMs": 300,
     "slideEasing": "cubic-bezier(0.22, 1, 0.36, 1)",
-    "lineWidth": 1,
+    "lineWidth": 2,
+    "lineOffsetX": 3,
+    "lineMaskStops": [0, 0.1, 0.9, 1],
     "fadeWidth": 44,
-    "fadeStops": [0.22, 0.08, 0]
+    "fadeOffsetX": 46,
+    "fadeStops": [0, 0.04, 0.12, 0.24],
+    "fadeStopPositions": [0, 0.24, 0.54, 1],
+    "fadeMaskStops": [0, 0.14, 0.86, 1],
+    "expandedOpacity": 1
   },
   "zone": {
     "bound": "file-list",
@@ -38,8 +50,10 @@
     "e2e": [
       "热区高度等于 .main .table 高度，顶部按钮行落在热区外",
       "收起态提示线：宽 3px、高 260px（不超过区间 60%）、竖向 mask 两端淡出",
-      "展开态：面板 inset 20px、四角圆角、左缘分隔线为强调色 + 44px 向外渐隐",
-      "指示线竖向范围 = 面板高 - 2 × 圆角半径，不进入圆角"
+      "展开态：面板 inset 20px、四角圆角",
+      "展开态 ::before：宽 2px、left -3px、实色强调、竖向 mask 10%/90%",
+      "展开态 ::after：宽 44px、left -46px、横向 4%/12%/24% 三档、竖向 mask 14%/86%",
+      "光带不进入面板内侧：::after 的 left 必须为负值，且 ::before/::after 竖向范围 = 面板高 - 2 × 圆角半径"
     ]
   }
 }

@@ -2216,29 +2216,54 @@ async function main() {
       const wrap = document.querySelector('[data-testid="rules-peek"]');
       const panel = document.querySelector('[data-testid="rules-peek-panel"]');
       const inner = panel?.firstElementChild;
+      const line = panel ? getComputedStyle(panel, '::before') : null;
       const cue = panel ? getComputedStyle(panel, '::after') : null;
       const pr = panel?.getBoundingClientRect();
       return {
-        kbd: wrap?.classList.contains('kbd') ?? false,
+        kbd: wrap?.classList.contains('kbd-open') ?? false,
         open: wrap?.getAttribute('data-open') ?? 'none',
-        borderLeft: inner ? getComputedStyle(inner).borderLeftColor : '',
+        innerBorderLeft: inner ? getComputedStyle(inner).borderLeftColor : '',
+        lineContent: line ? line.content : 'none',
+        lineWidth: line ? line.width : '0px',
+        lineLeft: line ? line.left : '',
+        lineOpacity: line ? Number(line.opacity) : 0,
+        lineMask: line ? (line.maskImage || line.webkitMaskImage || '') : '',
         cueContent: cue ? cue.content : 'none',
         cueWidth: cue ? cue.width : '0px',
+        cueLeft: cue ? cue.left : '',
         cueOpacity: cue ? Number(cue.opacity) : 0,
         cueTop: cue ? cue.top : '',
         cueBottom: cue ? cue.bottom : '',
+        cueMask: cue ? (cue.maskImage || cue.webkitMaskImage || '') : '',
         panelRadius: panel ? getComputedStyle(panel).borderTopLeftRadius : '',
         panelH: pr ? Math.round(pr.height) : 0,
         shifted: pr ? Math.round(pr.left) : 0,
       };
     })()`);
+    const accentRgb = await evaluate(`(() => {
+      const panel = document.querySelector('[data-testid="rules-peek-panel"]');
+      if (!panel) return '';
+      const raw = getComputedStyle(panel).getPropertyValue('--ds-color-accent').trim();
+      const el = document.createElement('span');
+      el.style.color = raw || 'transparent';
+      panel.appendChild(el);
+      const c = getComputedStyle(el).color;
+      el.remove();
+      return c;
+    })()`);
     check(
       'UI',
-      '1272 热区获焦 → 浮层展开且左缘分隔线换成强调色 + 44px 渐隐，竖向满高但上下各让一个圆角',
-      peekKbd.kbd && peekKbd.open === 'true' && peekKbd.cueContent !== 'none'
-        && peekKbd.cueWidth === '44px' && peekKbd.cueOpacity > 0.5
-        && peekKbd.cueTop === peekKbd.panelRadius && peekKbd.panelRadius === '14px',
-      JSON.stringify(peekKbd),
+      '1272 热区获焦 → 浮层展开，光带按 04 规格画在面板外侧（2px 竖线 left -3px + 44px 渐隐 left -46px），不压内容',
+      peekKbd.kbd && peekKbd.open === 'true'
+        && peekKbd.lineContent !== 'none' && peekKbd.lineWidth === '2px'
+        && peekKbd.lineLeft === '-3px' && peekKbd.lineOpacity > 0.9
+        && /10%/.test(peekKbd.lineMask) && /90%/.test(peekKbd.lineMask)
+        && peekKbd.cueContent !== 'none' && peekKbd.cueWidth === '44px'
+        && peekKbd.cueLeft === '-46px' && peekKbd.cueOpacity > 0.9
+        && /14%/.test(peekKbd.cueMask) && /86%/.test(peekKbd.cueMask)
+        && peekKbd.cueTop === peekKbd.panelRadius && peekKbd.panelRadius === '14px'
+        && accentRgb !== '' && peekKbd.innerBorderLeft !== accentRgb,
+      JSON.stringify({ ...peekKbd, accentRgb }),
     );
     await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
     await sleep(300);

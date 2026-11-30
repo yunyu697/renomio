@@ -203,7 +203,7 @@ export function RulesPeek() {
   return (
     <div
       ref={wrapRef}
-      className={`rules-peek${open ? ' open' : ''}${open && viaKeyboard ? ' kbd' : ''}${armed ? ' armed' : ''}`}
+      className={`rules-peek${open ? ' open' : ''}${open && viaKeyboard ? ' kbd-open' : ''}${armed ? ' armed' : ''}`}
       data-testid="rules-peek"
       data-open={open ? 'true' : 'false'}
       data-armed={armed ? 'true' : 'false'}
