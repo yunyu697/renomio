@@ -70,6 +70,9 @@ export const zhTW: Dict = {
   'shortcuts.addFolder': '加入資料夾',
   'shortcuts.preview': '預覽並套用',
   'shortcuts.undo': '復原上一批',
+'shortcuts.toggleRules': '展開 / 收合規則鏈',
+'shortcuts.none': '未設定',
+'shortcuts.presets': '預設',
 
   // 快照
   'nav.snapshot': '快照',
@@ -376,6 +379,8 @@ export const zhTW: Dict = {
   'rules.collapse': '收合規則欄',
   'rules.pin': '固定展開',
   'rules.unpin': '取消固定展開',
+'rules.edgeHint': '規則鏈在視窗右緣：滑鼠貼邊即可展開，移開自動收合',
+'rules.peekEdge': '展開規則鏈（右緣熱區）',
   'rules.clear': '清空規則鏈',
   'rules.executable': '可執行',
   'rules.conflict': '衝突',

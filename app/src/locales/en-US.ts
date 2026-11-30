@@ -70,6 +70,9 @@ export const enUS: Dict = {
   'shortcuts.addFolder': 'Add folder',
   'shortcuts.preview': 'Preview and apply',
   'shortcuts.undo': 'Undo last batch',
+'shortcuts.toggleRules': 'Show / hide rule chain',
+'shortcuts.none': 'Not set',
+'shortcuts.presets': 'Presets',
 
   // Snapshots
   'nav.snapshot': 'Snapshots',
@@ -376,6 +379,8 @@ export const enUS: Dict = {
   'rules.collapse': 'Collapse rules panel',
   'rules.pin': 'Pin open',
   'rules.unpin': 'Unpin',
+'rules.edgeHint': 'The rule chain lives on the right edge: move the pointer to the edge to peek, it tucks away when you leave',
+'rules.peekEdge': 'Reveal rule chain (right edge)',
   'rules.clear': 'Clear rule chain',
   'rules.executable': 'Executable',
   'rules.conflict': 'Conflicts',

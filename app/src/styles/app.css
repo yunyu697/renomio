@@ -393,6 +393,48 @@ html[data-theme="dark"] .brand-mark {
   color: var(--ds-color-accent);
 }
 
+/* 默认不绑定的命令才给预设：整体换到第二行，不挤压按键与「更改」按钮 */
+
+.shortcut-row {
+  flex-wrap: wrap;
+}
+
+.shortcut-presets {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin-top: calc(var(--ds-space-2) * -1);
+}
+
+.shortcut-presets .presets-label {
+  color: var(--ds-color-text-2);
+  font-size: var(--ds-font-size-11, 11px);
+}
+
+.preset-chip {
+  height: 22px;
+  padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-color-line);
+  border-radius: var(--ds-radius-role-pill, 999px);
+  background: transparent;
+  color: var(--ds-color-text-2);
+  font-family: var(--mono);
+  font-size: var(--ds-font-size-11, 11px);
+  cursor: pointer;
+}
+
+.preset-chip:hover {
+  border-color: var(--ds-color-accent-weak-2);
+  color: var(--ds-color-text);
+}
+
+.preset-chip.on {
+  border-color: var(--ds-color-accent);
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent);
+}
+
 /* ---------------- 快照窗 ---------------- */
 
 .snapshot-dialog {
@@ -1816,70 +1858,106 @@ html[data-theme="dark"] .brand-mark {
   min-height: 0;
 }
 
-/* 窄窗规则栏：不进分栏布局，覆盖在列表右侧；点击空白或 Esc 收起，不提供固定展开 */
-
-.rules-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 70;
-  display: flex;
-  justify-content: flex-end;
-  background: var(--ds-color-overlay);
-  animation: rules-overlay-in var(--ds-dur-2) ease;
-}
-
-.rules-overlay-panel {
-  display: flex;
-  width: min(400px, calc(100% - 48px));
-  height: 100%;
-  min-width: 0;
-  animation: rules-slide-in var(--ds-dur-3) cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rules-overlay-panel > .rules {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  border-left: 1px solid var(--ds-color-line);
-  box-shadow: var(--ds-elevation-3, var(--shadow-lg));
-}
-
-@keyframes rules-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @keyframes rules-slide-in {
   from { transform: translateX(12px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 
-/* 右侧边缘悬停动态展开：只在指针贴边时浮出，不遮罩列表、不挤压、不写设置 */
+/* 右缘浮层：未固定时的规则链。热区贴右缘，面板从右侧滑入；焦点进入面板才显示 accent 焦点环 */
 
-.rules-hover {
+.rules-peek {
   position: absolute;
   inset: 0;
   z-index: 68;
-  display: flex;
-  justify-content: flex-end;
   pointer-events: none;
 }
 
-.rules-hover-panel {
-  display: flex;
-  width: min(400px, calc(100% - 48px));
-  height: 100%;
-  min-width: 0;
+/* 不可见的触发热区：只负责接收指针与键盘焦点，不画任何常驻图形 */
+.rules-edge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   pointer-events: auto;
-  animation: rules-slide-in var(--ds-dur-3) cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: default;
+  outline: none;
 }
 
-.rules-hover-panel > .rules {
+.rules-edge:focus-visible {
+  outline: none;
+}
+
+.rules-peek.open .rules-edge {
+  pointer-events: none;
+}
+
+.rules-peek-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: min(400px, calc(100% - 48px));
+  min-width: 0;
+  pointer-events: auto;
+  outline: none;
+  /* 与面板同形：右侧贴窗口边取直角，左侧跟随皮肤圆角 */
+  border-radius: var(--ds-radius-role-panel) 0 0 var(--ds-radius-role-panel);
+  animation: rules-slide-in var(--ds-dur-3) cubic-bezier(0.22, 1, 0.36, 1);
+  transition: box-shadow var(--ds-dur-2) ease;
+}
+
+.rules-peek-panel > .rules {
   width: 100%;
   height: 100%;
   min-width: 0;
   border-left: 1px solid var(--ds-color-line);
   box-shadow: var(--ds-elevation-3, var(--shadow-lg));
+}
+
+/* 焦点指示（分隔线语言）：只有键盘进入右缘热区才点亮，鼠标悬停、点击面板内部都不打扰。
+   提示长在面板自己的左缘分隔线上，两端渐隐，不贴窗口外缘、不加整块描边。 */
+.rules-peek.kbd .rules-peek-panel > .rules {
+  border-left-color: var(--ds-color-accent);
+}
+
+.rules-peek.kbd .rules-peek-panel::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7%;
+  bottom: 7%;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    var(--ds-color-accent) 20%,
+    var(--ds-color-accent) 80%,
+    transparent
+  );
+  animation: rules-cue-in var(--ds-dur-2) ease both;
+}
+
+@keyframes rules-cue-in {
+  from { opacity: 0; }
+  to { opacity: 0.92; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rules-peek-panel {
+    animation: none;
+  }
+
+  .rules-peek.kbd .rules-peek-panel::after {
+    animation: none;
+    opacity: 0.92;
+  }
 }
 
 .panel-head {
@@ -4204,25 +4282,26 @@ body.marquee-active * {
   color: var(--ds-color-text-2);
 }
 
-/* 规则链收起态：图标轨（48px），只放计数徽标，不竖排文字 */
+/* 首次启动的一次性引导：规则链入口在右缘，说过一次就不再出现 */
 
-.rail-badge {
+.edge-hint {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 18px;
-  padding: 0 var(--ds-space-2);
-  border-radius: var(--ds-radius-role-pill);
-  background: var(--ds-color-accent-weak);
-  color: var(--ds-color-accent-hover);
-  font-family: var(--mono);
-  font-size: var(--ds-font-size-11);
-  cursor: default;
+  gap: var(--ds-space-2);
+  margin-left: var(--ds-space-4);
+  color: var(--ds-color-text-2);
+  font-size: var(--ds-font-size-12);
+  animation: edge-hint-in 260ms ease both;
+  transition: opacity 420ms ease;
 }
 
-.rail-badge.bad {
-  background: var(--ds-color-danger-weak); color: var(--ds-color-danger);
+.edge-hint.leaving {
+  opacity: 0;
+}
+
+@keyframes edge-hint-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
 }
 
 /* 窄窗：扫描选项只留开关本体，标签改为悬停提示，避免路径条被挤到折行 */

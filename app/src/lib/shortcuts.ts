@@ -5,17 +5,31 @@
  * 为避免打字时误触，录制必须至少包含 Ctrl 或 Alt。
  */
 
-export type ShortcutId = 'search' | 'addFiles' | 'addFolder' | 'preview' | 'undo';
+export type ShortcutId = 'search' | 'addFiles' | 'addFolder' | 'preview' | 'undo' | 'toggleRules';
 
-export const SHORTCUT_IDS: ShortcutId[] = ['search', 'addFiles', 'addFolder', 'preview', 'undo'];
+export const SHORTCUT_IDS: ShortcutId[] = ['search', 'addFiles', 'addFolder', 'preview', 'undo', 'toggleRules'];
 
+/** 空串表示「未绑定」：命令存在但不占用任何按键，按下去什么也不会发生。 */
 export const DEFAULT_SHORTCUTS: Record<ShortcutId, string> = {
   search: 'Ctrl+K',
   addFiles: 'Ctrl+O',
   addFolder: 'Ctrl+Shift+O',
   preview: 'Ctrl+Enter',
   undo: 'Ctrl+Z',
+  // 规则链改成边缘悬停自动展开后，键盘入口默认关闭，由用户在键位窗里挑预设或自己录
+  toggleRules: '',
 };
+
+/** 键位窗里给「默认不绑定」的命令提供的一键预设；空串 = 不使用快捷键。 */
+export const SHORTCUT_PRESETS: Partial<Record<ShortcutId, string[]>> = {
+  toggleRules: ['', 'Alt+R', 'Ctrl+Shift+R', 'Ctrl+Alt+R'],
+};
+
+/** 读取绑定：升级用户设置里可能没有新命令的键，这里统一回落到默认值。 */
+export function shortcutOf(map: Partial<Record<ShortcutId, string>> | undefined, id: ShortcutId): string {
+  const value = map?.[id];
+  return typeof value === 'string' ? value : DEFAULT_SHORTCUTS[id];
+}
 
 interface Binding {
   ctrl: boolean;
@@ -43,8 +57,9 @@ function keyOf(raw: string): string {
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
-/** 解析绑定串；非法（没有主键）返回 null。 */
-export function parseBinding(text: string): Binding | null {
+/** 解析绑定串；空串或非法（没有主键）返回 null。 */
+export function parseBinding(text: string | undefined | null): Binding | null {
+  if (!text) return null;
   const parts = text.split('+').map((p) => p.trim()).filter(Boolean);
   let ctrl = false;
   let alt = false;

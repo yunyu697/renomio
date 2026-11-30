@@ -137,6 +137,8 @@ export interface AppSettings {
   listDensity: 'comfortable' | 'compact';
   /** 首次启动「已导入上一版本数据」提示已关闭（默认 false，只提示一次） */
   migrationNoticeDismissed: boolean;
+  /** 规则链入口移到右缘后的一次性提示已读（默认 false，只提示一次） */
+  rulesEdgeHintSeen: boolean;
   /** 当前规则链（含执行顺序；随设置持久化，重启后顺序不变） */
   rules: Rule[];
   /** 规则栏折叠/展开状态 */

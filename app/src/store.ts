@@ -165,10 +165,8 @@ interface AppState {
   inspector: { open: boolean; mode: InspectorMode };
   /** 键位窗（快捷键列表与自定义）是否打开 */
   shortcutOpen: boolean;
-  /** 工作区是否处于窄窗（<1280 进、>1360 出）；规则栏据此自动折叠 */
+  /** 工作区是否处于窄窗（<1280 进、>1360 出）；浮层宽度与分栏据此收敛 */
   layoutNarrow: boolean;
-  /** 窄窗规则栏临时展开：不参与布局，覆盖在列表上方，点击空白或 Esc 收起 */
-  rulesOverlayOpen: boolean;
   toast: Toast | null;
   ruleMenuOpen: boolean;
   dragging: boolean;
@@ -288,13 +286,10 @@ interface AppState {
   setOpenRule: (id: string | null) => void;
   /** 展开/收起某条规则的编辑器，状态随设置持久化 */
   setRuleExpanded: (id: string, expanded: boolean) => void;
-  setRulesCollapsed: (collapsed: boolean) => void;
-  /** 固定展开（仅宽窗生效）；固定后手动折叠会先取消固定 */
+  /** 固定展开：钉住后规则链常驻分栏；取消固定则回到右缘浮层（离开后自动折叠） */
   setRulesPinned: (pinned: boolean) => void;
-  /** 从折叠态展开：宽窗恢复右栏，窄窗覆盖展开 */
-  openRules: () => void;
-  /** 收起：宽窗写入 collapsed，窄窗只关临时覆盖层 */
-  closeRules: () => void;
+  /** 右缘入口的一次性提示已读 */
+  dismissRulesEdgeHint: () => void;
   setLayoutNarrow: (narrow: boolean) => void;
   setLayout: (patch: Partial<LayoutState>) => void;
   /** 记住某个输入框填过的内容（空值忽略，重复提到最前，超限淘汰最旧） */
@@ -574,8 +569,7 @@ function persistHistory(history: RuleHistory): void {
   });
 }
 
-/** 把执行结果整理成逐条失败清单；没有失败或没有权限相关跳过时不弹。 */
-function buildFailureReport(outcome: ApplyOutcome, total: number): FailureReport | null {
+/** 把执行结果整理成逐条失败清单；没有失败或没有权限相关跳过时不弹。 */function buildFailureReport(outcome: ApplyOutcome, total: number): FailureReport | null {
   if (outcome.batch.state === 'cancelled') return null;
   const permissionSkipped = outcome.skipped.filter((item) => isPermissionRelated(item.code));
   if (!outcome.failed.length && !permissionSkipped.length) return null;
@@ -587,12 +581,30 @@ function buildFailureReport(outcome: ApplyOutcome, total: number): FailureReport
   };
 }
 
+/**
+ * 设置是浅合并：升级用户的 localStorage 里只有「当时存在」的键，
+ * 新增的快捷键与规则栏字段必须在这里补默认值，否则读到 undefined。
+ */
+function normalizeSettings(raw: AppSettings): AppSettings {
+  return {
+    ...raw,
+    shortcuts: { ...DEFAULT_SHORTCUTS, ...(raw.shortcuts ?? {}) },
+    ruleUi: {
+      expanded: raw.ruleUi?.expanded ?? [],
+      openId: raw.ruleUi?.openId ?? null,
+      collapsed: false,
+      pinned: raw.ruleUi?.pinned ?? false,
+    },
+    rulesEdgeHintSeen: raw.rulesEdgeHintSeen ?? false,
+  };
+}
+
 export const useApp = create<AppState>((set, get) => ({
   ready: false,
   bootError: null,
   env: demoEnv,
   isDemo: !isDesktop,
-  settings: settingsStore.value,
+  settings: normalizeSettings(settingsStore.value),
   entries: [],
   rules: [],
   openRuleId: null,
@@ -619,7 +631,6 @@ export const useApp = create<AppState>((set, get) => ({
   inspector: { open: settingsStore.value.inspectorOpen, mode: 'attrs' },
   shortcutOpen: false,
   layoutNarrow: false,
-  rulesOverlayOpen: false,
   toast: null,
   ruleMenuOpen: false,
   dragging: false,
@@ -1343,53 +1354,20 @@ export const useApp = create<AppState>((set, get) => ({
     get().updateSettings({ ruleUi: get().settings.ruleUi });
   },
 
-  setRulesCollapsed: (collapsed) => {
-    set((s) => ({
-      settings: {
-        ...s.settings,
-        ruleUi: { ...s.settings.ruleUi, collapsed, pinned: collapsed ? false : s.settings.ruleUi.pinned },
-      },
-    }));
-    get().updateSettings({ ruleUi: get().settings.ruleUi });
-  },
-
   setRulesPinned: (pinned) => {
     set((s) => ({
       settings: {
         ...s.settings,
-        ruleUi: { ...s.settings.ruleUi, pinned, collapsed: pinned ? false : s.settings.ruleUi.collapsed },
+        ruleUi: { ...s.settings.ruleUi, pinned, collapsed: false },
       },
     }));
     get().updateSettings({ ruleUi: get().settings.ruleUi });
   },
 
-  openRules: () => {
-    if (get().layoutNarrow) {
-      set({ rulesOverlayOpen: true });
-      return;
-    }
-    if (get().settings.layout.view === 'compact') {
-      get().setLayout({ compactOpen: true });
-      return;
-    }
-    set((s) => ({ settings: { ...s.settings, ruleUi: { ...s.settings.ruleUi, collapsed: false } } }));
-    get().updateSettings({ ruleUi: get().settings.ruleUi });
-  },
-
-  closeRules: () => {
-    if (get().layoutNarrow) {
-      set({ rulesOverlayOpen: false });
-      return;
-    }
-    if (get().settings.layout.view === 'compact') {
-      get().setLayout({ compactOpen: false });
-      return;
-    }
-    get().setRulesCollapsed(true);
-  },
+  dismissRulesEdgeHint: () => get().updateSettings({ rulesEdgeHintSeen: true }),
 
   setLayoutNarrow: (narrow) => {
-    set({ layoutNarrow: narrow, rulesOverlayOpen: false });
+    set({ layoutNarrow: narrow });
   },
 
   setLayout: (patch) => {
@@ -1749,6 +1727,11 @@ export const useApp = create<AppState>((set, get) => ({
   closeShortcuts: () => set({ shortcutOpen: false }),
 
   setShortcut: (id, binding) => {
+    // 空串 = 主动解绑：规则链这类可选命令允许「不使用快捷键」
+    if (!binding.trim()) {
+      get().updateSettings({ shortcuts: { ...get().settings.shortcuts, [id]: '' } });
+      return true;
+    }
     const normalized = normalizeBinding(binding);
     if (!normalized) return false;
     const shortcuts = { ...get().settings.shortcuts, [id]: normalized };

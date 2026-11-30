@@ -70,6 +70,9 @@ export const jaJP: Dict = {
   'shortcuts.addFolder': 'フォルダーを追加',
   'shortcuts.preview': 'プレビューして適用',
   'shortcuts.undo': '直前のバッチを元に戻す',
+'shortcuts.toggleRules': 'ルールチェーンの表示 / 非表示',
+'shortcuts.none': '未設定',
+'shortcuts.presets': 'プリセット',
 
   // スナップショット
   'nav.snapshot': 'スナップショット',
@@ -376,6 +379,8 @@ export const jaJP: Dict = {
   'rules.collapse': 'ルールパネルを折りたたむ',
   'rules.pin': '固定して展開',
   'rules.unpin': '固定を解除',
+'rules.edgeHint': 'ルールチェーンはウィンドウ右端にあります。ポインタを右端に寄せると表示され、離すと自動でたたまれます',
+'rules.peekEdge': 'ルールチェーンを表示（右端の領域）',
   'rules.clear': 'ルールチェーンをクリア',
   'rules.executable': '実行可能',
   'rules.conflict': '競合',

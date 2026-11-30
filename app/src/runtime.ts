@@ -42,6 +42,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   columnWidths: {},
   listDensity: 'comfortable',
   migrationNoticeDismissed: false,
+  rulesEdgeHintSeen: false,
   rules: [],
   ruleUi: { expanded: [], openId: null, collapsed: false, pinned: false },
   layout: {

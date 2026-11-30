@@ -437,22 +437,6 @@ html[data-ui="fluent"] .list-actions [data-testid="edit-meta"] {
   display: none;
 }
 
-html[data-ui="fluent"] .hig-rules-open:not(.closed) {
-  display: none;
-}
-
-html[data-ui="fluent"] .hig-rules-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--ds-color-line);
-  border-radius: 2px;
-  background: var(--ds-color-surface-2);
-  color: var(--ds-color-text-2);
-  font-size: 12px;
-}
 
 /* Fluent 检查器常驻底部，列表头不另设开关；页签紧跟标题 */
 html[data-ui="fluent"] .list-actions [data-testid="inspector-toggle"],
@@ -474,9 +458,6 @@ html[data-ui="fluent"] .rules .rules-add {
 html[data-ui="fluent"] .rules .rules-add:hover {
   background: var(--ds-color-accent-weak);
   border-color: var(--ds-color-accent);
-}
-@media (min-width: 1221px) {
-  html[data-ui="fluent"] .rules .panel-head [data-testid="collapse-rules"] { display: none; }
 }
 
 
@@ -618,4 +599,17 @@ html[data-ui="fluent"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-
 
 html[data-ui="fluent"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-item > span {
   display: inline;
+}
+
+/* 规则链浮层：Fluent 直角面板，直接贴满右缘 */
+html[data-ui="fluent"] .rules-peek-panel {
+  border-radius: 0;
+}
+
+html[data-ui="fluent"] .rules-peek-panel > .rules {
+  align-self: stretch;
+  max-height: 100%;
+  margin: 0;
+  border-right: 0;
+  border-radius: 0;
 }

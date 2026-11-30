@@ -651,23 +651,6 @@ html[data-ui="material"] .list-actions [data-testid="edit-meta"] {
   display: none;
 }
 
-html[data-ui="material"] .hig-rules-open:not(.closed) {
-  display: none;
-}
-
-html[data-ui="material"] .hig-rules-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--ds-color-surface-2);
-  color: var(--ds-color-text-2);
-  font-size: 12px;
-}
-
 /* 路径条按设计稿只放路径与筛选；布局切换在列表头动作区 */
 
 @media (max-width: 1180px) {
@@ -735,9 +718,7 @@ html[data-ui="material"] .rules .rules-add {
 }
 html[data-ui="material"] .rules .rules-add:hover {
   background: color-mix(in srgb, var(--ds-color-accent) 18%, transparent);
-}
-@media (min-width: 1221px) {
-  html[data-ui="material"] .rules .panel-head [data-testid="collapse-rules"] { display: none; }
+  border-color: transparent;
 }
 
 
@@ -874,4 +855,16 @@ html[data-ui="material"] .settings-dialog .settings-section h4 {
 
 html[data-ui="material"] .settings-dialog .settings-row {
   padding: 10px 0;
+}
+
+/* 规则链浮层：M3 大圆角，只保留左侧两角，去掉浮层里的外边距 */
+html[data-ui="material"] .rules-peek-panel {
+  border-radius: 22px 0 0 22px;
+}
+
+html[data-ui="material"] .rules-peek-panel > .rules {
+  align-self: stretch;
+  max-height: 100%;
+  margin: 0;
+  border-radius: 22px 0 0 22px;
 }

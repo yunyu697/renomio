@@ -139,19 +139,6 @@ export function MainPane() {
   const setSort = useApp((s) => s.setSort);
   const resetSort = useApp((s) => s.resetSort);
   const density = useApp((s) => s.settings.listDensity ?? 'comfortable');
-  const uiStyle = useApp((s) => s.settings.uiStyle);
-  const rules = useApp((s) => s.rules);
-  const rulesCollapsed = useApp((s) => s.settings.ruleUi.collapsed);
-  const layoutNarrow = useApp((s) => s.layoutNarrow);
-  const rulesOverlayOpen = useApp((s) => s.rulesOverlayOpen);
-  const openRules = useApp((s) => s.openRules);
-  const layoutView = useApp((s) => s.settings.layout.view);
-  const compactOpen = useApp((s) => s.settings.layout.compactOpen ?? false);
-  // 紧凑视图的规则链是底部面板，展开状态看 compactOpen，与 collapsed 无关；
-  // 之前统一按 !collapsed 判定，导致 M3 皮肤下按钮被当成「已展开」隐藏，规则链彻底没有入口。
-  const rulesVisible = layoutNarrow
-    ? rulesOverlayOpen
-    : layoutView === 'compact' ? compactOpen : !rulesCollapsed;
   const duplicates = useApp((s) => s.duplicates);
   const dupBusy = useApp((s) => s.dupBusy);
   const scanDuplicates = useApp((s) => s.scanDuplicates);
@@ -869,19 +856,6 @@ export function MainPane() {
             )}
           </div>
           {pageActions}
-          {['hig', 'fluent', 'material'].includes(uiStyle) && (
-            <button
-              className={`mini hig-rules-open${rulesVisible ? '' : ' closed'}`}
-              type="button"
-              data-testid="hig-rules-open"
-              aria-expanded={rulesVisible}
-              onClick={openRules}
-            >
-              <Icon name="rules" />
-              {t('rules.title')}
-              <span className="num">{rules.length}</span>
-            </button>
-          )}
         </div>
       </div>
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { usePreview } from '../hooks/usePreview';
 import { analyzeConflicts, conflictsOfRule } from '../lib/conflicts';
 import { RULE_TYPES } from '../lib/ruleDefaults';
 import { ruleError, ruleSummary } from '../lib/rules';
@@ -28,16 +27,9 @@ type MenuPos = { top: number; left: number; width: number };
  * 规则链模块：单栏纵向排列，每条规则可折叠展开（状态随设置持久化）；
  * 支持拖拽、上移/下移按钮与 Alt+方向键三种排序方式，顺序持久化；
  * 顶部汇总规则与路径筛选模式之间的冲突，点击可跳转到对应条目。
+ * 面板本身只有「固定（钉住）」一个常驻控件：不固定时由外层浮层负责自动收起。
  */
-export function RulesPanel({
-  allowPin = true,
-  onCollapse,
-}: {
-  /** 窄窗覆盖层里隐藏固定展开，避免把临时展开误存成常驻状态 */
-  allowPin?: boolean;
-  /** 外部容器需要自行决定收起含义（紧凑视图收起底部面板） */
-  onCollapse?: () => void;
-} = {}) {
+export function RulesPanel() {
   const { t } = useTranslation();
   const rules = useApp((s) => s.rules);
   const openRuleId = useApp((s) => s.openRuleId);
@@ -47,8 +39,6 @@ export function RulesPanel({
   const setOpenRule = useApp((s) => s.setOpenRule);
   const setRuleExpanded = useApp((s) => s.setRuleExpanded);
   const setRulesPinned = useApp((s) => s.setRulesPinned);
-  const closeRules = useApp((s) => s.closeRules);
-  const openRules = useApp((s) => s.openRules);
   const hashProgress = useApp((s) => s.hashProgress);
   const cancelLoadFileFacts = useApp((s) => s.cancelLoadFileFacts);
   const addRule = useApp((s) => s.addRule);
@@ -59,11 +49,7 @@ export function RulesPanel({
   const toggleRule = useApp((s) => s.toggleRule);
   const clearRules = useApp((s) => s.clearRules);
   const ruleMenuOpen = useApp((s) => s.ruleMenuOpen);
-  const preview = usePreview();
-  const collapsed = ruleUi.collapsed;
   const pinned = !!ruleUi.pinned;
-  // 三套规范统一：收起在任何宽度都生效，由列表头「规则链 N」按钮恢复。
-  const collapsedNow = collapsed;
   const dragIndex = useRef<number | null>(null);
   const dragOver = useRef<number | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -201,15 +187,8 @@ export function RulesPanel({
     if (refocus) triggerRef.current?.focus();
   };
 
-  /** 从收缩轨点「+」时：先展开面板，等按钮挂载完再把菜单打开。 */
-  const [pendingMenu, setPendingMenu] = useState(false);
   /** 说明按需显示：默认只留字段本身，点「说明」才展开所有解释文字。 */
   const [hintRuleId, setHintRuleId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!pendingMenu) return;
-    setPendingMenu(false);
-    openMenu();
-  }, [pendingMenu]);
 
   /** 点外部关闭；portal 里的菜单与触发按钮不算外部。 */
   useEffect(() => {
@@ -262,34 +241,9 @@ export function RulesPanel({
     rowRefs.current[index]?.focus();
   };
 
-  // 设计稿的规则链是常驻右栏：即使 0 条规则也显示标题与添加入口，不再自动收成轨道
-  if (collapsedNow) {
-    return (
-      <aside className="rules collapsed">
-        <div className="rules-rail">
-          <button
-            className="btn-icon"
-            type="button"
-            data-testid={rules.length === 0 ? 'add-rule' : 'expand-rules'}
-            title={rules.length === 0 ? t('rules.add') : t('rules.expand')}
-            onClick={() => {
-              openRules();
-              if (rules.length === 0) setPendingMenu(true);
-            }}
-          >
-            <Icon name={rules.length === 0 ? 'plus' : 'chevron-right'} size={14} style={rules.length === 0 ? undefined : { transform: 'rotate(180deg)' }} />
-          </button>
-          <span className="rail-badge" title={`${t('rules.title')} ${rules.length}`}>{rules.length}</span>
-          {preview.counts.conflict > 0 && (
-            <span className="rail-badge bad" title={t('rules.conflict')}>{preview.counts.conflict}</span>
-          )}
-        </div>
-      </aside>
-    );
-  }
-
+  // 面板只在「固定」或浮层打开时存在，0 条规则也给标题与添加入口
   return (
-    <aside className="rules" data-testid="rules-module">
+    <aside className={`rules${pinned ? ' pinned' : ''}`} data-testid="rules-module" data-pinned={pinned ? 'true' : 'false'}>
       <div className="panel-head">
         <div className="panel-title">{t('rules.title')} <span className="n">{rules.length}</span></div>
         <div className="right">
@@ -310,26 +264,15 @@ export function RulesPanel({
               <Icon name="trash" size={14} />
             </button>
           )}
-          {allowPin && (
-            <button
-              className={`btn-icon${pinned ? ' active' : ''}`}
-              type="button"
-              data-testid="pin-rules"
-              aria-pressed={pinned}
-              title={pinned ? t('rules.unpin') : t('rules.pin')}
-              onClick={() => setRulesPinned(!pinned)}
-            >
-              <Icon name="lock" size={14} />
-            </button>
-          )}
           <button
-            className="btn-icon"
+            className={`btn-icon${pinned ? ' active' : ''}`}
             type="button"
-            data-testid="collapse-rules"
-            title={t('rules.collapse')}
-            onClick={() => (onCollapse ? onCollapse() : closeRules())}
+            data-testid="pin-rules"
+            aria-pressed={pinned}
+            title={pinned ? t('rules.unpin') : t('rules.pin')}
+            onClick={() => setRulesPinned(!pinned)}
           >
-            <Icon name="chevron-right" size={14} />
+            <Icon name="lock" size={14} />
           </button>
         </div>
       </div>

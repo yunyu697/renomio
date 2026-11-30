@@ -905,23 +905,6 @@ html[data-ui="hig"] .list-actions [data-testid="edit-meta"] {
   display: none;
 }
 
-html[data-ui="hig"] .hig-rules-open:not(.closed) {
-  display: none;
-}
-
-html[data-ui="hig"] .hig-rules-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--ds-color-line);
-  border-radius: 6px;
-  background: var(--ds-color-surface-2);
-  color: var(--ds-color-text-2);
-  font-size: 12px;
-}
-
 html[data-ui="hig"] .list-actions [data-testid="inspector-toggle"],
 html[data-ui="hig"] .inspector [data-testid="inspector-close"] {
   display: none;
@@ -953,9 +936,6 @@ html[data-ui="hig"] .rules .rules-add {
 html[data-ui="hig"] .rules .rules-add:hover {
   background: color-mix(in srgb, var(--ds-color-accent) 18%, transparent);
   border-color: transparent;
-}
-@media (min-width: 1221px) {
-  html[data-ui="hig"] .rules .panel-head [data-testid="collapse-rules"] { display: none; }
 }
 
 
@@ -1062,4 +1042,13 @@ html[data-ui="hig"] .settings-dialog .settings-section {
   border: 1px solid var(--ds-color-line);
   background: color-mix(in srgb, var(--ds-color-surface-2) 90%, var(--ds-color-surface));
   box-shadow: none;
+}
+
+/* 规则链浮层：贴右窗口边取直角，只保留左侧圆角，与焦点环同形 */
+html[data-ui="hig"] .rules-peek-panel > .rules {
+  align-self: stretch;
+  max-height: 100%;
+  margin: 0;
+  border-right: 0;
+  border-radius: var(--ds-radius-role-panel) 0 0 var(--ds-radius-role-panel);
 }

@@ -1,7 +1,37 @@
+import { useEffect, useState } from 'react';
 import { usePreview } from '../hooks/usePreview';
 import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import { Icon } from './Icon';
+
+/**
+ * 规则链入口移到右缘后，第一次启动在状态栏说明一句，10 秒后自行淡出并记成已读。
+ * 只提示一次，之后靠右缘热区或用户自己设的快捷键进入。
+ */
+function EdgeHint() {
+  const { t } = useTranslation();
+  const seen = useApp((s) => s.settings.rulesEdgeHintSeen);
+  const pinned = useApp((s) => s.settings.ruleUi.pinned);
+  const dismiss = useApp((s) => s.dismissRulesEdgeHint);
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    if (seen) return undefined;
+    const timer = window.setTimeout(() => {
+      setLeaving(true);
+      dismiss();
+    }, 9000);
+    return () => window.clearTimeout(timer);
+  }, [seen, dismiss]);
+
+  if (seen || pinned) return null;
+  return (
+    <span className={`edge-hint${leaving ? ' leaving' : ''}`} data-testid="rules-edge-hint">
+      <Icon name="rules" size={12} />
+      {t('rules.edgeHint')}
+    </span>
+  );
+}
 
 /**
  * 底部执行条（合并了原状态栏）。
@@ -42,6 +72,7 @@ export function ActionBar() {
         <span data-testid="status-selected">{t('status.selected', { count: selected })}</span>
         <span className="sep" />
         <span className="state">{statusText}</span>
+        <EdgeHint />
       </div>
       {preview.counts.conflict > 0 ? (
         <div className="conflict-chip">

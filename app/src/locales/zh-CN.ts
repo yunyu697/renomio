@@ -75,6 +75,9 @@ export const zhCN: Dict = {
   'shortcuts.addFolder': '添加文件夹',
   'shortcuts.preview': '预览并应用',
   'shortcuts.undo': '撤销上一批',
+'shortcuts.toggleRules': '展开 / 收起规则链',
+'shortcuts.none': '未设置',
+'shortcuts.presets': '预设',
 
   // 快照
   'nav.snapshot': '快照',
@@ -363,6 +366,8 @@ export const zhCN: Dict = {
   'rules.collapse': '收起规则栏',
   'rules.pin': '固定展开',
   'rules.unpin': '取消固定展开',
+'rules.edgeHint': '规则链在窗口右缘：鼠标贴边即可展开，移开自动收起',
+'rules.peekEdge': '展开规则链（右缘热区）',
   'rules.clear': '清空规则链',
   'rules.executable': '可执行',
   'rules.conflict': '冲突',

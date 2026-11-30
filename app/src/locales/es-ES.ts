@@ -70,6 +70,9 @@ export const esES: Dict = {
   'shortcuts.addFolder': 'Añadir carpeta',
   'shortcuts.preview': 'Previsualizar y aplicar',
   'shortcuts.undo': 'Deshacer el último lote',
+'shortcuts.toggleRules': 'Mostrar u ocultar la cadena de reglas',
+'shortcuts.none': 'Sin asignar',
+'shortcuts.presets': 'Preajustes',
 
   // Instantáneas
   'nav.snapshot': 'Instantáneas',
@@ -376,6 +379,8 @@ export const esES: Dict = {
   'rules.collapse': 'Contraer panel de reglas',
   'rules.pin': 'Fijar abierto',
   'rules.unpin': 'Soltar fijación',
+'rules.edgeHint': 'La cadena de reglas vive en el borde derecho: acerca el puntero para verla y se oculta al salir',
+'rules.peekEdge': 'Mostrar cadena de reglas (borde derecho)',
   'rules.clear': 'Vaciar cadena de reglas',
   'rules.executable': 'Ejecutable',
   'rules.conflict': 'Conflictos',

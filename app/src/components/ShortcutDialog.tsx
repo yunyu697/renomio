@@ -3,8 +3,9 @@ import { useTranslation } from '../i18n';
 import {
   bindingFromEvent,
   displayBinding,
-  DEFAULT_SHORTCUTS,
   SHORTCUT_IDS,
+  SHORTCUT_PRESETS,
+  shortcutOf,
   type ShortcutId,
 } from '../lib/shortcuts';
 import { useApp } from '../store';
@@ -73,22 +74,48 @@ export function ShortcutDialog() {
         </div>
         <div className="dialog-body">
           <div className="shortcut-list">
-            {SHORTCUT_IDS.map((id) => (
-              <div className="shortcut-row" key={id} data-testid={`shortcut-${id}`}>
-                <span className="shortcut-name">{t(`shortcuts.${id}`)}</span>
-                <kbd className={`kbd${recording === id ? ' recording' : ''}`} data-testid={`shortcut-value-${id}`}>
-                  {recording === id ? t('shortcuts.press') : displayBinding(shortcuts[id] ?? DEFAULT_SHORTCUTS[id])}
-                </kbd>
-                <button
-                  className="btn btn-outline"
-                  type="button"
-                  data-testid={`shortcut-record-${id}`}
-                  onClick={() => setRecording(recording === id ? null : id)}
-                >
-                  {recording === id ? t('shortcuts.cancel') : t('shortcuts.change')}
-                </button>
-              </div>
-            ))}
+            {SHORTCUT_IDS.map((id) => {
+              const value = shortcutOf(shortcuts, id);
+              const presets = SHORTCUT_PRESETS[id];
+              return (
+                <div className="shortcut-row" key={id} data-testid={`shortcut-${id}`}>
+                  <span className="shortcut-name">{t(`shortcuts.${id}`)}</span>
+                  <kbd className={`kbd${recording === id ? ' recording' : ''}`} data-testid={`shortcut-value-${id}`}>
+                    {recording === id
+                      ? t('shortcuts.press')
+                      : value ? displayBinding(value) : t('shortcuts.none')}
+                  </kbd>
+                  <button
+                    className="btn btn-outline"
+                    type="button"
+                    data-testid={`shortcut-record-${id}`}
+                    onClick={() => setRecording(recording === id ? null : id)}
+                  >
+                    {recording === id ? t('shortcuts.cancel') : t('shortcuts.change')}
+                  </button>
+                  {presets && (
+                    <div className="shortcut-presets" data-testid={`shortcut-presets-${id}`}>
+                      <span className="presets-label">{t('shortcuts.presets')}</span>
+                      {presets.map((preset) => (
+                        <button
+                          key={preset || 'none'}
+                          className={`preset-chip${value === preset ? ' on' : ''}`}
+                          type="button"
+                          data-testid={`shortcut-preset-${id}-${preset || 'none'}`}
+                          aria-pressed={value === preset}
+                          onClick={() => {
+                            setRecording(null);
+                            setShortcut(id, preset);
+                          }}
+                        >
+                          {preset ? displayBinding(preset) : t('shortcuts.none')}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
           <div className="drawer-note">{t('shortcuts.note')}</div>
         </div>

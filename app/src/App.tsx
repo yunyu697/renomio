@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { useDiskSync, usePreview } from './hooks/usePreview';
 import { rulesRequireHashes } from './lib/vars';
-import { matchesShortcut } from './lib/shortcuts';
+import { matchesShortcut, shortcutOf } from './lib/shortcuts';
 import { installDropHandler } from './lib/bridge';
 import {
   LEAVE_GRACE_MS, domDepthAfter, dropReduce, dropVisible,
@@ -28,13 +28,11 @@ import { PreviewDialog } from './components/PreviewDialog';
 import { ShortcutDialog } from './components/ShortcutDialog';
 import { SnapshotDialog } from './components/SnapshotDialog';
 import { RulesPanel } from './components/RulesPanel';
+import { RulesPeek, rulesPeekControl } from './components/RulesPeek';
 import { Toast } from './components/Toast';
 import { Toolbar } from './components/Toolbar';
 import { Titlebar } from './components/Titlebar';
 import { Icon } from './components/Icon';
-
-/** 右侧边缘热区宽度：鼠标进入窗口最右侧这么多像素就动态展开规则链 */
-const HOVER_EDGE_PX = 8;
 
 export function App() {
   const { t } = useTranslation();
@@ -50,8 +48,6 @@ export function App() {
   const settings = useApp((s) => s.settings);
   const setLayout = useApp((s) => s.setLayout);
   const setLayoutNarrow = useApp((s) => s.setLayoutNarrow);
-  const rulesOverlayOpen = useApp((s) => s.rulesOverlayOpen);
-  const closeRules = useApp((s) => s.closeRules);
   const panesRef = useRef<HTMLDivElement | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const [dragSize, setDragSize] = useState<number | null>(null);
@@ -178,103 +174,14 @@ export function App() {
     </div>
   );
 
-  // 宽窗：固定展开或手动展开时把规则栏放进布局；手动折叠后从布局移除，靠列表头按钮恢复。
-  // 窄窗：规则栏不进布局，完全靠临时覆盖层（点击列表头按钮展开），因此不会被固定展开。
+  // 规则链只有两态：固定（钉住）→ 常驻分栏、可拖宽；不固定 → 右缘浮层，
+  // 指针贴边或键盘快捷键展开，离开面板后延迟自动折叠。列表头不再提供入口按钮。
   const pinnedRules = !!settings.ruleUi.pinned;
-  const wideRulesOpen = pinnedRules || !settings.ruleUi.collapsed;
-  const showRules = !narrow && wideRulesOpen;
-  const rulesLayer = showRules ? <RulesPanel /> : null;
-  const narrowRulesLayer = narrow && rulesOverlayOpen ? (
-    <div
-      className="rules-overlay"
-      data-testid="rules-overlay"
-      onPointerDown={closeRules}
-    >
-      <div className="rules-overlay-panel" onPointerDown={(e) => e.stopPropagation()}>
-        <RulesPanel allowPin={false} onCollapse={closeRules} />
-      </div>
-    </div>
-  ) : null;
-  // 右侧边缘悬停动态展开：鼠标贴到窗口右缘就把规则链临时拉出来，离开面板自动收回。
-  // 不改变布局、不写设置；面板本身在右侧浮层里，指针进入后保持，移开约 0.3s 才收。
-  const rulesPaneVisible = narrow
-    ? rulesOverlayOpen
-    : compact ? !!settings.layout.compactOpen : wideRulesOpen;
-  const hoverRulesRef = useRef(false);
-  const [hoverRules, setHoverRules] = useState(false);
-  useEffect(() => {
-    if (rulesPaneVisible) {
-      hoverRulesRef.current = false;
-      setHoverRules(false);
-      return undefined;
-    }
-    let openTimer = 0;
-    let closeTimer = 0;
-    const openHover = () => {
-      openTimer = 0;
-      if (hoverRulesRef.current) return;
-      hoverRulesRef.current = true;
-      setHoverRules(true);
-    };
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-      // 正在拖拽（滚动条、分隔条、行拖动）时不做悬停展开，避免和拖动抢焦点
-      if (event.buttons !== 0) return;
-      if (event.clientX >= window.innerWidth - HOVER_EDGE_PX) {
-        window.clearTimeout(closeTimer);
-        closeTimer = 0;
-        if (!hoverRulesRef.current && !openTimer) openTimer = window.setTimeout(openHover, 120);
-        return;
-      }
-      if (openTimer) {
-        window.clearTimeout(openTimer);
-        openTimer = 0;
-      }
-      if (!hoverRulesRef.current) return;
-      const panel = document.querySelector('[data-testid="rules-hover-drawer"]');
-      if (panel) {
-        const rect = panel.getBoundingClientRect();
-        if (event.clientX >= rect.left && event.clientX <= rect.right
-          && event.clientY >= rect.top && event.clientY <= rect.bottom) {
-          window.clearTimeout(closeTimer);
-          closeTimer = 0;
-          return;
-        }
-      }
-      if (!closeTimer) {
-        closeTimer = window.setTimeout(() => {
-          closeTimer = 0;
-          hoverRulesRef.current = false;
-          setHoverRules(false);
-        }, 320);
-      }
-    };
-    window.addEventListener('pointermove', onMove, { passive: true });
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.clearTimeout(openTimer);
-      window.clearTimeout(closeTimer);
-    };
-  }, [rulesPaneVisible]);
-  const hoverRulesLayer = hoverRules && !rulesPaneVisible ? (
-    <div className="rules-hover">
-      <div
-        className="rules-hover-panel"
-        data-testid="rules-hover-drawer"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <RulesPanel
-          allowPin={false}
-          onCollapse={() => {
-            hoverRulesRef.current = false;
-            setHoverRules(false);
-          }}
-        />
-      </div>
-    </div>
-  ) : null;
-  // 窄窗统一走规则覆盖层：紧凑视图的底部面板在窄窗里既容易挤掉列表，也和「窄窗只能临时展开」冲突，
-  // 因此窄窗下不再渲染紧凑条与底部面板，入口统一由列表头的规则按钮打开覆盖层。
+  // 窄窗（<1280）不并排：即使钉住也退成右缘浮层，避免把列表挤到截断
+  const dockedRules = pinnedRules && !compact && !narrow;
+
+  const rulesLayer = dockedRules ? <RulesPanel /> : null;
+
   const panes = compact ? (
     narrow ? (
       <MainPane />
@@ -282,19 +189,19 @@ export function App() {
       <>
         <MainPane />
         {compactBar}
-        {layout.compactOpen && <RulesPanel onCollapse={() => setLayout({ compactOpen: false })} />}
+        {layout.compactOpen && <RulesPanel />}
       </>
     )
   ) : rulesFirst ? (
     <>
       {rulesLayer}
-      {showRules && splitter}
+      {dockedRules && splitter}
       <MainPane />
     </>
   ) : (
     <>
       <MainPane />
-      {showRules && splitter}
+      {dockedRules && splitter}
       {rulesLayer}
     </>
   );
@@ -461,13 +368,9 @@ export function App() {
       if (!mod && !e.altKey) {
         if (e.key === 'Escape') {
           dropResetRef.current();
-          // 窄窗规则覆盖层在最上层：Esc 先收起它，不误关底部检查器/设置抽屉
-          if (state.layoutNarrow && state.rulesOverlayOpen) state.closeRules();
-          else if (hoverRulesRef.current) {
-            hoverRulesRef.current = false;
-            setHoverRules(false);
-          }
-          else if (state.previewOpen) state.closePreview();
+          // 浮层展开时 Esc 归浮层：它自己收起并停掉事件，不能连带关掉检查器/抽屉/预览
+          if (rulesPeekControl.isOpen()) return;
+          if (state.previewOpen) state.closePreview();
           else if (state.inspector.open) state.closeInspector();
           else if (state.drawer) state.closeDrawer();
           else if (state.ruleMenuOpen) useApp.setState({ ruleMenuOpen: false });
@@ -501,6 +404,18 @@ export function App() {
       if (matchesShortcut(e, maps.undo) && !isTyping(e.target)) {
         e.preventDefault();
         void state.undoLast();
+        return;
+      }
+      // 规则链默认不占键位；用户设了组合才生效。固定态下按一次先解除固定并浮出，保持动作连贯
+      if (matchesShortcut(e, shortcutOf(maps, 'toggleRules')) && !isTyping(e.target)) {
+        e.preventDefault();
+        if (state.settings.ruleUi.pinned) {
+          state.setRulesPinned(false);
+          // 解除固定后浮层才挂载，等一帧再让新挂载的浮层接管展开
+          window.setTimeout(() => rulesPeekControl.toggle(true), 80);
+        } else {
+          rulesPeekControl.toggle(true);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -572,9 +487,8 @@ export function App() {
             } as CSSProperties}
           >
             {panes}
-            {narrowRulesLayer}
           </div>
-          {hoverRulesLayer}
+          {!dockedRules && (!compact || narrow) && <RulesPeek />}
         </div>
       </div>
       <ActionBar />
