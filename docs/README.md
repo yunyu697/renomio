@@ -15,7 +15,12 @@
 
 ## 版本说明
 
-- [1.3.1](releases/Renomio-1.3.1-RELEASE-NOTES.md) — 布局入口、分栏拖动与规则链收起行为统一，当前正式版
+- [1.3.6](releases/Renomio-1.3.6-RELEASE-NOTES.md) — 规则错误与冲突检测修复、列表横向滚动、规则链宽窄窗折叠，当前正式版
+- [1.3.5](releases/Renomio-1.3.5-RELEASE-NOTES.md) — 规则文本持久化与替换规则静默失效修复
+- [1.3.4](releases/Renomio-1.3.4-RELEASE-NOTES.md) — 替换词首尾空格兜底
+- [1.3.3](releases/Renomio-1.3.3-RELEASE-NOTES.md) — 更新后置灰与列表选择修复
+- [1.3.2](releases/Renomio-1.3.2-RELEASE-NOTES.md) — 布局移出设置并改为始终可拖动
+- [1.3.1](releases/Renomio-1.3.1-RELEASE-NOTES.md) — 布局入口、分栏拖动与规则链收起行为统一
 - [1.3.0](releases/Renomio-1.3.0-RELEASE-NOTES.md) — 输入框修复与布局独立入口
 - [1.3.0-RC14](releases/Renomio-1.3.0-RC14-RELEASE-NOTES.md) — 设置弹窗与三皮肤
 - [1.3.0-RC13](releases/Renomio-1.3.0-RC13-RELEASE-NOTES.md)

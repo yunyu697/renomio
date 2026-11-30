@@ -5,7 +5,7 @@
 ## 项目
 
 - 产品：Renomio，Windows 批量重命名与文件操作工具（Tauri 2 + React 19 + TypeScript + Vite 7，核心逻辑在 Rust crate `renomio-core`）。
-- 版本：`VERSION` 是唯一来源，当前 `1.3.5`（正式版补丁，已发布）。
+- 版本：`VERSION` 是唯一来源，当前 `1.3.6`（正式版补丁，已发布）。
 - 仓库：`yunyu697/renomio`（源码与 Releases 同仓）。当前发布 Windows x64、macOS Apple Silicon 与 Linux x64 三平台。
 - 许可证见 `LICENSE`，第三方见 `THIRD-PARTY-NOTICES.md`。
 
@@ -109,7 +109,7 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 - Windows 安装包未做 Authenticode 代码签名（本机无 OV/EV 证书），SmartScreen 会警告；更新用 `.sig` 已验过。
 - PDF 写回对对象流里 LZW / ASCII85 等非 Flate / Hex 编码仍只能新建 Info 并告警，加密 PDF 一律拒写。
 - 域三 3.13 高级规则已全部落地：对照表、编码转换、脚本执行、中文内码（GBK↔Big5）、文件名加解密；加解密只改文件名主干，不碰文件内容、不做 EFS。
-已发布：`v1.3.5`（2026-11-30，正式版，16 资产，已标记 latest）为当前最新；滚动清单 release `updates` 的 `latest.json` 已指向 1.3.5（三平台键齐全：windows 3,395,503 / linux 87,849,464 / darwin 4,120,392；2125 B，SHA-256 `8cc7cc0a347b27511f73ab29d0c529d20e620b5cbf6a3e1a20e94915b758e8e3`，pub_date `2026-11-30T03:54:40Z`）；全部包与 `SHA256SUMS` 逐条 digest 相符，六个更新包文件签名 PASS（keyid `a1d8edb60bbc50fd`）；tag CI 46349268229（十 job 全绿）、main CI 46349244115（success）。
+已发布：`v1.3.6`（2026-11-30，正式版，16 资产，已标记 latest）为当前最新；滚动清单 release `updates` 的 `latest.json` 已指向 1.3.6（三平台键齐全：windows 3,396,639 / linux 87,845,368 / darwin 4,122,340；2170 B，SHA-256 `3967f7250aafb97aef6cbd5c30b60d5ee0ab5aa3d041a68919814cc97e6bc28d`，pub_date `2026-11-30T05:07:27Z`）；全部包与 `SHA256SUMS` 逐条 digest 相符，六个 `.sig` 的 trusted comment 均绑定 1.3.6 实际文件名与版本（keyid `a1d8edb60bbc50fd`）；tag CI 46356806375（十 job 全绿）、main CI 46356786778（success）。
 
 - `renomio-core` 的 `rename::tests::directory_junction_is_renamed_as_a_link` 在部分环境因联接点权限失败，属环境问题。
 - 界面层遗留（2026-11-25 清零）：`.list-tabs/.tab` 旧样式块连同 105 个死选择器一并删除（app.css −17%、shell.css −8.5%），`npm run test:css` 孤儿守卫进 CI，`scripts/test-css-orphans.mjs` 当前 0 孤儿；toast 改为让位式（右侧抽屉展开左移到抽屉左侧、底部检查器展开抬到检查器上方）；表头与行逐列几何断言实测 7 列 Δ=0、状态列表头文字与徽标 Δ=0.00（`e2e/run.mjs` 第 4 条断言起）。
