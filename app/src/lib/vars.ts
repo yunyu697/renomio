@@ -123,33 +123,132 @@ type Token =
   | { kind: 'if'; cond: string; yes: string; no: string };
 
 /** `<IF:` 内部允许出现 `>` 与 `<`（比较运算符）与嵌套变量，按层数找真正的结束尖括号。 */
-function findIfEnd(text: string, from: number): number {
-  let depth = 0;
-  for (let j = from; j < text.length; j += 1) {
-    const c = text[j];
-    if (c === '<' && text[j + 1] !== '=') {
-      depth += 1;
-      continue;
-    }
-    if (c !== '>') continue;
-    if (depth > 0) {
-      depth -= 1;
-      continue;
-    }
-    // `>=` / `>` 运算符：紧跟 `=` 时不作为标签结束
-    if (text[j + 1] === '=') continue;
-    return j;
-  }
-  return -1;
+
+/* ------------------------------------------------------------------ *
+ * `<IF:条件|真|假>`：按语法解析条件与两个分支
+ *
+ * 以前用「尖括号计数」找结束位置，于是文档里承诺的 `>` / `<` 比较运算符一旦出现，
+ * 运算符本身就被当成标签收尾：`<IF:#>3|多|少>` 解析成条件 `#`（无运算符 → 条件非法），
+ * `<IF:#<3|少|多>` 干脆整段退化成字面量、最后以「非法字符」告终。
+ * 这里改成按「左操作数 → 运算符 → 右操作数 → `|` 分支」的语法读，运算符不再有歧义。
+ * ------------------------------------------------------------------ */
+
+interface IfTag {
+  cond: string;
+  yes: string;
+  no: string;
+  /** 结束尖括号的下标 */
+  end: number;
 }
 
-/** `<IF:条件|真|假>`：只按前两个 `|` 切分，假分支可省略。 */
-function splitIfBody(body: string): [string, string, string] {
-  const a = body.indexOf('|');
-  if (a < 0) return [body, '', ''];
-  const b = body.indexOf('|', a + 1);
-  if (b < 0) return [body.slice(0, a), body.slice(a + 1), ''];
-  return [body.slice(0, a), body.slice(a + 1, b), body.slice(b + 1)];
+const COND_SYMBOL_OPS = ['>=', '<=', '!=', '=', '>', '<'];
+
+function skipSpaces(text: string, at: number): number {
+  let i = at;
+  while (i < text.length && /\s/.test(text[i])) i += 1;
+  return i;
+}
+
+function isOperandHead(ch: string | undefined): boolean {
+  return !!ch && /[A-Za-z0-9_#]/.test(ch);
+}
+
+/** 读左侧操作数：`<NAME>` 整段保留；裸名字读到运算符/竖线/空白为止。 */
+function readLeftOperand(text: string, at: number): { value: string; next: number } {
+  const i = skipSpaces(text, at);
+  if (text[i] === '<' && isOperandHead(text[i + 1])) {
+    const close = text.indexOf('>', i + 1);
+    if (close < 0) return { value: '', next: -1 };
+    return { value: text.slice(i, close + 1), next: close + 1 };
+  }
+  let j = i;
+  while (j < text.length) {
+    const c = text[j];
+    if (c === '=' || c === '!' || c === '<' || c === '>' || c === '|') break;
+    if (/\s/.test(c)) break;
+    j += 1;
+  }
+  return { value: text.slice(i, j), next: j };
+}
+
+/** 读右侧操作数：到 `|`（分支开始）或 `>`（标签结束）为止，两侧空白裁掉。 */
+function readRightOperand(text: string, at: number): { value: string; next: number } {
+  let i = at;
+  while (i < text.length && text[i] !== '|' && text[i] !== '>') i += 1;
+  return { value: text.slice(at, i).trim(), next: i };
+}
+
+/** 扫两个分支：条件后第一个 `|` 之后是真分支，再下一个顶层 `|` 起是假分支（可省），顶层 `>` 收尾。 */
+function scanIfBranches(text: string, at: number): { yes: string; no: string; end: number } | null {
+  let yes = '';
+  let sawPipe = false;
+  let buf = '';
+  // `at` 指向条件后的第一个字符：有分支时正是那个 `|`，它就是分界而不是第一个分支的内容
+  let i = text[at] === '|' ? at + 1 : at;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '<') {
+      if (text.slice(i, i + 4).toUpperCase() === '<IF:') {
+        const inner = parseIfTag(text, i + 4);
+        if (!inner) return null;
+        buf += text.slice(i, inner.end + 1);
+        i = inner.end + 1;
+        continue;
+      }
+      if (text.startsWith('<<#', i)) {
+        const close = text.indexOf('>>', i + 3);
+        if (close < 0) return null;
+        buf += text.slice(i, close + 2);
+        i = close + 2;
+        continue;
+      }
+      const close = text.indexOf('>', i + 1);
+      if (close < 0) return null;
+      buf += text.slice(i, close + 1);
+      i = close + 1;
+      continue;
+    }
+    if (c === '|' && !sawPipe) {
+      yes = buf;
+      buf = '';
+      sawPipe = true;
+      i += 1;
+      continue;
+    }
+    if (c === '>') return { yes: sawPipe ? yes : buf, no: sawPipe ? buf : '', end: i };
+    buf += c;
+    i += 1;
+  }
+  return null;
+}
+
+/** 解析一个 `<IF:` 标签（`from` 指向 `IF:` 之后），失败返回 null（调用方按字面保留）。 */
+function parseIfTag(text: string, from: number): IfTag | null {
+  const left = readLeftOperand(text, from);
+  if (left.next < 0 || !left.value) return null;
+  let i = skipSpaces(text, left.next);
+  let op = '';
+  for (const candidate of COND_SYMBOL_OPS) {
+    if (text.startsWith(candidate, i)) {
+      op = candidate;
+      break;
+    }
+  }
+  if (!op) {
+    const word = /^(eq|ne|gt|ge|lt|le)(?![A-Za-z])/i.exec(text.slice(i));
+    if (word) op = word[0];
+  }
+  if (!op) return null;
+  i = skipSpaces(text, i + op.length);
+  const right = readRightOperand(text, i);
+  const branches = scanIfBranches(text, right.next);
+  if (!branches) return null;
+  return {
+    cond: `${left.value} ${op} ${right.value}`.trim(),
+    yes: branches.yes,
+    no: branches.no,
+    end: branches.end,
+  };
 }
 
 function parseTemplate(text: string): Token[] {
@@ -188,15 +287,23 @@ function parseTemplate(text: string): Token[] {
       continue;
     }
     if (text.slice(lt + 1, lt + 4).toUpperCase() === 'IF:') {
-      const end = findIfEnd(text, lt + 4);
-      if (end < 0) {
+      const parts = parseIfTag(text, lt + 4);
+      if (parts) {
+        flush();
+        tokens.push({ kind: 'if', cond: parts.cond, yes: parts.yes, no: parts.no });
+        i = parts.end + 1;
+        continue;
+      }
+      // 语法不通但确实写成了标签：仍产出一个 if 标记，好让校验报「条件无效」而不是「非法字符」
+      const gt = text.indexOf('>', lt + 4);
+      if (gt < 0) {
         buf += text.slice(lt);
         break;
       }
-      const [cond, yes, no] = splitIfBody(text.slice(lt + 4, end));
+      const body = text.slice(lt + 4, gt);
       flush();
-      tokens.push({ kind: 'if', cond, yes, no });
-      i = end + 1;
+      tokens.push({ kind: 'if', cond: body.split('|')[0] ?? body, yes: '', no: '' });
+      i = gt + 1;
       continue;
     }
     const gt = text.indexOf('>', lt + 1);
@@ -298,10 +405,17 @@ function parseCondition(text: string): Condition | null {
   return null;
 }
 
+/** 条件左侧写法兼容 `<EXT>` 与 `EXT` 两种；返回变量名（不含尖括号）。 */
+function condVarName(text: string): string {
+  const trimmed = text.trim();
+  const wrapped = /^<(.+)>$/.exec(trimmed);
+  return (wrapped ? wrapped[1] : trimmed).trim();
+}
+
 function evalCondition(cond: Condition, ctx: VarContext): boolean {
-  const left = cond.left === '#'
+  const left = cond.left.trim() === '#'
     ? String(ctx.counterRaw ?? Number(ctx.counter ?? 0))
-    : expandVar(cond.left, ctx) ?? '';
+    : expandVar(condVarName(cond.left), ctx) ?? '';
   const a = left.toLowerCase();
   const b = cond.right.toLowerCase();
   const an = /^-?\d+(\.\d+)?$/.test(a) ? Number(a) : null;
@@ -366,8 +480,8 @@ function scanTokens(tokens: Token[], scan: TemplateScan): void {
       if (!scan.condBad) scan.condBad = token.cond.trim() || '(empty)';
       continue;
     }
-    if (cond.left === '#') scan.counter = true;
-    else scanVar(cond.left, scan);
+    if (cond.left.trim() === '#') scan.counter = true;
+    else scanVar(condVarName(cond.left), scan);
     scanTokens(parseTemplate(token.yes), scan);
     scanTokens(parseTemplate(token.no), scan);
   }

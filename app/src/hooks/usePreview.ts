@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from 'react';
 import {
   buildPreviewRows, finalizePreview, firstTemplateError, numbersFor, planNumbers,
-  previewDependsOnOrder, reorderRows, type BuiltRow, type PreviewResult,
+  previewDependsOnOrder, previewOptionsFrom, reorderRows, type BuiltRow, type PreviewResult,
 } from '../lib/preview';
 import type { EntryFacts, EnvInfo, Entry, MetaFields, Rule } from '../lib/types';
 import { useApp } from '../store';
@@ -84,25 +84,28 @@ export function usePreview(): PreviewResult {
 
     if (sameContext && cache && cache.entries === entries) return cache.result;
 
-    const opts = {
+    const opts = previewOptionsFrom({
       env,
-      strictWindowsNames: strict,
-      readonlySkip: readonly,
+      settings: {
+        strictWindowsNames: strict,
+        readonlySkip: readonly,
+        userVars,
+        userVar0: user0,
+        replaceInvalid,
+        invalidReplacement,
+        nameMaxLength,
+        longNameAction,
+        emptyNameAction,
+        emptyNameFallback: emptyNameFallbackSetting,
+        skipSystemHidden,
+      },
       diskExists: disk,
       meta,
       sniff,
       facts,
-      userVars,
-      user0,
-      replaceInvalid,
-      invalidReplacement,
-      nameMaxLength,
-      longNameAction,
-      emptyNameAction,
-      emptyNameFallback,
-      skipSystemHidden,
       nameOverrides,
-    };
+      emptyNameFallbackDefault: t('settings.emptyFallbackPlaceholder'),
+    });
 
     // 纯换序（拖拽排序、上移/下移、恢复添加顺序）：逐条对象身份必须一致，
     // 勾选、改名等改动仍然整套重算。

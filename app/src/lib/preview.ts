@@ -36,6 +36,63 @@ export interface PreviewOptions {
   nameOverrides?: Record<string, string>;
 }
 
+/** 预览选项里与「设置」相关的子集：界面与快照都必须用同一份来源拼装 */
+export interface PreviewSettings {
+  strictWindowsNames: boolean;
+  readonlySkip: boolean;
+  userVars: string[];
+  userVar0: string;
+  replaceInvalid?: boolean;
+  invalidReplacement?: string;
+  nameMaxLength?: number;
+  longNameAction?: 'block' | 'truncate';
+  emptyNameAction?: 'block' | 'fallback';
+  emptyNameFallback?: string;
+  skipSystemHidden?: boolean;
+}
+
+export interface PreviewSources {
+  env: EnvInfo;
+  settings: PreviewSettings;
+  diskExists: Record<string, boolean>;
+  meta?: Record<string, MetaFields>;
+  sniff?: Record<string, string>;
+  facts?: Record<string, EntryFacts>;
+  nameOverrides?: Record<string, string>;
+  /** 空名备用名的本地化默认值（设置里留空时使用，由调用方按当前语言给出） */
+  emptyNameFallbackDefault: string;
+}
+
+/**
+ * 预览选项的唯一来源。
+ *
+ * 界面（usePreview）和快照/演示态重算都必须走这里：少传一个字段就会让「预览显示的目标名」
+ * 与「真正写盘的名字」分叉（打开非法字符替换、长度截断或手填名时最容易踩），
+ * 快照回滚时就会找不到文件或还原成错名。
+ */
+export function previewOptionsFrom(src: PreviewSources): PreviewOptions {
+  const s = src.settings;
+  return {
+    env: src.env,
+    strictWindowsNames: s.strictWindowsNames,
+    readonlySkip: s.readonlySkip,
+    diskExists: src.diskExists,
+    meta: src.meta,
+    sniff: src.sniff,
+    facts: src.facts,
+    userVars: s.userVars,
+    user0: s.userVar0,
+    replaceInvalid: s.replaceInvalid ?? false,
+    invalidReplacement: s.invalidReplacement ?? '_',
+    nameMaxLength: s.nameMaxLength ?? 0,
+    longNameAction: s.longNameAction ?? 'block',
+    emptyNameAction: s.emptyNameAction ?? 'block',
+    emptyNameFallback: (s.emptyNameFallback ?? '').trim() || src.emptyNameFallbackDefault,
+    skipSystemHidden: s.skipSystemHidden ?? false,
+    nameOverrides: src.nameOverrides,
+  };
+}
+
 export interface PreviewResult {
   rows: PreviewRow[];
   counts: {
@@ -426,30 +483,63 @@ export function reorderRows(
 export function finalizePreview(built: BuiltRow[], opts: PreviewOptions): PreviewResult {
   const total = built.length;
   const rows: PreviewRow[] = new Array(total);
-  /** 参与换名的行：已勾选且新名与原名不同 */
+  /** 参与换名的行：已勾选且新名与原名不同，且不会被跳过（隐藏、校验失败、只读跳过） */
   const active = new Uint8Array(total);
-  const movingSources = new Set<string>();
+  let selected = 0;
 
-  // 第一遍：复制行对象、标记参与换名的行、收集本批次的源路径（同批次源文件先被移走，被占的目标不算冲突）
-  // 只有会真正执行的行才算「源会移走」：隐藏跳过（off）、校验失败（invalid）或按设置跳过只读文件的行
-  // 都不会动，别的行若以它们为目标是真实冲突，不能因为源路径在本批次里就放行。
   for (let i = 0; i < total; i += 1) {
     const item = built[i];
     rows[i] = { ...item.row, status: item.status, reasons: [...item.reasons] };
+    if (item.row.entry.selected) selected += 1;
     const willExecute = item.row.entry.selected
       && item.row.newName !== item.row.entry.name
       && item.status !== 'invalid'
       && item.status !== 'off'
       && !(opts.readonlySkip && item.row.entry.readonly);
-    if (willExecute) {
-      active[i] = 1;
-      movingSources.add(item.normSource);
+    if (willExecute) active[i] = 1;
+  }
+
+  // 批次内重名：按行序先到先占
+  const claimed = new Map<string, number>();
+  for (let i = 0; i < total; i += 1) {
+    if (!active[i]) continue;
+    const item = built[i];
+    const key = `${item.normParent}|${item.normNewName}`;
+    const previous = claimed.get(key);
+    if (previous !== undefined) {
+      rows[i].status = 'conflict';
+      rows[i].reasons = [t('v.duplicate', { row: previous + 1 })];
+    } else {
+      claimed.set(key, i);
     }
   }
 
-  // 第二遍：批次内重名（先到先占）、目标已存在、同时累计计数
-  const claimed = new Map<string, number>();
-  let selected = 0;
+  // 目标已存在：本批次别的行若先把该路径腾空，就不算冲突。
+  // 但「会腾空」的集合本身取决于谁被执行——被判成冲突的行不会真的移动，它的源仍留在磁盘上。
+  // 所以必须反复收缩这个集合直到不再产生新冲突（每轮至少多一行冲突，最多 total 轮收敛），
+  // 否则会出现「预览显示可执行、执行时报目标已存在」。
+  let changed = total > 0;
+  let guard = 0;
+  while (changed && guard <= total) {
+    guard += 1;
+    changed = false;
+    const movingSources = new Set<string>();
+    for (let i = 0; i < total; i += 1) {
+      if (active[i] && rows[i].status !== 'conflict') movingSources.add(built[i].normSource);
+    }
+    for (let i = 0; i < total; i += 1) {
+      if (!active[i] || rows[i].status === 'conflict') continue;
+      const item = built[i];
+      if (opts.diskExists[item.normTarget]
+        && item.normTarget !== item.normSource
+        && !movingSources.has(item.normTarget)) {
+        rows[i].status = 'conflict';
+        rows[i].reasons = [t('v.exists')];
+        changed = true;
+      }
+    }
+  }
+
   let ready = 0;
   let conflict = 0;
   let warn = 0;
@@ -457,26 +547,7 @@ export function finalizePreview(built: BuiltRow[], opts: PreviewOptions): Previe
   let unchanged = 0;
   let off = 0;
   for (let i = 0; i < total; i += 1) {
-    const row = rows[i];
-    if (row.entry.selected) selected += 1;
-    if (active[i] && row.status !== 'invalid' && row.status !== 'off') {
-      const item = built[i];
-      const key = `${item.normParent}|${item.normNewName}`;
-      const previous = claimed.get(key);
-      if (previous !== undefined) {
-        row.status = 'conflict';
-        row.reasons = [t('v.duplicate', { row: previous + 1 })];
-      } else {
-        claimed.set(key, i);
-      }
-      if (opts.diskExists[item.normTarget]
-        && item.normTarget !== item.normSource
-        && !movingSources.has(item.normTarget)) {
-        row.status = 'conflict';
-        row.reasons = [t('v.exists')];
-      }
-    }
-    switch (row.status) {
+    switch (rows[i].status) {
       case 'ready': ready += 1; break;
       case 'conflict': conflict += 1; break;
       case 'warn': warn += 1; break;

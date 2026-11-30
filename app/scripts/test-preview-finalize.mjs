@@ -121,44 +121,51 @@ const numberRule = (extra = {}) => ({
 
 const normPath = (path) => V.normalizePath(path, env);
 
-/** 旧版收尾：整体复制 + 独立的全表 filter。作为两遍扫描的语义基准 */
+/**
+ * 参考实现：朴素不动点。
+ *
+ * 和产品实现（每轮增量收缩、跑够 total 轮就停）刻意用不同写法：这里每轮都从「当前状态」整表重算
+ * 「会腾空的目标集合」，直到没有新冲突为止，且不设轮数上限（只靠状态单调性保证结束）。
+ * 这样两边不会因为抄同一套循环而一起错。
+ */
 function referenceFinalize(built, opts) {
   const rows = built.map((item) => ({ ...item.row, status: item.status, reasons: [...item.reasons] }));
+  const executes = (i) => built[i].row.entry.selected
+    && built[i].row.newName !== built[i].row.entry.name
+    && built[i].status !== 'invalid'
+    && built[i].status !== 'off'
+    && !(opts.readonlySkip && built[i].row.entry.readonly);
 
+  // 批次内重名：按行序先到先占
   const claimed = new Map();
-  rows.forEach((row, index) => {
-    if (row.entry.selected && row.newName !== row.entry.name && row.status !== 'invalid' && row.status !== 'off') {
-      const key = `${V.normalizePath(row.entry.parent, opts.env)}|${V.normalizePath(row.newName, opts.env)}`;
-      const previous = claimed.get(key);
-      if (previous !== undefined) {
-        row.status = 'conflict';
-        row.reasons = [t('v.duplicate', { row: previous + 1 })];
-      } else {
-        claimed.set(key, index);
-      }
+  built.forEach((item, index) => {
+    if (!executes(index)) return;
+    const key = `${item.normParent}|${item.normNewName}`;
+    const previous = claimed.get(key);
+    if (previous !== undefined) {
+      rows[index].status = 'conflict';
+      rows[index].reasons = [t('v.duplicate', { row: previous + 1 })];
+    } else {
+      claimed.set(key, index);
     }
   });
 
-  const movingSources = new Set(
-    rows
-      .filter((r) => r.entry.selected
-        && r.newName !== r.entry.name
-        && r.status !== 'invalid'
-        && r.status !== 'off'
-        && !(opts.readonlySkip && r.entry.readonly))
-      .map((r) => V.normalizePath(r.entry.path, opts.env)),
-  );
-
-  for (const row of rows) {
-    if (row.entry.selected && row.newName !== row.entry.name && row.status !== 'invalid' && row.status !== 'off') {
-      const target = V.targetPath(row.entry.parent, row.newName, opts.env);
-      const targetKey = V.normalizePath(target, opts.env);
-      const sourceKey = V.normalizePath(row.entry.path, opts.env);
-      if (opts.diskExists[targetKey] && targetKey !== sourceKey && !movingSources.has(targetKey)) {
-        row.status = 'conflict';
-        row.reasons = [t('v.exists')];
+  // 目标已存在：反复整表重算，直到不再出现新冲突
+  for (;;) {
+    const moving = new Set();
+    built.forEach((item, index) => {
+      if (executes(index) && rows[index].status !== 'conflict') moving.add(item.normSource);
+    });
+    let touched = false;
+    built.forEach((item, index) => {
+      if (!executes(index) || rows[index].status === 'conflict') return;
+      if (opts.diskExists[item.normTarget] && item.normTarget !== item.normSource && !moving.has(item.normTarget)) {
+        rows[index].status = 'conflict';
+        rows[index].reasons = [t('v.exists')];
+        touched = true;
       }
-    }
+    });
+    if (!touched) break;
   }
 
   const counts = {
@@ -246,6 +253,116 @@ function sameResult(a, b) {
   check('目标指向只读跳过行 → 判冲突', result.rows[1].status === 'conflict' && result.rows[1].reasons[0] === t('v.exists'),
     `${result.rows[1].status}:${result.rows[1].reasons[0]}`);
 }
+
+// 2.2 被判成冲突的行不会真的移动：它的源必须从「会腾空」集合里退出（否则预览放行、执行时撞车）
+{
+  // 场景 a：a→same、c→same（c 判重名冲突）、d→c → d 必须也是冲突
+  const a = entry('a.txt');
+  const c = entry('c.txt');
+  const d = entry('d.txt');
+  const result = P.computePreview([a, c, d], [], optsOf({
+    // c.txt 是真实存在的文件（在列表里就说明它在磁盘上）
+    diskExists: { [normPath(`${DIR}\\c.txt`)]: true },
+    nameOverrides: { [a.path]: 'same.txt', [c.path]: 'same.txt', [d.path]: 'c.txt' },
+  }));
+  check('冲突行的源不算腾空（重名场景）',
+    result.rows[2].status === 'conflict' && result.rows[2].reasons[0] === t('v.exists'),
+    `${result.rows[2].status}:${result.rows[2].reasons[0]}`);
+}
+{
+  // 场景 b：a→b、b→d 且 d 已存在（b 判目标已存在冲突）→ a 也必须冲突
+  const a = entry('a.txt');
+  const b = entry('b.txt');
+  const diskExists = {
+    [normPath(`${DIR}\\b.txt`)]: true,
+    [normPath(`${DIR}\\d.txt`)]: true,
+  };
+  const result = P.computePreview([a, b], [], optsOf({
+    diskExists,
+    nameOverrides: { [a.path]: 'b.txt', [b.path]: 'd.txt' },
+  }));
+  check('冲突行的源不算腾空（目标已存在场景）', result.rows[1].status === 'conflict', result.rows[1].status);
+  check('链条上游随之判冲突', result.rows[0].status === 'conflict' && result.rows[0].reasons[0] === t('v.exists'),
+    `${result.rows[0].status}:${result.rows[0].reasons[0]}`);
+}
+{
+  // 合法链条：a→b、b→c，c 不在磁盘 → 两行都 ready（不能把正常换位误判成冲突）
+  const a = entry('a.txt');
+  const b = entry('b.txt');
+  const result = P.computePreview([a, b], [], optsOf({
+    diskExists: { [normPath(`${DIR}\\b.txt`)]: true },
+    nameOverrides: { [a.path]: 'b.txt', [b.path]: 'c.txt' },
+  }));
+  check('a→b、b→c 的换位链条仍然全 ready',
+    result.rows.every((r) => r.status === 'ready'),
+    result.rows.map((r) => `${r.newName}/${r.status}`).join(' / '));
+}
+{
+  // 三轮链条 + 末端冲突：a→b、b→c、c→d，d 已存在 → 依次收敛成三行冲突
+  const a = entry('a.txt');
+  const b = entry('b.txt');
+  const c = entry('c.txt');
+  const result = P.computePreview([a, b, c], [], optsOf({
+    diskExists: {
+      [normPath(`${DIR}\\b.txt`)]: true,
+      [normPath(`${DIR}\\c.txt`)]: true,
+      [normPath(`${DIR}\\d.txt`)]: true,
+    },
+    nameOverrides: { [a.path]: 'b.txt', [b.path]: 'c.txt', [c.path]: 'd.txt' },
+  }));
+  check('三轮链条末端冲突向上逐级收敛',
+    result.rows.every((r) => r.status === 'conflict'),
+    result.rows.map((r) => `${r.newName}/${r.status}`).join(' / '));
+}
+
+// 2.3 预览选项单一来源：previewOptionsFrom 必须把设置与索引数据全部带上
+{
+  const settings = {
+    strictWindowsNames: true,
+    readonlySkip: true,
+    userVars: ['u1'],
+    userVar0: 'u0',
+    replaceInvalid: true,
+    invalidReplacement: '-',
+    nameMaxLength: 120,
+    longNameAction: 'truncate',
+    emptyNameAction: 'fallback',
+    emptyNameFallback: '  未命名  ',
+    skipSystemHidden: true,
+  };
+  const overrides = { [entry('x.txt').path]: 'y.txt' };
+  const opts = P.previewOptionsFrom({
+    env,
+    settings,
+    diskExists: { a: true },
+    meta: { m: {} },
+    sniff: { s: 'jpg' },
+    facts: { f: {} },
+    nameOverrides: overrides,
+    emptyNameFallbackDefault: 'DEFAULT',
+  });
+  const missing = [
+    ['replaceInvalid', opts.replaceInvalid === true],
+    ['invalidReplacement', opts.invalidReplacement === '-'],
+    ['nameMaxLength', opts.nameMaxLength === 120],
+    ['longNameAction', opts.longNameAction === 'truncate'],
+    ['emptyNameAction', opts.emptyNameAction === 'fallback'],
+    ['emptyNameFallback', opts.emptyNameFallback === '未命名'],
+    ['skipSystemHidden', opts.skipSystemHidden === true],
+    ['nameOverrides', opts.nameOverrides === overrides],
+    ['userVars', opts.userVars === settings.userVars],
+    ['user0', opts.user0 === 'u0'],
+  ].filter(([, ok]) => !ok).map(([name]) => name);
+  check('previewOptionsFrom 带全所有选项', missing.length === 0, missing.join(','));
+  const fallback = P.previewOptionsFrom({
+    env,
+    settings: { ...settings, emptyNameFallback: '   ' },
+    diskExists: {},
+    emptyNameFallbackDefault: 'DEFAULT',
+  });
+  check('空名备用名留空时回落到本地化默认值', fallback.emptyNameFallback === 'DEFAULT', fallback.emptyNameFallback);
+}
+
 
 {
   const badRule = {

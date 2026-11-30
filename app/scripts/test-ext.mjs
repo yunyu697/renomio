@@ -107,8 +107,11 @@ check('bridge 调 sniff_extensions', bridgeSrc.includes("invoke<SniffExtResult[]
 const storeSrc = readFileSync(path.join(appRoot, 'src', 'store.ts'), 'utf8');
 check('store 有 sniffTypes 状态', storeSrc.includes('sniffTypes: Record<string, string>'));
 check('store 有 loadSniffTypes 动作', storeSrc.includes('loadSniffTypes: async (paths)'));
-const sniffOpts = (storeSrc.match(/sniff: (get\(\)\.sniffTypes|s\.sniffTypes)/g) || []).length;
-check('store 两处 computePreview 都传了 sniff（应为 2）', sniffOpts === 2, String(sniffOpts));
+// 预览选项现在只有 previewOptionsFrom 一个来源：store 两处重算都必须走它，并把嗅探值传进去
+const previewCallSites = (storeSrc.match(/previewOptionsFrom\(\{/g) || []).length;
+const sniffOpts = (storeSrc.match(/sniff: s\d?\.sniffTypes/g) || []).length;
+check('store 两处预览重算都走 previewOptionsFrom 且传 sniff（应为 2）',
+  previewCallSites === 2 && sniffOpts === 2, `${previewCallSites}/${sniffOpts}`);
 const previewSrc = readFileSync(path.join(appRoot, 'src', 'lib', 'preview.ts'), 'utf8');
 check('preview 把每条文件的嗅探值放进 ApplyContext', previewSrc.includes('sniff: opts.sniff?.[entry.path]'));
 // 真正的预览管线在 usePreview 缓存里：漏接这里会让「界面显示不纠正」而与后端对齐假象共存

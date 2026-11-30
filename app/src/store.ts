@@ -15,8 +15,8 @@ import { baseName, parentPath } from './lib/format';
 import { splitPatterns } from './lib/glob';
 import { applyPatternFilter } from './lib/patternFilter';
 import { isPermissionRelated } from './lib/permission';
-import { computePreview } from './lib/preview';
-import { parsePlan, planFilter, serializePlan } from './lib/plan';
+import { computePreview, previewOptionsFrom } from './lib/preview';
+import { pruneOverrides } from './lib/overrides';import { parsePlan, planFilter, serializePlan } from './lib/plan';
 import { pushRecentDir, pushRecentPlan } from './lib/plans';
 import { NO_SORT, type SortState } from './lib/order';
 import { detectLocale, setUiLocale, t as translate } from './i18n';
@@ -1027,7 +1027,10 @@ export const useApp = create<AppState>((set, get) => ({
       get().showToast('info', translate('toast.noSelection'));
       return;
     }
-    set((s) => ({ entries: s.entries.filter((e) => !e.selected) }));
+    set((s) => {
+      const entries = s.entries.filter((e) => !e.selected);
+      return { entries, nameOverrides: pruneOverrides(s.nameOverrides, entries) };
+    });
     get().showToast('info', translate('toast.removed', { count: removed }));
   },
 
@@ -1035,8 +1038,9 @@ export const useApp = create<AppState>((set, get) => ({
     if (!paths.length) return;
     const keys = new Set(paths.map((p) => normalizePath(p, get().env)));
     const before = get().entries.length;
-    const next = get().entries.filter((e) => !keys.has(normalizePath(e.path, get().env)));
-    set({ entries: next });
+    const s0 = get();
+    const next = s0.entries.filter((e) => !keys.has(normalizePath(e.path, s0.env)));
+    set({ entries: next, nameOverrides: pruneOverrides(s0.nameOverrides, next) });
     const removed = before - next.length;
     if (removed) get().showToast('info', translate('toast.removed', { count: removed }));
   },
@@ -1165,7 +1169,8 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   clearAll: () => {
-    set({ entries: [], rules: get().rules, openRuleId: null });
+    // 列表清空后手填名必须一起清：否则重新拖入同路径文件会凭空带回旧名字
+    set({ entries: [], nameOverrides: {}, rules: get().rules, openRuleId: null });
   },
 
   applyCurrentFilter: () => {
@@ -1186,7 +1191,10 @@ export const useApp = create<AppState>((set, get) => ({
       get().showToast('warn', translate('toast.filterNoMatch', { total: outcome.total }));
       return;
     }
-    set({ entries: outcome.kept });
+    set((s) => ({
+      entries: outcome.kept,
+      nameOverrides: pruneOverrides(s.nameOverrides, outcome.kept),
+    }));
     get().showToast('info', translate('toast.filtered', { filtered: outcome.kept.length, before: outcome.total }));
   },
 
@@ -1439,11 +1447,14 @@ export const useApp = create<AppState>((set, get) => ({
       if (s.isDemo) {
         const result = demoApply(s.entries, rows, policy, s.env);
         const batches = [result.batch, ...s.demoBatches];
+        const demoEntries = result.entries.map((e) => {
+          const prev = s.entries.find((x) => x.id === e.id);
+          return prev?.addedSeq != null ? { ...e, addedSeq: prev.addedSeq } : e;
+        });
         set({
-          entries: result.entries.map((e) => {
-            const prev = s.entries.find((x) => x.id === e.id);
-            return prev?.addedSeq != null ? { ...e, addedSeq: prev.addedSeq } : e;
-          }),
+          entries: demoEntries,
+          // 手填名挂在旧路径上：改名成功后旧键已无对应条目，顺手清理
+          nameOverrides: pruneOverrides(s.nameOverrides, demoEntries),
           demoBatches: batches,
           batches: batches.map(demoSummary),
           lastBatchId: result.batch.id,
@@ -1454,17 +1465,17 @@ export const useApp = create<AppState>((set, get) => ({
           'success',
           translate('toast.demoApplied', { applied: result.applied.length, skipped: result.skipped.length }),
         );
-        void get().refreshDisk(computePreview(result.entries, get().rules, {
-          env: s.env,
-          strictWindowsNames: s.settings.strictWindowsNames,
-          readonlySkip: s.settings.readonlySkip,
-          diskExists: s.diskExists,
-          meta: get().metaFields,
-          sniff: get().sniffTypes,
-          facts: get().fileFacts,
-          userVars: s.settings.userVars,
-          user0: s.settings.userVar0,
-        }).rows);
+        const s2 = get();
+        void get().refreshDisk(computePreview(demoEntries, s2.rules, previewOptionsFrom({
+          env: s2.env,
+          settings: s2.settings,
+          diskExists: s2.diskExists,
+          meta: s2.metaFields,
+          sniff: s2.sniffTypes,
+          facts: s2.fileFacts,
+          nameOverrides: s2.nameOverrides,
+          emptyNameFallbackDefault: translate('settings.emptyFallbackPlaceholder'),
+        })).rows);
         logger.info('apply.demo', '演示改名', { applied: result.applied.length });
         return;
       }
@@ -1491,10 +1502,12 @@ export const useApp = create<AppState>((set, get) => ({
         if (!to) return e;
         return { ...e, path: to, name: baseName(to), parent: parentPath(to) };
       });
-      set({
+      set((s1) => ({
         entries, applying: false, previewOpen: false, lastBatchId: outcome.batch.id,
+        // 已应用的行换了路径：旧路径上的手填名随之失效
+        nameOverrides: pruneOverrides(s1.nameOverrides, entries),
         failureReport: buildFailureReport(outcome, items.length),
-      });
+      }));
       await get().refreshBatches();
       const permissionFailed = outcome.failed.filter((f) => isPermissionRelated(f.code)).length
         + outcome.skipped.filter((s2) => isPermissionRelated(s2.code)).length;
@@ -2145,17 +2158,18 @@ export const useApp = create<AppState>((set, get) => ({
       return;
     }
     if (s.snapshotBusy) return;
-    const rows = computePreview(s.entries, s.rules, {
+    // 快照记录的 from→to 必须与界面看到的一致：选项一律走 previewOptionsFrom，
+    // 少传「非法字符替换/长度上限/手填名」等字段会让回滚目标名与真实写盘名分叉
+    const rows = computePreview(s.entries, s.rules, previewOptionsFrom({
       env: s.env,
-      strictWindowsNames: s.settings.strictWindowsNames,
-      readonlySkip: s.settings.readonlySkip,
+      settings: s.settings,
       diskExists: s.diskExists,
       meta: s.metaFields,
       sniff: s.sniffTypes,
       facts: s.fileFacts,
-      userVars: s.settings.userVars,
-      user0: s.settings.userVar0,
-    }).rows;
+      nameOverrides: s.nameOverrides,
+      emptyNameFallbackDefault: translate('settings.emptyFallbackPlaceholder'),
+    })).rows;
     const entries = rows
       .filter((r) => r.entry.selected && r.newName !== r.entry.name && r.status !== 'invalid' && r.status !== 'off')
       .map((r) => ({ from: r.entry.path, to: targetPath(r.entry.parent, r.newName, s.env) }));
