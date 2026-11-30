@@ -40,17 +40,17 @@
 
 ## 产物
 
-本版三平台产物由 tag CI `__CI_RUN__` 构建，带 updater `.sig`；完整 SHA-256 见同 Release 的 `SHA256SUMS`。
+本版三平台产物由 tag CI `46367096478` 构建，带 updater `.sig`；完整 SHA-256 见同 Release 的 `SHA256SUMS`。
 
 | 平台 | 文件 | 大小 (B) | SHA-256 |
 | --- | --- | ---: | --- |
-| Windows | `Renomio_1.3.8_x64-setup.exe` | __NSIS_SIZE__ | `__NSIS_SHA__` |
-| Windows | `Renomio_1.3.8_x64_en-US.msi` | __MSI_SIZE__ | `__MSI_SHA__` |
-| macOS | `Renomio_1.3.8_aarch64.dmg` | __DMG_SIZE__ | `__DMG_SHA__` |
-| macOS | `Renomio_1.3.8_arm64.app.zip` | __ZIP_SIZE__ | `__ZIP_SHA__` |
-| macOS | `Renomio.app.tar.gz` | __TAR_SIZE__ | `__TAR_SHA__` |
-| Linux | `Renomio_1.3.8_amd64.AppImage` | __APPIMAGE_SIZE__ | `__APPIMAGE_SHA__` |
-| Linux | `Renomio_1.3.8_amd64.deb` | __DEB_SIZE__ | `__DEB_SHA__` |
+| Windows | `Renomio_1.3.8_x64-setup.exe` | 3,396,766 | `302CDF68DC8F4617CC87C34E7FA5BADB90AC1B119486D8E3187C15FEA8502B5B` |
+| Windows | `Renomio_1.3.8_x64_en-US.msi` | 4,284,416 | `868251A7873CDEC812461B778A567EA4350DE15E0B90F4657207A1316ADC96ED` |
+| macOS | `Renomio_1.3.8_aarch64.dmg` | 4,569,245 | `70FB22FF0B329680F14E7375EA13EA03ABDC93D2A7E90E1E8790519411F35838` |
+| macOS | `Renomio_1.3.8_arm64.app.zip` | 3,996,093 | `ECA9217ABCA710E5572FD6D2E96E5D46B70F94C530E75CDD064DBBE62838DCE9` |
+| macOS | `Renomio.app.tar.gz` | 4,123,250 | `CF35AC40943CD5B007877DC5BE6A02241FF522CE9DED2A07C2B32A44D0B130F1` |
+| Linux | `Renomio_1.3.8_amd64.AppImage` | 87,849,464 | `220EAA5F7B2481A026E9469781D99CCFC6477A1CF81B2AB051732CE18B5B0012` |
+| Linux | `Renomio_1.3.8_amd64.deb` | 4,380,468 | `328DF3F99CCC878A1CAFB782D6B4CE838EBB10548FC01F3E4D3934C489AF8EEF` |
 
 应用内更新走滚动清单 `latest.json`（Release tag `updates`），其 `version` 已为 `1.3.8`，三平台 `url`/`size`/`signature` 与本表一一对应。
 
@@ -59,7 +59,7 @@
 - 预览与收尾：`test:preview` 43/43（新增两个冲突收敛场景、三轮链条、合法换位链条、`previewOptionsFrom` 字段带全）
 - 元变量模板：`test:vars` 26/26（`>` `<` `>=` `<=` `!=` 与单词运算符、`<EXT>` 左侧、嵌套分支、未知变量仍报错、未闭合按字面保留）
 - 手填名清理：`test:overrides` 6/6
-- 三皮肤 E2E：__E2E_RESULT__
+- 三皮肤 E2E：488 通过 / 0 失败
 - 其余脚本：`test:case` 19、`test:regex` 31、`test:i18n` 25、`tokens:check`、`test:contrast`、`design:parity` 33、`test:css` 0 孤儿、`test:columns` 56、`test:drop` 21、`test:history` 32、`test:del` 77、`test:move` 44、`test:ext` 57、`test:map` 71、`test:filter` 23、`test:encoding` 56、`test:script` 58、`test:codepage` 45、`test:encrypt` 61、`test:meta` 78、`test:iptc` 45、`test:repair` 90、`test:attrbackup` 41、`test:integration` 45、`test:update` 40、`test:ini` 66、`test:platform` 28、`test:datadir` 44 全部通过
 - Rust core：`test:core` 全部通过
 - 版本校验：`VERSION=1.3.8`，清单 5 处一致
