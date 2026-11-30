@@ -42,17 +42,17 @@
 
 ## 产物
 
-本版三平台产物由 tag CI 构建，带 updater `.sig`；完整 SHA-256 见同 Release 的 `SHA256SUMS`。
+本版三平台产物由 tag CI `46338950230` 构建，10/10 通过，带 updater `.sig`；完整 SHA-256 见同 Release 的 `SHA256SUMS`。
 
 | 平台 | 文件 | 大小 (B) | SHA-256 |
 | --- | --- | ---: | --- |
-| Windows | `Renomio_1.3.3_x64-setup.exe` | TBD | TBD |
-| Windows | `Renomio_1.3.3_x64_en-US.msi` | TBD | TBD |
-| macOS | `Renomio_1.3.3_aarch64.dmg` | TBD | TBD |
-| macOS | `Renomio_1.3.3_arm64.app.zip` | TBD | TBD |
-| macOS | `Renomio.app.tar.gz` | TBD | TBD |
-| Linux | `Renomio_1.3.3_amd64.AppImage` | TBD | TBD |
-| Linux | `Renomio_1.3.3_amd64.deb` | TBD | TBD |
+| Windows | `Renomio_1.3.3_x64-setup.exe` | 3,396,477 | `3108A445CCEA9DC234FDC66859133AC255D1B1F29768E6AF0F995BDF8BB9484F` |
+| Windows | `Renomio_1.3.3_x64_en-US.msi` | 4,280,320 | `B95E45FD83990531FEDBFD96F00E3C2539BCF2068E90178D78474B79DE5401C9` |
+| macOS | `Renomio_1.3.3_aarch64.dmg` | 4,567,528 | `BE2D8670676FCAA02C7E655D57DB5364EDC526B1E0EBA34A5827F2772CB0E246` |
+| macOS | `Renomio_1.3.3_arm64.app.zip` | 3,994,495 | `7B6F17E03FE21BB2D6F676AE76D92797C6771FB6425C28AE591341800044600F` |
+| macOS | `Renomio.app.tar.gz` | 4,121,298 | `FF4DCF97AF84ABA388D5A70D790185C32DF590175FF75AD18FC54C7051DE0FD9` |
+| Linux | `Renomio_1.3.3_amd64.AppImage` | 87,849,464 | `C5BDB37F6432BB6294EADE8C8E52BBA072EC3C816B3DB15130B23D965867E144` |
+| Linux | `Renomio_1.3.3_amd64.deb` | 4,379,286 | `7877C0DC73DE42406877AA4165DCB92A14849EFD227582D889C49F7215D2291A` |
 
 6 个 updater 包均通过离线文件签名校验，keyid `a1d8edb60bbc50fd`，trusted comment 的 `file` 与 `version:1.3.3` 均与包一致。
 
