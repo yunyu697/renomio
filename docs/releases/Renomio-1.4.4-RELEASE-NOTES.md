@@ -43,17 +43,19 @@
 
 ## 产物
 
-三平台包由 tag CI 构建，连同 `.sig`、`SHA256SUMS`、`latest.json` 与本文一并进入 `v1.4.4` Release 并标记 latest。
+三平台包由 tag CI `46583875777` 构建（十个 job 全绿），连同 `.sig`、`SHA256SUMS` 与 `latest.json` 共 15 个资产进入 `v1.4.4` Release 并标记 latest：
 
 | 平台 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows NSIS | `Renomio_1.4.4_x64-setup.exe` | 待回填 | 待回填 |
-| Windows MSI | `Renomio_1.4.4_x64_en-US.msi` | 待回填 | 待回填 |
-| macOS 更新归档 | `Renomio_1.4.4_aarch64.app.tar.gz` | 待回填 | 待回填 |
-| macOS dmg | `Renomio_1.4.4_aarch64.dmg` | 待回填 | 待回填 |
-| macOS zip | `Renomio_1.4.4_arm64.app.zip` | 待回填 | 待回填 |
-| Linux AppImage | `Renomio_1.4.4_amd64.AppImage` | 待回填 | 待回填 |
-| Linux deb | `Renomio_1.4.4_amd64.deb` | 待回填 | 待回填 |
+| Windows NSIS | `Renomio_1.4.4_x64-setup.exe` | 3,403,020 | `C1C900015B87D3672AB1C59CFDB62D3E7C4D9EE9BF515794DA5AB9194DCF0332` |
+| Windows MSI | `Renomio_1.4.4_x64_en-US.msi` | 4,284,416 | `3ABEB4561F1EA1320B81487CE26BB03202B5A721169BA967D959D87EA6B8AE55` |
+| macOS 更新归档 | `Renomio_1.4.4_aarch64.app.tar.gz` | 4,125,902 | `15EC8DD1C574A3510BF5F348B741ED388BB9729691CF2252F5F865F3FCDDEFE2` |
+| macOS dmg | `Renomio_1.4.4_aarch64.dmg` | 4,570,866 | `D4F97A91C51BE38F0723A578B38DD83C1F85581AAA8AD19132492231059476BD` |
+| macOS zip | `Renomio_1.4.4_arm64.app.zip` | 3,997,845 | `52FB16002A74E1876F7717230AD5EF8692B4CE0A9518F25ABF06FFDA7F2974A3` |
+| Linux AppImage | `Renomio_1.4.4_amd64.AppImage` | 87,853,560 | `72BE0C67A800F87552AFA58E9097A86A9D084E1AFC49104795911C596AE4B312` |
+| Linux deb | `Renomio_1.4.4_amd64.deb` | 4,382,602 | `65D7FF0DD70378B9DC9B1919A60401B892B18008C1C6DE4BC5C4005A53A3B277` |
+
+macOS 更新归档 CI 仍产出固定名 `Renomio.app.tar.gz`，上传前改名 `Renomio_1.4.4_aarch64.app.tar.gz`（字节不变）并以 `--app-version 1.4.4` 重签，签名 trusted comment 实测为 `file:Renomio_1.4.4_aarch64.app.tar.gz` / `version:1.4.4`。滚动清单 `latest.json`（2057 B，SHA-256 `AD115F752D894B4C23BEAF679F1A3A3FB1EAE7BCA2ED9ED29C06F6966433C785`）已覆盖到 `updates` release，三平台 `url` / `size` / `signature` 与上表一致，回读文件与本地逐字节相同。本机（MS-7B18）签名预检构建的本地两包为 NSIS 3,383,523 / MSI 4,255,744（`test:bundle` 14 条全过），与 CI 产物字节不同属正常，两者各自带自己的 `.sig`。main CI `46583862731` 同样十 job 全绿。
 
 ## 已知事项
 
