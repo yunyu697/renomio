@@ -1,7 +1,7 @@
 {
-  "version": 5,
+  "version": 6,
   "component": "rules-peek",
-  "note": "规则链右缘浮层的触发与指示几何。方案 04「分隔线渐隐」。v2 按交互稿 .panel::before/::after 原规格改回外侧光带（v1 误把光带画进面板内侧）；v3 面板尺寸收回交互稿口径：宽 320、右/上让 20、下让 12（此前落地为 400 / 四边 20）；v4 补齐 e2e 需要的两项，令验收脚本只读本文件、不再在用例里写死数值——skins.*.mainInset（列表右缘到窗口的实测内衬，随皮肤结构不同）与 cueMaxHeightRatio 校正为实装的 0.76（v3 误记 0.6）。v5 按实机反馈收口：竖线贴死面板左缘（lineOffsetX 3→2，中间不再留缝，读作面板自己的边），三处竖向渐隐一并拉长并保证两端完全透明（lineMaskStops 10/90→22/78、fadeMaskStops 14/86→26/74、cueMaskStops 12/88→24/76）。",
+  "note": "规则链右缘浮层的触发与指示几何。方案 04「分隔线渐隐」。v2 按交互稿 .panel::before/::after 原规格改回外侧光带（v1 误把光带画进面板内侧）；v3 面板尺寸收回交互稿口径：宽 320、右/上让 20、下让 12（此前落地为 400 / 四边 20）；v4 补齐 e2e 需要的两项，令验收脚本只读本文件、不再在用例里写死数值——skins.*.mainInset（列表右缘到窗口的实测内衬，随皮肤结构不同）与 cueMaxHeightRatio 校正为实装的 0.76（v3 误记 0.6）；v5 按实机反馈收口：竖线贴死面板左缘（lineOffsetX 3→2，中间不再留缝，读作面板自己的边），三处竖向渐隐一并拉长并保证两端完全透明（lineMaskStops 10/90→22/78、fadeMaskStops 14/86→26/74、cueMaskStops 12/88→24/76）。v6 按实机截图收口：面板不再相对工作区写死 20/20/12，改为与文件列表卡片四边重合（卡片矩形由 JS 实测写入 --peek-top/right/bottom，圆角取卡片圆角），三皮肤 1440/1272/1100 实测偏差 ≤1px；panelInset/panelInsetBottom 降级为首帧兜底值 panelFallbackInset；M3 圆角 22→20（实装卡片是 20，22 只是稿面近似，边对齐后 2px 台阶可见）。",
   "source": {
     "prototype": "Renomio-1.3.11-焦点指示与设置间距-交互稿.html",
     "cssRef": "第 146-183 行 .panel::before / .panel::after / 收起态",
@@ -11,8 +11,9 @@
     "zoneWidth": 32,
     "openDelayMs": 200,
     "closeDelayMs": 420,
-    "panelInset": 20,
-    "panelInsetBottom": 12,
+    "panelAlign": "file-list-card",
+    "panelFallbackInset": { "top": 20, "right": 20, "bottom": 12 },
+    "panelMinLeftGap": 36,
     "panelMaxWidth": 320,
     "panelWidthPrototype": 320,
     "cueWidth": 3,
@@ -35,6 +36,13 @@
     "fadeMaskStops": [0, 0.26, 0.74, 1],
     "expandedOpacity": 1
   },
+  "panel": {
+    "bound": "file-list-card",
+    "cardSelector": ".main（有底有描边时）／ .main .list-head ∪ .main .table（透明容器 + 内衬时，M3）",
+    "vars": ["--peek-top", "--peek-right", "--peek-bottom", "--peek-radius"],
+    "rule": "面板上/右/下三边与卡片三边重合，左缘自由；圆角等于卡片圆角",
+    "fallbackWhen": "卡片尚未挂载，或卡片高度不足以容纳面板（< 160px）时用 global.panelFallbackInset"
+  },
   "zone": {
     "bound": "file-list",
     "selector": ".main .table",
@@ -45,19 +53,20 @@
   "skins": {
     "hig": { "panelRadius": 14, "lineInsetY": 14, "mainInset": 9 },
     "fluent": { "panelRadius": 0, "lineInsetY": 0, "mainInset": 0 },
-    "material": { "panelRadius": 22, "lineInsetY": 22, "mainInset": 16 }
+    "material": { "panelRadius": 20, "lineInsetY": 20, "mainInset": 16 }
   },
-  "skinsNote": "mainInset = 浮层展开时文件列表右缘到窗口右缘的留白（实测 1200×760，取整，±1 容差）：HIG 工作区四周 8px 内衬 + 1px 卡片描边 = 9；Fluent 通栏平铺、无卡片方角 = 0；M3 主区 16px 内衬 = 16。它是皮肤结构值，不是浮层几何，浮层自己的让位看 global.panelInset。",
+  "skinsNote": "mainInset = 浮层展开时文件列表右缘到窗口右缘的留白（实测 1200×760，取整，±1 容差）：HIG 工作区四周 8px 内衬 + 1px 卡片描边 = 9；Fluent 通栏平铺、无卡片方角 = 0；M3 主区 16px 内衬 = 16。它是皮肤结构值，不是浮层几何——浮层几何现在直接等于卡片矩形（global.panelAlign）。panelRadius 同步改为卡片实测圆角（M3 20）。",
   "verification": {
     "runner": "app/e2e/run.mjs 直接读本文件生成期望值（testid 见各条），本文件是唯一数值源，改这里就跑验收",
     "e2e": [
       "热区高度等于 .main .table 高度、宽度等于 global.zoneWidth，顶部按钮行落在热区外",
       "收起态提示线：宽 global.cueWidth、高 min(global.cueHeight, global.cueMaxHeightRatio × 热区高)、右偏 global.cueRightOffset、竖向 mask 取 global.cueMaskStops",
-      "展开态：面板右/上 inset = global.panelInset、下 = global.panelInsetBottom、宽 = min(panelMaxWidth, 100% − 56)、圆角 = skins[ui].panelRadius",
+      "展开态：面板上/右/下三边与文件列表卡片三边偏差 ≤1px、圆角等于卡片圆角、宽 = min(global.panelMaxWidth, 100% − 卡片右让位 − global.panelMinLeftGap)",
       "展开态列表右缘留白 = skins[ui].mainInset（浮层模式不得把内容推到窗口边缘）",
       "展开态 ::before：宽 global.lineWidth、left −lineOffsetX（贴死面板左缘，间距 0）、实色强调、竖向 mask 取 lineMaskStops",
       "展开态 ::after：宽 global.fadeWidth、left −fadeOffsetX、横向取 fadeStops/fadeStopPositions、竖向取 fadeMaskStops",
-      "光带不进入面板内侧：::after 的 left 必须为负值，且 ::before/::after 竖向 top/bottom 都等于面板圆角半径"
+      "光带不进入面板内侧：::after 的 left 必须为负值，且 ::before/::after 竖向 top/bottom 都等于面板圆角半径",
+      "窄窗（<1280）与紧凑视图里面板不得出现「固定展开」按钮；宽窗未固定时必须出现"
     ]
   }
 }

@@ -406,10 +406,17 @@ export function App() {
         void state.undoLast();
         return;
       }
-      // 规则链默认不占键位；用户设了组合才生效。固定态下按一次先解除固定并浮出，保持动作连贯
+      // 规则链默认不占键位；用户设了组合才生效。按键后的动作必须与「规则链此刻在哪」一致：
+      // 紧凑视图的规则链收在底部面板条里（宽窗）→ 展开/收起它；固定分栏 → 先解除固定再浮出；
+      // 其余（含窄窗下 pinned 但已经退成浮层）→ 直接开合浮层。
       if (matchesShortcut(e, shortcutOf(maps, 'toggleRules')) && !isTyping(e.target)) {
         e.preventDefault();
-        if (state.settings.ruleUi.pinned) {
+        const compactNow = state.settings.layout.view === 'compact';
+        if (compactNow && !state.layoutNarrow) {
+          state.setLayout({ compactOpen: !state.settings.layout.compactOpen });
+          return;
+        }
+        if (state.settings.ruleUi.pinned && !state.layoutNarrow) {
           state.setRulesPinned(false);
           // 解除固定后浮层才挂载，等一帧再让新挂载的浮层接管展开
           window.setTimeout(() => rulesPeekControl.toggle(true), 80);

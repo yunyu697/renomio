@@ -12,8 +12,13 @@ function EdgeHint() {
   const { t } = useTranslation();
   const seen = useApp((s) => s.settings.rulesEdgeHintSeen);
   const pinned = useApp((s) => s.settings.ruleUi.pinned);
+  const layoutNarrow = useApp((s) => s.layoutNarrow);
+  const layoutView = useApp((s) => s.settings.layout.view);
   const dismiss = useApp((s) => s.dismissRulesEdgeHint);
   const [leaving, setLeaving] = useState(false);
+  // 只有确实固定在分栏上时才不必提示「规则链在右缘」；窄窗与紧凑视图里即使 pinned 为真，
+  // 规则链仍然在右缘浮动（或收在底部面板条里），提示必须留在原位，否则和实际行为对不上。
+  const docked = pinned && !layoutNarrow && layoutView !== 'compact';
 
   useEffect(() => {
     if (seen) return undefined;
@@ -24,7 +29,7 @@ function EdgeHint() {
     return () => window.clearTimeout(timer);
   }, [seen, dismiss]);
 
-  if (seen || pinned) return null;
+  if (seen || docked) return null;
   return (
     <span className={`edge-hint${leaving ? ' leaving' : ''}`} data-testid="rules-edge-hint">
       <Icon name="rules" size={12} />

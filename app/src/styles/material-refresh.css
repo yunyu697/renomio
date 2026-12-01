@@ -852,15 +852,16 @@ html[data-ui="material"] .settings-dialog .settings-row {
   padding: 10px 0;
 }
 
-/* 规则链浮层：M3 大圆角，只保留左侧两角，去掉浮层里的外边距 */
+/* 规则链浮层：M3 大圆角，圆角取列表卡片实测值（M3 卡片是 20px 上下圆角的两段面，v5 的 22 是稿面近似值），
+   与卡片同形才谈得上对齐；去掉浮层里的外边距 */
 html[data-ui="material"] .rules-peek-panel {
-  --rules-panel-r: 22px;
-  border-radius: 22px;
+  --rules-panel-r: var(--peek-radius, 20px);
+  border-radius: var(--rules-panel-r);
 }
 
 html[data-ui="material"] .rules-peek-panel > .rules {
   align-self: stretch;
   max-height: 100%;
   margin: 0;
-  border-radius: 22px;
+  border-radius: inherit;
 }

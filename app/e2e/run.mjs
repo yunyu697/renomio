@@ -28,6 +28,29 @@ const PEEK_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'ru
 const PEEK = PEEK_TOKENS.global;
 /** 按运行期实际皮肤取值：圆角与列表右缘内衬随皮肤结构不同 */
 const peekSkin = (ui) => ({ ...PEEK, ...(PEEK_TOKENS.skins[ui] || PEEK_TOKENS.skins.hig) });
+/**
+ * 文件列表那张「看得见的卡片」的实测矩形：浮层必须与它四边对齐，期望值从它派生。
+ * 卡片就是 .main 本身（HIG 有底有描边、Fluent 通栏平铺）时取 .main；
+ * M3 的 .main 是透明加内衬的容器，真正看得见的是列表头 + 表格，取两者并集。
+ * 这段与 RulesPeek 的测量逻辑保持同一口径，但独立写在用例里，避免自证。
+ */
+const CARD_RECT_EXPR = `(() => {
+  const main = document.querySelector('.main');
+  if (!main) return null;
+  const cs = getComputedStyle(main);
+  const opaque = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent';
+  const padded = parseFloat(cs.paddingTop) > 0 || parseFloat(cs.paddingRight) > 0;
+  if (opaque && !padded) {
+    const r = main.getBoundingClientRect();
+    return { top: r.top, right: r.right, bottom: r.bottom, radius: cs.borderTopLeftRadius };
+  }
+  const head = document.querySelector('.main .list-head');
+  const table = document.querySelector('.main .table');
+  if (!head || !table) return null;
+  const h = head.getBoundingClientRect();
+  const t = table.getBoundingClientRect();
+  return { top: h.top, right: Math.max(h.right, t.right), bottom: t.bottom, radius: getComputedStyle(head).borderTopLeftRadius };
+})()`;
 const pct = (ratio) => `${Math.round(ratio * 1000) / 10}%`;
 let HTTP_PORT = Number(process.env.E2E_PORT || 4173);
 let CDP_PORT = Number(process.env.E2E_CDP_PORT || 9333);
@@ -383,9 +406,13 @@ async function main() {
       // 固定后指针已在面板外：补一次 pointermove，让浮层的折叠倒计时不会误留
       await evaluate(`window.dispatchEvent(new PointerEvent('pointermove', { clientX: 300, clientY: 320, bubbles: true }))`);
     };
-    /** 取消固定：回到「未固定 = 贴右缘浮出」的默认态 */
+    /** 取消固定：回到「未固定 = 贴右缘浮出」的默认态（窄窗里按钮不存在，点不到就不点） */
     const unpinRules = async () => {
-      await evaluate(`document.querySelector('[data-testid="pin-rules"]')?.click()`);
+      await evaluate(`(() => {
+        const pin = document.querySelector('[data-testid="pin-rules"]');
+        if (pin && pin.getAttribute('aria-pressed') === 'true') pin.click();
+        return true;
+      })()`);
     };
 
     await send('Page.enable');
@@ -2187,6 +2214,8 @@ async function main() {
       const panel = document.querySelector('[data-testid="rules-peek-panel"]');
       const pr = panel?.getBoundingClientRect();
       const wr = wrap?.getBoundingClientRect();
+      const card = ${CARD_RECT_EXPR};
+      const pin = document.querySelector('[data-testid="pin-rules"]');
       return {
         open: wrap?.getAttribute('data-open') ?? 'none',
         panel: Boolean(panel),
@@ -2194,6 +2223,13 @@ async function main() {
         topGap: pr && wr ? Math.round(pr.top - wr.top) : -1,
         bottomGap: pr && wr ? Math.round(wr.bottom - pr.bottom) : -1,
         panelWidth: pr ? Math.round(pr.width) : 0,
+        panelRadius: panel ? getComputedStyle(panel).borderTopLeftRadius : '',
+        card,
+        // 面板四边与卡片四边的偏差（正数=面板缩进去，负数=面板越出卡片）
+        dTop: pr && card ? +(pr.top - card.top).toFixed(1) : null,
+        dRight: pr && card ? +(card.right - pr.right).toFixed(1) : null,
+        dBottom: pr && card ? +(card.bottom - pr.bottom).toFixed(1) : null,
+        pin: pin ? pin.getAttribute('aria-pressed') : null,
         paneRules: Boolean(document.querySelector('.panes > .rules')),
         splitter: Boolean(document.querySelector('[data-testid="layout-splitter"]')),
         mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
@@ -2206,16 +2242,23 @@ async function main() {
     const peekOpenSkin = peekSkin(peekOpen.ui);
     check(
       'UI',
-      `1272 贴右缘 → 浮层延迟浮出（右/上让 ${PEEK.panelInset}、下让 ${PEEK.panelInsetBottom}、宽 ${PEEK.panelMaxWidth}、不挤压列表）`,
-      peekOpen.open === 'true' && peekOpen.panel
-        && peekOpen.rightGap === PEEK.panelInset
-        && peekOpen.topGap === PEEK.panelInset && peekOpen.bottomGap === PEEK.panelInsetBottom
+      `1272 贴右缘 → 浮层浮出且与文件列表卡片四边对齐（上/右/下偏差 ≤1px、圆角 ${peekOpenSkin.panelRadius}、宽 ${PEEK.panelMaxWidth}、不挤压列表）`,
+      peekOpen.open === 'true' && peekOpen.panel && Boolean(peekOpen.card)
+        && Math.abs(peekOpen.dTop) <= 1 && Math.abs(peekOpen.dRight) <= 1 && Math.abs(peekOpen.dBottom) <= 1
+        && peekOpen.panelRadius === peekOpen.card.radius
         && peekOpen.panelWidth === PEEK.panelMaxWidth
         && !peekOpen.paneRules && !peekOpen.splitter && peekOpen.mainWidth > 700
         // 浮层模式下没有规则链分栏，列表右缘留白必须是该皮肤自己的设计值，不能被推到窗口边缘
         && peekOpen.cardRightGap !== undefined
         && Math.abs(peekOpen.cardRightGap - peekOpenSkin.mainInset) <= 1,
       JSON.stringify({ ...peekOpen, expectCardGap: peekOpenSkin.mainInset }),
+    );
+    // 窄窗无法把规则链并排固定：面板里不能再出现「固定展开」，否则点了没有任何变化
+    check(
+      'UI',
+      '1272 窄窗浮层内不出现「固定展开」按钮（窄窗固定无效，按钮必须一起消失）',
+      peekOpen.pin === null,
+      JSON.stringify({ pin: peekOpen.pin }),
     );
 
     // 指针不动再等 900ms：展开后热区不能被 pointer-events 关掉，否则会「开—收—开」自抖
@@ -2400,6 +2443,32 @@ async function main() {
         && pinnedWide.open !== 'true' && pinnedWide.mainWidth < 1200,
       JSON.stringify(pinnedWide),
     );
+    // 固定态收窄到窄窗：分栏必须退回浮层，且此时面板不能再显示「已固定」或固定按钮
+    // （曾经 pinned 持久化为真，窄窗里按钮仍是激活态、点了也没有任何变化）
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300, y: 420, button: 'none', buttons: 0 });
+    await sleep(150);
+    await viewport(1272, 800, 1);
+    await sleep(600);
+    // 贴右缘把浮层叫出来，才能在面板 DOM 上检查「已固定」标记与固定按钮
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await sleep(750);
+    const pinnedNarrow = await evaluate(`(() => ({
+      narrow: document.querySelector('.workspace')?.getAttribute('data-narrow') ?? '',
+      paneRules: Boolean(document.querySelector('.panes > .rules')),
+      peek: Boolean(document.querySelector('[data-testid="rules-peek"]')),
+      open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
+      pinnedAttr: document.querySelector('[data-testid="rules-module"]')?.getAttribute('data-pinned') ?? 'none',
+      pin: Boolean(document.querySelector('[data-testid="pin-rules"]')),
+    }))()`);
+    check(
+      'UI',
+      '1440 固定后收窄到 1272 → 退回右缘浮层，面板不再标记「已固定」且不出现固定按钮',
+      pinnedNarrow.narrow === 'true' && !pinnedNarrow.paneRules && pinnedNarrow.peek
+        && pinnedNarrow.open === 'true' && pinnedNarrow.pinnedAttr === 'false' && !pinnedNarrow.pin,
+      JSON.stringify(pinnedNarrow),
+    );
+    await viewport(1440, 900, 1);
+    await sleep(500);
     // 取消固定前先把指针移开，否则贴右缘的指针会立刻把浮层重新拉出来
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300, y: 420, button: 'none', buttons: 0 });
     await sleep(200);
@@ -3310,21 +3379,35 @@ async function main() {
       const panel = document.querySelector('[data-testid="rules-peek-panel"]');
       const pr = panel?.getBoundingClientRect();
       const wr = wrap?.getBoundingClientRect();
+      const card = ${CARD_RECT_EXPR};
       return {
         open: wrap?.getAttribute('data-open') ?? 'none',
         panelWidth: pr ? Math.round(pr.width) : 0,
-        rightGap: pr && wr ? Math.round(wr.right - pr.right) : -1,
+        dTop: pr && card ? +(pr.top - card.top).toFixed(1) : null,
+        dRight: pr && card ? +(card.right - pr.right).toFixed(1) : null,
+        dBottom: pr && card ? +(card.bottom - pr.bottom).toFixed(1) : null,
+        panelRadius: panel ? getComputedStyle(panel).borderTopLeftRadius : '',
+        cardRadius: card ? card.radius : '',
+        pin: Boolean(document.querySelector('[data-testid="pin-rules"]')),
         splitter: Boolean(document.querySelector('[data-testid="layout-splitter"]')),
         mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
       };
     })()`);
     check(
       'UI',
-      `1100 贴右缘 → 浮层浮出（右侧让 ${PEEK.panelInset}px），主列宽度不变、无分隔条`,
-      narrowPeek.open === 'true' && narrowPeek.rightGap === PEEK.panelInset
+      '1100 贴右缘 → 浮层浮出并与文件列表卡片四边对齐，主列宽度不变、无分隔条',
+      narrowPeek.open === 'true'
+        && Math.abs(narrowPeek.dTop) <= 1 && Math.abs(narrowPeek.dRight) <= 1 && Math.abs(narrowPeek.dBottom) <= 1
         && narrowPeek.panelWidth === PEEK.panelMaxWidth
+        && narrowPeek.panelRadius === narrowPeek.cardRadius
         && !narrowPeek.splitter && narrowPeek.mainWidth === narrowMainBefore,
       JSON.stringify(narrowPeek),
+    );
+    check(
+      'UI',
+      '1100 窄窗浮层内不出现「固定展开」按钮',
+      narrowPeek.pin === false,
+      JSON.stringify({ pin: narrowPeek.pin }),
     );
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300, y: 320, button: 'none', buttons: 0 });
     await sleep(750);
@@ -4676,12 +4759,20 @@ async function main() {
       panel: Boolean(document.querySelector('.panes > .rules')),
       toggle: document.querySelector('[data-testid="compact-toggle"]')?.getAttribute('aria-expanded') || '',
       paneRules: Boolean(document.querySelector('.panes > .rules .panel-head')),
+      pin: Boolean(document.querySelector('.panes > .rules [data-testid="pin-rules"]')),
     }))()`);
     check(
       'UI',
       '紧凑视图 + M3：紧凑条点开后底部规则面板出现且可交互',
       compactOpened.panel && compactOpened.toggle === 'true' && compactOpened.paneRules,
       JSON.stringify(compactOpened),
+    );
+    // 紧凑视图的规则面板无法并排固定（固定按钮此前点了只会写设置、界面毫无变化）
+    check(
+      'UI',
+      '紧凑视图底部规则面板不出现「固定展开」按钮',
+      compactOpened.pin === false,
+      JSON.stringify({ pin: compactOpened.pin }),
     );
 
     // 窄窗 + 紧凑视图：窄窗时紧凑条本身不渲染，规则区只能走右缘浮层，不出现列表头入口
@@ -4707,8 +4798,12 @@ async function main() {
     await sleep(350);
     check(
       'UI',
-      '1100 窄窗 + 紧凑视图：贴右缘仍能唤出规则浮层',
-      await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`),
+      '1100 窄窗 + 紧凑视图：贴右缘仍能唤出规则浮层，且浮层里没有固定按钮',
+      await evaluate(`(() => {
+        const w = document.querySelector('[data-testid="rules-peek"]');
+        return w?.getAttribute('data-open') === 'true'
+          && !document.querySelector('[data-testid="pin-rules"]');
+      })()`),
     );
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 200, y: 320, button: 'none', buttons: 0 });
     await sleep(700);

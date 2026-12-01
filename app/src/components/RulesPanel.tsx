@@ -50,7 +50,15 @@ export function RulesPanel() {
   const clearRules = useApp((s) => s.clearRules);
   const ruleMenuOpen = useApp((s) => s.ruleMenuOpen);
   const layoutView = useApp((s) => s.settings.layout.view);
+  const layoutNarrow = useApp((s) => s.layoutNarrow);
   const pinned = !!ruleUi.pinned;
+  /**
+   * 「固定展开」只有侧栏并排时才有意义：窄窗与紧凑视图里规则链只能是右缘浮层 / 底部面板，
+   * 点了也不会转常驻分栏。此时按钮必须消失（而不是灰着或可点无效），否则用户会以为坏了；
+   * 同理 data-pinned 与勾选态也只表达「确实固定在分栏上」，不能把持久化的 pinned 直接抛出去。
+   */
+  const canPin = !layoutNarrow && layoutView !== 'compact';
+  const dockedPin = pinned && canPin;
   const dragIndex = useRef<number | null>(null);
   const dragOver = useRef<number | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -407,9 +415,9 @@ export function RulesPanel() {
   return (
     <aside
       ref={panelRef}
-      className={`rules${pinned ? ' pinned' : ''}`}
+      className={`rules${dockedPin ? ' pinned' : ''}`}
       data-testid="rules-module"
-      data-pinned={pinned ? 'true' : 'false'}
+      data-pinned={dockedPin ? 'true' : 'false'}
       data-cols={String(columnCount)}
     >
       <div className="panel-head">
@@ -432,16 +440,19 @@ export function RulesPanel() {
               <Icon name="trash" size={14} />
             </button>
           )}
-          <button
-            className={`btn-icon${pinned ? ' active' : ''}`}
-            type="button"
-            data-testid="pin-rules"
-            aria-pressed={pinned}
-            title={pinned ? t('rules.unpin') : t('rules.pin')}
-            onClick={() => setRulesPinned(!pinned)}
-          >
-            <Icon name="lock" size={14} />
-          </button>
+          {/* 只有真正能并排固定时才给这个按钮：窄窗/紧凑视图里它点了不会有任何变化 */}
+          {canPin && (
+            <button
+              className={`btn-icon${dockedPin ? ' active' : ''}`}
+              type="button"
+              data-testid="pin-rules"
+              aria-pressed={dockedPin}
+              title={dockedPin ? t('rules.unpin') : t('rules.pin')}
+              onClick={() => setRulesPinned(!dockedPin)}
+            >
+              <Icon name="lock" size={14} />
+            </button>
+          )}
         </div>
       </div>
 

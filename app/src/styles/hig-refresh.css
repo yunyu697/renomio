@@ -1046,11 +1046,11 @@ html[data-ui="hig"] .settings-dialog .settings-section {
   box-shadow: none;
 }
 
-/* 规则链浮层：贴右窗口边取直角，只保留左侧圆角，与焦点环同形 */
+/* 规则链浮层：与列表卡片同形（14 圆角来自卡片实测），焦点环按同半径内收 */
 html[data-ui="hig"] .rules-peek-panel > .rules {
   align-self: stretch;
   max-height: 100%;
   margin: 0;
   border-right: 0;
-  border-radius: var(--ds-radius-role-panel);
+  border-radius: inherit;
 }

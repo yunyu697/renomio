@@ -5,7 +5,7 @@
 ## 项目
 
 - 产品：Renomio，Windows 批量重命名与文件操作工具（Tauri 2 + React 19 + TypeScript + Vite 7，核心逻辑在 Rust crate `renomio-core`）。
-- 版本：`VERSION` 是唯一来源，当前 `1.4.4`（正式版补丁，已发布）。
+- 版本：`VERSION` 是唯一来源，当前 `1.4.5`（正式版补丁，已发布）。
 - 仓库：`yunyu697/renomio`（源码与 Releases 同仓）。当前发布 Windows x64、macOS Apple Silicon 与 Linux x64 三平台。
 - 许可证见 `LICENSE`，第三方见 `THIRD-PARTY-NOTICES.md`。
 
@@ -107,7 +107,10 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 
 规则链两列（2026-12-01，1.4.4 已发布）——用户反馈「规则链面板宽度调大到一定尺寸时，规则链上面增加一列」，澄清后定为：**同一条链的规则卡片改排两列**（不是两条链、不是新面板），阈值 **560px**，三皮肤各按自己规范给栏间距。实现要点：① 列数只按**面板自身宽度**判定——`RulesPanel` 用 `ResizeObserver` 观察 `aside.rules`，阈值读 CSS 变量 `--rules-cols-min`（数值源 `app/design/rules-cols.tokens.json`，组件与 E2E 都不写像素），结果写 `data-cols="1|2"`；上下分栏（`files-top`/`rules-top`）与紧凑视图本来就是横向平铺 + 自动换行，不参与两列判定，右缘浮层（最大 320）永远单列。② 两列是**两个独立纵向流**（`.rule-col`），不是 CSS multicol——`.rule-list` 自己就是滚动容器、有确定高度，multicol 会让内容横向溢出被裁掉；前 `ceil(n/2)` 条进左列，序号仍取全局下标 `index+1`，拖拽下标、`Alt+↑↓`、`↑↓` 换焦点全是数组下标语义，所以阅读顺序天然是「先上后下、再左后右」，左列末条按 `↓` 落到右列首条。③ 展开的 `.rule-detail` 只在自己那一列里长高，另一列卡片顶边不动（E2E 逐条比对左列 top 与展开前完全一致）。④ 栏间距 HIG 12 / Fluent 2 8 / M3 16，都落在各自间距栅格上；**选择器必须写 `.rules .rule-list[data-cols="2"]`**——三皮肤的 `.rule-list` 覆盖层会再给 `gap` 垫卡片间距（6/8），只用 `.rule-list[data-cols="2"]` 会被压回 6px（Fluent/M3 首轮就是这样红的）。设计交付：`app/design/rules-cols.tokens.json`（v1：阈值、栏间距、最小可排栏宽、净宽公式、验收项）+ `app/design/rules-pane-columns-spec.md`（结构、顺序、数值表、实现映射、验收）。E2E 新增 8 条断言（`< 560px` 单列、`≥ 560px` 两列且 3/2 分配、顺序与序号连续、栏间距 = 令牌值、展开不串列、两列无横向溢出且开关/箭头都在卡内、`↑↓` 跨列、收窄回落单列），三皮肤各 **500 通过 / 0 失败**（原 492 + 8）；实测 600px 面板：HIG 栏距 12 / 列宽 279，Fluent 8 / 288，M3 16 / 282。默认宽度与 `design:parity` 的既有 26/7 差异均未受影响。
 
+规则链浮窗对齐与固定按钮显示口径（2026-12-01，1.4.5 已发布）——实机截图反馈「浮窗没跟文件列表面板对齐」，顺着它查出四类「显示与行为不一致」。① 几何：浮窗原来相对工作区写死 `top 20 / right 20 / bottom 12`，而列表是卡片，三皮肤内衬/描边/圆角各不相同（HIG 面板比卡片右缩 11、顶低 12、底高 4；Fluent 差 20；M3 差 4）。改为在 `RulesPeek` 里实测卡片矩形写入 `--peek-top/right/bottom/radius`：卡片就是 `.main` 本体时取 `.main`（HIG 有底有描边、Fluent 通栏），M3 的 `.main` 是透明加 16px 内衬的容器、取 `.main .list-head ∪ .main .table` 并集；CSS 只读变量，兜底值 20/20/12 仅在卡片未挂载或卡片矮于 160px 时生效。M3 浮窗圆角 22→20（实测卡片是 20，边对齐后 2px 台阶可见）；滑入起点改成 `translateX(calc(100% + var(--peek-right)))`。② 固定按钮只在能并排固定时渲染：`RulesPanel` 用 `canPin = !layoutNarrow && layoutView !== 'compact'`，不满足就整颗不渲染（不是灰掉），`data-pinned` / `aria-pressed` / `.pinned` 也改用 `pinned && canPin`，否则宽窗固定后收窄会留下「已固定」激活态而实际在浮动。③ `ActionBar` 的 `rules.edgeHint` 原来只看 `pinned`，窄窗下提示消失但规则链仍在右缘浮动 → 改为只看「确实固定在分栏上」。④ 快捷键在紧凑视图里原来空转（浮层未挂载、分栏也没有）→ 紧凑视图改为展开/收起底部面板。守卫：E2E 浮层期望值全部从卡片矩形派生（`CARD_RECT_EXPR` 与组件同口径但独立写在用例里），新增 6 条（窄窗/紧凑无固定按钮、固定后收窄退回浮层且不标记已固定、1100 紧凑浮层无按钮）；三皮肤各 **504/0**（原 500），`design:parity` 仍既有 26/7。令牌 `app/design/rules-peek.tokens.json` 升 v6（`panelAlign` / `panelFallbackInset` / `panelMinLeftGap`，删除 `panelInset`/`panelInsetBottom`）。
+
 已知缺口：
+
 - Windows 安装包未做 Authenticode 代码签名（本机无 OV/EV 证书），SmartScreen 会警告；更新用 `.sig` 已验过。
 - PDF 写回对对象流里 LZW / ASCII85 等非 Flate / Hex 编码仍只能新建 Info 并告警，加密 PDF 一律拒写。
 - 域三 3.13 高级规则已全部落地：对照表、编码转换、脚本执行、中文内码（GBK↔Big5）、文件名加解密；加解密只改文件名主干，不碰文件内容、不做 EFS。

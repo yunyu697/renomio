@@ -61,10 +61,42 @@ export function RulesPeek() {
    * 热区只覆盖文件列表那一段高度：把 .table（没有列表时退回列表头以下到主区底部）
    * 的实测矩形写进 --rules-zone-top / --rules-zone-h，顶部按钮行与底部操作条就不在热区内，
    * 点「更多」「布局」这些按钮不会被右缘热区抢走。
+   *
+   * 同一趟测量顺便把面板的让位写进 --peek-top / --peek-right / --peek-bottom / --peek-radius：
+   * 浮层要和文件列表那张卡片四边对齐，而不是相对工作区写死 20/20/12（那样每套皮肤的
+   * 内衬、描边、圆角都不一样，面板必然比卡片缩进去一截）。卡片矩形按皮肤结构取：
+   * 卡片就是 .main 本身（HIG 有底有描边、Fluent 通栏平铺）时用 .main 的矩形；
+   * M3 的 .main 是透明加内衬的容器，真正看得见的卡片是列表头 + 表格，取两者的并集。
    */
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return undefined;
+
+    /** 文件列表那张「看得见的卡片」的矩形与圆角（缺元素时返回 null，保留样式里的兜底值） */
+    const measureCard = () => {
+      const main = document.querySelector<HTMLElement>('.main');
+      if (!main) return null;
+      const cs = getComputedStyle(main);
+      const opaque = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent';
+      const padded = parseFloat(cs.paddingTop) > 0 || parseFloat(cs.paddingRight) > 0;
+      if (opaque && !padded) {
+        const r = main.getBoundingClientRect();
+        return { top: r.top, right: r.right, bottom: r.bottom, radius: cs.borderTopLeftRadius };
+      }
+      const head = document.querySelector<HTMLElement>('.main .list-head');
+      const table = document.querySelector<HTMLElement>('.main .table');
+      if (!head || !table) return null;
+      const h = head.getBoundingClientRect();
+      const t = table.getBoundingClientRect();
+      if (h.height <= 0 || t.height <= 0) return null;
+      return {
+        top: h.top,
+        right: Math.max(h.right, t.right),
+        bottom: t.bottom,
+        radius: getComputedStyle(head).borderTopLeftRadius,
+      };
+    };
+
     const apply = () => {
       const base = wrap.getBoundingClientRect();
       const table = document.querySelector('.main .table');
@@ -86,10 +118,29 @@ export function RulesPeek() {
       wrap.style.setProperty('--rules-zone-top', `${Math.round(top)}px`);
       wrap.style.setProperty('--rules-zone-h', `${Math.round(height)}px`);
       wrap.style.setProperty('--rules-zone-w', `${ZONE_W}px`);
+
+      const card = measureCard();
+      if (!card) return;
+      const insetTop = card.top - base.top;
+      const insetRight = base.right - card.right;
+      const insetBottom = base.bottom - card.bottom;
+      // 卡片被压得比面板最小可用高度还矮时不做对齐，退回样式里的兜底让位
+      if (insetTop < 0 || insetRight < 0 || insetBottom < 0) return;
+      if (base.height - insetTop - insetBottom < 160) return;
+      wrap.style.setProperty('--peek-top', `${insetTop.toFixed(2)}px`);
+      wrap.style.setProperty('--peek-right', `${insetRight.toFixed(2)}px`);
+      wrap.style.setProperty('--peek-bottom', `${insetBottom.toFixed(2)}px`);
+      wrap.style.setProperty('--peek-radius', card.radius);
     };
+
     apply();
     const ro = new ResizeObserver(apply);
-    const targets = [wrap.parentElement, document.querySelector('.main .table'), document.querySelector('.main')];
+    const targets = [
+      wrap.parentElement,
+      document.querySelector('.main'),
+      document.querySelector('.main .list-head'),
+      document.querySelector('.main .table'),
+    ];
     targets.forEach((el) => el && ro.observe(el));
     window.addEventListener('resize', apply);
     return () => {

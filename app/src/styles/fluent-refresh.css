@@ -603,10 +603,10 @@ html[data-ui="fluent"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-
   display: inline;
 }
 
-/* 规则链浮层：Fluent 直角面板，直接贴满右缘 */
+/* 规则链浮层：Fluent 直角面板，与通栏列表卡片同形（圆角取卡片实测值，默认 0） */
 html[data-ui="fluent"] .rules-peek-panel {
-  --rules-panel-r: 0px;
-  border-radius: 0;
+  --rules-panel-r: var(--peek-radius, 0px);
+  border-radius: var(--rules-panel-r);
 }
 
 html[data-ui="fluent"] .rules-peek-panel > .rules {
@@ -614,5 +614,5 @@ html[data-ui="fluent"] .rules-peek-panel > .rules {
   max-height: 100%;
   margin: 0;
   border-right: 0;
-  border-radius: 0;
+  border-radius: inherit;
 }

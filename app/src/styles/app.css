@@ -1945,24 +1945,26 @@ html[data-theme="dark"] .brand-mark {
 
 .rules-peek-panel {
   position: absolute;
-  /* 按设计稿：右侧让 20px、底部让 12px，宽度 320（交互稿 .panel 口径） */
-  top: 20px;
-  right: 20px;
-  bottom: 12px;
+  /* 与文件列表卡片四边对齐：让位与圆角由 JS 按 .main 卡片实测矩形写进 --peek-*（RulesPeek 测量），
+     兜底值只用于首帧或卡片尚未挂载时。三套皮肤的卡片内衬/描边/圆角不同，写死 20/20/12 一定错位。 */
+  top: var(--peek-top, 20px);
+  right: var(--peek-right, 20px);
+  bottom: var(--peek-bottom, 12px);
   display: flex;
-  width: min(320px, calc(100% - 56px));
+  /* 左缘至少留 36px，保证面板浮起时还能看见列表的左边一段 */
+  width: min(320px, calc(100% - var(--peek-right, 20px) - 36px));
   min-width: 0;
   pointer-events: auto;
   outline: none;
-  --rules-panel-r: var(--ds-radius-role-panel);
+  --rules-panel-r: var(--peek-radius, var(--ds-radius-role-panel));
   border-radius: var(--rules-panel-r);
   animation: rules-slide-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: box-shadow var(--ds-dur-2) ease;
 }
 
-/* 从窗口右缘外侧滑入：起点正好是收起态提示线所在的位置，展开读作「线长成面板」 */
+/* 从卡片右缘外侧滑入：起点正好是收起态提示线所在的位置，展开读作「线长成面板」 */
 @keyframes rules-slide-in {
-  from { transform: translateX(calc(100% + 20px)); }
+  from { transform: translateX(calc(100% + var(--peek-right, 20px))); }
   to { transform: translateX(0); }
 }
 
