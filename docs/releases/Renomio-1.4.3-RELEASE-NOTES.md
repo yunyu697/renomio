@@ -43,7 +43,19 @@
 
 ## 产物
 
-（待本版构建完成后回填：三平台包大小与 SHA-256、`SHA256SUMS`、`latest.json`、CI run 编号）
+三平台包由 tag CI `46572955123` 构建（十个 job 全绿），连同 `.sig`、`SHA256SUMS`、`latest.json` 与本文共 16 个资产进入 `v1.4.3` Release 并标记 latest：
+
+| 平台 | 文件 | 大小 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows NSIS | `Renomio_1.4.3_x64-setup.exe` | 3,402,552 | `26C18BAA8E35D7BDDCB183FC3641378E4AEFAABEF8D79A07AC4B5B73B65ADF60` |
+| Windows MSI | `Renomio_1.4.3_x64_en-US.msi` | 4,284,416 | `7795B05C845916831065838486AF57AB158BC6AFB5F14B189C1E3FF23C560992` |
+| macOS 更新归档 | `Renomio_1.4.3_aarch64.app.tar.gz` | 4,124,995 | `E0DCEF3DB91851729D97A2F0E5433BC07D9FFCFF3E9E580FE36D0CA2D482EEE6` |
+| macOS dmg | `Renomio_1.4.3_aarch64.dmg` | 4,570,015 | `8EE543BFF87742559060A15E8643E645E7D5AFB73DC24B8AAE08CAFCA2C3F4DF` |
+| macOS zip | `Renomio_1.4.3_arm64.app.zip` | 3,997,189 | `B0D7E3B088EFD9184C4AB8EED8599B202B8353E7833432C75DB2D4A03CF4733C` |
+| Linux AppImage | `Renomio_1.4.3_amd64.AppImage` | 87,849,464 | `F4E850921A3E3DF07C4E6ACEFAAE97F3EF998D9B246FFAF2106A73EA93241E31` |
+| Linux deb | `Renomio_1.4.3_amd64.deb` | 4,382,772 | `7CDCCEF7D550EB4B6BA2F6E4A1A4DD9BF476E3DA66AA82D900B45F6B181A9708` |
+
+macOS 更新归档 CI 仍产出固定名 `Renomio.app.tar.gz`，上传前改名 `Renomio_1.4.3_aarch64.app.tar.gz`（字节不变）并以 `--app-version 1.4.3` 重签，签名 trusted comment 实测为 `file:Renomio_1.4.3_aarch64.app.tar.gz` / `version:1.4.3`。滚动清单 `latest.json`（2065 B，SHA-256 `BF05DD1F21937A96BCB8BF1FD5FBEE9BF0BBCA9985728E502C835E518559104E`）已覆盖到 `updates` release，三平台 `url` / `size` / `signature` 与上表一致；回读的 NSIS（3,402,552 / `26C18B…`）与 mac 归档（4,124,995 / `E0DCEF…`）逐字节相符。main CI `46572945038` 同样十 job 全绿。
 
 ## 已知事项
 

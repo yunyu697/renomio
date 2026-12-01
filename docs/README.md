@@ -15,7 +15,8 @@
 
 ## 版本说明
 
-- [1.4.2](releases/Renomio-1.4.2-RELEASE-NOTES.md) — 焦点光带贴死面板、竖向渐隐拉长到 1/4 高（tokens v5）；含 macOS 更新包被清单拒绝的白名单修复，当前正式版
+- [1.4.3](releases/Renomio-1.4.3-RELEASE-NOTES.md) — 设置弹窗打开时右缘浮层整体让位；启动不再回填上一次会话的输入（所有输入框），当前正式版
+- [1.4.2](releases/Renomio-1.4.2-RELEASE-NOTES.md) — 焦点光带贴死面板、竖向渐隐拉长到 1/4 高（tokens v5）；含 macOS 更新包被清单拒绝的白名单修复
 - [1.4.1](releases/Renomio-1.4.1-RELEASE-NOTES.md) — 白卡右边距回归、窄窗扫描标签、浮层几何与三皮肤验收口径
 - [1.4.0](releases/Renomio-1.4.0-RELEASE-NOTES.md) — 规则链右缘「分隔线渐隐」提示与触发区收口（方案 04）
 - [1.3.10](releases/Renomio-1.3.10-RELEASE-NOTES.md) — 规则链收成「固定 / 自动折叠」两态、右缘焦点指示与延迟
