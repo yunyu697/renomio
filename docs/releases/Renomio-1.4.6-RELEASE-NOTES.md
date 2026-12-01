@@ -42,16 +42,16 @@
 
 ## 产物
 
-三平台包由 tag CI `__TAG_CI__` 构建，连同 `.sig`、`SHA256SUMS` 与 `latest.json` 共 15 个资产进入 `v1.4.6` Release 并标记 latest：
+三平台包由 tag CI `46604222407` 构建，连同 `.sig`、`SHA256SUMS` 与 `latest.json` 共 15 个资产进入 `v1.4.6` Release 并标记 latest：
 
 | 平台 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows NSIS | `Renomio_1.4.6_x64-setup.exe` | __NSIS_SIZE__ | `__NSIS_SHA__` |
-| Windows MSI | `Renomio_1.4.6_x64_en-US.msi` | __MSI_SIZE__ | `__MSI_SHA__` |
-| macOS 更新归档 | `Renomio_1.4.6_aarch64.app.tar.gz` | __MAC_SIZE__ | `__MAC_SHA__` |
-| macOS dmg | `Renomio_1.4.6_aarch64.dmg` | __DMG_SIZE__ | `__DMG_SHA__` |
-| macOS zip | `Renomio_1.4.6_arm64.app.zip` | __ZIP_SIZE__ | `__ZIP_SHA__` |
-| Linux AppImage | `Renomio_1.4.6_amd64.AppImage` | __APPIMAGE_SIZE__ | `__APPIMAGE_SHA__` |
-| Linux deb | `Renomio_1.4.6_amd64.deb` | __DEB_SIZE__ | `__DEB_SHA__` |
+| Windows NSIS | `Renomio_1.4.6_x64-setup.exe` | 3,400,254 B | `781dcdd952ab02ffb1eeb9c5b5b7fd54327d2f37cd87e514727c39fefbff51f0` |
+| Windows MSI | `Renomio_1.4.6_x64_en-US.msi` | 4,288,512 B | `d8afdf7743f96f6e0e71c139ff0ab6d2b58d6bb439594aa63f32db9383166d8a` |
+| macOS 更新归档 | `Renomio_1.4.6_aarch64.app.tar.gz` | 4,128,210 B | `a497b4db99731e0017493e7c775cea0056c5776c5542a22cd541df6a6acc313c` |
+| macOS dmg | `Renomio_1.4.6_aarch64.dmg` | 4,574,141 B | `c1e7b673cbd4feb82735ea8774dcd32ae41c181ac744c535f0c406f0b8cc9977` |
+| macOS zip | `Renomio_1.4.6_arm64.app.zip` | 4,000,395 B | `df6344a12c3e7fa903bb4ad9103d7b44321c4bf8a4591b77d3c4d7b39346c071` |
+| Linux AppImage | `Renomio_1.4.6_amd64.AppImage` | 87,853,560 B | `83d2d4c21547c1dd768c0e83259efeecfeee042e18968da5104af1ebcf70564f` |
+| Linux deb | `Renomio_1.4.6_amd64.deb` | 4,383,822 B | `f6d9f597009fd6f3fb751b4d26d241c6120a1bf1f118348328256bedebfc1729` |
 
 macOS 更新归档 CI 仍产出固定名 `Renomio.app.tar.gz`，上传前改名 `Renomio_1.4.6_aarch64.app.tar.gz`（字节不变）并以 `--app-version 1.4.6` 重签。滚动清单 `latest.json` 覆盖到 `updates` release 后回读逐字节一致。本机（MS-7B18）签名预检构建的本地两包为 NSIS 3,384,678 / MSI 4,259,840，与 CI 产物字节不同属正常，两者各自带自己的 `.sig`。
