@@ -2301,6 +2301,8 @@ async function main() {
         && accentRgb !== '' && peekKbd.innerBorderLeft !== accentRgb,
       JSON.stringify({ ...peekKbd, accentRgb, expectRadius: peekKbdSkin.panelRadius }),
     );
+    // 需要人工看浮层观感时设 E2E_SHOT_PEEK=1，会在展开态落一张整窗截图到 screenshots/。
+    if (process.env.E2E_SHOT_PEEK) await shot(`peek-open-${peekKbd.ui}.png`);
     await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
     await sleep(300);
     const escState = await evaluate(`({

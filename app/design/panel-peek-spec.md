@@ -93,8 +93,9 @@
 内容层与装饰层分离：
 
 - 光带用 `::before` / `::after` 画在面板**外侧**的留白里，**禁止压到面板内容上**。
-- `::before`：贴面板左缘外 `lineOffsetX` 处的 `lineWidth` 实色竖线，竖向 `lineMaskStops` 淡出。
+- `::before`：`lineOffsetX` 正好等于 `lineWidth` 时竖线**贴死面板左缘、中间不留缝**，读作面板自己的边（留缝会让人看成两条不同的东西）；竖向 `lineMaskStops` 淡出。
 - `::after`：再往外的 `fadeOffsetX` / `fadeWidth` 侧向渐隐，横向 `fadeStops`（向窗口内侧散开），竖向 `fadeMaskStops`。
+- 竖向淡出的起止点要**足够长**（至少四分之一高度）且两端必须到全透明，否则短渐变会读成"一根有硬头的线"；三处（提示线 / 竖线 / 渐隐）用同一套比例口径。
 - 两者竖向范围一致（都让开圆角），展开时 `opacity` 到 `expandedOpacity`。
 - `prefers-reduced-motion: reduce` 时关掉滑入动画与光带过渡。
 
@@ -248,6 +249,7 @@ JSON 骨架（复制到新项目，值全部按本项目设计稿填，**不要�
 
 ## 11. 变更记录
 
+- v5（本项目）：竖线贴死面板左缘（`lineOffsetX` = `lineWidth`，中间不再留缝，读作面板自己的边）；三处竖向渐隐比例一并拉长到约四分之一高度并保证两端全透明。
 - v4（本项目）：验收改为 token 驱动，`e2e/run.mjs` 不再含浮层几何的字面量；token 补 `skins.*.mainInset`（列表右缘留白，皮肤结构值）并校正 `cueMaxHeightRatio` 与实装一致。
 - v3（本项目）：面板尺寸收回到交互稿口径——宽度上限下调、底留白小于上留白；光带改到面板外侧；面板宽度改为 `min()` 公式以适配窄窗。
 - 相关修复：展开态热区曾因 `pointer-events` 被禁导致自抖，已删除该规则并补回归断言。
