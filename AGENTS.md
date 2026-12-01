@@ -5,7 +5,7 @@
 ## 项目
 
 - 产品：Renomio，Windows 批量重命名与文件操作工具（Tauri 2 + React 19 + TypeScript + Vite 7，核心逻辑在 Rust crate `renomio-core`）。
-- 版本：`VERSION` 是唯一来源，当前 `1.4.1`（正式版补丁，已发布）。
+- 版本：`VERSION` 是唯一来源，当前 `1.4.2`（正式版补丁，已发布）。
 - 仓库：`yunyu697/renomio`（源码与 Releases 同仓）。当前发布 Windows x64、macOS Apple Silicon 与 Linux x64 三平台。
 - 许可证见 `LICENSE`，第三方见 `THIRD-PARTY-NOTICES.md`。
 
@@ -109,7 +109,7 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 - Windows 安装包未做 Authenticode 代码签名（本机无 OV/EV 证书），SmartScreen 会警告；更新用 `.sig` 已验过。
 - PDF 写回对对象流里 LZW / ASCII85 等非 Flate / Hex 编码仍只能新建 Info 并告警，加密 PDF 一律拒写。
 - 域三 3.13 高级规则已全部落地：对照表、编码转换、脚本执行、中文内码（GBK↔Big5）、文件名加解密；加解密只改文件名主干，不碰文件内容、不做 EFS。
-已发布：`v1.4.1`（2026-12-01，正式版补丁，16 资产，已标记 latest）为当前最新；滚动清单 release `updates` 的 `latest.json` 已指向 1.4.1（三平台键齐全：windows 3,401,727 / linux 87,849,464 / darwin 4,124,625；1998 B，SHA-256 `4E4E0A58827F21404AA200626FC707CB148895EF2693D28E3EA8E105BFDF3468`，pub_date `2026-12-01T00:31:28Z`）；全部包与 `SHA256SUMS` 逐条 digest 相符，六个 `.sig` 的 trusted comment 均绑定 1.4.1 实际文件名与版本（keyid `a1d8edb60bbc50fd`）；tag CI 46544415224（十 job 全绿）、main CI 46544389019（十 job 全绿）。本版收 1.4.0 之后 8 个提交：文件列表白卡在浮层模式下也命中 `padding-right: 0` 导致右缘贴窗口，改为 `:has(> .rules)` 限定（1200×760 实测 HIG 9px / Fluent 0 / M3 16px）；删掉 M3 两条窄窗隐藏 `.switch-row` 的媒体查询（1000px 下三个标签都在）并换细滚动条；规则链浮层边距 320/12、热区不自抖；键盘展开高度为 0 修掉；提示光带移回面板外侧并解决 `.kbd` 类名冲突；非 Windows 不显示提权入口；e2e 改为读 `design/rules-peek.tokens.json`（tokens 升 v4，新增 `skins.*.mainInset`），三皮肤各 **490/0**；新增 `app/design/panel-peek-spec.md`（已同步飞书文档）。设计稿 2026-11-30 08:22 的检查器高度与规则链宽度更新仍未跟进。
+已发布：`v1.4.2`（2026-12-01，正式版补丁，16 资产，已标记 latest）为当前最新；滚动清单 release `updates` 的 `latest.json` 已指向 1.4.2（三平台键齐全：windows 3,399,299 / linux 87,849,464 / darwin 4,125,423；2060 B，SHA-256 `7976ED2843698B1FF2C4837EC92E76890F09A46BEC830B6F830B25B97160AF8F`，pub_date `2026-12-01T01:53:01Z`）；全部包与 `SHA256SUMS` 逐条 digest 相符（匿名回读 NSIS 与 mac 归档字节数与哈希一致），六个 `.sig` 的 trusted comment 均绑定 1.4.2 实际文件名与版本（keyid `a1d8edb60bbc50fd`）；tag CI 46556091819（十 job 全绿）、main CI 46556075886（十 job 全绿）。本版收 1.4.1 之后 2 个提交：① 规则链右缘 2px 强调竖线与面板之间原留 3px 窗口底色缝隙、观感像两件东西，`lineOffsetX` 由 3 降到 2（等于 `lineWidth`）贴死面板左缘，间距 0（`.rules-peek-panel::before` 改 `left: -2px`）；② 三处竖向渐隐拉长到约四分之一高度、两端全透明——竖线 22%/78%（原 10%/90%）、侧向渐隐 26%/74%（原 14%/86%）、收起态提示线 24%/76%（原 12%/88%）；③ 数值只落 `design/rules-peek.tokens.json`（升 v5），e2e 读 token 自动得 `lineLeft = -2px`；④ `design/panel-peek-spec.md` 第 4/11 节同步；⑤ `e2e/run.mjs` 加 opt-in 截图钩子 `E2E_SHOT_PEEK=1`；三皮肤各 **490/0**，令牌 69 项、`design:parity` 33/0、`design:contract` 通过。同批并入 1.4.1 之后的 updater 白名单修复（`6c3cc31`，允许 Tauri 固定名 `Renomio.app.tar.gz`，版本绑定仍由签名 trusted comment 承担）；其 main CI 46549159665 曾因 runner 下载打包工具损坏失败（`hash mismatch of downloaded file`、AppImage `AppRun.wrapped` 语法错），与代码无关，后续两次 main CI 与 tag CI 均全绿。macOS 更新归档上传前仍改名 `Renomio_1.4.2_aarch64.app.tar.gz` 并以 `--app-version 1.4.2` 重签，兼容 1.4.1 及更早客户端。设计稿 2026-11-30 08:22 的检查器高度与规则链宽度更新仍未跟进。
 
 - `renomio-core` 的 `rename::tests::directory_junction_is_renamed_as_a_link` 在部分环境因联接点权限失败，属环境问题。
 - 界面层遗留（2026-11-25 清零）：`.list-tabs/.tab` 旧样式块连同 105 个死选择器一并删除（app.css −17%、shell.css −8.5%），`npm run test:css` 孤儿守卫进 CI，`scripts/test-css-orphans.mjs` 当前 0 孤儿；toast 改为让位式（右侧抽屉展开左移到抽屉左侧、底部检查器展开抬到检查器上方）；表头与行逐列几何断言实测 7 列 Δ=0、状态列表头文字与徽标 Δ=0.00（`e2e/run.mjs` 第 4 条断言起）。

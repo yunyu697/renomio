@@ -37,6 +37,22 @@
 
 同视口实测（窗口 1272×800，展开态）：竖线 `left = -2px`、宽 2px（右缘与面板左缘重合，间距 0）；`::before` mask 为 `transparent 0 → #000 22% → #000 78% → transparent 100%`，`::after` 为 `26% / 74%`，收起态提示线为 `24% / 76%`。`design:parity` **33 项通过 / 0 项不一致**，令牌校验 69 个通过。
 
+## 产物
+
+三平台包由 tag CI `46556091819` 构建（十个 job 全绿），连同 `.sig`、`SHA256SUMS`、`latest.json` 与本文共 16 个资产进入 `v1.4.2` Release 并标记 latest：
+
+| 平台 | 文件 | 大小 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows NSIS | `Renomio_1.4.2_x64-setup.exe` | 3,399,299 | `793DD740B5C35B8AF87E3C365DC574980B6B9A8CD4FDCD93D345E1134A8A89E3` |
+| Windows MSI | `Renomio_1.4.2_x64_en-US.msi` | 4,284,416 | `2312B45786B3AA39E7C7158FA24838B6F6BB11948C7CA077033F8F72D64BE6D2` |
+| macOS 更新归档 | `Renomio_1.4.2_aarch64.app.tar.gz` | 4,125,423 | `37987F0D00CEFB31D215E356609D959E84D9957D30B7F0033C9510E93EB9ABEA` |
+| macOS dmg | `Renomio_1.4.2_aarch64.dmg` | 4,571,007 | `267F990DFFB12CDB21A7DC37B2898F9C5FE57508192A4F705B5BD7CDD020041D` |
+| macOS zip | `Renomio_1.4.2_arm64.app.zip` | 3,997,622 | `7CA1BD7F46B0099CDCC3FAD05F37F7F9B433ADB683EE2DEFDB6DD1C9F78FB139` |
+| Linux AppImage | `Renomio_1.4.2_amd64.AppImage` | 87,849,464 | `9C605347FC042D6D4C3BC9D9A988F2B6AC0C2E17CE78E648BAB984F7A8877C7A` |
+| Linux deb | `Renomio_1.4.2_amd64.deb` | 4,382,596 | `CA6E2FAB0A0805A7BA31293253DEAB965818CED3D166714C2AD60D32C2BB1CAB` |
+
+macOS 的更新归档 CI 仍产出固定名 `Renomio.app.tar.gz`，上传前改名 `Renomio_1.4.2_aarch64.app.tar.gz`（字节不变）并以 `--app-version 1.4.2` 重签，这样 1.4.1 及更早的客户端也不会被清单校验拦下。滚动清单 `latest.json`（2060 B，SHA-256 `7976ED2843698B1FF2C4837EC92E76890F09A46BEC830B6F830B25B97160AF8F`）已覆盖到 `updates` release，三平台 `url` / `size` / `signature` 与上表一致；匿名下载回读的 NSIS 与 mac 归档字节数、SHA-256 与本地一致。main CI `46556075886` 同样十 job 全绿（前一个提交 `6c3cc31` 的 main CI `46549159665` 曾因 runner 下载打包工具损坏失败，与代码无关）。
+
 ## 已知事项
 
 - Windows 安装包仍未做 Authenticode 签名，SmartScreen 会提示；更新包 `.sig` 已用发布密钥签好。
