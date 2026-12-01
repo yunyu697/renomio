@@ -604,6 +604,17 @@ html[data-ui="fluent"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-
 }
 
 /* 规则链浮层：Fluent 直角面板，与通栏列表卡片同形（圆角取卡片实测值，默认 0） */
+html[data-ui="fluent"] .rules-peek {
+  /* Fluent 2 的 motion 节奏比 HIG 快一档：250/167ms（durationNormal / durationFast），
+     decelerateMax / accelerateMax 两条曲线，退场短于进场。数值源 rules-peek.tokens.json motion.skins.fluent */
+  --peek-enter-ms: 250ms;
+  --peek-enter-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --peek-enter-fade-ms: 150ms;
+  --peek-exit-ms: 167ms;
+  --peek-exit-ease: cubic-bezier(0.7, 0, 1, 0.5);
+  --peek-exit-fade-ms: 100ms;
+}
+
 html[data-ui="fluent"] .rules-peek-panel {
   --rules-panel-r: var(--peek-radius, 0px);
   border-radius: var(--rules-panel-r);

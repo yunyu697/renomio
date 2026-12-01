@@ -1,7 +1,7 @@
 {
-  "version": 6,
+  "version": 7,
   "component": "rules-peek",
-  "note": "规则链右缘浮层的触发与指示几何。方案 04「分隔线渐隐」。v2 按交互稿 .panel::before/::after 原规格改回外侧光带（v1 误把光带画进面板内侧）；v3 面板尺寸收回交互稿口径：宽 320、右/上让 20、下让 12（此前落地为 400 / 四边 20）；v4 补齐 e2e 需要的两项，令验收脚本只读本文件、不再在用例里写死数值——skins.*.mainInset（列表右缘到窗口的实测内衬，随皮肤结构不同）与 cueMaxHeightRatio 校正为实装的 0.76（v3 误记 0.6）；v5 按实机反馈收口：竖线贴死面板左缘（lineOffsetX 3→2，中间不再留缝，读作面板自己的边），三处竖向渐隐一并拉长并保证两端完全透明（lineMaskStops 10/90→22/78、fadeMaskStops 14/86→26/74、cueMaskStops 12/88→24/76）。v6 按实机截图收口：面板不再相对工作区写死 20/20/12，改为与文件列表卡片四边重合（卡片矩形由 JS 实测写入 --peek-top/right/bottom，圆角取卡片圆角），三皮肤 1440/1272/1100 实测偏差 ≤1px；panelInset/panelInsetBottom 降级为首帧兜底值 panelFallbackInset；M3 圆角 22→20（实装卡片是 20，22 只是稿面近似，边对齐后 2px 台阶可见）。",
+  "note": "规则链右缘浮层的触发、指示几何与开合动效。方案 04「分隔线渐隐」。v2 按交互稿 .panel::before/::after 原规格改回外侧光带（v1 误把光带画进面板内侧）；v3 面板尺寸收回交互稿口径：宽 320、右/上让 20、下让 12（此前落地为 400 / 四边 20）；v4 补齐 e2e 需要的两项，令验收脚本只读本文件、不再在用例里写死数值——skins.*.mainInset（列表右缘到窗口的实测内衬，随皮肤结构不同）与 cueMaxHeightRatio 校正为实装的 0.76（v3 误记 0.6）；v5 按实机反馈收口：竖线贴死面板左缘（lineOffsetX 3→2，中间不再留缝，读作面板自己的边），三处竖向渐隐一并拉长并保证两端完全透明（lineMaskStops 10/90→22/78、fadeMaskStops 14/86→26/74、cueMaskStops 12/88→24/76）。v6 按实机截图收口：面板不再相对工作区写死 20/20/12，改为与文件列表卡片四边重合（卡片矩形由 JS 实测写入 --peek-top/right/bottom，圆角取卡片圆角），三皮肤 1440/1272/1100 实测偏差 ≤1px；panelInset/panelInsetBottom 降级为首帧兜底值 panelFallbackInset；M3 圆角 22→20（实装卡片是 20，22 只是稿面近似，边对齐后 2px 台阶可见）。v7 按实机反馈收口开合动效：此前只有进场（一次性 keyframes），收起是条件渲染直接删元素，读作「展开浮出、收起瞬没」；改为收起位/展开位两态过渡，收起先播退场再卸载，三皮肤各自一套时长与曲线（见 motion.skins），删除已失效的 global.slideDurationMs/slideEasing。",
   "source": {
     "prototype": "Renomio-1.3.11-焦点指示与设置间距-交互稿.html",
     "cssRef": "第 146-183 行 .panel::before / .panel::after / 收起态",
@@ -24,8 +24,6 @@
     "cueArmedOpacity": 0.92,
     "cueFadeMs": 150,
     "cueFadeOutMs": 120,
-    "slideDurationMs": 300,
-    "slideEasing": "cubic-bezier(0.22, 1, 0.36, 1)",
     "lineWidth": 2,
     "lineOffsetX": 2,
     "lineMaskStops": [0, 0.22, 0.78, 1],
@@ -42,6 +40,31 @@
     "vars": ["--peek-top", "--peek-right", "--peek-bottom", "--peek-radius"],
     "rule": "面板上/右/下三边与卡片三边重合，左缘自由；圆角等于卡片圆角",
     "fallbackWhen": "卡片尚未挂载，或卡片高度不足以容纳面板（< 160px）时用 global.panelFallbackInset"
+  },
+  "motion": {
+    "model": "展开与收起是同一段过渡的两个方向：收起位 = 透明 + 位移出右缘（终点正好是收起态提示线），展开位 = 不透明 + translateX(0)。收起时元素不卸载，先播退场，播完（transitionend 或 --peek-exit-* + 40ms 兜底）再卸载；退场途中再次进入热区，不重挂元素，过渡从当前值原路退回。",
+    "vars": ["--peek-enter-ms", "--peek-enter-ease", "--peek-enter-fade-ms", "--peek-exit-ms", "--peek-exit-ease", "--peek-exit-fade-ms"],
+    "rules": [
+      "退场时长必须短于进场（进慢退快），避免收起拖沓",
+      "收起期间面板 pointer-events: none、aria-hidden、tabIndex -1，退回的半块不能挡列表也不能抢焦点",
+      "prefers-reduced-motion: reduce 时六个变量全部归零、transition: none，元素下一帧直接卸载",
+      "模态/抽屉打开走 jumpClose：不播退场，立刻卸载（整层都让位了，动画没有观看价值）"
+    ],
+    "skins": {
+      "hig": {
+        "enterMs": 260, "enterEase": "cubic-bezier(0.22, 1, 0.36, 1)", "enterFadeMs": 160,
+        "exitMs": 180, "exitEase": "cubic-bezier(0.4, 0, 1, 1)", "exitFadeMs": 120
+      },
+      "fluent": {
+        "enterMs": 250, "enterEase": "cubic-bezier(0.1, 0.9, 0.2, 1)", "enterFadeMs": 150,
+        "exitMs": 167, "exitEase": "cubic-bezier(0.7, 0, 1, 0.5)", "exitFadeMs": 100
+      },
+      "material": {
+        "enterMs": 300, "enterEase": "cubic-bezier(0.05, 0.7, 0.1, 1)", "enterFadeMs": 180,
+        "exitMs": 200, "exitEase": "cubic-bezier(0.3, 0, 0.8, 0.15)", "exitFadeMs": 120
+      }
+    },
+    "skinNote": "HIG 取「减速进场 / 加速退场」的 260/180；Fluent 2 按 durationNormal 250 与 durationFast 167，配 decelerateMax / accelerateMax；M3 按 standard 300 与 200，配 emphasized-decelerate / accelerate。三套皮肤的方向一致（位移距与路径相同），只有时长与曲线不同，切换皮肤不会改变「往右缘收回」的读法。"
   },
   "zone": {
     "bound": "file-list",

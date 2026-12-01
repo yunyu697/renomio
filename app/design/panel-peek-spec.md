@@ -66,6 +66,21 @@
 
 浮层在快速划动、拖拽时可能收不到 `pointerleave`。展开期间监听全局 `pointermove`，按面板实测矩形判定一次：在内则清计时，在外则进入收起倒计时。仅对 `mouse` / `pen` 生效，且 `buttons !== 0`（正在拖拽）时跳过。
 
+### 2.5 开合动效（进/退必须成对）
+
+收起不是"把元素删掉"，也不是"再放一个反向动画"：展开与收起是**同一段过渡的两个方向**，靠两个位置态之间的 `transition` 插值。
+
+- **收起位**（面板默认态）= `opacity: 0` + `translateX(calc(100% + --peek-right))`，终点正好落在收起态提示线的位置，读作"线长成面板 / 面板缩回成线"。
+- **展开位**（`.entered`）= `opacity: 1` + `translateX(0)`。`transition` 写在两个态各自身上，进场用进场曲线、退场用退场曲线。
+- **收起先播退场再卸载**：状态翻成收起后元素留在 DOM 里播完（`transitionend` 或 `--peek-exit-*` + 40ms 兜底），播完才卸载。此前是关 state 就被条件渲染删掉，所以只有进场、没有退场。
+- **中途反向要可打断**：退场途中指针回到热区，不重挂元素，直接切回展开位，过渡从当前值继续走，不闪不回跳。
+- **退场必须短于进场**（进慢退快），否则收起拖沓。
+- **收起期间面板不接指针、不进无障碍树**：`pointer-events: none` + `aria-hidden` + `tabIndex=-1`；`data-phase="closing"` 供验收采样。
+- **首帧不给过渡**：首挂载先以收起位渲染一帧，下一帧再切展开位（双 `requestAnimationFrame`，另加 120ms 兜底计时，避免窗口不可见时 rAF 被挂起把面板"卡"在透明态）。
+- **模态/抽屉打开走跳关**：整层都让位，直接卸载，不播退场。
+- **`prefers-reduced-motion: reduce`**：六个时长变量归零 + `transition: none`，元素下一帧直接卸载，不留看不见的空壳。
+- **时长只写一处**：三套皮肤各自的 `--peek-enter-ms / --peek-enter-ease / --peek-enter-fade-ms / --peek-exit-ms / --peek-exit-ease / --peek-exit-fade-ms`，数值源 `design/rules-peek.tokens.json` 的 `motion.skins`；JS 卸载时机**从 CSS 变量读**，不在代码里抄数字。
+
 ---
 
 ## 3. 收起态提示线
@@ -162,7 +177,8 @@
 | `panelInsetTop` / `panelInsetRight` / `panelInsetBottom` | 面板三边留白 | px | `panelInsetBottom ≤ panelInsetTop` |
 | `panelMaxWidth` / `panelWidthMargin` | 面板宽度上限与窄窗安全余量 | px | 宽度走 `min()` 公式 |
 | `panelRadius`（每皮肤） | 面板圆角，同时决定光带竖向让位 | px | 光带竖向 = 面板高 − 2 × 本值 |
-| `slideDurationMs` / `slideEasing` | 滑入时长与曲线 | ms / 缓动 | 与界面其它浮层同一节奏族 |
+| `motion.skins.*.enterMs` / `enterEase` / `enterFadeMs` | 进场（收起位 → 展开位）时长、曲线、透明度时长 | ms / 缓动 | `enterFadeMs ≤ enterMs` |
+| `motion.skins.*.exitMs` / `exitEase` / `exitFadeMs` | 退场（展开位 → 收起位）时长、曲线、透明度时长 | ms / 缓动 | **`exitMs < enterMs`**，`exitFadeMs ≤ exitMs` |
 | `lineWidth` / `lineOffsetX` / `lineMaskStops` | 外侧竖线 | px / 比例数组 | `lineOffsetX` 为正、方向朝外 |
 | `fadeWidth` / `fadeOffsetX` / `fadeStops` / `fadeMaskStops` | 外侧侧向渐隐 | px / 比例数组 | `fadeOffsetX = lineOffsetX + fadeWidth` 一类的连续关系，不要各自拍 |
 | `mainInset`（每皮肤） | 浮层模式下主内容到窗口的留白 | px | 浮层模式必须 > 0 或有等价设计说明（通栏式皮肤为 0 时要在 token 里写明"设计如此"） |
@@ -187,7 +203,6 @@ JSON 骨架（复制到新项目，值全部按本项目设计稿填，**不要�
     "panelWidthMargin": "<按设计稿>",
     "cueWidth": "...", "cueHeight": "...", "cueMaxHeightRatio": "...",
     "cueMaskStops": [], "cueArmedOpacity": "...", "cueFadeMs": "...", "cueFadeOutMs": "...",
-    "slideDurationMs": "...", "slideEasing": "<cubic-bezier(...)>",
     "lineWidth": "...", "lineOffsetX": "...", "lineMaskStops": [],
     "fadeWidth": "...", "fadeOffsetX": "...", "fadeStops": [], "fadeMaskStops": [],
     "expandedOpacity": "..."
@@ -201,6 +216,12 @@ JSON 骨架（复制到新项目，值全部按本项目设计稿填，**不要�
   "skins": {
     "<skin-a>": { "panelRadius": "...", "mainInset": "..." },
     "<skin-b>": { "panelRadius": "...", "mainInset": "..." }
+  },
+  "motion": {
+    "skins": {
+      "<skin-a>": { "enterMs": 0, "enterEase": "<cubic-bezier(...)>", "enterFadeMs": 0,
+                    "exitMs": 0, "exitEase": "<cubic-bezier(...)>", "exitFadeMs": 0 }
+    }
   }
 }
 ```
@@ -211,9 +232,9 @@ JSON 骨架（复制到新项目，值全部按本项目设计稿填，**不要�
 
 | 位置 | 职责 |
 | --- | --- |
-| `components/RulesPeek.tsx`（参考实现） | 状态机（`collapsed/armed/open/kbd-open`）、两个计时器、热区矩形测量与 CSS 变量写入、`Esc` 捕获、`pointermove` 兜底、焦点回送与一次性忽略、对外 `rulesPeekControl` |
-| `styles/app.css` 的 `.rules-peek` / `.rules-edge` / `.rules-cue` / `.rules-peek-panel` / `::before` / `::after` | 结构、几何、提示线、光带、滑入动画、`prefers-reduced-motion` |
-| `styles/<skin>-refresh.css` | 各皮肤覆盖：`panelRadius`、内容留白、面板底色与描边 |
+| `components/RulesPeek.tsx`（参考实现） | 状态机（`collapsed/armed/open/closing/kbd-open`）、两个延迟计时器 + 一个退场计时器、热区矩形测量与 CSS 变量写入、`Esc` 捕获、`pointermove` 兜底、焦点回送与一次性忽略、对外 `rulesPeekControl`；退场时长从 `--peek-exit-*` 读，不写数字 |
+| `styles/app.css` 的 `.rules-peek` / `.rules-edge` / `.rules-cue` / `.rules-peek-panel` / `::before` / `::after` | 结构、几何、提示线、光带、收起位/展开位两态过渡（`.entered` / `.is-closing`）、`prefers-reduced-motion` |
+| `styles/<skin>-refresh.css` | 各皮肤覆盖：`panelRadius`、内容留白、面板底色与描边、`--peek-enter-*` / `--peek-exit-*` 六个动效变量 |
 | `App.tsx` | 挂载条件（未固定才渲染浮层）、`--rules-side` 等布局变量 |
 | `design/<component>.tokens.json` | 唯一数值源；皮肤差异写在 `skins` 段 |
 | `e2e/run.mjs`（验收） | 按参数名断言，三套皮肤各跑一遍 |
@@ -235,6 +256,10 @@ JSON 骨架（复制到新项目，值全部按本项目设计稿填，**不要�
 - [ ] 光带竖向范围 = 面板高 − 2 × `panelRadius`；`::after.left` 必须为负（不进入面板内侧）
 - [ ] 指针停在热区不动 `> closeDelay + 余量`，面板保持展开（不自抖）
 - [ ] `Esc` 收起后焦点回到热区，且不自动重开
+- [ ] 开合成对：进场 `enterMs` / 退场 `exitMs` 与令牌一致，且 `exitMs < enterMs`
+- [ ] 收起不是瞬隐：逐帧采样能采到中间帧（`data-phase="closing"`、透明度 1→0、`translateX` 0→出右缘），播完才卸载
+- [ ] 收起期间面板 `pointer-events: none` 且 `aria-hidden`
+- [ ] 退场途中指针回到热区：元素不重挂，过渡反向继续（可用 `data-phase` 采样确认没有重建）
 - [ ] 浮层模式主内容留白 = 该皮肤 `mainInset`
 - [ ] 固定后：主内容让位、面板宽度 = `dockedWidth`、无热区无提示线
 - [ ] 三套（或多套）皮肤各跑一遍，全部取各自 token 值
@@ -268,6 +293,7 @@ JSON 骨架（复制到新项目，值全部按本项目设计稿填，**不要�
 
 ## 11. 变更记录
 
+- v7（本项目，1.4.6）：新增 §2.5「开合动效」——收起不再条件渲染直接删元素，改为收起位/展开位两态过渡：收起先播退场、播完再卸载，退场途中可反向打断；三皮肤各一套 `--peek-enter-*` / `--peek-exit-*`（HIG 260/180、Fluent 250/167、M3 300/200），JS 从 CSS 变量读卸载时机；删除已失效的 `global.slideDurationMs/slideEasing`。配套 e2e：按令牌核对六项时长/曲线 + 逐帧采样中间态。
 - v6（本项目，1.4.3）：新增 §5.1「与模态的关系」——任意模态遮罩出现时浮层整层让位（收面板 + `visibility:hidden` + 热区退出 Tab 序 + `z-index` 落到遮罩之下兜底），关闭后恢复可用但保持收起态；配套 e2e 四条断言写在 1272×800 浮层专属用例段。
 - v5（本项目）：竖线贴死面板左缘（`lineOffsetX` = `lineWidth`，中间不再留缝，读作面板自己的边）；三处竖向渐隐比例一并拉长到约四分之一高度并保证两端全透明。
 - v4（本项目）：验收改为 token 驱动，`e2e/run.mjs` 不再含浮层几何的字面量；token 补 `skins.*.mainInset`（列表右缘留白，皮肤结构值）并校正 `cueMaxHeightRatio` 与实装一致。

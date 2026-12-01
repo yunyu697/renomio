@@ -1047,6 +1047,17 @@ html[data-ui="hig"] .settings-dialog .settings-section {
 }
 
 /* 规则链浮层：与列表卡片同形（14 圆角来自卡片实测），焦点环按同半径内收 */
+html[data-ui="hig"] .rules-peek {
+  /* 展开/收起成对过渡：HIG 用 260ms 减速进场、180ms 加速退场（出场永远短于进场）。
+     数值与 design/rules-peek.tokens.json 的 motion.skins.hig 一一对应，e2e 按令牌核对。 */
+  --peek-enter-ms: 260ms;
+  --peek-enter-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --peek-enter-fade-ms: 160ms;
+  --peek-exit-ms: 180ms;
+  --peek-exit-ease: cubic-bezier(0.4, 0, 1, 1);
+  --peek-exit-fade-ms: 120ms;
+}
+
 html[data-ui="hig"] .rules-peek-panel > .rules {
   align-self: stretch;
   max-height: 100%;

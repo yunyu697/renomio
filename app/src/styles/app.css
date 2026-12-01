@@ -1958,14 +1958,30 @@ html[data-theme="dark"] .brand-mark {
   outline: none;
   --rules-panel-r: var(--peek-radius, var(--ds-radius-role-panel));
   border-radius: var(--rules-panel-r);
-  animation: rules-slide-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transition: box-shadow var(--ds-dur-2) ease;
+  /* 展开/收起是一对方向相反的同一段过渡：进场从收起态提示线的位置滑入，收起沿原路退回该位置。
+     起点/终点都是这份「收起位」（透明 + 位移出右缘），.entered 才是展开位，靠 transition 双向插值，
+     中途反向会从当前值接着走，不会闪。时长/曲线按皮肤覆盖（--peek-*，数值源 rules-peek.tokens.json）。 */
+  opacity: 0;
+  transform: translateX(calc(100% + var(--peek-right, 20px)));
+  transition:
+    transform var(--peek-exit-ms, 180ms) var(--peek-exit-ease, cubic-bezier(0.4, 0, 1, 1)),
+    opacity var(--peek-exit-fade-ms, 120ms) var(--peek-exit-ease, cubic-bezier(0.4, 0, 1, 1)),
+    box-shadow var(--ds-dur-2) ease;
+  will-change: transform, opacity;
 }
 
-/* 从卡片右缘外侧滑入：起点正好是收起态提示线所在的位置，展开读作「线长成面板」 */
-@keyframes rules-slide-in {
-  from { transform: translateX(calc(100% + var(--peek-right, 20px))); }
-  to { transform: translateX(0); }
+.rules-peek-panel.entered {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    transform var(--peek-enter-ms, 260ms) var(--peek-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--peek-enter-fade-ms, 160ms) var(--peek-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--ds-dur-2) ease;
+}
+
+/* 收起期间只让眼睛看：退回的半块面板不能再接指针、不能再抢焦点 */
+.rules-peek-panel.is-closing {
+  pointer-events: none;
 }
 
 .rules-peek-panel > .rules {
@@ -2024,8 +2040,17 @@ html[data-theme="dark"] .brand-mark {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rules-peek-panel {
-    animation: none;
+  /* 时长变量归零：JS 按变量算卸载时机，这里改 0 就等于「直接收起」，不会留一段看不见但还在场的空壳 */
+  .rules-peek {
+    --peek-enter-ms: 0ms;
+    --peek-enter-fade-ms: 0ms;
+    --peek-exit-ms: 0ms;
+    --peek-exit-fade-ms: 0ms;
+  }
+
+  .rules-peek-panel,
+  .rules-peek-panel.entered {
+    transition: none;
   }
 
   .rules-peek-panel::before,

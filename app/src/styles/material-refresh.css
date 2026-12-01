@@ -854,6 +854,17 @@ html[data-ui="material"] .settings-dialog .settings-row {
 
 /* 规则链浮层：M3 大圆角，圆角取列表卡片实测值（M3 卡片是 20px 上下圆角的两段面，v5 的 22 是稿面近似值），
    与卡片同形才谈得上对齐；去掉浮层里的外边距 */
+html[data-ui="material"] .rules-peek {
+  /* M3 standard 时长 300ms 进场 / 200ms 退场，曲线用 emphasized-decelerate 与 accelerate；
+     退场短于进场。数值源 rules-peek.tokens.json motion.skins.material */
+  --peek-enter-ms: 300ms;
+  --peek-enter-ease: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --peek-enter-fade-ms: 180ms;
+  --peek-exit-ms: 200ms;
+  --peek-exit-ease: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --peek-exit-fade-ms: 120ms;
+}
+
 html[data-ui="material"] .rules-peek-panel {
   --rules-panel-r: var(--peek-radius, 20px);
   border-radius: var(--rules-panel-r);

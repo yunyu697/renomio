@@ -2390,8 +2390,88 @@ async function main() {
     );
     // 需要人工看浮层观感时设 E2E_SHOT_PEEK=1，会在展开态落一张整窗截图到 screenshots/。
     if (process.env.E2E_SHOT_PEEK) await shot(`peek-open-${peekKbd.ui}.png`);
+
+    // 开合动效：进/退是一对方向相反的同一段过渡，时长与曲线按皮肤取自 tokens.motion.skins
+    // （收起此前是条件渲染直接删元素，只有一个 keyframes 的进场，读作「展开浮出、收起瞬没」）
+    const peekMotion = await evaluate(`(() => {
+      const wrap = document.querySelector('[data-testid="rules-peek"]');
+      const panel = document.querySelector('[data-testid="rules-peek-panel"]');
+      const cs = wrap ? getComputedStyle(wrap) : null;
+      const ps = panel ? getComputedStyle(panel) : null;
+      const read = (n) => (cs ? cs.getPropertyValue(n).trim() : '');
+      return {
+        ui: document.documentElement.dataset.ui,
+        enterMs: read('--peek-enter-ms'), enterEase: read('--peek-enter-ease'), enterFadeMs: read('--peek-enter-fade-ms'),
+        exitMs: read('--peek-exit-ms'), exitEase: read('--peek-exit-ease'), exitFadeMs: read('--peek-exit-fade-ms'),
+        entered: panel ? panel.classList.contains('entered') : false,
+        phase: panel ? panel.getAttribute('data-phase') : 'none',
+        transitionProperty: ps ? ps.transitionProperty : '',
+        transitionDuration: ps ? ps.transitionDuration : '',
+        transitionTiming: ps ? ps.transitionTimingFunction : '',
+      };
+    })()`);
+    const motionSkin = PEEK_TOKENS.motion.skins[peekMotion.ui];
+    // 自定义属性与计算值里的时间会被浏览器规范化成秒（写 260ms、读出来是 .26s），
+    // cubic-bezier 的 0.22 也会打印成 .22；一律按单位/数值比，不比字符串。
+    const timeMs = (raw) => {
+      const v = parseFloat(raw);
+      if (!Number.isFinite(v)) return NaN;
+      return String(raw).trim().toLowerCase().endsWith('ms') ? v : v * 1000;
+    };
+    const nums = (s) => (String(s).match(/-?\d*\.?\d+/g) || []).map(Number);
+    const sameNums = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+    const enterDurations = String(peekMotion.transitionDuration).split(',').map(timeMs);
+    check(
+      'UI',
+      `1272 开合动效成对：进场 ${motionSkin.enterMs}ms / 退场 ${motionSkin.exitMs}ms，曲线取本皮肤令牌（进慢退快）`,
+      peekMotion.entered && peekMotion.phase === 'open'
+        && timeMs(peekMotion.enterMs) === motionSkin.enterMs && timeMs(peekMotion.exitMs) === motionSkin.exitMs
+        && timeMs(peekMotion.enterFadeMs) === motionSkin.enterFadeMs && timeMs(peekMotion.exitFadeMs) === motionSkin.exitFadeMs
+        && sameNums(nums(peekMotion.enterEase), nums(motionSkin.enterEase))
+        && sameNums(nums(peekMotion.exitEase), nums(motionSkin.exitEase))
+        && motionSkin.exitMs < motionSkin.enterMs
+        && enterDurations.includes(motionSkin.enterMs)
+        && enterDurations.includes(motionSkin.enterFadeMs)
+        // transition 的曲线列表与属性列表同序：第一段是 transform，必须等于进场曲线
+        && sameNums(nums(peekMotion.transitionTiming).slice(0, 4), nums(motionSkin.enterEase)),
+      JSON.stringify({ ...peekMotion, enterDurations }),
+    );
+
+    // 收起必须是「播完再卸」，不是瞬没：Esc 后逐帧采样，必须有中间帧（透明度/位移都在途中），最后才消失
     await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
-    await sleep(300);
+    const exitFrames = await evaluate(`(async () => {
+      const t0 = performance.now();
+      const frames = [];
+      while (performance.now() - t0 < 700) {
+        const p = document.querySelector('[data-testid="rules-peek-panel"]');
+        if (!p) {
+          frames.push({ t: Math.round(performance.now() - t0), gone: true });
+          break;
+        }
+        const cs = getComputedStyle(p);
+        frames.push({
+          t: Math.round(performance.now() - t0),
+          phase: p.getAttribute('data-phase'),
+          opacity: +Number(cs.opacity).toFixed(2),
+          tx: Math.round(new DOMMatrixReadOnly(cs.transform === 'none' ? '' : cs.transform).m41),
+          pe: cs.pointerEvents,
+        });
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return frames;
+    })()`);
+    const midFrames = exitFrames.filter((f) => !f.gone && f.tx > 0 && f.opacity > 0 && f.opacity < 0.99);
+    const lastFrame = exitFrames[exitFrames.length - 1] || {};
+    check(
+      'UI',
+      `1272 收起先播退场再卸载：逐帧采到 ${midFrames.length} 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失`,
+      midFrames.length >= 2
+        && midFrames.every((f) => f.phase === 'closing' && f.pe === 'none')
+        && lastFrame.gone === true
+        && lastFrame.t >= Math.round(motionSkin.exitMs * 0.6),
+      JSON.stringify({ midFrames: midFrames.length, last: lastFrame, first: exitFrames[0], frames: exitFrames.length }),
+    );
+    await sleep(120);
     const escState = await evaluate(`({
       open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
       active: document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName ?? '',

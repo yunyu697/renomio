@@ -40,6 +40,14 @@ export const rulesPeekControl: { toggle: (focus?: boolean) => void; close: () =>
 export function RulesPeek() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  /** 面板已走到展开位。首次挂载先以收起位渲染一帧再切过来，过渡才有起点（否则直接出现） */
+  const [entered, setEntered] = useState(false);
+  /** 收起过渡进行中：面板还在场播退场，播完才卸载（此前是关 state 就被条件渲染删掉，所以「直接消失」） */
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const exitTimer = useRef(0);
+  const enterRaf = useRef(0);
+  const enterFallback = useRef(0);
   /** 模态/抽屉打开时为真：整层让位，热区与面板都不再响应 */
   const modalOpen = useApp(selectModalOpen);
   const modalRef = useRef(modalOpen);
@@ -160,12 +168,65 @@ export function RulesPeek() {
     }
   }, []);
 
+  /**
+   * 退场时长以 CSS 为准（--peek-exit-ms / --peek-exit-fade-ms，三套皮肤各自一套），
+   * JS 里不再抄一份数字：令牌改了多少，卸载时机就跟着走。reduced-motion 下这两个变量是 0。
+   */
+  /**
+   * 退场时长以 CSS 为准（--peek-exit-ms / --peek-exit-fade-ms，三套皮肤各自一套），
+   * JS 里不再抄一份数字：令牌改了多少，卸载时机就跟着走。reduced-motion 下这两个变量是 0。
+   * 注意：自定义属性里的时间会被浏览器规范化成秒（写 180ms 读出来是 ".18s"），
+   * 所以必须按单位换算，直接 parseFloat 会得到 0.18（当成 0.18ms），面板刚退场就被卸掉。
+   */
+  const cssTimeMs = (raw: string) => {
+    const v = parseFloat(raw);
+    if (!Number.isFinite(v)) return 0;
+    const text = raw.trim().toLowerCase();
+    if (text.endsWith('ms')) return v;
+    if (text.endsWith('s')) return v * 1000;
+    return v;
+  };
+
+  const exitDuration = useCallback(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return 0;
+    const cs = getComputedStyle(wrap);
+    const ms = ['--peek-exit-ms', '--peek-exit-fade-ms']
+      .map((name) => cssTimeMs(cs.getPropertyValue(name)))
+      .filter((n) => n > 0);
+    return ms.length ? Math.max(...ms) : 0;
+  }, []);
+
   const expand = useCallback((focusPanel: boolean) => {
     clearTimers();
     if (openRef.current || modalRef.current) return;
     openRef.current = true;
-    setOpen(true);
     setViaKeyboard(focusPanel);
+    if (closingRef.current) {
+      /* 退场还没播完指针又回来了：元素不重挂，让同一段过渡原路退回（可打断，不闪） */
+      if (exitTimer.current) {
+        window.clearTimeout(exitTimer.current);
+        exitTimer.current = 0;
+      }
+      closingRef.current = false;
+      setClosing(false);
+      setEntered(true);
+    } else {
+      setOpen(true);
+      if (enterFallback.current) window.clearTimeout(enterFallback.current);
+      if (enterRaf.current) window.cancelAnimationFrame(enterRaf.current);
+      // 先把元素以收起位渲染一帧，下一帧再切到展开位，过渡才有起点（否则挂载即终态，直接出现）
+      enterRaf.current = window.requestAnimationFrame(() => {
+        enterRaf.current = window.requestAnimationFrame(() => {
+          // 这两帧之间用户可能已经收起：不再把面板推回展开位
+          if (openRef.current && !closingRef.current) setEntered(true);
+        });
+      });
+      // 窗口不可见时 rAF 会被挂起，兜底计时器保证「展开」不会被动画状态卡住
+      enterFallback.current = window.setTimeout(() => {
+        if (openRef.current && !closingRef.current) setEntered(true);
+      }, 120);
+    }
     // 键盘触发的展开把焦点送进面板，焦点环才有东西可挂
     if (focusPanel) {
       requestAnimationFrame(() => {
@@ -192,7 +253,26 @@ export function RulesPeek() {
     if (!openRef.current) return;
     openRef.current = false;
     setOpen(false);
-  }, [clearTimers]);
+    // 进场还没播完就收：撤掉入场回调，避免它们把面板又推回展开位
+    if (enterRaf.current) {
+      window.cancelAnimationFrame(enterRaf.current);
+      enterRaf.current = 0;
+    }
+    if (enterFallback.current) {
+      window.clearTimeout(enterFallback.current);
+      enterFallback.current = 0;
+    }
+    // 先离场再卸载：状态翻成收起，元素留在 DOM 里沿展开路径退回右缘，播完由 transitionend／兜底计时器卸掉
+    setEntered(false);
+    closingRef.current = true;
+    setClosing(true);
+    if (exitTimer.current) window.clearTimeout(exitTimer.current);
+    exitTimer.current = window.setTimeout(() => {
+      exitTimer.current = 0;
+      closingRef.current = false;
+      setClosing(false);
+    }, exitDuration() + 40);
+  }, [clearTimers, exitDuration]);
 
   const scheduleCollapse = useCallback(() => {
     if (openTimer.current) {
@@ -202,13 +282,32 @@ export function RulesPeek() {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = window.setTimeout(() => {
       closeTimer.current = 0;
-      if (!openRef.current) return;
-      openRef.current = false;
-      setOpen(false);
+      collapse();
     }, CLOSE_DELAY_MS);
+  }, [collapse]);
+
+  /** 模态/抽屉一打开就立即收（不放退场动画：整层都让位了，动画没有观看价值） */
+  const jumpClose = useCallback(() => {
+    if (exitTimer.current) {
+      window.clearTimeout(exitTimer.current);
+      exitTimer.current = 0;
+    }
+    if (enterFallback.current) {
+      window.clearTimeout(enterFallback.current);
+      enterFallback.current = 0;
+    }
+    closingRef.current = false;
+    setClosing(false);
+    setEntered(false);
+    setOpen(false);
   }, []);
 
-  useEffect(() => () => clearTimers(), [clearTimers]);
+  useEffect(() => () => {
+    clearTimers();
+    if (exitTimer.current) window.clearTimeout(exitTimer.current);
+    if (enterFallback.current) window.clearTimeout(enterFallback.current);
+    if (enterRaf.current) window.cancelAnimationFrame(enterRaf.current);
+  }, [clearTimers]);
 
   /**
    * 模态一打开就收起浮层、清掉悬停计时：否则鼠标停在右缘时长出来的面板会压在弹窗之上
@@ -218,10 +317,9 @@ export function RulesPeek() {
     if (!modalOpen) return;
     clearTimers();
     setArmed(false);
-    if (!openRef.current) return;
+    jumpClose();
     openRef.current = false;
-    setOpen(false);
-  }, [modalOpen, clearTimers]);
+  }, [modalOpen, clearTimers, jumpClose]);
 
   /** 全局快捷键的入口：浮层挂载期间接管 toggle，卸载后恢复为空操作。 */
   useEffect(() => {
@@ -327,14 +425,28 @@ export function RulesPeek() {
           scheduleCollapse();
         }}
       />
-      {open && !modalOpen && (
+      {(open || closing) && !modalOpen && (
         <div
           ref={panelRef}
-          className="rules-peek-panel"
+          className={`rules-peek-panel${entered ? ' entered' : ''}${closing ? ' is-closing' : ''}`}
           data-testid="rules-peek-panel"
+          data-phase={open ? 'open' : 'closing'}
           tabIndex={-1}
+          aria-hidden={open ? undefined : true}
           onPointerEnter={() => clearTimers()}
           onPointerLeave={scheduleCollapse}
+          onTransitionEnd={(e) => {
+            // 退场自然播完就卸载，不必等兜底计时器（reduced-motion 下没有过渡，走计时器）
+            if (!closingRef.current || e.target !== e.currentTarget) return;
+            if (e.propertyName === 'transform') {
+              closingRef.current = false;
+              setClosing(false);
+              if (exitTimer.current) {
+                window.clearTimeout(exitTimer.current);
+                exitTimer.current = 0;
+              }
+            }
+          }}
           onBlur={(e) => {
             const next = e.relatedTarget as Node | null;
             if (!next) return;
