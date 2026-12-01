@@ -23,6 +23,7 @@ import { detectLocale, setUiLocale, t as translate } from './i18n';
 import { conflictOf, DEFAULT_SHORTCUTS, normalizeBinding, type ShortcutId } from './lib/shortcuts';
 import { createRuleDefaults } from './lib/ruleDefaults';
 import { splitName, joinName, normalizeRules } from './lib/rules';
+import { blankStartupRuleInputs } from './lib/startupRules';
 import { normalizePath, targetPath } from './lib/validate';
 import { dropPathKeys } from './lib/pathCache';
 import type {
@@ -675,7 +676,10 @@ export const useApp = create<AppState>((set, get) => ({
     const settings = themeOverride ? { ...stored, theme: themeOverride } : stored;
     const ruleHistory = (await loadRuleHistory()) ?? emptyHistory();
     const persistedRules = normalizeRules(settings.rules);
-    const demoStartupRules = settings.rules.length ? persistedRules : normalizeRules(demoRules());
+    // 启动不带上一次会话的输入内容：规则链结构与开关照旧，文本输入框一律空白。
+    // 整链复用走「方案」，单条复用走输入框历史记录——见 lib/startupRules.ts。
+    const startupRules = blankStartupRuleInputs(persistedRules);
+    const demoStartupRules = settings.rules.length ? startupRules : normalizeRules(demoRules());
     applyTheme(settings.theme);
     applyPalette(settings.palette);
     applyUiStyle(settings.uiStyle ?? 'hig');
@@ -748,7 +752,7 @@ export const useApp = create<AppState>((set, get) => ({
         settings,
         ruleHistory,
         entries: [],
-        rules: persistedRules,
+        rules: startupRules,
         applyPolicy: settings.conflictPolicy,
         batches: [],
         lastBatchId: null,

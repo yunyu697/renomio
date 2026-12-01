@@ -1864,7 +1864,14 @@ html[data-theme="dark"] .brand-mark {
 .rules-peek {
   position: absolute;
   inset: 0;
-  z-index: 68;
+  /* 比模态遮罩（.modal-mask，60）低：即便某个模态漏了让位逻辑，浮层也不会压在弹窗上 */
+  z-index: 58;
+  pointer-events: none;
+}
+
+/* 模态/抽屉打开时整层让位：visibility 让它在视觉与无障碍树里一起消失，热区也不再吃指针 */
+.rules-peek[data-suppressed='true'] {
+  visibility: hidden;
   pointer-events: none;
 }
 

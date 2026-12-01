@@ -22,12 +22,21 @@ buildSync({
   outfile: startupOutfile,
   logLevel: 'silent',
 });
+const blankOutfile = path.join(here, '..', 'node_modules', '.cache', 'startup-blank-test.mjs');
+buildSync({
+  entryPoints: [path.join(here, '..', 'src', 'lib', 'startupRules.ts')],
+  bundle: true,
+  format: 'esm',
+  outfile: blankOutfile,
+  logLevel: 'silent',
+});
 const {
   HISTORY_DEFAULT_LIMIT, HISTORY_MAX_LIMIT, HISTORY_MIN_LIMIT,
   applyHistoryLimit, clampHistoryLimit, emptyHistory, normalizeHistory,
   pushHistoryEntry, removeHistoryEntry, truncateHistory,
 } = await import(pathToFileURL(outfile).href);
 const { normalizeRules } = await import(pathToFileURL(startupOutfile).href);
+const { blankStartupRuleInputs } = await import(pathToFileURL(blankOutfile).href);
 
 let pass = 0;
 let fail = 0;
@@ -99,22 +108,29 @@ check('非数组字段被忽略', !('bad' in dirty.fields));
 check('空历史默认 limit 50', emptyHistory().limit === 50);
 check('truncate 不改动短列表', truncateHistory(['a', 'b'], 50).length === 2);
 
-// 7. 启动恢复：持久化的规则文本必须原样带回，不能悄悄换成默认值
+// 7. 启动不复用上次会话的输入：规则链结构保留，输入框一律回到空串
 const startupSource = [
   { id: 'a1', type: 'add', enabled: false, mode: 'direct', text: 'last-add', anchor: 'start', position: 1, fromEnd: false, padTo: 4, padChar: '0' },
   { id: 'r1', type: 'replace', enabled: true, find: 'last-find', replace: 'last-replace', caseSensitive: true, regex: true, nth: 2 },
   { id: 'c1', type: 'case', enabled: true, mode: 'upper', separators: 'last-seps', protect: 'last-protect' },
   { id: 'm1', type: 'map', enabled: true, table: 'last=table', caseSensitive: false },
   { id: 's1', type: 'script', enabled: true, source: 'upper(name) + "-last"' },
+  { id: 'e1', type: 'encrypt', enabled: true, mode: 'encrypt', passphrase: 'last-pass' },
 ];
-const restoredRules = normalizeRules(startupSource);
-const byId = Object.fromEntries(restoredRules.map((r) => [r.id, r]));
-check('启动恢复 add.text 原值', byId.a1.text === 'last-add', byId.a1.text);
-check('启动恢复 replace.find/replace 原值', byId.r1.find === 'last-find' && byId.r1.replace === 'last-replace', `${byId.r1.find}|${byId.r1.replace}`);
-check('启动恢复 case.separators/protect 原值', byId.c1.separators === 'last-seps' && byId.c1.protect === 'last-protect', `${byId.c1.separators}|${byId.c1.protect}`);
-check('非文本选项保留（add.enabled / replace.regex / case.mode）', byId.a1.enabled === false && byId.r1.regex === true && byId.c1.mode === 'upper');
-check('非历史文本字段保留（map.table / script.source）', byId.m1.table === 'last=table' && byId.s1.source === 'upper(name) + "-last"');
+const normalized = normalizeRules(startupSource);
+const startupRules = blankStartupRuleInputs(normalized);
+const byId = Object.fromEntries(startupRules.map((r) => [r.id, r]));
+check('启动清空 add.text', byId.a1.text === '', byId.a1.text);
+check('启动清空 replace.find / replace', byId.r1.find === '' && byId.r1.replace === '', `${byId.r1.find}|${byId.r1.replace}`);
+check('启动清空 case.separators / protect', byId.c1.separators === '' && byId.c1.protect === '', `${byId.c1.separators}|${byId.c1.protect}`);
+check('启动清空 map.table / script.source（也是输入框）', byId.m1.table === '' && byId.s1.source === '');
+check('启动清空 encrypt.passphrase（口令不落启动）', byId.e1.passphrase === '', byId.e1.passphrase);
+check('非文本选项保留（add.enabled / replace.regex / case.mode / replace.nth / add.padTo）',
+  byId.a1.enabled === false && byId.r1.regex === true && byId.c1.mode === 'upper' && byId.r1.nth === 2 && byId.a1.padTo === 4);
+check('规则顺序与类型不变', startupRules.map((r) => r.type).join(',') === 'add,replace,case,map,script,encrypt',
+  startupRules.map((r) => r.type).join(','));
 check('不修改输入数组对象', startupSource[0].text === 'last-add' && startupSource[1].find === 'last-find');
+check('normalizeRules 本身不动文本（复位只发生在启动路径）', normalized[1].find === 'last-find');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

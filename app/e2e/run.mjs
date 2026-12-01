@@ -2231,6 +2231,50 @@ async function main() {
       })()`),
     );
 
+    // 模态让位：浮层展开时打开设置，浮层必须收起、整层不可见，且设置内容不被压住
+    await openSettings();
+    await waitFor(`document.querySelector('.drawer.settings-dialog')`, '设置弹窗打开', 5000);
+    await sleep(260);
+    const peekUnderModal = await evaluate(`(() => {
+      const wrap = document.querySelector('[data-testid="rules-peek"]');
+      const edge = document.querySelector('[data-testid="rules-edge"]');
+      const dialog = document.querySelector('.drawer.settings-dialog');
+      const probe = document.elementFromPoint(window.innerWidth - 160, 400);
+      return {
+        present: Boolean(wrap),
+        suppressed: wrap?.getAttribute('data-suppressed') ?? 'none',
+        open: wrap?.getAttribute('data-open') ?? 'none',
+        panel: Boolean(document.querySelector('[data-testid="rules-peek-panel"]')),
+        visibility: wrap ? getComputedStyle(wrap).visibility : '',
+        edgeTabIndex: edge ? edge.tabIndex : -9,
+        topmost: Boolean(dialog && probe && dialog.contains(probe)),
+      };
+    })()`);
+    check(
+      'UI',
+      '设置弹窗打开时右缘浮层让位（收面板、visibility:hidden、热区不进 Tab 序、弹窗在最上层）',
+      peekUnderModal.present && peekUnderModal.suppressed === 'true' && peekUnderModal.open === 'false'
+        && !peekUnderModal.panel && peekUnderModal.visibility === 'hidden'
+        && peekUnderModal.edgeTabIndex === -1 && peekUnderModal.topmost,
+      JSON.stringify(peekUnderModal),
+    );
+    await click('.drawer-mask');
+    await sleep(320);
+    const peekAfterModal = await evaluate(`(() => {
+      const wrap = document.querySelector('[data-testid="rules-peek"]');
+      return {
+        suppressed: wrap?.getAttribute('data-suppressed') ?? 'none',
+        visibility: wrap ? getComputedStyle(wrap).visibility : '',
+        open: wrap?.getAttribute('data-open') ?? 'none',
+      };
+    })()`);
+    check(
+      'UI',
+      '关闭设置后右缘浮层恢复可用（suppressed=false、可见、仍保持收起）',
+      peekAfterModal.suppressed === 'false' && peekAfterModal.visibility === 'visible' && peekAfterModal.open === 'false',
+      JSON.stringify(peekAfterModal),
+    );
+
     // 指针离开 → 420ms 后自动折叠
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300, y: 420, button: 'none', buttons: 0 });
     await sleep(750);
@@ -3848,7 +3892,7 @@ async function main() {
     const searchAutocomplete = await evaluate(`document.querySelector('#global-search')?.getAttribute('autocomplete') || ''`);
     check('UI', '搜索框禁用浏览器自动填充（autocomplete=off）', searchAutocomplete === 'off', searchAutocomplete);
 
-    // 留下哨兵值，重载后应原样带回：规则文本属于已保存规则的一部分，不能启动即清空
+    // 留下哨兵值，重载后必须被清掉：输入框不带上一次会话的内容，复用走方案或历史记录
     await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.focus()`);
     await setInput(caseProtect, 'E2E_STARTUP_PROBE');
     await evaluate(`document.querySelector(${JSON.stringify(caseProtect)})?.blur()`);
@@ -3862,8 +3906,8 @@ async function main() {
     const startupInput = await evaluate(`document.querySelector('[data-testid="case-protect"]')?.value ?? ''`);
     check(
       'UI',
-      '重启后规则文本输入原样保留（case.protect 不被清空）',
-      startupInput === 'E2E_STARTUP_PROBE',
+      '重启后输入框不带上一次会话的内容（case.protect 已清空）',
+      startupInput === '',
       startupInput,
     );
 
@@ -6827,12 +6871,25 @@ async function main() {
       const row = document.querySelector('.trow.selected');
       if (!row) return null;
       const style = getComputedStyle(row);
-      return { boxShadow: style.boxShadow, outlineStyle: style.outlineStyle, borderWidth: style.borderTopWidth };
+      // 冲突行左侧本就有数据驱动的 2px 危险色条；拿一行未选中的冲突行对照，
+      // 证明「选中」本身没有再加内描边，而不是把数据条当成选中样式
+      const peer = document.querySelector('.trow.conflict:not(.selected)');
+      return {
+        boxShadow: style.boxShadow,
+        outlineStyle: style.outlineStyle,
+        borderWidth: style.borderTopWidth,
+        peerShadow: peer ? getComputedStyle(peer).boxShadow : null,
+        cls: row.className,
+        rows: document.querySelectorAll('.trow').length,
+        conflicts: document.querySelectorAll('.trow.conflict').length,
+        ruleTypes: [...document.querySelectorAll('.rule-card')].map((c) => c.getAttribute('data-rule-type') || '?').join(','),
+      };
     })()`);
     check(
       'UI',
       '列表选中只改底色，不再给整行加多余的内描边',
-      !!selectionStyle && selectionStyle.boxShadow === 'none' && selectionStyle.outlineStyle === 'none',
+      !!selectionStyle && selectionStyle.outlineStyle === 'none' && selectionStyle.borderWidth === '0px'
+        && (selectionStyle.boxShadow === 'none' || selectionStyle.boxShadow === selectionStyle.peerShadow),
       JSON.stringify(selectionStyle),
     );
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: row2.x, y: row2.y, button: 'left', buttons: 1, clickCount: 1, modifiers: 8 });

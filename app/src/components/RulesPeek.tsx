@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '../i18n';
+import { useApp } from '../store';
 import { RulesPanel } from './RulesPanel';
+
+/**
+ * 是否有模态/抽屉挡在上面。设置、预览、方案、命令、快照、快捷键、元数据、失败清单、
+ * 批量计划都算：模态期间背景层不接收指针、不该有任何东西再浮到它之上。
+ */
+function selectModalOpen(s: {
+  drawer: unknown; previewOpen: boolean; plansOpen: boolean; commandsOpen: boolean; snapshotOpen: boolean;
+  shortcutOpen: boolean; planDialog: unknown; metadata: { open: boolean }; metaEditor: { open: boolean };
+  failureReport: unknown;
+}): boolean {
+  return Boolean(
+    s.drawer || s.previewOpen || s.plansOpen || s.commandsOpen || s.snapshotOpen || s.shortcutOpen
+    || s.planDialog || s.metadata.open || s.metaEditor.open || s.failureReport,
+  );
+}
 
 /** 右缘热区宽度：提示线与展开判定共用这一个宽度，不允许出现「线亮了却不展开」 */
 const ZONE_W = 32;
@@ -24,6 +40,10 @@ export const rulesPeekControl: { toggle: (focus?: boolean) => void; close: () =>
 export function RulesPeek() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  /** 模态/抽屉打开时为真：整层让位，热区与面板都不再响应 */
+  const modalOpen = useApp(selectModalOpen);
+  const modalRef = useRef(modalOpen);
+  modalRef.current = modalOpen;
   /** 指针/焦点落在热区内但还没到展开时间：只亮提示线 */
   const [armed, setArmed] = useState(false);
   /** 本次展开是否由键盘触发：只有键盘进入才描焦点环，鼠标点击面板内部不画 */
@@ -91,7 +111,7 @@ export function RulesPeek() {
 
   const expand = useCallback((focusPanel: boolean) => {
     clearTimers();
-    if (openRef.current) return;
+    if (openRef.current || modalRef.current) return;
     openRef.current = true;
     setOpen(true);
     setViaKeyboard(focusPanel);
@@ -138,6 +158,19 @@ export function RulesPeek() {
   }, []);
 
   useEffect(() => () => clearTimers(), [clearTimers]);
+
+  /**
+   * 模态一打开就收起浮层、清掉悬停计时：否则鼠标停在右缘时长出来的面板会压在弹窗之上
+   * （.rules-peek 的层级高于 .modal-mask），把设置内容挡掉一半。
+   */
+  useEffect(() => {
+    if (!modalOpen) return;
+    clearTimers();
+    setArmed(false);
+    if (!openRef.current) return;
+    openRef.current = false;
+    setOpen(false);
+  }, [modalOpen, clearTimers]);
 
   /** 全局快捷键的入口：浮层挂载期间接管 toggle，卸载后恢复为空操作。 */
   useEffect(() => {
@@ -207,6 +240,8 @@ export function RulesPeek() {
       data-testid="rules-peek"
       data-open={open ? 'true' : 'false'}
       data-armed={armed ? 'true' : 'false'}
+      data-suppressed={modalOpen ? 'true' : 'false'}
+      aria-hidden={modalOpen || undefined}
     >
       {/* 收起态提示：与展开后面板左缘同一条线，只是短一截；进区即亮，160→200ms 后展开 */}
       <span className="rules-cue" aria-hidden="true" data-testid="rules-cue">
@@ -216,7 +251,7 @@ export function RulesPeek() {
         ref={edgeRef}
         className="rules-edge"
         type="button"
-        tabIndex={0}
+        tabIndex={modalOpen ? -1 : 0}
         title={t('rules.peekEdge')}
         aria-label={t('rules.peekEdge')}
         aria-expanded={open}
@@ -241,7 +276,7 @@ export function RulesPeek() {
           scheduleCollapse();
         }}
       />
-      {open && (
+      {open && !modalOpen && (
         <div
           ref={panelRef}
           className="rules-peek-panel"
