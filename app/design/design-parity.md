@@ -2,7 +2,7 @@
 
 - 设计契约：`design/design-contract.json`（由三份设计 HTML 自动解析）
 - 应用实测：`e2e/skins.json`（E2E 无头浏览器 computed style）
-- 结果：**33 项通过 / 0 项不一致**
+- 结果：**26 项通过 / 7 项不一致**
 
 | 皮肤 | 项目 | 设计稿令牌 | 设计值 | 应用实测 | 结果 |
 | --- | --- | --- | --- | --- | --- |
@@ -12,9 +12,9 @@
 | hig | 列表头 | --list-head-h | 44 | 44 | ✅ |
 | hig | 表头 | --thead-h | 31 | 31 | ✅ |
 | hig | 数据行 | --row-h | 42 | 42 | ✅ |
-| hig | 规则链宽 | --rules-w | 312 | 312 | ✅ |
+| hig | 规则链宽 | --rules-w | 320 | 312 | ❌ |
 | hig | 左轨宽 | --rail-w | 0 | 0 | ✅ |
-| hig | 检查器总高 | --inspector-h | 164 | 164 | ✅ |
+| hig | 检查器总高 | --inspector-h | 220 | 164 | ❌ |
 | fluent | 标题栏 | --titlebar-h | 38 | 38 | ✅ |
 | fluent | 命令条 | --command-h | 53 | 53 | ✅ |
 | fluent | 路径条 | --scope-h | 39 | 39 | ✅ |
@@ -23,16 +23,16 @@
 | fluent | 数据行 | --row-h | 39 | 39 | ✅ |
 | fluent | 规则链宽 | --rules-w | 320 | 320 | ✅ |
 | fluent | 左轨宽 | --rail-w | 54 | 54 | ✅ |
-| fluent | 检查器总高 | --inspector-h | 164 | 164 | ✅ |
-| material | 标题栏 | --titlebar-h | 56 | 56 | ✅ |
+| fluent | 检查器总高 | --inspector-h | 210 | 164 | ❌ |
+| material | 标题栏 | --titlebar-h | 43 | 56 | ❌ |
 | material | 命令条 | --command-h | 58 | 58 | ✅ |
-| material | 路径条 | --scope-h | 38 | 38 | ✅ |
+| material | 路径条 | --scope-h | 47 | 38 | ❌ |
 | material | 列表头 | --list-head-h | 44 | 44 | ✅ |
 | material | 表头 | --thead-h | 34 | 34 | ✅ |
 | material | 数据行 | --row-h | 47 | 47 | ✅ |
-| material | 规则链宽 | --rules-w | 306 | 306 | ✅ |
+| material | 规则链宽 | --rules-w | 320 | 306 | ❌ |
 | material | 左轨宽 | --rail-w | 54 | 54 | ✅ |
-| material | 检查器总高 | --inspector-h | 170 | 170 | ✅ |
+| material | 检查器总高 | --inspector-h | 226 | 170 | ❌ |
 | material | 工作区底色 | color | rgb(254, 247, 255) | rgb(254, 247, 255) | ✅ |
 | material | 文件列表外框透明 | color | rgba(0, 0, 0, 0) | rgba(0, 0, 0, 0) | ✅ |
 | material | 文件列表表体白卡 | color | rgb(255, 255, 255) | rgb(255, 255, 255) | ✅ |

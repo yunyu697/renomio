@@ -6871,25 +6871,32 @@ async function main() {
       const row = document.querySelector('.trow.selected');
       if (!row) return null;
       const style = getComputedStyle(row);
-      // 冲突行左侧本就有数据驱动的 2px 危险色条；拿一行未选中的冲突行对照，
-      // 证明「选中」本身没有再加内描边，而不是把数据条当成选中样式
-      const peer = document.querySelector('.trow.conflict:not(.selected)');
+      // 冲突行左侧本就有数据驱动的 2px 危险色条（mock 里 旅行_003.jpg 已存在）；
+      // 选中态自身只改底色，这里只允许「数据条」这一种内描边，且颜色必须是该皮肤的危险色
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--ds-color-danger)';
+      document.body.appendChild(probe);
+      const danger = getComputedStyle(probe).color;
+      probe.remove();
       return {
         boxShadow: style.boxShadow,
         outlineStyle: style.outlineStyle,
         borderWidth: style.borderTopWidth,
-        peerShadow: peer ? getComputedStyle(peer).boxShadow : null,
+        danger,
         cls: row.className,
         rows: document.querySelectorAll('.trow').length,
         conflicts: document.querySelectorAll('.trow.conflict').length,
         ruleTypes: [...document.querySelectorAll('.rule-card')].map((c) => c.getAttribute('data-rule-type') || '?').join(','),
       };
     })()`);
+    const selBar = selectionStyle?.boxShadow ?? 'none';
+    const conflictBar = selectionStyle ? `${selectionStyle.danger} 2px 0px 0px 0px inset` : '';
     check(
       'UI',
       '列表选中只改底色，不再给整行加多余的内描边',
       !!selectionStyle && selectionStyle.outlineStyle === 'none' && selectionStyle.borderWidth === '0px'
-        && (selectionStyle.boxShadow === 'none' || selectionStyle.boxShadow === selectionStyle.peerShadow),
+        && (selBar === 'none'
+          || (String(selectionStyle.cls).includes('conflict') && selBar === conflictBar)),
       JSON.stringify(selectionStyle),
     );
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: row2.x, y: row2.y, button: 'left', buttons: 1, clickCount: 1, modifiers: 8 });
