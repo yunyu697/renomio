@@ -45,7 +45,19 @@ M3 浮窗圆角从 22 改为 20：22 只是稿面近似值，边一旦对齐，2
 
 ## 产物
 
-三平台包由 tag CI 构建（十个 job），连同 `.sig`、`SHA256SUMS` 与 `latest.json` 进入 `v1.4.5` Release 并标记 latest；具体大小与摘要见 Release 资产与本文件回填表格。
+三平台包由 tag CI `46592932595` 构建（十个 job 全绿），连同 `.sig`、`SHA256SUMS` 与 `latest.json` 共 15 个资产进入 `v1.4.5` Release 并标记 latest：
+
+| 平台 | 文件 | 大小 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows NSIS | `Renomio_1.4.5_x64-setup.exe` | 3,399,672 | `725049CA5D1080E5BD4B66E02FCDF32C718B0AB6D218EAB24FFCE699E4A9263E` |
+| Windows MSI | `Renomio_1.4.5_x64_en-US.msi` | 4,284,416 | `6EDF54377B2C3EAFC0277EB610A055A6642D207EDF19BBF8CC6B41D81741E6B1` |
+| macOS 更新归档 | `Renomio_1.4.5_aarch64.app.tar.gz` | 4,127,378 | `DFDCDCB4B87B30DBAD3941244EF27E2F50764E74466537DE77FEC428D67046FA` |
+| macOS dmg | `Renomio_1.4.5_aarch64.dmg` | 4,574,107 | `B8F60B37C7CB408746FCBC2DD4DCD1509B205555D75D72991149B8FE94F2AE84` |
+| macOS zip | `Renomio_1.4.5_arm64.app.zip` | 3,999,580 | `6C2DBDFF9A1BDD8A80BAE1D783D1347AFBBC52DB77108231FE310065901E78CA` |
+| Linux AppImage | `Renomio_1.4.5_amd64.AppImage` | 87,853,560 | `48501B2760A2AF43249426546A8FB1CCE25F8D09E6F620F8BF4CA74925B80164` |
+| Linux deb | `Renomio_1.4.5_amd64.deb` | 4,383,244 | `68F9D5A52DDA9CB89BC16092AB893871EE77D6F3B174B4FCEFCFDD7A70FF28D8` |
+
+macOS 更新归档 CI 仍产出固定名 `Renomio.app.tar.gz`，上传前改名 `Renomio_1.4.5_aarch64.app.tar.gz`（字节不变）并以 `--app-version 1.4.5` 重签。滚动清单 `latest.json`（2090 B，SHA-256 `DE7DC703E5A77E145E148F26DF9B57A5FDD3B2B3295946E5633A938AAB000EAF`）已覆盖到 `updates` release，三平台 `url` / `size` / `signature` 与上表一致，回读文件与本地逐字节相同。本机（MS-7B18）签名预检构建的本地两包为 NSIS 3,382,584 / MSI 4,255,744（`test:bundle` 14 条全过），与 CI 产物字节不同属正常，两者各自带自己的 `.sig`。
 
 ## 已知事项
 

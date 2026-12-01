@@ -15,7 +15,8 @@
 
 ## 版本说明
 
-- [1.4.4](releases/Renomio-1.4.4-RELEASE-NOTES.md) — 规则链拉宽到 560px 以上后同一条链改排两列，三皮肤栏距 12 / 8 / 16，当前正式版
+- [1.4.5](releases/Renomio-1.4.5-RELEASE-NOTES.md) — 规则链浮窗与文件列表卡片四边对齐；窄窗/紧凑视图不再显示无效的「固定展开」（含四类显示与行为冲突收口），当前正式版
+- [1.4.4](releases/Renomio-1.4.4-RELEASE-NOTES.md) — 规则链拉宽到 560px 以上后同一条链改排两列，三皮肤栏距 12 / 8 / 16
 - [1.4.3](releases/Renomio-1.4.3-RELEASE-NOTES.md) — 设置弹窗打开时右缘浮层整体让位；启动不再回填上一次会话的输入（所有输入框）
 - [1.4.2](releases/Renomio-1.4.2-RELEASE-NOTES.md) — 焦点光带贴死面板、竖向渐隐拉长到 1/4 高（tokens v5）；含 macOS 更新包被清单拒绝的白名单修复
 - [1.4.1](releases/Renomio-1.4.1-RELEASE-NOTES.md) — 白卡右边距回归、窄窗扫描标签、浮层几何与三皮肤验收口径
