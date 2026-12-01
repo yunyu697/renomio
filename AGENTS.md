@@ -117,10 +117,11 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 ## 发布要点
 
 1. 改 `VERSION` → `npm run version:sync`。
-2. `npm run tauri:build`。先按「硬性约束」第 5 条把仓库外 `renomio-signing\renomio.key` 的**路径**注入 `TAURI_SIGNING_PRIVATE_KEY`（空口令），否则 `createUpdaterArtifacts` 会在产出两个安装包后因缺私钥以退出码 1 结束；有私钥时两个 `.sig` 与安装包同批产出。
+2. `npm run tauri:build`。先按「硬性约束」第 5 条把 `renomio-signing\renomio.key` 的**路径**注入 `TAURI_SIGNING_PRIVATE_KEY`（空口令；该目录在仓库内但已被 `.gitignore` 忽略），否则 `createUpdaterArtifacts` 会在产出两个安装包后因缺私钥以退出码 1 结束；有私钥时两个 `.sig` 与安装包同批产出。
 3. `npm run test:bundle`；计算 SHA-256；更新根 `README.md` 与 `app/README.md` 产物表；用 `.sig` 内容重写 `latest.json`（version / size / 文件名 / signature 四项与实际包对齐）。
-4. macOS/Linux 产物由 CI `bundle-linux` / `bundle-macos` 构建并上传 artifact（未签名，不改 Release 与 `latest.json`）。
-5. 提交 → `git tag -a v<版本>` → 推 `main` 与 tag → `gh release create <tag> --prerelease` 上传两个包、`SHA256SUMS` 与 `latest.json`。
+4. macOS/Linux 产物由 CI `bundle-linux` / `bundle-macos` 构建并上传 artifact，CI 已注入同一私钥，故三平台包都带 `.sig`，都进 Release 与 `latest.json`。
+   **macOS 更新包必须带版本号**：Tauri 默认产出 `Renomio.app.tar.gz`（不含版本），而客户端会拒绝「清单里文件名不含版本」的资产——1.4.1 的 macOS 端就是这样被拦下的。要么把资产改名成 `Renomio_<版本>_aarch64.app.tar.gz` 并用 `npx tauri signer sign -f <key> --app-version <版本> <文件>` 重新签名（trusted comment 里的 `file:` 必须等于新名字），要么确认目标客户端已含 `asset_name_binds_version` 的白名单（1.4.2 起）。
+5. 提交 → `git tag -a v<版本>` → 推 `main` 与 tag → `gh release create <tag>` 上传三平台包、`SHA256SUMS` 与 `latest.json`；正式版不加 `--prerelease`，再把 `latest.json` 覆盖到滚动 channel release `updates`。
 6. 完整步骤与签名说明见 `docs/archive/交接说明-1.1.0-alpha7.md` 第 7 节与 `docs/签名与打包流程.md`；前者为历史快照，现行口径以 `docs/签名与打包流程.md` 为准。
 
 ## 常见坑

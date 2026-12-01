@@ -38,6 +38,10 @@ Material 3 皮肤里有一条规则，本意是「规则链固定成右侧栏时
 
 验收脚本改为直接读 `app/design/rules-peek.tokens.json` 生成期望值，用例里不再写死像素与毫秒；皮肤差异（圆角、列表右缘留白）也写在 token 的 `skins` 段。另新增跨项目复用的《边缘折叠面板规范》（`app/design/panel-peek-spec.md`），全文只写参数名、不写死数值。
 
+## 发布后补记（macOS 更新包命名）
+
+1.4.1 首次发出时，macOS 上的 1.4.0 客户端报「清单里的安装包文件名（`Renomio.app.tar.gz`）与版本 1.4.1 不一致，已拒绝」。原因是 Tauri 给 macOS 更新归档的固定命名不带版本号，而客户端的安全检查要求资产名里出现版本。处理方式：把归档改名为 `Renomio_1.4.1_aarch64.app.tar.gz`（字节不变，SHA-256 仍是 `5cd8c4e9…`），用同一把私钥以 `--app-version 1.4.1` 重新签名（trusted comment 的 `file:` 同步为新名字），`latest.json` 与 `SHA256SUMS` 已随之更新；旧的 `Renomio.app.tar.gz` 仍留在 Release 里不影响。同时把这项判定放宽成白名单（`asset_name_binds_version`），下次起 Tauri 的固定名不再被误拦，版本绑定继续由签名 trusted comment 承担。
+
 ## 已知事项
 
 - Windows 安装包仍未做 Authenticode 签名，SmartScreen 会提示；更新包 `.sig` 已用发布密钥签好。

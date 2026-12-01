@@ -446,6 +446,15 @@ fn cleanup_parts(dir: &Path) {
     }
 }
 
+const UNVERSIONED_UPDATER_ARCHIVES: [&str; 1] = ["Renomio.app.tar.gz"];
+
+/// 清单资产名是否与本版绑定：常规包名自带版本号；macOS 的 updater 归档由 Tauri
+/// 固定命名为 `Renomio.app.tar.gz`（不含版本），这种名字允许通过——真正的版本绑定
+/// 由签名 trusted comment 里的 `version:` 承担，下载后照样校验。
+fn asset_name_binds_version(asset_name: &str, version: &str) -> bool {
+    asset_name.contains(version) || UNVERSIONED_UPDATER_ARCHIVES.contains(&asset_name)
+}
+
 /// 下载并校验；`save` 模式落到默认下载文件夹，`install` 模式留在临时目录待安装。
 fn download_and_verify(
     app: &AppHandle,
@@ -457,7 +466,7 @@ fn download_and_verify(
 ) -> Result<SavedUpdate, String> {
     let asset_name = asset_file_name(&asset.url);
     // URL 必须指向清单声明的版本，防止清单被改写后指向旧包。
-    if !asset_name.contains(version) {
+    if !asset_name_binds_version(&asset_name, version) {
         return Err(format!(
             "清单里的安装包文件名（{asset_name}）与版本 {version} 不一致，已拒绝"
         ));
@@ -966,6 +975,20 @@ mod tests {
         let err =
             verify_bytes(FIXTURE_BYTES, FIXTURE_SIG, "1.0.0-alpha5", "other.exe").unwrap_err();
         assert!(err.contains("文件名"), "{err}");
+    }
+
+    #[test]
+    fn asset_name_binding_accepts_versioned_and_mac_archive() {
+        assert!(asset_name_binds_version("Renomio_1.4.1_x64-setup.exe", "1.4.1"));
+        assert!(asset_name_binds_version(
+            "Renomio_1.4.1_aarch64.app.tar.gz",
+            "1.4.1"
+        ));
+        // macOS updater 归档由 Tauri 固定命名，不带版本号；版本绑定交给签名。
+        assert!(asset_name_binds_version("Renomio.app.tar.gz", "1.4.1"));
+        // 旧包名仍然被拦住：版本不一致时必须拒绝。
+        assert!(!asset_name_binds_version("Renomio_1.4.0_x64-setup.exe", "1.4.1"));
+        assert!(!asset_name_binds_version("other.app.tar.gz", "1.4.1"));
     }
 
     #[test]
