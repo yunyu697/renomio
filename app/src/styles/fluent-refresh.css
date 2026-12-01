@@ -224,6 +224,8 @@ html[data-ui="fluent"] .rules {
   border-radius: 0;
   align-self: start;
   max-height: 100%;
+  /* Fluent 2：4/8/12/16 栅格上取 8 —— 与卡片间距同为 1 个栅格步，栏与栏靠描边分隔，不加宽沟 */
+  --rules-cols-gap: 8px;
 }
 
 html[data-ui="fluent"] .rules.collapsed {

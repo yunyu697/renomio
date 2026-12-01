@@ -107,6 +107,8 @@ html[data-ui="hig"] .rules {
   overflow: hidden;
   align-self: start;
   max-height: calc(100% - 16px);
+  /* HIG：两列之间留 12px（卡片间距 6px 的两倍，读作真正的栏间沟），与 8pt 栅格一致 */
+  --rules-cols-gap: 12px;
 }
 
 html[data-ui="hig"] .rules.collapsed {

@@ -253,6 +253,8 @@ html[data-ui="material"] .rules {
   margin: 16px 16px 16px 0;
   overflow: hidden;
   box-shadow: 0 2px 10px color-mix(in srgb, var(--ds-color-text) 10%, transparent);
+  /* M3：栏间距与窗口内衬同为 16，两列读作两张等宽的 surface，而非一张卡里的一堆行 */
+  --rules-cols-gap: 16px;
 }
 
 @media (min-width: 1221px) {

@@ -5,7 +5,7 @@ import { analyzeConflicts, conflictsOfRule } from '../lib/conflicts';
 import { RULE_TYPES } from '../lib/ruleDefaults';
 import { ruleError, ruleSummary } from '../lib/rules';
 import { useTranslation } from '../i18n';
-import type { ConflictKind, RuleConflict, RuleType } from '../lib/types';
+import type { ConflictKind, Rule, RuleConflict, RuleType } from '../lib/types';
 import { useApp } from '../store';
 import { Icon } from './Icon';
 import { RuleEditor } from './RuleEditor';
@@ -49,10 +49,14 @@ export function RulesPanel() {
   const toggleRule = useApp((s) => s.toggleRule);
   const clearRules = useApp((s) => s.clearRules);
   const ruleMenuOpen = useApp((s) => s.ruleMenuOpen);
+  const layoutView = useApp((s) => s.settings.layout.view);
   const pinned = !!ruleUi.pinned;
   const dragIndex = useRef<number | null>(null);
   const dragOver = useRef<number | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const panelRef = useRef<HTMLElement | null>(null);
+  /** 规则卡片列数：侧栏拉到阈值宽度后改排两列，阅读顺序仍是「从上到下、先左后右」 */
+  const [cols, setCols] = useState(1);
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -94,6 +98,24 @@ export function RulesPanel() {
     if (!rules.length) return;
     if (selectedIndex < 0) setOpenRule(rules[0].id);
   }, [rules, selectedIndex, setOpenRule]);
+
+  // 列数只看面板自身的真实宽度：阈值来自样式令牌 --rules-cols-min（数值源 design/rules-cols.tokens.json），
+  // 组件里不写死像素。上下分栏/紧凑视图本来就是横向平铺（卡片自动换行），不参与两列判定。
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const sideDocked = layoutView === 'files-left' || layoutView === 'rules-left';
+    const measure = () => {
+      const min = parseFloat(getComputedStyle(el).getPropertyValue('--rules-cols-min')) || 560;
+      const width = el.getBoundingClientRect().width;
+      setCols(sideDocked && width >= min - 0.5 ? 2 : 1);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [layoutView]);
 
   const toggleOpen = (id: string) => {
     if (expandedId === id) {
@@ -241,9 +263,155 @@ export function RulesPanel() {
     rowRefs.current[index]?.focus();
   };
 
+  const indexById = useMemo(() => new Map(rules.map((rule, i) => [rule.id, i])), [rules]);
+  /**
+   * 两列把同一条链按「先上后下、再左后右」切成两段（第一列放前一半），序号仍取全局下标，
+   * 拖拽/Alt+方向键/方向键换焦点都还是数组下标语义，布局不参与排序。
+   */
+  const columnCount = cols === 2 && rules.length > 1 ? 2 : 1;
+  const perColumn = columnCount === 2 ? Math.ceil(rules.length / 2) : rules.length;
+  const columnLists = columnCount === 2
+    ? [rules.slice(0, perColumn), rules.slice(perColumn)]
+    : [rules];
+
+  const renderCard = (rule: Rule, index: number) => {
+    const active = openRuleId === rule.id;
+    const open = expandedId === rule.id;
+    const error = ruleError(rule);
+    const hits = conflictsOfRule(conflicts, rule.id);
+    const kinds = Array.from(new Set(hits.flatMap((hit) => hit.kinds)));
+    return (
+      <div
+        key={rule.id}
+        ref={(el) => { rowRefs.current[index] = el; }}
+        className={`rule-card ${rule.enabled ? 'on' : ''} ${active ? 'active' : ''} ${open ? 'open' : ''}`}
+        data-testid="rule-card"
+        data-rule-id={rule.id}
+        data-rule-type={rule.type}
+        data-conflict={hits.length > 0 ? kinds.join(',') : undefined}
+        data-drag-over={dragOver.current === index ? 'true' : undefined}
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        aria-pressed={active}
+        onClick={() => toggleOpen(rule.id)}
+        onKeyDown={(e) => {
+          // 只有卡片本身获得焦点时才响应快捷键；规则编辑区里的 input 冒泡上来的空格/回车要正常输入
+          if (e.target !== e.currentTarget) return;
+          const next = Math.min(rules.length - 1, index + 1);
+          const prev = Math.max(0, index - 1);
+          if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            const target = e.key === 'ArrowDown' ? next : prev;
+            moveRule(rule.id, e.key === 'ArrowDown' ? 1 : -1);
+            requestAnimationFrame(() => focusRow(target));
+            return;
+          }
+          if (e.key === 'ArrowDown') { e.preventDefault(); focusRow(next); setOpenRule(rules[next].id); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); focusRow(prev); setOpenRule(rules[prev].id); }
+          else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOpen(rule.id); }
+        }}
+        onDragStart={() => { dragIndex.current = index; }}
+        onDragEnd={() => { dragIndex.current = null; dragOver.current = null; }}
+        onDragOver={(e) => { e.preventDefault(); dragOver.current = index; }}
+        onDragLeave={() => { if (dragOver.current === index) dragOver.current = null; }}
+        onDrop={(e) => {
+          e.preventDefault();
+          const from = dragIndex.current;
+          dragOver.current = null;
+          if (from === null || from === index) return;
+          const dragged = rules[from];
+          if (!dragged) return;
+          moveRuleTo(dragged.id, index);
+          requestAnimationFrame(() => focusRow(index));
+        }}
+      >
+        <div className="rule-row">
+          <span
+            className="drag"
+            title={t('rules.drag')}
+            draggable
+            onDragStart={(e) => { e.dataTransfer?.setData('text/plain', rule.id); dragIndex.current = index; }}
+            onDragEnd={() => { dragIndex.current = null; dragOver.current = null; }}
+          >
+            <i /><i /><i />
+          </span>
+          <span className="rule-num">{index + 1}</span>
+          <span className="rule-name">
+            <b>{t(`ruleType.${rule.type}`)}</b>
+          </span>
+          {hits.length > 0 && (
+            <span
+              className="rule-badge-conflict"
+              data-testid="rule-conflict-badge"
+              title={kinds.map((kind) => tryKindLabel(kind)).join(' / ')}
+            >
+              <Icon name="alert" size={11} />
+              <span>{hits.length}</span>
+            </span>
+          )}
+          {error && <span className="rule-badge-err" title={error}>!</span>}
+          <span
+            className={`switch ${rule.enabled ? 'on' : ''}`}
+            role="switch"
+            aria-checked={rule.enabled}
+            title={rule.enabled ? t('rules.disable') : t('rules.enable')}
+            onClick={(e) => { e.stopPropagation(); toggleRule(rule.id); }}
+          />
+          <button
+            className="btn-icon rule-chevron"
+            type="button"
+            data-testid="rule-toggle"
+            title={open ? t('rules.collapseCard') : t('rules.expandCard')}
+            aria-expanded={open}
+            onClick={(e) => { e.stopPropagation(); toggleOpen(rule.id); }}
+          >
+            <Icon name="chevron-right" size={13} style={{ transform: open ? 'rotate(90deg)' : undefined }} />
+          </button>
+        </div>
+
+        {open && (
+          <div className={`rule-detail ${hintRuleId === rule.id ? 'hints-on' : ''}`} data-summary={ruleSummary(rule)} data-testid="rule-detail" onClick={(e) => e.stopPropagation()}>
+            <div className="rule-detail-scroll">
+              {hits.length > 0 && (
+                <div className="rule-conflict-note" data-testid="rule-conflict-note">
+                  <Icon name="alert" size={12} />
+                  <span>{kinds.map((kind) => tryKindLabel(kind)).join(' / ')}</span>
+                </div>
+              )}
+              {error && <div className="hint-line map-error">{error}</div>}
+              <RuleEditor rule={rule} patch={(patch) => updateRule(rule.id, patch)} />
+            </div>
+            <div className="rule-foot">
+              <button className="btn btn-danger-soft" type="button" data-testid="rule-delete" onClick={() => deleteRule(rule.id)}>
+                <Icon name="trash" size={12} />{t('rules.delete')}
+              </button>
+              <button
+                className={`btn btn-ghost rule-hint-toggle ${hintRuleId === rule.id ? 'on' : ''}`}
+                type="button"
+                data-testid="rule-hints-toggle"
+                aria-pressed={hintRuleId === rule.id}
+                onClick={() => setHintRuleId((id) => (id === rule.id ? null : rule.id))}
+              >
+                <Icon name="help" size={12} />
+                {t(hintRuleId === rule.id ? 'rules.hideHints' : 'rules.showHints')}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // 面板只在「固定」或浮层打开时存在，0 条规则也给标题与添加入口
   return (
-    <aside className={`rules${pinned ? ' pinned' : ''}`} data-testid="rules-module" data-pinned={pinned ? 'true' : 'false'}>
+    <aside
+      ref={panelRef}
+      className={`rules${pinned ? ' pinned' : ''}`}
+      data-testid="rules-module"
+      data-pinned={pinned ? 'true' : 'false'}
+      data-cols={String(columnCount)}
+    >
       <div className="panel-head">
         <div className="panel-title">{t('rules.title')} <span className="n">{rules.length}</span></div>
         <div className="right">
@@ -324,7 +492,7 @@ export function RulesPanel() {
           </div>
         )}
 
-        <div className="rule-list" data-testid="rule-list">
+        <div className="rule-list" data-testid="rule-list" data-cols={String(columnCount)}>
           {rules.length === 0 && (
             <div className="rules-empty">
               <Icon name="bolt" size={22} />
@@ -332,134 +500,13 @@ export function RulesPanel() {
             </div>
           )}
 
-          {rules.map((rule, index) => {
-            const active = openRuleId === rule.id;
-            const open = expandedId === rule.id;
-            const error = ruleError(rule);
-            const hits = conflictsOfRule(conflicts, rule.id);
-            const kinds = Array.from(new Set(hits.flatMap((hit) => hit.kinds)));
-            return (
-              <div
-                key={rule.id}
-                ref={(el) => { rowRefs.current[index] = el; }}
-                className={`rule-card ${rule.enabled ? 'on' : ''} ${active ? 'active' : ''} ${open ? 'open' : ''}`}
-                data-testid="rule-card"
-                data-rule-id={rule.id}
-                data-rule-type={rule.type}
-                data-conflict={hits.length > 0 ? kinds.join(',') : undefined}
-                data-drag-over={dragOver.current === index ? 'true' : undefined}
-                role="button"
-                tabIndex={0}
-                aria-expanded={open}
-                aria-pressed={active}
-                onClick={() => toggleOpen(rule.id)}
-                onKeyDown={(e) => {
-                  // 只有卡片本身获得焦点时才响应快捷键；规则编辑区里的 input 冒泡上来的空格/回车要正常输入
-                  if (e.target !== e.currentTarget) return;
-                  const next = Math.min(rules.length - 1, index + 1);
-                  const prev = Math.max(0, index - 1);
-                  if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-                    e.preventDefault();
-                    const target = e.key === 'ArrowDown' ? next : prev;
-                    moveRule(rule.id, e.key === 'ArrowDown' ? 1 : -1);
-                    requestAnimationFrame(() => focusRow(target));
-                    return;
-                  }
-                  if (e.key === 'ArrowDown') { e.preventDefault(); focusRow(next); setOpenRule(rules[next].id); }
-                  else if (e.key === 'ArrowUp') { e.preventDefault(); focusRow(prev); setOpenRule(rules[prev].id); }
-                  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOpen(rule.id); }
-                }}
-                onDragStart={() => { dragIndex.current = index; }}
-                onDragEnd={() => { dragIndex.current = null; dragOver.current = null; }}
-                onDragOver={(e) => { e.preventDefault(); dragOver.current = index; }}
-                onDragLeave={() => { if (dragOver.current === index) dragOver.current = null; }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const from = dragIndex.current;
-                  dragOver.current = null;
-                  if (from === null || from === index) return;
-                  const dragged = rules[from];
-                  if (!dragged) return;
-                  moveRuleTo(dragged.id, index);
-                  requestAnimationFrame(() => focusRow(index));
-                }}
-              >
-                <div className="rule-row">
-                  <span
-                    className="drag"
-                    title={t('rules.drag')}
-                    draggable
-                    onDragStart={(e) => { e.dataTransfer?.setData('text/plain', rule.id); dragIndex.current = index; }}
-                    onDragEnd={() => { dragIndex.current = null; dragOver.current = null; }}
-                  >
-                    <i /><i /><i />
-                  </span>
-                  <span className="rule-num">{index + 1}</span>
-                  <span className="rule-name">
-                    <b>{t(`ruleType.${rule.type}`)}</b>
-                  </span>
-                  {hits.length > 0 && (
-                    <span
-                      className="rule-badge-conflict"
-                      data-testid="rule-conflict-badge"
-                      title={kinds.map((kind) => tryKindLabel(kind)).join(' / ')}
-                    >
-                      <Icon name="alert" size={11} />
-                      <span>{hits.length}</span>
-                    </span>
-                  )}
-                  {error && <span className="rule-badge-err" title={error}>!</span>}
-                  <span
-                    className={`switch ${rule.enabled ? 'on' : ''}`}
-                    role="switch"
-                    aria-checked={rule.enabled}
-                    title={rule.enabled ? t('rules.disable') : t('rules.enable')}
-                    onClick={(e) => { e.stopPropagation(); toggleRule(rule.id); }}
-                  />
-                  <button
-                    className="btn-icon rule-chevron"
-                    type="button"
-                    data-testid="rule-toggle"
-                    title={open ? t('rules.collapseCard') : t('rules.expandCard')}
-                    aria-expanded={open}
-                    onClick={(e) => { e.stopPropagation(); toggleOpen(rule.id); }}
-                  >
-                    <Icon name="chevron-right" size={13} style={{ transform: open ? 'rotate(90deg)' : undefined }} />
-                  </button>
-                </div>
-
-                {open && (
-                  <div className={`rule-detail ${hintRuleId === rule.id ? 'hints-on' : ''}`} data-summary={ruleSummary(rule)} data-testid="rule-detail" onClick={(e) => e.stopPropagation()}>
-                    <div className="rule-detail-scroll">
-                      {hits.length > 0 && (
-                        <div className="rule-conflict-note" data-testid="rule-conflict-note">
-                          <Icon name="alert" size={12} />
-                          <span>{kinds.map((kind) => tryKindLabel(kind)).join(' / ')}</span>
-                        </div>
-                      )}
-                      {error && <div className="hint-line map-error">{error}</div>}
-                      <RuleEditor rule={rule} patch={(patch) => updateRule(rule.id, patch)} />
-                    </div>
-                    <div className="rule-foot">
-                      <button className="btn btn-danger-soft" type="button" data-testid="rule-delete" onClick={() => deleteRule(rule.id)}>
-                        <Icon name="trash" size={12} />{t('rules.delete')}
-                      </button>
-                      <button
-                        className={`btn btn-ghost rule-hint-toggle ${hintRuleId === rule.id ? 'on' : ''}`}
-                        type="button"
-                        data-testid="rule-hints-toggle"
-                        aria-pressed={hintRuleId === rule.id}
-                        onClick={() => setHintRuleId((id) => (id === rule.id ? null : rule.id))}
-                      >
-                        <Icon name="help" size={12} />
-                        {t(hintRuleId === rule.id ? 'rules.hideHints' : 'rules.showHints')}
-                      </button>
-                    </div>
-                  </div>
-                )}
+          {columnCount === 2
+            ? columnLists.map((list, ci) => (
+              <div className="rule-col" data-testid="rule-col" key={`rule-col-${ci}`}>
+                {list.map((rule) => renderCard(rule, indexById.get(rule.id) ?? 0))}
               </div>
-            );
-          })}
+            ))
+            : rules.map((rule) => renderCard(rule, indexById.get(rule.id) ?? 0))}
         </div>
       </div>
 

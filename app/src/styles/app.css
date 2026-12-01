@@ -1856,6 +1856,9 @@ html[data-theme="dark"] .brand-mark {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* 两列阈值与列间距：数值源 design/rules-cols.tokens.json，组件与 E2E 都读这里，不写死像素 */
+  --rules-cols-min: 560px;
+  --rules-cols-gap: 12px;
 }
 
 
@@ -2110,6 +2113,25 @@ html[data-theme="dark"] .brand-mark {
   width: 0;
   height: 0;
   background: transparent;
+}
+
+/* 侧栏拉宽到阈值后：同一条链排成两列，先自上而下、再自左向右。
+   两列是两个独立的纵向流（不是 multicol），展开的卡片只在自己那一列里长高，
+   不会把另一列挤歪，也不会在同一列中间被分页切断。
+   选择器带 .rules 前缀：三皮肤的 .rule-list 覆盖层会给 gap 垫卡片间距，两列时必须以栏间距为准。 */
+
+.rules .rule-list[data-cols="2"] {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--rules-cols-gap);
+}
+
+.rule-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
 }
 
 /* 上下分栏 / 底部面板：规则链改为横向平铺——冲突汇总立左栏，规则卡片沿宽度铺开；

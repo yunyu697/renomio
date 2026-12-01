@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "component": "rules-pane-columns",
+  "note": "规则链侧栏的列数规则：面板宽到 twoColumnMinWidth 后，同一条链的规则卡片改排两列，阅读顺序仍是「先自上而下、再自左向右」。v1 只定义阈值与栏间距，卡片自身的圆角/描边/间距沿用既有 ds 令牌，不另立一套。",
+  "source": {
+    "request": "用户 2026-12-01：规则链面板宽度调大到一定尺寸时，规则链上面增加一列",
+    "confirmed": "澄清确认：形态=规则卡片排两列（同一条链）；阈值=560px；三套皮肤各按自己规范独立给数值",
+    "impl": "app/src/components/RulesPanel.tsx（列数判定与两列渲染）、app/src/styles/app.css（--rules-cols-min / --rules-cols-gap）、三皮肤 refresh 覆盖层"
+  },
+  "global": {
+    "twoColumnMinWidth": 560,
+    "minColumnWidth": 240,
+    "cardGap": 6,
+    "listPadding": 12,
+    "scrollbarWidth": 10
+  },
+  "skins": {
+    "hig": { "columnGap": 12 },
+    "fluent": { "columnGap": 8 },
+    "material": { "columnGap": 16 }
+  },
+  "skinsNote": "columnGap 按各规范自己的间距栅格取：HIG 12（卡片间距 6 的两倍，栏沟要能看出来，落在 8pt 栅格的 1.5 步上，与 Apple 侧栏分组的 12 一致）；Fluent 2 8（4/8/12/16 栅格上的一步，与卡片间距相同，栏与栏靠描边分隔而非靠宽沟）；M3 16（与 M3 窗口内衬同值，两列读作两张等宽 surface）。minColumnWidth 是「两列还值得排」的下限：560 宽时单列净宽 = (560 − 2×12 − 10 − gap)/2，HIG/Fluent/M3 分别 257 / 259 / 255，均高于 240。",
+  "measure": "面板净宽 = 面板外宽 − 列表左右内衬（listPadding×2）− 竖向滚动条（scrollbarWidth）− 栏间距（columnGap）；两列各取 1fr，卡片宽度随面板线性变化。",
+  "verification": {
+    "runner": "app/e2e/run.mjs 读本文件生成期望值，阈值与栏间距不在用例里写死",
+    "token": "CSS 侧统一读 --rules-cols-min / --rules-cols-gap，组件只读计算值，不在 TS 里写像素",
+    "e2e": [
+      "面板宽 < twoColumnMinWidth：rule-list[data-cols=\"1\"]、无 .rule-col、所有卡片左缘同一 x",
+      "面板宽 ≥ twoColumnMinWidth：rule-list[data-cols=\"2\"]、恰好 2 个 .rule-col、两列卡片数 = ceil(n/2) 与 floor(n/2)",
+      "顺序：第 1..ceil(n/2) 条在左列自上而下，其余在右列；序号 rule-num 仍是 1..n 的全局递增",
+      "栏间距实测（两列卡片右缘到另一列左缘）等于 skins[ui].columnGap ±1",
+      "回车/展开某条：detail 只在该卡片所在列内展开，另一列卡片顶边不动",
+      "方向键 ↓↑ 仍是「从上到下、先左后右」：左列末条按 ↓ 落到右列首条",
+      "三皮肤各自跑一遍，数值取同视口实测，不用手写期望值"
+    ]
+  }
+}

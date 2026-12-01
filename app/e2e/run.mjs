@@ -4825,6 +4825,179 @@ async function main() {
     await setUi(MATRIX_MODE ? TARGET_UI : 'hig');
     await setView('files-left');
 
+    // --- 2b) 规则链两列：侧栏够宽把同一条链排成两列，顺序仍是「先上后下、再左后右」 ---
+    // 阈值与栏间距全部取 design/rules-cols.tokens.json，用例里不写死像素。
+    const COLS_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'rules-cols.tokens.json'), 'utf8'));
+    const COLS_MIN = COLS_TOKENS.global.twoColumnMinWidth;
+    await setView('files-left');
+    await clearAllRules();
+    for (const type of ['replace', 'add', 'delete', 'number', 'case']) await addRuleType(type);
+    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 5`, '两列用例五条规则');
+    await sleep(250);
+    // 先收起展开的编辑器，避免高矮差异影响列内顶边比较
+    await evaluate(`(() => { const open = document.querySelector('.rule-card.open'); if (open) open.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; })()`);
+    await sleep(200);
+
+    const colsState = () => evaluate(`(() => {
+      const list = document.querySelector('.rule-list');
+      const panel = document.querySelector('.rules');
+      const cols = [...document.querySelectorAll('[data-testid="rule-col"]')];
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const rect = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left * 10) / 10, y: Math.round(r.top * 10) / 10, w: Math.round(r.width * 10) / 10, right: Math.round(r.right * 10) / 10, bottom: Math.round(r.bottom * 10) / 10 }; };
+      return {
+        ui: document.documentElement.getAttribute('data-ui'),
+        panelW: Math.round(panel.getBoundingClientRect().width),
+        varMin: getComputedStyle(panel).getPropertyValue('--rules-cols-min').trim(),
+        varGap: getComputedStyle(panel).getPropertyValue('--rules-cols-gap').trim(),
+        attr: list.getAttribute('data-cols'),
+        panelAttr: panel.getAttribute('data-cols'),
+        colCount: cols.length,
+        perCol: cols.map((c) => c.querySelectorAll('[data-testid="rule-card"]').length),
+        colGap: cols.length === 2 ? Math.round((cols[1].getBoundingClientRect().left - cols[0].getBoundingClientRect().right) * 10) / 10 : null,
+        colW: cols.map((c) => Math.round(c.getBoundingClientRect().width)),
+        nums: cards.map((c) => (c.querySelector('.rule-num')?.textContent || '').trim()),
+        xs: cards.map((c) => Math.round(c.getBoundingClientRect().left * 10) / 10),
+        types: cards.map((c) => c.getAttribute('data-rule-type')),
+        ymd: cards.map((c) => rect(c).y),
+      };
+    })()`);
+
+    const dragRulesWidth = async (target) => {
+      const cur = await evaluate(`Math.round(document.querySelector('.rules').getBoundingClientRect().width)`);
+      const dx = target - cur;
+      await evaluate(`(() => {
+        const splitter = document.querySelector('[data-testid="layout-splitter"]');
+        const r = splitter.getBoundingClientRect();
+        const opts = { bubbles: true, cancelable: true, pointerId: 1, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+        splitter.dispatchEvent(new PointerEvent('pointerdown', opts));
+        window.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: opts.clientX - (${dx}) }));
+        window.dispatchEvent(new PointerEvent('pointerup', { ...opts, buttons: 0, clientX: opts.clientX - (${dx}) }));
+        return true;
+      })()`);
+      await sleep(320);
+    };
+
+    // 阈值下方：仍是一条纵向流
+    await dragRulesWidth(COLS_MIN - 40);
+    const colsNarrow = await colsState();
+    check(
+      'UI',
+      `规则链 < ${COLS_MIN}px 保持单列（卡片同一条左缘）`,
+      colsNarrow.panelW < COLS_MIN && colsNarrow.attr === '1' && colsNarrow.panelAttr === '1'
+        && colsNarrow.colCount === 0 && new Set(colsNarrow.xs).size === 1
+        && colsNarrow.nums.join(',') === '1,2,3,4,5',
+      JSON.stringify(colsNarrow),
+    );
+
+    // 阈值上方：两列，左列 ceil(n/2) 条
+    await dragRulesWidth(COLS_MIN + 40);
+    const colsWide = await colsState();
+    const gapExpect = COLS_TOKENS.skins[colsWide.ui]?.columnGap || COLS_TOKENS.skins.hig.columnGap;
+    const expectPerCol = [Math.ceil(5 / 2), Math.floor(5 / 2)];
+    check(
+      'UI',
+      `规则链 ≥ ${COLS_MIN}px 排两列：左列 ${expectPerCol[0]} 条、右列 ${expectPerCol[1]} 条`,
+      colsWide.panelW >= COLS_MIN && colsWide.attr === '2' && colsWide.panelAttr === '2'
+        && colsWide.colCount === 2
+        && colsWide.perCol[0] === expectPerCol[0] && colsWide.perCol[1] === expectPerCol[1]
+        && Math.abs(colsWide.colW[0] - colsWide.colW[1]) <= 1,
+      JSON.stringify(colsWide),
+    );
+    check(
+      'UI',
+      `两列顺序「先上后下、再左后右」，序号跨列仍从 1 连续到 5`,
+      colsWide.types.join(',') === 'replace,add,delete,number,case'
+        && colsWide.nums.join(',') === '1,2,3,4,5'
+        && new Set(colsWide.xs.slice(0, 3)).size === 1 && new Set(colsWide.xs.slice(3)).size === 1
+        && colsWide.xs[3] > colsWide.xs[0]
+        && colsWide.ymd[0] < colsWide.ymd[1] && colsWide.ymd[1] < colsWide.ymd[2],
+      JSON.stringify(colsWide),
+    );
+    check(
+      'UI',
+      `${colsWide.ui} 栏间距实测 = ${gapExpect}px（令牌 rules-cols.tokens.json）`,
+      Math.abs(colsWide.colGap - gapExpect) <= 1 && parseFloat(colsWide.varGap) === gapExpect,
+      JSON.stringify({ measured: colsWide.colGap, tokens: gapExpect, cssVar: colsWide.varGap }),
+    );
+    await shot(`14-rules-two-cols-${colsWide.ui}.png`);
+
+    // 展开右列首条：编辑器只在自身列内长高，左列卡片顶边不动
+    const leftTopsBefore = await evaluate(`[...document.querySelectorAll('[data-testid="rule-col"]')[0].querySelectorAll('[data-testid="rule-card"]')].map((c) => Math.round(c.getBoundingClientRect().top))`);
+    await evaluate(`document.querySelectorAll('[data-testid="rule-card"]')[3].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+    await sleep(320);
+    const expandState = await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const col0 = document.querySelectorAll('[data-testid="rule-col"]')[0];
+      const col1 = document.querySelectorAll('[data-testid="rule-col"]')[1];
+      const detail = document.querySelector('.rule-card.open [data-testid="rule-detail"]');
+      const openCard = document.querySelector('.rule-card.open');
+      return {
+        openType: openCard?.getAttribute('data-rule-type'),
+        detailInCol: detail ? !!detail.closest('[data-testid="rule-col"]') : false,
+        detailCol: detail?.closest('[data-testid="rule-col"]') === col1,
+        detailW: detail ? Math.round(detail.getBoundingClientRect().width) : 0,
+        detailOverflow: detail ? detail.scrollWidth - detail.clientWidth : 0,
+        chevronOverhang: [...document.querySelectorAll('[data-testid="rule-card"]')].map((c) => Math.round((c.querySelector('.rule-chevron').getBoundingClientRect().right - c.getBoundingClientRect().right) * 10) / 10),
+        col0W: Math.round(col0.getBoundingClientRect().width),
+        col0Tops: [...col0.querySelectorAll('[data-testid="rule-card"]')].map((c) => Math.round(c.getBoundingClientRect().top)),
+        colCount: document.querySelectorAll('[data-testid="rule-col"]').length,
+      };
+    })()`);
+    check(
+      'UI',
+      '两列下展开规则只在自己那一列内展开，另一列卡片不被挤动',
+      expandState.openType === 'number' && expandState.detailInCol && expandState.detailCol
+        && expandState.detailW <= expandState.col0W + 1 && expandState.colCount === 2
+        && JSON.stringify(expandState.col0Tops) === JSON.stringify(leftTopsBefore),
+      JSON.stringify({ ...expandState, leftTopsBefore }),
+    );
+    check(
+      'UI',
+      '两列宽度不挤压卡片内容（编辑区无横向滚动、开关与展开箭头都在卡片内）',
+      expandState.detailOverflow <= 0 && expandState.chevronOverhang.every((d) => d <= 0),
+      JSON.stringify({ detailOverflow: expandState.detailOverflow, chevronOverhang: expandState.chevronOverhang, colW: expandState.col0W }),
+    );
+
+    // 方向键仍是阅读顺序：左列末条 ↓ 落到右列首条
+    const kbStep = await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      cards[2].focus();
+      cards[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      const after = document.activeElement;
+      const back = [...document.querySelectorAll('[data-testid="rule-card"]')][3];
+      back.focus();
+      back.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+      return {
+        downFrom: cards[2].getAttribute('data-rule-type'),
+        downTo: after?.getAttribute('data-rule-type') || '',
+        upFrom: back.getAttribute('data-rule-type'),
+        upTo: document.activeElement?.getAttribute('data-rule-type') || '',
+      };
+    })()`);
+    check(
+      'UI',
+      '两列下 ↑↓ 走阅读顺序（左列末条 ↓ 到右列首条，反之亦然）',
+      kbStep.downTo === 'number' && kbStep.upTo === 'delete',
+      JSON.stringify(kbStep),
+    );
+
+    // 收窄回去：两列撤掉，回到单列
+    await evaluate(`document.querySelectorAll('.rule-card.open').length && document.querySelectorAll('.rule-card.open')[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+    await dragRulesWidth(COLS_MIN - 120);
+    const colsBack = await colsState();
+    check(
+      'UI',
+      '规则链收窄回阈值以下自动回到单列（无残留 .rule-col）',
+      colsBack.panelW < COLS_MIN && colsBack.attr === '1' && colsBack.colCount === 0
+        && new Set(colsBack.xs).size === 1 && colsBack.nums.join(',') === '1,2,3,4,5',
+      JSON.stringify(colsBack),
+    );
+    // 双击分隔条复位到当前皮肤默认宽度，避免影响后续几何用例
+    await evaluate(`document.querySelector('[data-testid="layout-splitter"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
+    await sleep(350);
+    await clearAllRules();
+    await sleep(200);
+
     // --- 3) 规则冲突：四类命中 + 不命中 + 合并 + 跳转 ---
     await setView('files-left');
     await clearAllRules();
