@@ -5,7 +5,7 @@
 ## 项目
 
 - 产品：Renomio，Windows 批量重命名与文件操作工具（Tauri 2 + React 19 + TypeScript + Vite 7，核心逻辑在 Rust crate `renomio-core`）。
-- 版本：`VERSION` 是唯一来源，当前 `1.4.0`（正式版小版本，已发布）。
+- 版本：`VERSION` 是唯一来源，当前 `1.4.1`（正式版补丁，已发布）。
 - 仓库：`yunyu697/renomio`（源码与 Releases 同仓）。当前发布 Windows x64、macOS Apple Silicon 与 Linux x64 三平台。
 - 许可证见 `LICENSE`，第三方见 `THIRD-PARTY-NOTICES.md`。
 
@@ -109,7 +109,7 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 - Windows 安装包未做 Authenticode 代码签名（本机无 OV/EV 证书），SmartScreen 会警告；更新用 `.sig` 已验过。
 - PDF 写回对对象流里 LZW / ASCII85 等非 Flate / Hex 编码仍只能新建 Info 并告警，加密 PDF 一律拒写。
 - 域三 3.13 高级规则已全部落地：对照表、编码转换、脚本执行、中文内码（GBK↔Big5）、文件名加解密；加解密只改文件名主干，不碰文件内容、不做 EFS。
-已发布：`v1.4.0`（2026-11-30，正式版小版本，16 资产，已标记 latest）为当前最新；滚动清单 release `updates` 的 `latest.json` 已指向 1.4.0（三平台键齐全：windows 3,400,202 / linux 87,849,464 / darwin 4,124,584；1963 B，SHA-256 `FBE7F9B71D7E62019C797EFA17AAF624BFC20EDBCDB6F0FCD82B66F547002F73`，pub_date `2026-11-30T14:28:44Z`）；全部包与 `SHA256SUMS` 逐条 digest 相符，六个 `.sig` 的 trusted comment 均绑定 1.4.0 实际文件名与版本（keyid `a1d8edb60bbc50fd`）；tag CI 46436228353（十 job 全绿）、main CI 46436195929（十 job 全绿）。本版按交互稿方案 04 重做规则链右缘指示：收起态 3px × 260px 提示线竖向 12%/88% 淡出（`max-height:76%`），展开态换为面板左缘满高强调线 + 44px 向内渐隐，面板从窗口右缘外侧 300ms 滑入（起点即收起态那条线，读作「线长成面板」）；热区从「整窗高度 × 10px」收到「文件列表高度（实测 `.main .table` 矩形）× 32px」，进区即亮线、200ms 展开、420ms 收起；浮层四边各 20px、四角圆角，修掉贴窗口右缘被裁。e2e **486/0**，`design:parity` **33/0**，新增令牌 `app/design/rules-peek.tokens.json`。版本号说明：1.3.10 已达 patch 段位上限（除第一段外每段 ≤ 10，`check-version.mjs` 强校验），故本次升 minor 为 1.4.0。设计稿 2026-11-30 08:22 的检查器高度与规则链宽度更新仍未跟进。
+已发布：`v1.4.1`（2026-12-01，正式版补丁，16 资产，已标记 latest）为当前最新；滚动清单 release `updates` 的 `latest.json` 已指向 1.4.1（三平台键齐全：windows 3,401,727 / linux 87,849,464 / darwin 4,124,625；1998 B，SHA-256 `4E4E0A58827F21404AA200626FC707CB148895EF2693D28E3EA8E105BFDF3468`，pub_date `2026-12-01T00:31:28Z`）；全部包与 `SHA256SUMS` 逐条 digest 相符，六个 `.sig` 的 trusted comment 均绑定 1.4.1 实际文件名与版本（keyid `a1d8edb60bbc50fd`）；tag CI 46544415224（十 job 全绿）、main CI 46544389019（十 job 全绿）。本版收 1.4.0 之后 8 个提交：文件列表白卡在浮层模式下也命中 `padding-right: 0` 导致右缘贴窗口，改为 `:has(> .rules)` 限定（1200×760 实测 HIG 9px / Fluent 0 / M3 16px）；删掉 M3 两条窄窗隐藏 `.switch-row` 的媒体查询（1000px 下三个标签都在）并换细滚动条；规则链浮层边距 320/12、热区不自抖；键盘展开高度为 0 修掉；提示光带移回面板外侧并解决 `.kbd` 类名冲突；非 Windows 不显示提权入口；e2e 改为读 `design/rules-peek.tokens.json`（tokens 升 v4，新增 `skins.*.mainInset`），三皮肤各 **490/0**；新增 `app/design/panel-peek-spec.md`（已同步飞书文档）。设计稿 2026-11-30 08:22 的检查器高度与规则链宽度更新仍未跟进。
 
 - `renomio-core` 的 `rename::tests::directory_junction_is_renamed_as_a_link` 在部分环境因联接点权限失败，属环境问题。
 - 界面层遗留（2026-11-25 清零）：`.list-tabs/.tab` 旧样式块连同 105 个死选择器一并删除（app.css −17%、shell.css −8.5%），`npm run test:css` 孤儿守卫进 CI，`scripts/test-css-orphans.mjs` 当前 0 孤儿；toast 改为让位式（右侧抽屉展开左移到抽屉左侧、底部检查器展开抬到检查器上方）；表头与行逐列几何断言实测 7 列 Δ=0、状态列表头文字与徽标 Δ=0.00（`e2e/run.mjs` 第 4 条断言起）。
