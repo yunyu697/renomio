@@ -443,7 +443,7 @@ function UpdateSection() {
     return key ? t(key) : source;
   };
   const locked = busy !== null;
-  const progressVisible = progress !== null && (progress.phase === 'download' || progress.phase === 'verify' || progress.phase === 'verified' || progress.phase === 'ready' || progress.phase === 'installing');
+  const progressVisible = progress !== null && (progress.phase === 'download' || progress.phase === 'verify' || progress.phase === 'verified' || progress.phase === 'ready' || progress.phase === 'installing' || progress.phase === 'manual');
   /** 「检查更新」按钮显隐状态机：未检查 / 检查中 / 有新版本 / 已最新 / 失败 */
   const phase: 'idle' | 'checking' | 'available' | 'latest' | 'error' = busy === 'check'
     ? 'checking'
@@ -548,18 +548,24 @@ function UpdateSection() {
       )}
 
       {progressVisible && progress && (
-        <div className="update-progress" data-testid="update-progress">
+        <div className="update-progress" data-testid="update-progress" data-phase={progress.phase}>
           <div className="update-progress-head">
             <span>{t(`update.phase.${progress.phase}`)}</span>
-            <span className="mono">{Math.round(progress.percent)}%</span>
+            {progress.phase !== 'manual' && <span className="mono">{Math.round(progress.percent)}%</span>}
           </div>
-          <div className="update-bar">
-            <span style={{ width: `${Math.min(100, Math.max(2, progress.percent))}%` }} />
-          </div>
+          {progress.phase !== 'manual' && (
+            <div className="update-bar">
+              <span style={{ width: `${Math.min(100, Math.max(2, progress.percent))}%` }} />
+            </div>
+          )}
           <div className="update-progress-meta">
-            {sourceText(progress.source)}
-            {progress.total > 0 ? ` · ${formatSize(progress.received)} / ${formatSize(progress.total)}` : ''}
-            {progress.attempt > 0 ? ` · ${t('update.attempt', { attempt: progress.attempt })}` : ''}
+            {progress.phase === 'manual'
+              ? t('update.manualHint')
+              : <>
+                  {sourceText(progress.source)}
+                  {progress.total > 0 ? ` · ${formatSize(progress.received)} / ${formatSize(progress.total)}` : ''}
+                  {progress.attempt > 0 ? ` · ${t('update.attempt', { attempt: progress.attempt })}` : ''}
+                </>}
           </div>
         </div>
       )}

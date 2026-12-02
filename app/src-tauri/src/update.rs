@@ -605,20 +605,317 @@ fn file_ext_lower(path: &Path) -> String {
         .to_lowercase()
 }
 
-/// macOS：只打开 dmg，由用户自己把 Renomio 拖进「应用程序」，不静默替换 .app。
+/// 安装动作结果：`handoff` 表示安装已交给安装器/替换脚本，当前进程应退出；
+/// `manual` 表示需要用户手动完成，当前进程必须继续运行并把提示留在界面上。
+struct InstallOutcome {
+    message: &'static str,
+    exit: bool,
+}
+
+impl InstallOutcome {
+    fn handoff(message: &'static str) -> Self {
+        Self {
+            message,
+            exit: true,
+        }
+    }
+
+    /// 需要用户手动完成：调用方收到后必须继续运行，不能退出吞掉提示。
+    #[allow(dead_code)]
+    fn manual(message: &'static str) -> Self {
+        Self {
+            message,
+            exit: false,
+        }
+    }
+}
+
+/// macOS 安装辅助脚本：等主进程退出 → 用暂存副本替换 .app（失败回滚）→ 卸载 dmg → 重启。
+/// 参数：pid stage target volume dmg log delete_dmg。
+#[cfg(any(target_os = "macos", test))]
+const MACOS_HELPER: &str = r#"#!/bin/sh
+# Renomio 应用内更新辅助脚本，由更新器写出并后台执行。
+pid="$1"; stage="$2"; target="$3"; volume="$4"; dmg="$5"; log="$6"; drop="$7"
+exec >>"$log" 2>&1 || exec >/dev/null 2>&1
+echo "== $(date '+%Y-%m-%d %H:%M:%S') start target=$target"
+status=1
+i=0
+while kill -0 "$pid" 2>/dev/null; do
+  i=$((i + 1))
+  if [ "$i" -ge 300 ]; then
+    echo "wait for pid $pid timed out"
+    break
+  fi
+  sleep 0.2
+done
+backup="${target}.renomio-old-$$"
+if mv "$target" "$backup"; then
+  if ditto "$stage" "$target"; then
+    xattr -dr com.apple.quarantine "$target" 2>/dev/null
+    rm -rf "$backup"
+    echo "replaced target"
+    status=0
+  else
+    echo "ditto failed; rolling back"
+    rm -rf "$target"
+    mv "$backup" "$target"
+  fi
+else
+  echo "cannot move target aside"
+fi
+hdiutil detach "$volume" >/dev/null 2>&1
+rm -rf "$(dirname "$stage")"
+if [ "$status" -eq 0 ]; then
+  if [ "$drop" = "1" ]; then
+    rm -f "$dmg"
+  fi
+  open "$target"
+  echo "relaunched"
+else
+  osascript -e 'display dialog "Renomio 更新未完成，即将重新打开原版本。" buttons {"好"} default button 1 with icon caution' >/dev/null 2>&1
+  open "$target"
+  echo "rollback completed; old version reopened"
+fi
+echo "== $(date '+%Y-%m-%d %H:%M:%S') done status=$status"
+"#;
+
+/// 从可执行文件路径反推 `.app` 包：`…/Foo.app/Contents/MacOS/foo` → `…/Foo.app`。
+#[cfg(any(target_os = "macos", test))]
+fn bundle_from_exe(exe: &Path) -> Option<PathBuf> {
+    let macos_dir = exe.parent()?;
+    let contents = macos_dir.parent()?;
+    if contents.file_name()? != "Contents" {
+        return None;
+    }
+    let bundle = contents.parent()?;
+    let is_app = bundle
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("app"))
+        .unwrap_or(false);
+    if is_app {
+        Some(bundle.to_path_buf())
+    } else {
+        None
+    }
+}
+
+/// 挂载点固定放在下载临时目录下，避免反复安装堆积出「Renomio 1」「Renomio 2」。
 #[cfg(target_os = "macos")]
-fn launch_macos(path: &Path) -> Result<&'static str, String> {
+fn macos_mount_point() -> PathBuf {
+    std::env::temp_dir().join(DOWNLOAD_DIR).join("mnt")
+}
+
+#[cfg(target_os = "macos")]
+fn macos_detach(volume: &Path) {
+    let _ = std::process::Command::new("hdiutil")
+        .arg("detach")
+        .arg(volume)
+        .arg("-force")
+        .output();
+}
+
+/// 挂载 dmg 到固定挂载点；沿用不掉的旧挂载先卸载，失败时把 hdiutil 的 stderr 带回去。
+#[cfg(target_os = "macos")]
+fn attach_macos_dmg(dmg: &Path) -> Result<PathBuf, String> {
+    let mut mount = macos_mount_point();
+    if mount.exists() {
+        macos_detach(&mount);
+    }
+    let occupied = fs::read_dir(&mount)
+        .map(|mut entries| entries.next().is_some())
+        .unwrap_or(false);
+    if occupied {
+        // 旧挂载卸载失败：换个进程独占的挂载点，别让本次安装跟着失败。
+        mount = mount.with_file_name(format!("mnt-{}", std::process::id()));
+    }
+    fs::create_dir_all(&mount).map_err(|e| format!("创建挂载点失败：{e}"))?;
+    let output = std::process::Command::new("hdiutil")
+        .args([
+            "attach",
+            "-nobrowse",
+            "-readonly",
+            "-noautoopen",
+            "-mountpoint",
+        ])
+        .arg(&mount)
+        .arg(dmg)
+        .output()
+        .map_err(|e| format!("无法启动 hdiutil：{e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let detail = if stderr.is_empty() { stdout } else { stderr };
+        return Err(format!("挂载 dmg 失败：{detail}"));
+    }
+    if !mount.is_dir() {
+        return Err("挂载 dmg 后没有出现挂载点".to_string());
+    }
+    Ok(mount)
+}
+
+/// dmg 里的 .app：优先选与当前应用同名的包，否则取第一个。
+#[cfg(target_os = "macos")]
+fn macos_app_in(volume: &Path, preferred: Option<&str>) -> Result<PathBuf, String> {
+    let entries = fs::read_dir(volume).map_err(|e| format!("读取挂载点失败：{e}"))?;
+    let mut fallback: Option<PathBuf> = None;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let is_app = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("app"))
+            .unwrap_or(false);
+        if !is_app || !path.is_dir() {
+            continue;
+        }
+        if let Some(name) = preferred {
+            if path.file_name().and_then(|n| n.to_str()) == Some(name) {
+                return Ok(path);
+            }
+        }
+        fallback.get_or_insert(path);
+    }
+    fallback.ok_or_else(|| format!("dmg 里没有找到 .app：{}", volume.display()))
+}
+
+/// 把挂载点里的 .app 复制到临时目录：复制失败在退出前就能报错，不会留下半装状态。
+#[cfg(target_os = "macos")]
+fn stage_macos_app(volume_app: &Path) -> Result<PathBuf, String> {
+    let dir = std::env::temp_dir()
+        .join(DOWNLOAD_DIR)
+        .join(format!("stage-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).map_err(|e| format!("创建暂存目录失败：{e}"))?;
+    let name = volume_app
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("Renomio.app");
+    let staged = dir.join(name);
+    let status = std::process::Command::new("ditto")
+        .arg(volume_app)
+        .arg(&staged)
+        .status()
+        .map_err(|e| format!("无法启动 ditto：{e}"))?;
+    if !status.success() {
+        let _ = fs::remove_dir_all(&dir);
+        return Err(format!("复制安装包内容失败（ditto 退出码 {status}）"));
+    }
+    if !staged.join("Contents").join("Info.plist").is_file() {
+        let _ = fs::remove_dir_all(&dir);
+        return Err("暂存的 .app 不完整，缺少 Contents/Info.plist".to_string());
+    }
+    Ok(staged)
+}
+
+/// 目标 .app 的父目录是否可写：可写才敢交给辅助脚本原地替换，否则回退手动拖动。
+#[cfg(target_os = "macos")]
+fn can_replace_bundle(bundle: &Path) -> bool {
+    let Some(dir) = bundle.parent() else {
+        return false;
+    };
+    let probe = dir.join(format!(".renomio-probe-{}", std::process::id()));
+    match fs::write(&probe, b"probe") {
+        Ok(_) => {
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn spawn_macos_helper(
+    target: &Path,
+    staged: &Path,
+    volume: &Path,
+    dmg: &Path,
+    owned_temp: bool,
+    log: &Path,
+) -> Result<(), String> {
+    let script = std::env::temp_dir()
+        .join(DOWNLOAD_DIR)
+        .join(format!("helper-{}.sh", std::process::id()));
+    fs::write(&script, MACOS_HELPER).map_err(|e| format!("写入安装脚本失败：{e}"))?;
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o755))
+            .map_err(|e| format!("设置安装脚本权限失败：{e}"))?;
+    }
+    std::process::Command::new("/bin/sh")
+        .arg(&script)
+        .arg(std::process::id().to_string())
+        .arg(staged)
+        .arg(target)
+        .arg(volume)
+        .arg(dmg)
+        .arg(log)
+        .arg(if owned_temp { "1" } else { "0" })
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("启动安装脚本失败：{e}"))
+}
+
+/// macOS：挂载 dmg → 暂存 .app → 辅助脚本等主进程退出后替换并重启。
+/// 目录不可写或不是 .app 运行时退回「挂载并打开 Finder」，且当前进程不退出。
+#[cfg(target_os = "macos")]
+fn launch_macos(path: &Path, owned_temp: bool) -> Result<InstallOutcome, String> {
     let ext = file_ext_lower(path);
     if ext != "dmg" {
         return Err(format!(
-            "macOS 只支持打开 dmg 安装包，当前文件类型是 .{ext}"
+            "macOS 只支持 dmg 安装包，当前文件类型是 .{ext}"
         ));
     }
-    std::process::Command::new("open")
-        .arg(path)
-        .spawn()
-        .map(|_| "已打开 dmg，请把 Renomio 拖入「应用程序」后重新启动")
-        .map_err(|e| format!("打开 dmg 失败：{e}"))
+    let volume = attach_macos_dmg(path)?;
+    let outcome = (|| -> Result<InstallOutcome, String> {
+        let current = bundle_from_exe(&std::env::current_exe().map_err(|e| e.to_string())?);
+        let preferred = current
+            .as_ref()
+            .and_then(|bundle| bundle.file_name())
+            .and_then(|n| n.to_str())
+            .map(|n| n.to_string());
+        let volume_app = macos_app_in(&volume, preferred.as_deref())?;
+        let Some(target) = current else {
+            return Ok(InstallOutcome::manual(
+                "已挂载 dmg，请把 Renomio 拖入「应用程序」后重新启动",
+            ));
+        };
+        // 被系统「应用转位」（App Translocation）运行时，路径是 Gatekeeper 的临时副本，
+        // 替换它没有意义，退回手动拖动。
+        if target.to_string_lossy().contains("/AppTranslocation/") {
+            return Ok(InstallOutcome::manual(
+                "应用正在临时位置运行，已挂载 dmg，请手动把 Renomio 拖入「应用程序」",
+            ));
+        }
+        if !can_replace_bundle(&target) {
+            return Ok(InstallOutcome::manual(
+                "安装目录不可写，已挂载 dmg 并打开窗口，请手动把 Renomio 拖入「应用程序」",
+            ));
+        }
+        let staged = stage_macos_app(&volume_app)?;
+        let log_dir = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .map(|home| home.join("Library").join("Logs").join("Renomio"))
+            .unwrap_or_else(|| std::env::temp_dir().join(DOWNLOAD_DIR));
+        let _ = fs::create_dir_all(&log_dir);
+        let log = log_dir.join("update.log");
+        spawn_macos_helper(&target, &staged, &volume, path, owned_temp, &log).map_err(|err| {
+            if let Some(dir) = staged.parent() {
+                let _ = fs::remove_dir_all(dir);
+            }
+            err
+        })?;
+        Ok(InstallOutcome::handoff("正在替换应用，完成后自动重启"))
+    })();
+    match &outcome {
+        Ok(InstallOutcome { exit: true, .. }) => {}
+        // 手动兜底：把 Finder 窗口带到前台，用户能立刻看到挂载的 dmg。
+        Ok(_) => {
+            let _ = std::process::Command::new("open").arg(&volume).spawn();
+        }
+        Err(_) => macos_detach(&volume),
+    }
+    outcome
 }
 
 /// Linux：用系统默认程序打开已下载的包（提权失败或无法自替换时的兜底）。
@@ -697,40 +994,47 @@ fn install_deb(path: &Path) -> Result<(), String> {
 
 /// Linux 双路径：AppImage 就地自替换（不提权），deb 提权 dpkg -i；两者失败都回退打开下载的文件。
 #[cfg(target_os = "linux")]
-fn launch_linux(path: &Path) -> Result<&'static str, String> {
+fn launch_linux(path: &Path) -> Result<InstallOutcome, String> {
     let ext = file_ext_lower(path);
     if ext == "appimage" {
         if let Some(current) = current_appimage() {
             return match replace_appimage(&current, path) {
-                Ok(()) => Ok("已替换为新版本，请重新启动应用"),
+                Ok(()) => Ok(InstallOutcome::handoff("已替换为新版本，请重新启动应用")),
                 Err(err) => open_downloaded(path)
-                    .map(|_| "无法自动替换，已打开下载的安装包，请手动替换")
+                    .map(|_| {
+                        InstallOutcome::manual("无法自动替换，已打开下载的安装包，请手动替换")
+                    })
                     .map_err(|e| format!("{err}；{e}")),
             };
         }
         // 不是由 AppImage 运行（解包目录 / 其它安装方式）：不覆盖二进制，交给用户。
-        return open_downloaded(path).map(|_| "当前不是 AppImage 运行方式，已打开下载的安装包");
+        return open_downloaded(path).map(|_| {
+            InstallOutcome::manual("当前不是 AppImage 运行方式，已打开下载的安装包")
+        });
     }
     if ext == "deb" && install_deb(path).is_ok() {
-        return Ok("deb 安装完成，请重新启动应用");
+        return Ok(InstallOutcome::handoff("deb 安装完成，请重新启动应用"));
     }
     open_downloaded(path)?;
-    Ok("已打开下载的安装包，请按系统提示完成安装")
+    Ok(InstallOutcome::manual(
+        "已打开下载的安装包，请按系统提示完成安装",
+    ))
 }
 
-/// 启动安装动作；成功时返回给用户的最后一条提示。
-/// Windows 走安装器（UAC 提权）；macOS 打开 dmg 让用户拖动；Linux 见 `launch_linux`。
-fn launch_installer(path: &Path) -> Result<&'static str, String> {
+/// 启动安装动作；`exit` 为真的结果表示安装已交接、当前进程可以退出。
+/// Windows 走安装器（UAC 提权）；macOS 见 `launch_macos`；Linux 见 `launch_linux`。
+fn launch_installer(path: &Path, owned_temp: bool) -> Result<InstallOutcome, String> {
+    let _ = owned_temp;
     #[cfg(target_os = "windows")]
     {
         // Windows 上唯一路径是 `ShellExecuteW(runas)`，不再直接 spawn（否则 740）。
         let (program, params) = installer_invocation(path)?;
         launch_outcome_message(crate::win_elevation::run_elevated(&program, Some(&params)))?;
-        Ok("安装程序已启动，应用即将退出")
+        Ok(InstallOutcome::handoff("安装程序已启动，应用即将退出"))
     }
     #[cfg(target_os = "macos")]
     {
-        launch_macos(path)
+        launch_macos(path, owned_temp)
     }
     #[cfg(target_os = "linux")]
     {
@@ -738,7 +1042,7 @@ fn launch_installer(path: &Path) -> Result<&'static str, String> {
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     {
-        let _ = path;
+        let _ = (path, owned_temp);
         Err("当前平台暂不支持应用内自动安装，请手动打开下载的文件".to_string())
     }
 }
@@ -755,16 +1059,22 @@ fn discard_owned_install(path: &Path, owned_temp: bool) {
 
 fn finish_install(app: &AppHandle, path: &Path, owned_temp: bool) -> Result<(), String> {
     emit_progress(app, "installing", 0, 0, "local", 0, "正在启动安装程序");
-    let message = match launch_installer(path) {
-        Ok(message) => message,
+    let outcome = match launch_installer(path, owned_temp) {
+        Ok(outcome) => outcome,
         Err(err) => {
             discard_owned_install(path, owned_temp);
             return Err(err);
         }
     };
-    emit_progress(app, "restarting", 0, 0, "local", 0, message);
-    std::thread::sleep(Duration::from_millis(250));
-    app.exit(0);
+    if outcome.exit {
+        // 安装已交接给安装器/替换脚本：只留一条提示，随后退出让出文件锁。
+        emit_progress(app, "restarting", 0, 0, "local", 0, outcome.message);
+        std::thread::sleep(Duration::from_millis(250));
+        app.exit(0);
+    } else {
+        // 需要用户手动完成：进程必须活着，否则提示随窗口一起消失。
+        emit_progress(app, "manual", 0, 0, "local", 0, outcome.message);
+    }
     Ok(())
 }
 
@@ -826,7 +1136,8 @@ pub async fn check_update(app: AppHandle, mirror: Option<String>) -> Result<Upda
             notes: manifest.notes,
             pub_date: manifest.pub_date,
             source,
-            // 三平台都有应用内安装路径：Windows 安装器、macOS 打开 dmg、Linux AppImage/deb。
+            // 三平台都有应用内安装路径：Windows 安装器、macOS 挂载 dmg 后原地替换并重启、
+            // Linux AppImage 自替换 / deb 安装；确实无法自动完成时才退回手动并保持应用运行。
             installable: true,
             asset_name: asset_file_name(&asset.url),
             asset_size: asset.size,
@@ -1090,6 +1401,50 @@ mod tests {
         assert!(saved.exists());
         assert!(!dir.join("saved.exe.part").exists());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// macOS：从可执行文件反推 .app 包；开发态（非 .app 内）必须返回 None 走手动兜底。
+    #[test]
+    fn bundle_from_exe_resolves_app_and_rejects_dev_runs() {
+        assert_eq!(
+            bundle_from_exe(Path::new("/Applications/Renomio.app/Contents/MacOS/renomio")),
+            Some(PathBuf::from("/Applications/Renomio.app"))
+        );
+        assert_eq!(
+            bundle_from_exe(Path::new(
+                "/Users/t/Applications/Renomio.app/Contents/MacOS/renomio"
+            )),
+            Some(PathBuf::from("/Users/t/Applications/Renomio.app"))
+        );
+        // 开发态 / 解包运行：没有 .app 外壳，不能尝试原地替换。
+        assert!(bundle_from_exe(Path::new("/Users/t/target/debug/renomio")).is_none());
+        assert!(bundle_from_exe(Path::new("/Applications/Renomio.app/renomio")).is_none());
+    }
+
+    /// macOS 替换脚本契约：等主进程退出、失败回滚、卸载挂载点、成功才重启。
+    #[test]
+    fn macos_helper_waits_rolls_back_and_relaunches() {
+        for needle in [
+            "kill -0 \"$pid\"",
+            "ditto \"$stage\" \"$target\"",
+            "mv \"$backup\" \"$target\"",
+            "hdiutil detach \"$volume\"",
+            "open \"$target\"",
+            "osascript",
+            "rollback completed",
+        ] {
+            assert!(MACOS_HELPER.contains(needle), "辅助脚本缺少：{needle}");
+        }
+        // 失败时保留安装包：删包只能发生在 status=0 的分支里。
+        let marker = "if [ \"$status\" -eq 0 ]; then";
+        let success_branch = MACOS_HELPER.split(marker).nth(1).expect("缺少成功分支");
+        assert!(success_branch.contains("rm -f \"$dmg\""));
+    }
+
+    #[test]
+    fn manual_install_outcome_keeps_app_running() {
+        assert!(!InstallOutcome::manual("x").exit);
+        assert!(InstallOutcome::handoff("x").exit);
     }
 
     /// 回归护栏：安装器启动不得退回未提权的 `Command::new`，否则真机必然 740。

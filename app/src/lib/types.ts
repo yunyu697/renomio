@@ -1010,7 +1010,7 @@ export interface UpdateInfo {
   assetSize?: number | null;
 }
 
-export type UpdatePhase = 'checking' | 'download' | 'verify' | 'verified' | 'ready' | 'installing' | 'restarting';
+export type UpdatePhase = 'checking' | 'download' | 'verify' | 'verified' | 'ready' | 'installing' | 'restarting' | 'manual';
 
 /** 更新进度事件（Rust `update-progress`）。 */
 export interface UpdateProgress {

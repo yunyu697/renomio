@@ -1047,6 +1047,8 @@ export const enUS: Dict = {
   'update.phase.ready': 'Saved',
   'update.phase.installing': 'Installing',
   'update.phase.restarting': 'Restarting',
+  'update.phase.manual': 'Manual step',
+  'update.manualHint': 'The installer is mounted and opened in Finder. Drag Renomio into “Applications”, then open it again from there.',
   'update.saved': 'Downloaded to {path}',
   'update.installSaved': 'Install',
   'update.failed': 'Update failed: {message}',

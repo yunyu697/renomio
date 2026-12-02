@@ -1047,6 +1047,8 @@ export const jaJP: Dict = {
   'update.phase.ready': '保存済み',
   'update.phase.installing': 'インストール中',
   'update.phase.restarting': '再起動中',
+  'update.phase.manual': '手動で完了',
+  'update.manualHint': 'インストーラをマウントして Finder で開きました。Renomio を「アプリケーション」へドラッグし、そこから起動し直してください。',
   'update.saved': '{path} にダウンロードしました',
   'update.installSaved': 'インストール',
   'update.failed': '更新に失敗しました：{message}',

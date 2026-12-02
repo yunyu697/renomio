@@ -1047,6 +1047,8 @@ export const esES: Dict = {
   'update.phase.ready': 'Guardado',
   'update.phase.installing': 'Instalando',
   'update.phase.restarting': 'Reiniciando',
+  'update.phase.manual': 'Paso manual',
+  'update.manualHint': 'El instalador está montado y abierto en Finder. Arrastra Renomio a «Aplicaciones» y vuelve a abrirlo desde allí.',
   'update.saved': 'Descargado en {path}',
   'update.installSaved': 'Instalar',
   'update.failed': 'Error de actualización: {message}',

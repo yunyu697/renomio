@@ -1054,6 +1054,8 @@ export const zhCN: Dict = {
   'update.phase.ready': '已保存',
   'update.phase.installing': '安装中',
   'update.phase.restarting': '重启中',
+  'update.phase.manual': '待手动完成',
+  'update.manualHint': '安装包已挂载并在访达中打开，请把 Renomio 拖到「应用程序」；完成后从「应用程序」重新打开。',
   'update.saved': '已下载到 {path}',
   'update.installSaved': '安装',
   'update.failed': '更新失败：{message}',

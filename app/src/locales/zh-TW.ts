@@ -1047,6 +1047,8 @@ export const zhTW: Dict = {
   'update.phase.ready': '已儲存',
   'update.phase.installing': '安裝中',
   'update.phase.restarting': '重新啟動中',
+  'update.phase.manual': '待手動完成',
+  'update.manualHint': '安裝包已掛載並在 Finder 中開啟，請把 Renomio 拖到「應用程式」；完成後從「應用程式」重新開啟。',
   'update.saved': '已下載至 {path}',
   'update.installSaved': '安裝',
   'update.failed': '更新失敗：{message}',
