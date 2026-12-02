@@ -15,7 +15,8 @@
 
 ## 版本说明
 
-- [1.4.6](releases/Renomio-1.4.6-RELEASE-NOTES.md) — 规则链浮窗展开/收起成为一对动画：收起先播退场再卸载，不再瞬隐；三皮肤各自时长与曲线（tokens v7），当前正式版
+- [1.4.7](releases/Renomio-1.4.7-RELEASE-NOTES.md) — 按 v3 自查修复 HIG 表头穿透、命令按钮裁切、规则链拖动挤压主表，并统一二次确认与开合行为；三皮肤 E2E 各 508/0，当前正式版
+- [1.4.6](releases/Renomio-1.4.6-RELEASE-NOTES.md) — 规则链浮窗展开/收起成为一对动画：收起先播退场再卸载，不再瞬隐；三皮肤各自时长与曲线（tokens v7）
 - [1.4.5](releases/Renomio-1.4.5-RELEASE-NOTES.md) — 规则链浮窗与文件列表卡片四边对齐；窄窗/紧凑视图不再显示无效的「固定展开」（含四类显示与行为冲突收口）
 - [1.4.4](releases/Renomio-1.4.4-RELEASE-NOTES.md) — 规则链拉宽到 560px 以上后同一条链改排两列，三皮肤栏距 12 / 8 / 16
 - [1.4.3](releases/Renomio-1.4.3-RELEASE-NOTES.md) — 设置弹窗打开时右缘浮层整体让位；启动不再回填上一次会话的输入（所有输入框）
