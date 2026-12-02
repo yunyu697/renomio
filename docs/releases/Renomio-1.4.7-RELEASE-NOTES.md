@@ -60,5 +60,5 @@ macOS 更新归档在 CI 里固定名 `Renomio.app.tar.gz`，上传前改名 `Re
 - Windows 安装包仍未做 Authenticode 代码签名，SmartScreen 会提示未知发布者；updater `.sig` 已验签。
 - macOS 仍为 ad-hoc 签名、不公证，首次打开需右键打开或放行 Gatekeeper。
 - P2-15 只完成命名方案 30 条上限；方案/最近/命令/更新镜像仍在 localStorage，跨机迁移需要 core 侧扩展 INI schema。
-- P2-19 一次性提权只过了构建与静态检查；真实 UAC 确认/取消仍需签名安装包手工验证。
-- 未在真实 Tauri 窗口内复测托盘、原生文件对话框与真实权限拒绝。
+- P2-19 一次性提权已在真实安装包上复测成功路径：管理员实例启动、列表保留、UIPI 提示正确；UAC“取消”分支受测试机策略（`ConsentPromptBehaviorAdmin=0`）限制不可达，未验证。
+- 真实 Tauri 窗口内已复测原生文件夹/文件对话框与真实 ACL 拒绝；托盘未实现，不属于 1.4.7 能力。显式 DENY ACE 场景下管理员重试仍失败，文案仍提示“管理员重启”，见界面自查报告第九节。
