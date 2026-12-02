@@ -11,35 +11,27 @@ import {
 import { useApp } from '../store';
 import { Icon } from './Icon';
 
-/** 键位窗：列出全部全局快捷键，点「更改」后按下新组合即可录制。 */
-export function ShortcutDialog() {
+/**
+ * 快捷键页签：列出全部全局快捷键，点「更改」后按下新组合即可录制。
+ * 1.4.8 起挂在信息抽屉里，不再单独弹窗；录制期间通过 store 告知全局键盘处理器让位。
+ */
+export function ShortcutsPane() {
   const { t } = useTranslation();
-  const open = useApp((s) => s.shortcutOpen);
-  const close = useApp((s) => s.closeShortcuts);
   const shortcuts = useApp((s) => s.settings.shortcuts);
   const setShortcut = useApp((s) => s.setShortcut);
   const resetShortcuts = useApp((s) => s.resetShortcuts);
   const showToast = useApp((s) => s.showToast);
+  const setRecordingFlag = useApp((s) => s.setShortcutRecording);
   const [recording, setRecording] = useState<ShortcutId | null>(null);
 
+  // 录制态同步给全局：录制时 Esc / 组合键全部归本页签，不能顺带关掉抽屉或触发命令
   useEffect(() => {
-    if (!open) setRecording(null);
-  }, [open]);
+    setRecordingFlag(recording !== null);
+    return () => setRecordingFlag(false);
+  }, [recording, setRecordingFlag]);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return;
-      e.stopPropagation();
-      if (recording) setRecording(null);
-      else close();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [open, recording, close]);
-
-  useEffect(() => {
-    if (!open || !recording) return;
+    if (!recording) return;
     const onKey = (e: KeyboardEvent) => {
       e.preventDefault();
       e.stopPropagation();
@@ -58,78 +50,68 @@ export function ShortcutDialog() {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [open, recording, setShortcut, showToast, t]);
-
-  if (!open) return null;
+  }, [recording, setShortcut, showToast, t]);
 
   return (
-    <div className="modal-mask" onClick={close}>
-      <div className="dialog shortcut-dialog" role="dialog" aria-modal="true" aria-label={t('shortcuts.title')} data-testid="shortcut-dialog" onClick={(e) => e.stopPropagation()}>
-        <div className="dialog-head">
-          <h4>
-            <Icon name="help" size={16} style={{ color: 'var(--ds-color-accent)' }} />
-            {t('shortcuts.title')}
-          </h4>
-          <p>{recording ? t('shortcuts.pressEsc') : t('shortcuts.subtitle')}</p>
+    <>
+      <div className="drawer-body" data-testid="shortcuts-pane">
+        <div className="shortcut-list">
+          {SHORTCUT_IDS.map((id) => {
+            const value = shortcutOf(shortcuts, id);
+            const presets = SHORTCUT_PRESETS[id];
+            return (
+              <div className="shortcut-row" key={id} data-testid={`shortcut-${id}`}>
+                <span className="shortcut-name">{t(`shortcuts.${id}`)}</span>
+                <kbd className={`kbd${recording === id ? ' recording' : ''}`} data-testid={`shortcut-value-${id}`}>
+                  {recording === id
+                    ? t('shortcuts.press')
+                    : value ? displayBinding(value) : t('shortcuts.none')}
+                </kbd>
+                <button
+                  className="btn btn-outline"
+                  type="button"
+                  data-testid={`shortcut-record-${id}`}
+                  onClick={() => setRecording(recording === id ? null : id)}
+                >
+                  {recording === id ? t('shortcuts.cancel') : t('shortcuts.change')}
+                </button>
+                {presets && (
+                  <div className="shortcut-presets" data-testid={`shortcut-presets-${id}`}>
+                    <span className="presets-label">{t('shortcuts.presets')}</span>
+                    {presets.map((preset) => (
+                      <button
+                        key={preset || 'none'}
+                        className={`preset-chip${value === preset ? ' on' : ''}`}
+                        type="button"
+                        data-testid={`shortcut-preset-${id}-${preset || 'none'}`}
+                        aria-pressed={value === preset}
+                        onClick={() => {
+                          setRecording(null);
+                          setShortcut(id, preset);
+                        }}
+                      >
+                        {preset ? displayBinding(preset) : t('shortcuts.none')}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
-        <div className="dialog-body">
-          <div className="shortcut-list">
-            {SHORTCUT_IDS.map((id) => {
-              const value = shortcutOf(shortcuts, id);
-              const presets = SHORTCUT_PRESETS[id];
-              return (
-                <div className="shortcut-row" key={id} data-testid={`shortcut-${id}`}>
-                  <span className="shortcut-name">{t(`shortcuts.${id}`)}</span>
-                  <kbd className={`kbd${recording === id ? ' recording' : ''}`} data-testid={`shortcut-value-${id}`}>
-                    {recording === id
-                      ? t('shortcuts.press')
-                      : value ? displayBinding(value) : t('shortcuts.none')}
-                  </kbd>
-                  <button
-                    className="btn btn-outline"
-                    type="button"
-                    data-testid={`shortcut-record-${id}`}
-                    onClick={() => setRecording(recording === id ? null : id)}
-                  >
-                    {recording === id ? t('shortcuts.cancel') : t('shortcuts.change')}
-                  </button>
-                  {presets && (
-                    <div className="shortcut-presets" data-testid={`shortcut-presets-${id}`}>
-                      <span className="presets-label">{t('shortcuts.presets')}</span>
-                      {presets.map((preset) => (
-                        <button
-                          key={preset || 'none'}
-                          className={`preset-chip${value === preset ? ' on' : ''}`}
-                          type="button"
-                          data-testid={`shortcut-preset-${id}-${preset || 'none'}`}
-                          aria-pressed={value === preset}
-                          onClick={() => {
-                            setRecording(null);
-                            setShortcut(id, preset);
-                          }}
-                        >
-                          {preset ? displayBinding(preset) : t('shortcuts.none')}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <div className="drawer-note">{t('shortcuts.note')}</div>
-        </div>
-        <div className="dialog-foot">
-          <button className="btn btn-ghost" type="button" data-testid="shortcut-reset" onClick={resetShortcuts}>
-            {t('shortcuts.reset')}
-          </button>
-          <div className="right">
-            <button className="btn btn-outline" type="button" onClick={close}>
-              {t('common.close')}
-            </button>
-          </div>
+        <div className="drawer-note">
+          {recording ? t('shortcuts.pressEsc') : t('shortcuts.note')}
         </div>
       </div>
-    </div>
+
+      <div className="drawer-foot">
+        <span className="foot-note">{t('shortcuts.subtitle')}</span>
+        <div className="right">
+          <button className="btn btn-ghost" type="button" data-testid="shortcut-reset" onClick={resetShortcuts}>
+            <Icon name="refresh" size={13} />{t('shortcuts.reset')}
+          </button>
+        </div>
+      </div>
+    </>
   );
 }

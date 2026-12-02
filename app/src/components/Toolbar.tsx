@@ -4,7 +4,7 @@ import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import { ExportMenu } from './ExportMenu';
 import { Icon } from './Icon';
-import { ToolbarMore } from './ToolbarMore';
+import { ToolbarInfo } from './ToolbarInfo';
 
 export function Toolbar() {
   const { t } = useTranslation();
@@ -169,7 +169,7 @@ export function Toolbar() {
           <Icon name="settings" />
         </button>
       )}
-      <ToolbarMore />
+      <ToolbarInfo />
     </div>
   );
 }

@@ -37,7 +37,12 @@ import { logger, queue, settingsStore } from './runtime';
 
 export type StatusFilter = 'all' | 'changed' | 'conflict' | 'warn' | 'checked';
 export type { SortState };
-export type Drawer = 'history' | 'settings' | 'about' | null;
+/**
+ * 右侧抽屉：记录（居中的历史窗由 'history' 承接，语义保持不变）、设置、信息。
+ * 信息抽屉把「命令列表 / 键盘快捷键 / 关于」三件低频事收成三个页签，不再散成弹窗 + 菜单。
+ */
+export type Drawer = 'history' | 'settings' | 'info' | null;
+export type InfoTab = 'commands' | 'shortcuts' | 'about';
 export type OpsMode = 'time' | 'attrs' | 'move';
 
 /** 执行后逐条失败清单：让用户看到「哪些文件因什么原因失败」，而不是整批一个「失败」。 */
@@ -180,8 +185,10 @@ interface AppState {
   drawer: Drawer;
   /** 右侧检查器：与列表勾选共享同一份目标，打开时不替换工作台 */
   inspector: { open: boolean; mode: InspectorMode };
-  /** 键位窗（快捷键列表与自定义）是否打开 */
-  shortcutOpen: boolean;
+  /** 信息抽屉当前页签；抽屉关闭后保留上次选择，下次打开回到同一页 */
+  infoTab: InfoTab;
+  /** 快捷键页签正在录制：此时全局快捷键与 Esc 都让给录制器 */
+  shortcutRecording: boolean;
   /** 工作区是否处于窄窗（<1280 进、>1360 出）；浮层宽度与分栏据此收敛 */
   layoutNarrow: boolean;
   toast: Toast | null;
@@ -193,8 +200,6 @@ interface AppState {
   planDialog: PlanDialogState | null;
   /** 方案库（已保存方案 + 最近 10 条）是否打开 */
   plansOpen: boolean;
-  /** 命令列表（规则链 + 冲突策略的批量作业）是否打开 */
-  commandsOpen: boolean;
   snapshotOpen: boolean;
   snapshots: SnapshotSummaryDto[];
   snapshotBusy: boolean;
@@ -327,12 +332,15 @@ interface AppState {
 
   openDrawer: (drawer: Drawer) => void;
   closeDrawer: () => void;
+  /** 切到信息抽屉的某个页签（抽屉未打开时连抽屉一起打开） */
+  setInfoTab: (tab: InfoTab) => void;
   /** 打开右侧检查器；不传 mode 时沿用上次选择 */
   openInspector: (mode?: InspectorMode) => void;
   closeInspector: () => void;
   setInspectorMode: (mode: InspectorMode) => void;
   openShortcuts: () => void;
-  closeShortcuts: () => void;
+  /** 录制态由快捷键页签自己维护，仅供全局键盘处理器判断是否让位 */
+  setShortcutRecording: (recording: boolean) => void;
   /** 设置某条命令的绑定；与其他命令冲突时拒绝并提示，返回是否写入成功 */
   setShortcut: (id: ShortcutId, binding: string) => boolean;
   resetShortcuts: () => void;
@@ -368,8 +376,8 @@ interface AppState {
   closePlans: () => void;
   /** 从方案库一键载入：替换规则链并触发预览。 */
   loadSavedPlan: (name: string, rules: Rule[]) => void;
+  /** 打开信息抽屉的「命令」页签 */
   openCommands: () => void;
-  closeCommands: () => void;
   /** 命令「套用」：载入规则链与冲突策略，留在列表页继续检查。 */
   applyCommand: (name: string, rules: Rule[], policy: ConflictPolicy) => void;
   /** 命令「运行」：载入后直接进入预览确认；列表为空时提示先添加文件。 */
@@ -641,8 +649,9 @@ export const useApp = create<AppState>((set, get) => ({
   previewOpen: false,
   applyPolicy: settingsStore.value.conflictPolicy,
   drawer: null,
+  infoTab: 'commands',
+  shortcutRecording: false,
   inspector: { open: false, mode: 'attrs' },
-  shortcutOpen: false,
   layoutNarrow: false,
   toast: null,
   ruleMenuOpen: false,
@@ -651,7 +660,6 @@ export const useApp = create<AppState>((set, get) => ({
   metadata: { open: false, loading: false, path: '', name: '', info: null, error: null },
   planDialog: null,
   plansOpen: false,
-  commandsOpen: false,
   snapshotOpen: false,
   snapshots: [],
   snapshotBusy: false,
@@ -1730,6 +1738,7 @@ export const useApp = create<AppState>((set, get) => ({
 
   openDrawer: (drawer) => set({ drawer }),
   closeDrawer: () => set({ drawer: null }),
+  setInfoTab: (tab) => set({ drawer: 'info', infoTab: tab }),
 
   openInspector: (mode) => {
     set((s) => ({ inspector: { open: true, mode: mode ?? s.inspector.mode } }));
@@ -1741,8 +1750,8 @@ export const useApp = create<AppState>((set, get) => ({
     set({ inspector: { open: true, mode } });
   },
 
-  openShortcuts: () => set({ shortcutOpen: true }),
-  closeShortcuts: () => set({ shortcutOpen: false }),
+  openShortcuts: () => set({ drawer: 'info', infoTab: 'shortcuts' }),
+  setShortcutRecording: (recording) => set({ shortcutRecording: recording }),
 
   setShortcut: (id, binding) => {
     // 空串 = 主动解绑：规则链这类可选命令允许「不使用快捷键」
@@ -2155,9 +2164,7 @@ export const useApp = create<AppState>((set, get) => ({
     logger.info('plans.loaded', '从方案库载入', { name, rules: normalized.length, replaced });
   },
 
-  openCommands: () => set({ commandsOpen: true }),
-
-  closeCommands: () => set({ commandsOpen: false }),
+  openCommands: () => set({ drawer: 'info', infoTab: 'commands' }),
 
   applyCommand: (name, rules, policy) => {
     const normalized = normalizeRules(rules);
@@ -2167,7 +2174,8 @@ export const useApp = create<AppState>((set, get) => ({
     }
     const replaced = get().rules.length;
     get().setApplyPolicy(policy);
-    set({ rules: normalized, openRuleId: null, commandsOpen: false });
+    // 套用后规则链已进规则面板，信息抽屉不再是当前任务，直接收起（对齐旧弹窗行为）
+    set((s) => ({ rules: normalized, openRuleId: null, drawer: s.drawer === 'info' ? null : s.drawer }));
     void pushRecentPlan(name, normalized);
     get().showToast('success', translate('commands.applied', { name, count: normalized.length, replaced }));
     logger.info('commands.apply', '套用命令', { name, rules: normalized.length, policy, replaced });
@@ -2185,7 +2193,7 @@ export const useApp = create<AppState>((set, get) => ({
     }
     const replaced = get().rules.length;
     get().setApplyPolicy(policy);
-    set({ rules: normalized, openRuleId: null, commandsOpen: false, previewOpen: true });
+    set((s) => ({ rules: normalized, openRuleId: null, drawer: s.drawer === 'info' ? null : s.drawer, previewOpen: true }));
     void pushRecentPlan(name, normalized);
     get().showToast('success', translate('commands.running', { name, count: normalized.length, replaced }));
     logger.info('commands.run', '运行命令', { name, rules: normalized.length, policy, replaced });

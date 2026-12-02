@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { formatSize, formatTime } from '../lib/format';
 import { useTranslation } from '../i18n';
 import { PRODUCT_NAME } from '../lib/branding';
@@ -11,9 +11,11 @@ import type {
 } from '../lib/types';
 import { isDesktop } from '../lib/bridge';
 import { actionLabelKey, countReport, findingTitleKey, isClean, sortFindings, worstSeverity } from '../lib/repair';
-import { resolveTheme, useApp } from '../store';
+import { resolveTheme, useApp, type InfoTab } from '../store';
 import { BrandMark } from './BrandMark';
+import { CommandsPane } from './CommandsDialog';
 import { Icon } from './Icon';
+import { ShortcutsPane } from './ShortcutDialog';
 
 const STATE_KEY: Record<BatchSummary['state'], string> = {
   pending: 'history.statePending',
@@ -75,24 +77,103 @@ export function Drawer() {
     );
   }
 
+  // 其余只剩信息抽屉：命令 / 快捷键 / 关于 三个页签共用一块右侧面板
   return (
-    <div className="modal-mask drawer-mask" data-drawer={drawer} onClick={closeDrawer}>
+    <div
+      className="modal-mask drawer-mask"
+      data-drawer={drawer}
+      onClick={closeDrawer}
+    >
       <div
-        className="drawer"
+        className="drawer drawer-info"
         data-drawer={drawer}
         role="dialog"
         aria-modal="true"
-        aria-label={t('about.title', { product: PRODUCT_NAME })}
+        aria-label={t('info.title')}
         onClick={(e) => e.stopPropagation()}
       >
-        {drawer === 'about' && <AboutPanel />}
+        <InfoPanel />
       </div>
     </div>
   );
 }
 
-function DrawerHead({ title, sub }: { title: string; sub: string }) {
+/** 信息抽屉的页签顺序：与旧「更多」菜单的排列一致，默认落在第一页 */
+const INFO_TABS: Array<{ id: InfoTab; labelKey: string }> = [
+  { id: 'commands', labelKey: 'toolbar.commands' },
+  { id: 'shortcuts', labelKey: 'toolbar.shortcuts' },
+  { id: 'about', labelKey: 'info.tabAbout' },
+];
+
+/**
+ * 信息抽屉：命令列表 / 键盘快捷键 / 关于。
+ * 三件事都是低频、互不依赖，塞进一个右侧面板比三个弹窗 + 一个下拉菜单更好找；
+ * 页签按需渲染，切走即卸载（命令与快捷键因此每次进入都重读磁盘，不会看到陈旧列表）。
+ */
+function InfoPanel() {
   const { t } = useTranslation();
+  const tab = useApp((s) => s.infoTab);
+  const setInfoTab = useApp((s) => s.setInfoTab);
+  const tabIndex = Math.max(0, INFO_TABS.findIndex((item) => item.id === tab));
+
+  // 页签键盘操作：左右/Home/End 切页，焦点跟着走，符合 tablist 的常规预期
+  const onTabKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const next = (delta: number) => {
+      const index = (tabIndex + delta + INFO_TABS.length) % INFO_TABS.length;
+      setInfoTab(INFO_TABS[index].id);
+      const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+      buttons[index]?.focus();
+    };
+    if (e.key === 'ArrowRight') { e.preventDefault(); next(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); next(-1); }
+    else if (e.key === 'Home') { e.preventDefault(); next(-tabIndex); }
+    else if (e.key === 'End') { e.preventDefault(); next(INFO_TABS.length - 1 - tabIndex); }
+  };
+
+  return (
+    <>
+      <DrawerHead
+        title={t('info.title')}
+        sub={t('about.sub', { product: PRODUCT_NAME, version: __APP_VERSION__ })}
+      />
+      <div className="drawer-tabs" role="tablist" aria-label={t('info.title')} onKeyDown={onTabKey}>
+        {INFO_TABS.map((item) => {
+          const selected = item.id === tab;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`info-tab-${item.id}`}
+              className={`drawer-tab${selected ? ' on' : ''}`}
+              aria-selected={selected}
+              aria-controls={`info-panel-${item.id}`}
+              tabIndex={selected ? 0 : -1}
+              data-testid={`info-tab-${item.id}`}
+              onClick={() => setInfoTab(item.id)}
+            >
+              {t(item.labelKey)}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        className="drawer-panel"
+        role="tabpanel"
+        id={`info-panel-${tab}`}
+        aria-labelledby={`info-tab-${tab}`}
+        data-testid="info-panel"
+        data-info-tab={tab}
+      >
+        {tab === 'commands' && <CommandsPane />}
+        {tab === 'shortcuts' && <ShortcutsPane />}
+        {tab === 'about' && <AboutPane />}
+      </div>
+    </>
+  );
+}
+
+function DrawerHead({ title, sub }: { title: string; sub: string }) {  const { t } = useTranslation();
   const closeDrawer = useApp((s) => s.closeDrawer);
   return (
     <div className="drawer-head">
@@ -1414,26 +1495,20 @@ function SettingsPanel() {
   );
 }
 
-function AboutPanel() {
+function AboutPane() {
   const { t } = useTranslation();
   return (
-    <>
-      <DrawerHead
-        title={t('about.title', { product: PRODUCT_NAME })}
-        sub={t('about.sub', { product: PRODUCT_NAME, version: __APP_VERSION__ })}
-      />
-      <div className="drawer-body">
-        <div className="about-brand">
-          <BrandMark size={38} />
-          <div>
-            <h3>{PRODUCT_NAME}</h3>
-            <p>{t('about.tagline')}</p>
-          </div>
+    <div className="drawer-body" data-testid="about-pane">
+      <div className="about-brand">
+        <BrandMark size={38} />
+        <div>
+          <h3>{PRODUCT_NAME}</h3>
+          <p>{t('about.tagline')}</p>
         </div>
-        <div className="drawer-note">{t('about.note')}</div>
-        <div className="drawer-note">{t('about.internalName', { name: 'renomio-core' })}</div>
       </div>
-    </>
+      <div className="drawer-note">{t('about.note')}</div>
+      <div className="drawer-note">{t('about.internalName', { name: 'renomio-core' })}</div>
+    </div>
   );
 }
 

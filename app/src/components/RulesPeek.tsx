@@ -4,16 +4,16 @@ import { useApp } from '../store';
 import { RulesPanel } from './RulesPanel';
 
 /**
- * 是否有模态/抽屉挡在上面。设置、预览、方案、命令、快照、快捷键、元数据、失败清单、
+ * 是否有模态/抽屉挡在上面。设置、信息抽屉、预览、方案、快照、元数据、失败清单、
  * 批量计划都算：模态期间背景层不接收指针、不该有任何东西再浮到它之上。
  */
 function selectModalOpen(s: {
-  drawer: unknown; previewOpen: boolean; plansOpen: boolean; commandsOpen: boolean; snapshotOpen: boolean;
-  shortcutOpen: boolean; planDialog: unknown; metadata: { open: boolean }; metaEditor: { open: boolean };
+  drawer: unknown; previewOpen: boolean; plansOpen: boolean; snapshotOpen: boolean;
+  planDialog: unknown; metadata: { open: boolean }; metaEditor: { open: boolean };
   failureReport: unknown;
 }): boolean {
   return Boolean(
-    s.drawer || s.previewOpen || s.plansOpen || s.commandsOpen || s.snapshotOpen || s.shortcutOpen
+    s.drawer || s.previewOpen || s.plansOpen || s.snapshotOpen
     || s.planDialog || s.metadata.open || s.metaEditor.open || s.failureReport,
   );
 }

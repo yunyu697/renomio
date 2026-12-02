@@ -449,6 +449,64 @@ body {
   overflow: hidden;
 }
 
+/* 信息抽屉（1.4.8）：命令 / 快捷键 / 关于 三页签。
+   比「关于」旧侧板宽 120px——命令列表一行要放下名称、元信息与三枚行内按钮；
+   头、页签、脚固定，只有中间内容区滚动。 */
+.drawer.drawer-info {
+  width: 560px;
+}
+
+.drawer-tabs {
+  display: flex;
+  gap: var(--ds-space-5);
+  padding: 0 var(--ds-space-6);
+  border-bottom: 1px solid var(--ds-color-line);
+  flex: 0 0 auto;
+}
+
+.drawer-tab {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: var(--ds-space-3) 0 calc(var(--ds-space-3) - 2px);
+  font-family: inherit;
+  font-size: var(--ds-font-size-12);
+  line-height: var(--ds-leading-base);
+  color: var(--ds-color-text-2);
+  cursor: pointer;
+}
+
+.drawer-tab:hover {
+  color: var(--ds-color-text);
+}
+
+.drawer-tab.on {
+  color: var(--ds-color-accent);
+  border-bottom-color: var(--ds-color-accent);
+  font-weight: 600;
+}
+
+.drawer-tab:focus-visible {
+  outline: 2px solid var(--ds-color-accent);
+  outline-offset: 2px;
+  border-radius: var(--ds-radius-sm);
+}
+
+.drawer-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-panel > .drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
 .drawer-head {
   display: flex;
   align-items: flex-start;
@@ -893,7 +951,7 @@ body {
    抽屉是 max-width: 92vw，窄窗时按实际宽度让位，左右至少留一个自身的边距 */
 
 .toast-host[data-drawer="1"] {
-  --drawer-w: min(440px, 92vw);
+  --drawer-w: min(560px, 92vw);
   right: calc(var(--drawer-w) + var(--ds-space-6));
   width: min(420px, calc(100vw - var(--drawer-w) - 2 * var(--ds-space-6)));
 }

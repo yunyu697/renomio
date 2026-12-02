@@ -72,8 +72,11 @@ check('输入框 Enter 执行、Esc 清空', pathBar.includes("event.key === 'En
 check('两个输入框都接了键盘约定', (pathBar.match(/keyInFilter\(e,/g) ?? []).length === 2);
 check('按钮文案走五语种键 path.applyFilter', pathBar.includes("t('path.applyFilter')"));
 
-const more = read('src/components/ToolbarMore.tsx');
-check('更多菜单不再放筛选项', !more.includes('filter-files'));
+// 1.4.8：下拉「更多」菜单整体换成信息抽屉，筛选更不可能被塞进去；从两个入口都查一遍
+const infoButton = read('src/components/ToolbarInfo.tsx');
+const infoDrawer = read('src/components/Drawer.tsx');
+check('信息按钮不带筛选项', !infoButton.includes('filter-files'));
+check('信息抽屉三个页签不带筛选项', !infoDrawer.includes('filter-files'));
 
 const store = read('src/store.ts');
 check('store 执行筛选走纯函数层', store.includes('applyPatternFilter'));

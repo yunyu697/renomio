@@ -428,9 +428,20 @@ fn privilege_info(core: tauri::State<'_, Core>) -> PrivilegeInfo {
 }
 
 /// 通过 `ShellExecuteW(runas)` 重建提权进程。返回 `Ok(false)` 表示用户取消了 UAC。
+///
+/// 1.4.8：新进程创建成功后，旧实例延迟 1.2s 自行退出。此前普通权限窗口会一直留在后台，
+/// 形成「两个窗口、只有一个能干活」的状态（每次提权重启都能复现）；列表在调用本命令前
+/// 已落盘并由一次性标记恢复，退出不会丢工作。延迟只为给提权实例留出建窗时间。
 #[tauri::command]
-fn relaunch_as_admin() -> Result<bool, String> {
-    relaunch_elevated()
+fn relaunch_as_admin(app: tauri::AppHandle) -> Result<bool, String> {
+    let started = relaunch_elevated()?;
+    if started {
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(1200));
+            app.exit(0);
+        });
+    }
+    Ok(started)
 }
 
 fn current_exe_string() -> Result<String, String> {

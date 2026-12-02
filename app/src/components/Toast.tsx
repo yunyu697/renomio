@@ -54,7 +54,7 @@ export function Toast() {
       className="toast-host"
       role="status"
       aria-live="polite"
-      data-drawer={drawer === 'about' ? '1' : '0'}
+      data-drawer={drawer === 'info' ? '1' : '0'}
       style={lift ? { bottom: `${lift}px` } : undefined}
     >
       <div className={`toast ${toast.kind}`} onClick={dismissToast} data-testid="toast">

@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-02T14:57:25.758Z",
+  "generatedAt": "2026-12-02T15:49:18.681Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：material",
-  "passed": 513,
+  "passed": 517,
   "failed": 0,
   "results": [
     {
@@ -106,7 +106,7 @@
       "layer": "UI",
       "name": "选中行高亮覆盖整行（无横向溢出，最后一列也在底色内）",
       "ok": true,
-      "detail": "{\"selected\":true,\"tableClient\":1304,\"tableScroll\":1304,\"rowClient\":1304,\"rowScroll\":1304,\"rowRight\":1390,\"lastRight\":1378,\"bg\":\"rgb(237, 241, 255)\"}"
+      "detail": "{\"selected\":true,\"tableClient\":1314,\"tableScroll\":1314,\"rowClient\":1314,\"rowScroll\":1314,\"rowRight\":1400,\"lastRight\":1388,\"bg\":\"rgb(237, 241, 255)\"}"
     },
     {
       "layer": "UI",
@@ -118,7 +118,7 @@
       "layer": "UI",
       "name": "状态列：表头文字与行内徽标左缘对齐（偏差 ≤1px）",
       "ok": true,
-      "detail": "textL=1288.00 chipL=1288.00 Δ=0.00"
+      "detail": "textL=1298.00 chipL=1298.00 Δ=0.00"
     },
     {
       "layer": "UI",
@@ -208,13 +208,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-12-02 22:53 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-12-02 23:45 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-02 22:53 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-02 23:45 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -346,7 +346,7 @@
       "layer": "UI",
       "name": "M3 属性页按设计稿：104×76 缩略图 + 概览/动作三栏，底部按钮完整可见",
       "ok": true,
-      "detail": "{\"thumb\":[104,76],\"columns\":\"104px 572px 238px\",\"barH\":170}"
+      "detail": "{\"thumb\":[104,76],\"columns\":\"104px 582px 238px\",\"barH\":170}"
     },
     {
       "layer": "UI",
@@ -502,7 +502,7 @@
       "layer": "UI",
       "name": "拖动表头调整列宽并持久化",
       "ok": true,
-      "detail": "379→419px, stored=419"
+      "detail": "385→425px, stored=425"
     },
     {
       "layer": "UI",
@@ -676,13 +676,13 @@
       "layer": "UI",
       "name": "记录窗与方案/快照同为居中工具窗（水平居中、720 宽、遮罩居中）",
       "ok": true,
-      "detail": "{\"left\":343,\"right\":1063,\"w\":720,\"vw\":1406,\"justify\":\"center\",\"radius\":\"14px\"}"
+      "detail": "{\"left\":348,\"right\":1068,\"w\":720,\"vw\":1416,\"justify\":\"center\",\"radius\":\"14px\"}"
     },
     {
       "layer": "UI",
       "name": "打开检查器 → 文件列表与规则链仍在同一屏（不整页替换工作台）",
       "ok": true,
-      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":966,\"mainWidth\":982,\"mainContentWidth\":966,\"below\":true,\"expanded\":\"true\"}"
+      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":976,\"mainWidth\":992,\"mainContentWidth\":976,\"below\":true,\"expanded\":\"true\"}"
     },
     {
       "layer": "UI",
@@ -694,7 +694,7 @@
       "layer": "UI",
       "name": "检查器是压在列表下方的底部抽屉（与内容列同宽、位于表格之下，不再占右栏 320px）",
       "ok": true,
-      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":966,\"mainWidth\":982,\"mainContentWidth\":966,\"below\":true,\"expanded\":\"true\"}"
+      "detail": "{\"scope\":\"详情\",\"count\":4,\"main\":true,\"rules\":true,\"width\":976,\"mainWidth\":992,\"mainContentWidth\":976,\"below\":true,\"expanded\":\"true\"}"
     },
     {
       "layer": "UI",
@@ -724,7 +724,7 @@
       "layer": "UI",
       "name": "1272 进热区即亮提示线：宽 3px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"3px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.891996,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"3px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.891967,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -800,9 +800,9 @@
     },
     {
       "layer": "UI",
-      "name": "1272 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
+      "name": "1272 收起先播退场再卸载：逐帧采到 8 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":7,\"last\":{\"t\":184,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.95,\"tx\":39,\"pe\":\"none\"},\"frames\":13}"
+      "detail": "{\"midFrames\":8,\"last\":{\"t\":195,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.98,\"tx\":29,\"pe\":\"none\"},\"frames\":13}"
     },
     {
       "layer": "UI",
@@ -845,6 +845,12 @@
       "name": "记录窗居中展开：提示条不预留侧栏空间（right ≈ 视口右缘 − space-6）",
       "ok": true,
       "detail": "vw=1440 pillRight=1424.0 data-drawer=0"
+    },
+    {
+      "layer": "UI",
+      "name": "信息抽屉（560px）展开：提示条让位到抽屉左侧，不与之重叠",
+      "ok": true,
+      "detail": "pillRight=864.0 drawerLeft=864.0 width=560 data-drawer=1"
     },
     {
       "layer": "UI",
@@ -1312,7 +1318,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "load_rule_history,plugin:event|listen,env_info,startup_report,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "load_rule_history,env_info,plugin:event|listen,startup_report,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -2056,7 +2062,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx69058k6\",\"jumpState\":{\"openId\":\"rmx69058k6\",\"detail\":1,\"focused\":\"rmx69058k6\"}}"
+      "detail": "{\"firstRuleId\":\"rmx6auv686\",\"jumpState\":{\"openId\":\"rmx6auv686\",\"detail\":1,\"focused\":\"rmx6auv686\"}}"
     },
     {
       "layer": "UI",
@@ -2108,9 +2114,27 @@
     },
     {
       "layer": "UI",
-      "name": "更多菜单：命令 / 快捷键 / 关于三项，不再塞筛选与设置",
+      "name": "信息抽屉：一个 info 按钮取代「更多」菜单，三个页签并列且只有一个选中",
       "ok": true,
-      "detail": "{\"filterItem\":0,\"settingsItem\":0,\"settingsButton\":1,\"aboutItem\":1,\"items\":3}"
+      "detail": "{\"hasMenu\":0,\"hasMenuPanel\":0,\"infoButton\":1,\"settingsButton\":1,\"tabs\":3,\"labels\":[\"Commands\",\"Shortcuts\",\"About\"],\"selected\":1,\"rightAligned\":true,\"width\":560,\"maskJustify\":\"flow-end\",\"filterItem\":0,\"lang\":\"en-US\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "信息抽屉：右侧贴边 560px（不是居中模态），三页签为命令 / 快捷键 / 关于",
+      "ok": true,
+      "detail": "560px right=true flow-end en-US Commands/Shortcuts/About"
+    },
+    {
+      "layer": "UI",
+      "name": "信息抽屉：点「关于」只切换面板，命令面板卸载",
+      "ok": true,
+      "detail": "{\"tab\":\"about\",\"about\":true,\"commands\":false,\"selected\":\"true\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "信息抽屉：方向键切页签，焦点跟到新页签且只有一个进入 Tab 序列",
+      "ok": true,
+      "detail": "{\"tab\":\"shortcuts\",\"focused\":\"info-tab-shortcuts\",\"roving\":1}"
     },
     {
       "layer": "UI",
@@ -2518,7 +2542,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/2, 10:56 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/2, 11:48 PM\"}"
     },
     {
       "layer": "UI",
@@ -2596,7 +2620,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796223396856.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796226510283.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2806,7 +2830,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/2 22:56:473 条 · 仅映射预览还原删除"
+      "detail": "2026/12/2 23:48:403 条 · 仅映射预览还原删除"
     },
     {
       "layer": "UI",
@@ -2866,7 +2890,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-02 22:56 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-12-02 23:48 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",
@@ -3136,7 +3160,7 @@
     "20-legacy-import.png",
     "21-regex-backslash-ref.png",
     "21b-regex-nth-whole.png",
-    "22-commands-dialog.png",
+    "22-commands-pane.png",
     "23-case-protect.png",
     "24-toast-drawer.png",
     "25-meta-fields.png",

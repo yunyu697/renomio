@@ -273,6 +273,17 @@ async function main() {
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
 
     const send = (method, params = {}) => cdp.send(method, params, sessionId);
+    // 本机 Windows 关掉「显示动画」时，无头 Chrome 会跟随系统报 prefers-reduced-motion: reduce，
+    // 规则浮层的过渡整段变 none，动效用例就白测了。显式固定成 no-preference；
+    // 跨进程导航会丢掉这层覆盖，所以每次导航后都要重设一次（见 navigate）。
+    const noReduceMotion = () => send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+    });
+    const navigate = async (url) => {
+      await send('Page.navigate', { url });
+      await noReduceMotion();
+    };
+    await noReduceMotion();
     const evaluate = async (expression) => {
       const out = await send('Runtime.evaluate', {
         expression,
@@ -313,20 +324,26 @@ async function main() {
         el.click();
         return true;
       })()`);
-    /** 低频命令收进了工具栏「更多」菜单（HIG）：先开菜单再点条目；已开则直接复用 */
-    const openMoreMenu = async () => {
-      const menuOpen = () => evaluate(`Boolean(document.querySelector('[data-testid="toolbar-more-menu"]'))`);
-      const trigger = () => evaluate(`Boolean(document.querySelector('[data-testid="toolbar-more"]'))`);
-      if (await menuOpen()) return;
-      if (!(await trigger())) return;
-      await click('[data-testid="toolbar-more"]');
-      await sleep(100);
-      if (!(await menuOpen())) {
-        // 上一轮点开后残留的展开态会被同一个按钮收起，再点一次即可回到打开
-        await click('[data-testid="toolbar-more"]');
-        await sleep(100);
+    /**
+     * 1.4.8：工具栏末尾的「更多」菜单改成信息按钮，命令 / 快捷键 / 关于 收进右侧抽屉的三个页签。
+     * 抽屉按上次停留的页签打开，所以打开后必须显式点一次页签，不能依赖默认值。
+     */
+    const openInfo = async (tab = 'commands') => {
+      if (!(await evaluate(`Boolean(document.querySelector('.drawer-info'))`))) {
+        await click('[data-testid="toolbar-info"]');
       }
-      await waitFor(`document.querySelector('[data-testid="toolbar-more-menu"]')`, '工具栏「更多」菜单');
+      await waitFor(`document.querySelector('.drawer-info')`, '信息抽屉');
+      await click(`[data-testid="info-tab-${tab}"]`);
+      await waitFor(
+        `document.querySelector('[data-testid="info-panel"][data-info-tab="${tab}"]')`,
+        `信息抽屉·${tab} 页签`,
+      );
+    };
+    const closeInfo = async () => {
+      if (!(await evaluate(`Boolean(document.querySelector('.drawer-info'))`))) return;
+      // 用遮罩点击关闭（Esc 也可，但 pressKey 在本文件后面才定义，早期用例不能依赖它）
+      await evaluate(`document.querySelector('.drawer-mask')?.click()`);
+      await waitFor(`!document.querySelector('.drawer-info')`, '信息抽屉关闭');
     };
     const openSettings = async () => {
       await click('[data-testid="titlebar-settings"]');
@@ -433,7 +450,7 @@ async function main() {
     });
     await viewport(1440, 900, 1);
     dbg('navigate', `http://127.0.0.1:${HTTP_PORT}/index.html?lang=zh-CN`);
-    await send('Page.navigate', { url: `http://127.0.0.1:${HTTP_PORT}/index.html?lang=zh-CN` });
+    await navigate(`http://127.0.0.1:${HTTP_PORT}/index.html?lang=zh-CN`);
     try {
       await waitFor(`document.querySelector('.workspace') && document.querySelector('.empty-state')`, '应用首屏', 15000);
       dbg('first screen ready');
@@ -1093,10 +1110,10 @@ async function main() {
     await click('[data-testid="theme-system"]');
     await sleep(250);
     const storedTheme = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.theme`);
-    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await sleep(300);
     const sysDark = await evaluate(`document.documentElement.dataset.theme`);
-    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await sleep(300);
     const sysLight = await evaluate(`document.documentElement.dataset.theme`);
     check(
@@ -2765,6 +2782,31 @@ async function main() {
     await waitFor(`!document.querySelector('[data-testid="history-dialog"]')`, '历史窗关闭');
     await sleep(300);
 
+    // 信息抽屉仍贴右侧：提示条按 560px 让位，不能压住抽屉（P3 双实例之后抽屉唯一保留的侧板）
+    await openInfo('shortcuts');
+    await sleep(250);
+    await fireToast();
+    const toastWithInfo = await toastBox();
+    const infoDrawerBox = await evaluate(`(() => {
+      const el = document.querySelector('.drawer-info');
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { left: b.left, right: b.right, width: b.width };
+    })()`);
+    check(
+      'UI',
+      '信息抽屉（560px）展开：提示条让位到抽屉左侧，不与之重叠',
+      Boolean(toastWithInfo) && Boolean(infoDrawerBox)
+        && toastWithInfo.drawer === '1'
+        && Math.round(infoDrawerBox.width) === 560
+        && toastWithInfo.pillRight <= infoDrawerBox.left + 0.5,
+      toastWithInfo && infoDrawerBox
+        ? `pillRight=${toastWithInfo.pillRight.toFixed(1)} drawerLeft=${infoDrawerBox.left.toFixed(1)} width=${infoDrawerBox.width} data-drawer=${toastWithInfo.drawer}`
+        : '取不到提示条或抽屉',
+    );
+    await closeInfo();
+    await sleep(300);
+
     // 底部检查器展开：提示条不压住检查器
     await fireToast();
     const toastWithDock = await toastBox();
@@ -3854,7 +3896,7 @@ async function main() {
 
     // ---- 阶段 E：旧版数据迁移（一次性提示 + 设置里的手动导入入口） ----
     const migrationUrl = `http://127.0.0.1:${HTTP_PORT}/index.html?lang=zh-CN&migration=migrated`;
-    await send('Page.navigate', { url: migrationUrl });
+    await navigate(migrationUrl);
     await waitFor(`document.querySelector('[data-testid="migration-notice"]')`, '迁移完成提示', 12000);
     const migratedText = await textOf('[data-testid="migration-notice"]');
     check(
@@ -3867,7 +3909,7 @@ async function main() {
     await waitFor(`!document.querySelector('[data-testid="migration-notice"]')`, '迁移提示关闭', 5000);
     await shot('19-migration-notice-dismissed.png');
 
-    await send('Page.navigate', { url: migrationUrl });
+    await navigate(migrationUrl);
     await waitFor(`document.querySelector('[data-testid="add-files"]')`, '再次启动就绪', 10000);
     check(
       'UI',
@@ -3981,7 +4023,7 @@ async function main() {
     // 强制 ?lang= 覆盖系统语言；每次重新载入后加一批文件，确保表头与行真实渲染。
     // 规则链面板在窄窗/未固定时不渲染，语言标记改用始终可见的工具栏按钮文案
     for (const [lang, marker] of [['ja-JP', 'ファイル'], ['es-ES', 'Añadir archivos'], ['en-US', 'Add files']]) {
-      await send('Page.navigate', { url: `http://127.0.0.1:${HTTP_PORT}/index.html?lang=${lang}` });
+      await navigate(`http://127.0.0.1:${HTTP_PORT}/index.html?lang=${lang}`);
       await waitFor(`document.querySelector('.workspace')`, `${lang} 首屏`, 15000);
       await sleep(300);
       const langText = await evaluate(`document.body.textContent || ''`);
@@ -4433,9 +4475,7 @@ async function main() {
     // --- 1.9) 键位窗：列表 / 录制 / 冲突 / 生效 / 持久化 / 恢复默认 ---
     const shortcutValue = (id) => textOf(`[data-testid="shortcut-value-${id}"]`);
     const openShortcuts = async () => {
-      await openMoreMenu();
-      await click('[data-testid="open-shortcuts"]');
-      await waitFor(`document.querySelector('[data-testid="shortcut-dialog"]')`, '键位窗打开');
+      await openInfo('shortcuts');
     };
 
     await openShortcuts();
@@ -4476,7 +4516,7 @@ async function main() {
     );
 
     await pressKey('Escape');
-    const dialogAfterEsc = await evaluate(`Boolean(document.querySelector('[data-testid="shortcut-dialog"]'))`);
+    const dialogAfterEsc = await evaluate(`Boolean(document.querySelector('.drawer-info'))`);
     const undoAfterEsc = await shortcutValue('undo');
     check(
       'UI',
@@ -4486,14 +4526,14 @@ async function main() {
     );
 
     await pressKey('Escape');
-    await waitFor(`!document.querySelector('[data-testid="shortcut-dialog"]')`, 'Esc 关闭键位窗');
+    await waitFor(`!document.querySelector('.drawer-info')`, 'Esc 关闭键位窗');
 
     await reloadApp();
     await openShortcuts();
     const searchAfterReload = await shortcutValue('search');
     check('UI', '重启后自定义绑定保留（搜索 = Ctrl+Shift+K）', searchAfterReload === 'Ctrl+Shift+K', searchAfterReload);
     await pressKey('Escape');
-    await waitFor(`!document.querySelector('[data-testid="shortcut-dialog"]')`, '键位窗再次关闭');
+    await waitFor(`!document.querySelector('.drawer-info')`, '键位窗再次关闭');
 
     await evaluate(`document.activeElement && document.activeElement.blur()`);
     await pressKey('K', { ctrlKey: true });
@@ -4512,7 +4552,7 @@ async function main() {
     const resetSearch = await shortcutValue('search');
     check('UI', '恢复默认后搜索绑定回到 Ctrl+K', resetSearch === 'Ctrl+K', resetSearch);
     await pressKey('Escape');
-    await waitFor(`!document.querySelector('[data-testid="shortcut-dialog"]')`, '恢复默认后关闭键位窗');
+    await waitFor(`!document.querySelector('.drawer-info')`, '恢复默认后关闭键位窗');
     await evaluate(`document.activeElement && document.activeElement.blur()`);
     await pressKey('K', { ctrlKey: true });
     const resetFocus = await evaluate(`document.activeElement && document.activeElement.id`);
@@ -5477,23 +5517,86 @@ async function main() {
     }))()`);
     check('UI', '执行筛选：Esc 清空条件后按钮保留并置灰', escCleared.value === '' && escCleared.btn === 1 && escCleared.disabled === true, JSON.stringify(escCleared));
 
-    // 更多菜单不该再塞执行动作
-    await openMoreMenu();
-    const moreMenu = await evaluate(`(() => ({
-      filterItem: document.querySelectorAll('[data-testid="filter-files"]').length,
-      settingsItem: document.querySelectorAll('[data-testid="open-settings"]').length,
-      settingsButton: document.querySelectorAll('[data-testid="titlebar-settings"]').length,
-      aboutItem: document.querySelectorAll('[data-testid="open-about"]').length,
-      items: document.querySelectorAll('[data-testid="toolbar-more-menu"] .pop-item').length,
+    // 信息抽屉：命令 / 快捷键 / 关于三页签，不再有下拉菜单，也不再塞筛选与设置
+    await openInfo('commands');
+    // 抽屉有入场动画（fade + 位移），量几何前等它落位，否则读到的 right 是动画中途值
+    await sleep(420);
+    const infoShell = await evaluate(`(() => {
+      const drawer = document.querySelector('.drawer-info');
+      const tabs = [...document.querySelectorAll('.drawer-tabs [role="tab"]')];
+      const rect = drawer.getBoundingClientRect();
+      const mask = drawer.closest('.modal-mask');
+      const maskStyle = getComputedStyle(mask);
+      return {
+        hasMenu: document.querySelectorAll('[data-testid="toolbar-more"]').length,
+        hasMenuPanel: document.querySelectorAll('.pop-menu').length,
+        infoButton: document.querySelectorAll('[data-testid="toolbar-info"]').length,
+        settingsButton: document.querySelectorAll('[data-testid="titlebar-settings"]').length,
+        tabs: tabs.length,
+        labels: tabs.map((el) => el.textContent.trim()),
+        selected: tabs.filter((el) => el.getAttribute('aria-selected') === 'true').length,
+        rightAligned: Math.abs(rect.right - (window.innerWidth - 16)) <= 1,
+        width: Math.round(rect.width),
+        maskJustify: maskStyle.justifyContent,
+        filterItem: document.querySelectorAll('[data-testid="filter-files"]').length,
+        lang: document.documentElement.lang || 'zh-CN',
+      };
+    })()`);
+    // 前面的语种用例会把界面停在 en-US，页签文案按当前语种取期望值，不写死中文
+    const TAB_LABELS = {
+      'zh-CN': '命令/快捷键/关于',
+      'zh-TW': '命令/快速鍵/關於',
+      'en-US': 'Commands/Shortcuts/About',
+      'ja-JP': 'コマンド/ショートカット/概要',
+      'es-ES': 'Comandos/Atajos/Acerca de',
+    };
+    const expectTabs = TAB_LABELS[infoShell.lang] || TAB_LABELS['zh-CN'];
+    check(
+      'UI',
+      '信息抽屉：一个 info 按钮取代「更多」菜单，三个页签并列且只有一个选中',
+      infoShell.hasMenu === 0 && infoShell.hasMenuPanel === 0 && infoShell.infoButton === 1
+        && infoShell.settingsButton === 1 && infoShell.tabs === 3 && infoShell.selected === 1
+        && infoShell.filterItem === 0,
+      JSON.stringify(infoShell),
+    );
+    check(
+      'UI',
+      '信息抽屉：右侧贴边 560px（不是居中模态），三页签为命令 / 快捷键 / 关于',
+      infoShell.rightAligned && infoShell.width === 560 && String(infoShell.maskJustify).endsWith('end')
+        && infoShell.labels.join('/') === expectTabs,
+      `${infoShell.width}px right=${infoShell.rightAligned} ${infoShell.maskJustify} ${infoShell.lang} ${infoShell.labels.join('/')}`,
+    );
+
+    // 页签交互：点击换页、方向键换页都只换面板不换容器
+    await click('[data-testid="info-tab-about"]');
+    await waitFor(`document.querySelector('[data-testid="about-pane"]')`, '关于页签');
+    const afterAboutTab = await evaluate(`(() => ({
+      tab: document.querySelector('[data-testid="info-panel"]').getAttribute('data-info-tab'),
+      about: !!document.querySelector('[data-testid="about-pane"]'),
+      commands: !!document.querySelector('[data-testid="commands-pane"]'),
+      selected: document.querySelector('[data-testid="info-tab-about"]').getAttribute('aria-selected'),
     }))()`);
     check(
       'UI',
-      '更多菜单：命令 / 快捷键 / 关于三项，不再塞筛选与设置',
-      moreMenu.filterItem === 0 && moreMenu.settingsItem === 0 && moreMenu.settingsButton === 1
-        && moreMenu.aboutItem === 1 && moreMenu.items === 3,
-      JSON.stringify(moreMenu),
+      '信息抽屉：点「关于」只切换面板，命令面板卸载',
+      afterAboutTab.tab === 'about' && afterAboutTab.about && !afterAboutTab.commands && afterAboutTab.selected === 'true',
+      JSON.stringify(afterAboutTab),
     );
-    await click('[data-testid="toolbar-more"]');
+    // 页签的键盘操作挂在 tablist 上，事件必须从页签自己发出（pressKey 打在 window 上，够不到）
+    await keyOn('[data-testid="info-tab-about"]', 'ArrowLeft');
+    await waitFor(`document.querySelector('[data-testid="info-panel"][data-info-tab="shortcuts"]')`, '方向键切到快捷键页签');
+    const afterArrow = await evaluate(`(() => ({
+      tab: document.querySelector('[data-testid="info-panel"]').getAttribute('data-info-tab'),
+      focused: document.activeElement?.getAttribute('data-testid') || '',
+      roving: document.querySelectorAll('.drawer-tab[tabindex="0"]').length,
+    }))()`);
+    check(
+      'UI',
+      '信息抽屉：方向键切页签，焦点跟到新页签且只有一个进入 Tab 序列',
+      afterArrow.tab === 'shortcuts' && afterArrow.focused === 'info-tab-shortcuts' && afterArrow.roving === 1,
+      JSON.stringify(afterArrow),
+    );
+    await closeInfo();
     await sleep(200);
 
     // ---- 对照表（map 规则）：新增类型 → 整段映射 → 条目计数 → 坏行拦下 ----
@@ -6277,10 +6380,8 @@ async function main() {
     await addRuleType('replace');
     await setInput('[data-testid="replace-find"]', 'logo');
     await setInput('[data-testid="replace-with"]', 'LOGO');
-    await click('[data-testid="toolbar-more"]');
-    await waitFor(`document.querySelector('[data-testid="open-commands"]')`, '更多菜单·命令项', 6000);
-    await click('[data-testid="open-commands"]');
-    await waitFor(`document.querySelector('[data-testid="commands-dialog"]')`, '命令列表对话框', 6000);
+    await openInfo('commands');
+    await waitFor(`document.querySelector('[data-testid="commands-pane"]')`, '命令页签', 6000);
     const cmdEmpty = await countOf('[data-testid="commands-empty"]');
     check('UI', '命令列表首次打开为空态（提示先排规则链再保存）', cmdEmpty === 1, `empty=${cmdEmpty}`);
 
@@ -6305,7 +6406,7 @@ async function main() {
         && ['skip', 'suffix', 'overwrite'].includes(cmdItem.policy) && cmdItem.meta.includes('1'),
       JSON.stringify(cmdItem),
     );
-    await shot('22-commands-dialog.png');
+    await shot('22-commands-pane.png');
 
     // 持久化：重载后命令仍在（localStorage）
     await evaluate('location.reload()');
@@ -6316,10 +6417,8 @@ async function main() {
     await click('[data-testid="add-files"]');
     await waitFor(`document.querySelectorAll('.trow').length >= 3`, '重新添加后的列表', 10000);
     await sleep(600);
-    await click('[data-testid="toolbar-more"]');
-    await waitFor(`document.querySelector('[data-testid="open-commands"]')`, '更多菜单·命令项（重载后）', 6000);
-    await click('[data-testid="open-commands"]');
-    await waitFor(`document.querySelector('[data-testid="commands-dialog"]')`, '命令列表对话框（重载后）', 6000);
+    await openInfo('commands');
+    await waitFor(`document.querySelector('[data-testid="commands-pane"]')`, '命令页签（重载后）', 6000);
     const cmdPersisted = await countOf('[data-testid="commands-item"]');
     check('UI', '命令重载后仍在（写入本地存储，不是会话内存）', cmdPersisted === 1, `items=${cmdPersisted}`);
 
@@ -6342,7 +6441,7 @@ async function main() {
     await waitFor(`document.querySelector('[data-testid="preview-confirm"]')`, '命令运行后的预览确认', 8000);
     await sleep(800);
     const runState = await evaluate(`({
-      dialog: !!document.querySelector('[data-testid="commands-dialog"]'),
+      dialog: !!document.querySelector('[data-testid="commands-pane"]'),
       preview: !!document.querySelector('[data-testid="preview-confirm"]') || !!document.querySelector('[data-testid="preview-row"]'),
       rows: document.querySelectorAll('[data-testid="preview-row"]').length,
       summary: document.querySelector('[data-testid="preview-summary"]')?.textContent || '',
@@ -6365,10 +6464,8 @@ async function main() {
     await evaluate(`document.querySelector('.modal-mask')?.click()`);
     await waitFor(`!document.querySelector('[data-testid="preview-confirm"]')`, '预览确认关闭', 4000);
     await sleep(500);
-    await click('[data-testid="toolbar-more"]');
-    await waitFor(`document.querySelector('[data-testid="open-commands"]')`, '更多菜单·命令项（运行后）', 6000);
-    await click('[data-testid="open-commands"]');
-    await waitFor(`document.querySelector('[data-testid="commands-dialog"]')`, '命令列表对话框（运行后）', 6000);
+    await openInfo('commands');
+    await waitFor(`document.querySelector('[data-testid="commands-pane"]')`, '命令页签（运行后）', 6000);
     const afterRun = await evaluate(`(() => {
       const el = document.querySelector('[data-testid="commands-item"]');
       return el ? { runs: el.getAttribute('data-command-runs'), meta: el.querySelector('[data-testid="commands-meta"]')?.textContent || '' } : null;
@@ -6387,7 +6484,7 @@ async function main() {
     })`);
     check('UI', '删除命令 → 列表回到空态且本地存储同步清空', cmdAfterDelete.items === 0 && cmdAfterDelete.empty === 1 && (cmdAfterDelete.stored === '[]' || cmdAfterDelete.stored === null), JSON.stringify(cmdAfterDelete));
     await evaluate(`document.querySelector('.modal-mask')?.click()`);
-    await waitFor(`!document.querySelector('[data-testid="commands-dialog"]')`, '命令列表关闭', 4000);
+    await waitFor(`!document.querySelector('[data-testid="commands-pane"]')`, '命令列表关闭', 4000);
     await sleep(400);
 
     // --- alpha10：列表手动顺序 / 重名 / 重复添加 / 属性编辑 ---
@@ -6926,7 +7023,7 @@ async function main() {
 
     // --- 快照：生成（哈希默认关）/ 预览 / 冲突跳过不覆盖 / 还原可撤销 ---
     await evaluate('localStorage.clear()');
-    await send('Page.navigate', { url: `http://127.0.0.1:${HTTP_PORT}/index.html?lang=zh-CN` });
+    await navigate(`http://127.0.0.1:${HTTP_PORT}/index.html?lang=zh-CN`);
     await waitFor(`document.querySelector('.win')`, '快照测试重载', 15000);
     await sleep(400);
     await click('[data-testid="add-files"]');

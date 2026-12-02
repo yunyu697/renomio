@@ -57,7 +57,7 @@ export function FailureDialog() {
               <span>{t('failure.file')}</span><span>{t('failure.reason')}</span><span>{t('failure.action')}</span><span />
             </div>
             {report.items.map((item) => {
-              const info = explainFailure(item.code, item.reason);
+              const info = explainFailure(item.code, item.reason, { elevated });
               return (
                 <div className="mini-row" key={item.id} data-testid="failure-item" data-code={info.code}>
                   <span className="n old" title={item.source}>{baseName(item.source)}</span>

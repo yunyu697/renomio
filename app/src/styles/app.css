@@ -350,8 +350,7 @@ html[data-theme="dark"] .brand-mark {
 
 :is(button, label, .menuitem, .trow):hover .kbd,
 :is(button, label, .menuitem, .trow):focus-visible .kbd,
-:is(button, label, .menuitem, .trow):focus-within .kbd,
-.shortcut-dialog .kbd {
+:is(button, label, .menuitem, .trow):focus-within .kbd {
   opacity: 1;
 }
 
@@ -361,12 +360,7 @@ html[data-theme="dark"] .brand-mark {
   }
 }
 
-/* ---------------- 键位窗 ---------------- */
-
-.shortcut-dialog {
-  width: 520px;
-  max-width: calc(100vw - 32px);
-}
+/* ---------------- 键位列表（信息抽屉·快捷键页签） ---------------- */
 
 .shortcut-row {
   display: flex;
@@ -2048,21 +2042,24 @@ html[data-theme="dark"] .brand-mark {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* 时长变量归零：JS 按变量算卸载时机，这里改 0 就等于「直接收起」，不会留一段看不见但还在场的空壳 */
-  .rules-peek {
+  /* 时长变量归零：JS 按变量算卸载时机，这里改 0 就等于「直接收起」，不会留一段看不见但还在场的空壳。
+     选择器必须压过皮肤覆盖（hig/fluent/material-refresh.css 用 html[data-ui=…] .rules-peek 写时长，
+     且这些文件在 app.css 之后加载），所以把 [data-ui] 写两遍抬一级特异性，顺序不再是决定因素；
+     否则系统关动画时过渡已是 none、变量却仍是 260ms，收起后空壳多留 260ms。 */
+  html[data-ui][data-ui] .rules-peek {
     --peek-enter-ms: 0ms;
     --peek-enter-fade-ms: 0ms;
     --peek-exit-ms: 0ms;
     --peek-exit-fade-ms: 0ms;
   }
 
-  .rules-peek-panel,
-  .rules-peek-panel.entered {
+  html[data-ui][data-ui] .rules-peek-panel,
+  html[data-ui][data-ui] .rules-peek-panel.entered {
     transition: none;
   }
 
-  .rules-peek-panel::before,
-  .rules-peek-panel::after {
+  html[data-ui][data-ui] .rules-peek-panel::before,
+  html[data-ui][data-ui] .rules-peek-panel::after {
     transition: none;
   }
 }
@@ -4438,48 +4435,6 @@ body.marquee-active * {
 
 .toolbar .divider {
   display: none;
-}
-
-.tb-more {
-  flex: 0 0 auto;
-}
-
-/* 弹出菜单：与布局菜单同一套面板语言，图标 + 单行标签 */
-
-.pop-menu {
-  position: fixed;
-  z-index: 72;
-  min-width: 208px;
-  padding: var(--ds-space-2);
-  background: var(--ds-color-surface);
-  border: 1px solid var(--ds-color-line);
-  border-radius: var(--ds-radius-role-card);
-  box-shadow: var(--ds-elevation-3);
-}
-
-.pop-item {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-role-control);
-  width: 100%;
-  height: var(--ds-control-h-md);
-  padding: 0 var(--ds-space-role-control);
-  border: 0;
-  border-radius: var(--ds-radius-sm);
-  background: transparent;
-  color: var(--ds-color-text);
-  font-family: inherit;
-  font-size: var(--ds-type-role-body);
-  text-align: left;
-  cursor: pointer;
-}
-
-.pop-item:hover {
-  background: var(--ds-color-hover);
-}
-
-.pop-item svg {
-  flex: 0 0 auto; color: var(--ds-color-text-2);
 }
 
 /* 执行条：状态段落与动作之间用分隔点，不再单占一条底栏 */

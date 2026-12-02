@@ -22,10 +22,8 @@ import { MetaEditDialog } from './components/MetaEditDialog';
 import { Nav } from './components/Nav';
 import { PlanDialog } from './components/PlanDialog';
 import { PlansDialog } from './components/PlansDialog';
-import { CommandsDialog } from './components/CommandsDialog';
 import { PathBar } from './components/PathBar';
 import { PreviewDialog } from './components/PreviewDialog';
-import { ShortcutDialog } from './components/ShortcutDialog';
 import { SnapshotDialog } from './components/SnapshotDialog';
 import { RulesPanel } from './components/RulesPanel';
 import { RulesPeek, rulesPeekControl } from './components/RulesPeek';
@@ -58,8 +56,8 @@ export function App() {
   const rules = useApp((s) => s.rules);
   const modalOpen = useApp((s) => !!(
     s.previewOpen || s.metadata.open || s.metaEditor.open ||
-    s.planDialog || s.plansOpen || s.commandsOpen || s.snapshotOpen ||
-    s.failureReport || s.drawer || s.shortcutOpen
+    s.planDialog || s.plansOpen || s.snapshotOpen ||
+    s.failureReport || s.drawer
   ));
 
   /** 模态打开后把焦点送进最上层弹窗；Tab 由下面的全局 keydown 限制在层内。 */
@@ -384,34 +382,8 @@ export function App() {
       // 中文输入法组字期间（含 macOS 输入法拦截的 ⌘ 组合）不当作快捷键，避免抢字
       if (e.isComposing || e.keyCode === 229) return;
       const state = useApp.getState();
-      // 键位窗打开时由其自行处理 Esc 与录制；Tab 仍要留在窗内，避免焦点跑到背后的工作台
-      if (state.shortcutOpen) {
-        if (e.key === 'Tab') {
-          const masks = document.querySelectorAll<HTMLElement>('.modal-mask');
-          const root = masks[masks.length - 1];
-          if (root) {
-            const focusable = Array.from(root.querySelectorAll<HTMLElement>(
-              'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
-            )).filter((el) => el.offsetParent !== null);
-            if (!focusable.length) {
-              e.preventDefault();
-              root.focus();
-            } else {
-              const first = focusable[0];
-              const last = focusable[focusable.length - 1];
-              const active = document.activeElement;
-              if (e.shiftKey && (active === first || !root.contains(active))) {
-                e.preventDefault();
-                last.focus();
-              } else if (!e.shiftKey && (active === last || !root.contains(active))) {
-                e.preventDefault();
-                first.focus();
-              }
-            }
-          }
-        }
-        return;
-      }
+      // 快捷键录制中：按键只由录制器接管（Esc 取消、组合键落值），全局快捷键一律让位
+      if (state.shortcutRecording) return;
       // 任何模态层打开时，全局快捷键都让位；Esc 只负责从最上层往下关，Tab 留在层内。
       if (modalOpen) {
         const masks = document.querySelectorAll<HTMLElement>('.modal-mask');
@@ -443,7 +415,6 @@ export function App() {
           else if (state.metaEditor.open) state.closeMetaEditor();
           else if (state.planDialog) state.closePlanDialog();
           else if (state.plansOpen) state.closePlans();
-          else if (state.commandsOpen) state.closeCommands();
           else if (state.snapshotOpen) state.closeSnapshots();
           else if (state.failureReport) state.closeFailureReport();
           else if (state.drawer) state.closeDrawer();
@@ -601,9 +572,7 @@ export function App() {
       <MetaEditDialog />
       <PlanDialog />
       <PlansDialog />
-      <CommandsDialog />
       <SnapshotDialog />
-      <ShortcutDialog />
       <Drawer />
       <Toast />
 

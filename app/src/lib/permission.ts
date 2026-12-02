@@ -25,18 +25,29 @@ const CODES: FailureCode[] = [
   'access-denied', 'in-use', 'readonly', 'not-found', 'conflict', 'path-too-long', 'invalid-name', 'io-error',
 ];
 
-export function explainFailure(code: string | undefined, reason: string): FailureExplanation {
+/**
+ * 参数 `opts.elevated`：当前已是管理员权限时，`access-denied` 不能再建议「改用管理员重启」
+ * ——那是一条已经走完、仍然失败的路（显式 DENY ACE / 占用 / 安全软件都会这样）。
+ * 文案改为指向真正可查的地方：文件安全属性里的拒绝条目与占用进程。
+ */
+export function explainFailure(
+  code: string | undefined,
+  reason: string,
+  opts?: { elevated?: boolean },
+): FailureExplanation {
   const key = (code && code in ADMIN_HELP ? code : 'io-error') as FailureCode;
-  const detailKey = {
-    'access-denied': 'permission.accessDeniedDetail',
-    'in-use': 'permission.inUseDetail',
-    readonly: 'permission.readonlyDetail',
-    'not-found': 'permission.notFoundDetail',
-    conflict: 'permission.conflictDetail',
-    'path-too-long': 'permission.pathTooLongDetail',
-    'invalid-name': 'permission.invalidNameDetail',
-    'io-error': 'permission.ioErrorDetail',
-  }[key];
+  const detailKey = key === 'access-denied' && opts?.elevated
+    ? 'permission.accessDeniedDetailElevated'
+    : {
+      'access-denied': 'permission.accessDeniedDetail',
+      'in-use': 'permission.inUseDetail',
+      readonly: 'permission.readonlyDetail',
+      'not-found': 'permission.notFoundDetail',
+      conflict: 'permission.conflictDetail',
+      'path-too-long': 'permission.pathTooLongDetail',
+      'invalid-name': 'permission.invalidNameDetail',
+      'io-error': 'permission.ioErrorDetail',
+    }[key];
   const titleKey = {
     'access-denied': 'permission.accessDenied',
     'in-use': 'permission.inUse',
