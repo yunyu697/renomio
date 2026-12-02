@@ -10,7 +10,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   language: 'system',
   strictWindowsNames: true,
   readonlySkip: false,
-  autoPreview: true,
   conflictPolicy: 'skip',
   alwaysAdmin: false,
   replaceInvalid: false,
@@ -52,7 +51,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     sizes: {},
     compactOpen: false,
   },
-  inspectorOpen: false,
 };
 
 export const settingsStore = createSettings<AppSettings>({

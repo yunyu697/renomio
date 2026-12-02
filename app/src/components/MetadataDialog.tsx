@@ -2,7 +2,7 @@ import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import { Icon } from './Icon';
 
-/** 只读元数据弹窗：任何字段都只展示，不提供写入入口。 */
+/** 元数据弹窗：字段本体只读，底部提供「编辑属性」入口跳转到可写表单。 */
 export function MetadataDialog() {
   const { t } = useTranslation();
   const metadata = useApp((s) => s.metadata);
@@ -22,7 +22,7 @@ export function MetadataDialog() {
 
   return (
     <div className="modal-mask" onClick={close}>
-      <div className="dialog dialog-meta" data-testid="metadata-dialog" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog dialog-meta" role="dialog" aria-modal="true" aria-label={t('meta.title')} data-testid="metadata-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="dialog-head">
           <h4>
             <Icon name="info" size={16} style={{ color: 'var(--ds-color-accent)' }} />

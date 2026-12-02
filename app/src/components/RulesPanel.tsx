@@ -70,6 +70,7 @@ export function RulesPanel() {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [menuPos, setMenuPos] = useState<MenuPos | null>(null);
   const [activeItem, setActiveItem] = useState(0);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const conflicts = useMemo(
     () => analyzeConflicts(rules, includePattern, excludePattern),
@@ -436,7 +437,7 @@ export function RulesPanel() {
             {t('rules.add')}
           </button>
           {rules.length > 0 && (
-            <button className="btn-icon" type="button" data-testid="clear-rules" title={t('rules.clear')} onClick={clearRules}>
+            <button className="btn-icon" type="button" data-testid="clear-rules" title={t('rules.clear')} onClick={() => setConfirmClear(true)}>
               <Icon name="trash" size={14} />
             </button>
           )}
@@ -455,6 +456,26 @@ export function RulesPanel() {
           )}
         </div>
       </div>
+
+      {confirmClear && (
+        <div className="inline-confirm" data-testid="rules-clear-confirm" role="alertdialog" aria-modal="false" aria-label={t('rules.clearConfirm')}>
+          <span>{t('rules.clearConfirm', { count: rules.length })}</span>
+          <button className="mini" type="button" data-testid="rules-clear-cancel" onClick={() => setConfirmClear(false)}>
+            {t('common.cancel')}
+          </button>
+          <button
+            className="mini danger"
+            type="button"
+            data-testid="rules-clear-apply"
+            onClick={() => {
+              clearRules();
+              setConfirmClear(false);
+            }}
+          >
+            {t('rules.clearApply')}
+          </button>
+        </div>
+      )}
 
       <div className="rules-body">
         {conflicts.length > 0 && (

@@ -75,17 +75,17 @@ html[data-ui="material"] .titlebar .win-controls {
   gap: 2px;
 }
 
-html[data-ui="material"] .titlebar .win-controls span {
+html[data-ui="material"] .titlebar .win-controls button {
   width: 34px;
   height: 34px;
   border-radius: 999px;
 }
 
-html[data-ui="material"] .titlebar .win-controls span:hover {
+html[data-ui="material"] .titlebar .win-controls button:hover {
   background: var(--ds-color-surface-2);
 }
 
-html[data-ui="material"] .titlebar .win-controls span.close:hover {
+html[data-ui="material"] .titlebar .win-controls button.close:hover {
   background: var(--ds-color-danger-weak);
   color: var(--ds-color-danger);
 }
@@ -687,18 +687,9 @@ html[data-ui="material"] .dw-tag {
   font-size: 13px;
 }
 
-/* M3 宽窗命令条保留「方案 / 记录」，低频时按设计稿在 ≤1180 收起 */
-html[data-ui="material"] .toolbar .tb-hig-quick {
-  display: flex;
-}
+/* M3 左轨始终可见，方案/记录只保留左轨一个入口，不在命令条重复。 */
 
-@media (max-width: 1180px) {
-  html[data-ui="material"] .toolbar .tb-hig-quick {
-    display: none;
-  }
-}
-
-/* M3 检查器常驻底部，列表头不另设开关；关闭按钮由顶部收起箭头承担 */
+/* M3 检查器底部抽屉由 store.inspector.open 控制；列表头保留显式开关，关闭按钮由顶部收起箭头承担 */
 html[data-ui="material"] .list-actions [data-testid="inspector-toggle"],
 html[data-ui="material"] .inspector [data-testid="inspector-close"] {
   display: none;

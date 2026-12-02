@@ -56,6 +56,26 @@ export function App() {
   const [navExpanded, setNavExpanded] = useState(false);
   // 检查器已改为列表下方的底部抽屉，由 MainPane 自行渲染，App 不再在右栏挂载
   const rules = useApp((s) => s.rules);
+  const modalOpen = useApp((s) => !!(
+    s.previewOpen || s.metadata.open || s.metaEditor.open ||
+    s.planDialog || s.plansOpen || s.commandsOpen || s.snapshotOpen ||
+    s.failureReport || s.drawer || s.shortcutOpen
+  ));
+
+  /** 模态打开后把焦点送进最上层弹窗；Tab 由下面的全局 keydown 限制在层内。 */
+  useEffect(() => {
+    if (!modalOpen) return;
+    const id = requestAnimationFrame(() => {
+      const masks = document.querySelectorAll<HTMLElement>('.modal-mask');
+      const root = masks[masks.length - 1];
+      if (!root || root.contains(document.activeElement)) return;
+      const first = root.querySelector<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      );
+      (first ?? root).focus();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [modalOpen]);
   const layout = settings.layout;
   const sideView = layout.view === 'files-left' || layout.view === 'rules-left';
   const rulesFirst = layout.view === 'rules-left' || layout.view === 'rules-top';
@@ -112,7 +132,10 @@ export function App() {
         // 按指针位移增量调整，而不是拿指针绝对坐标重算宽度：
         // 分隔槽宽度、外边距随皮肤变化，绝对坐标会把「抓住分隔条」本身算成一次尺寸跳变。
         const delta = rulesFirst ? e.clientX - startX : startX - e.clientX;
-        last = clamp(presetSize + delta, 300, Math.max(300, Math.min(rect.width - 320, rect.width * 0.62)));
+        // 主表最小可用宽度：名称/位置/大小/时间/新名称/状态六列在 120px 位置列下约 706px，
+        // 留出分隔与滚动条余量后给 760px；规则链因此仍可拉到 612px 做两列，而主表不横向溢出。
+        const MIN_MAIN_PANE = 760;
+        last = clamp(presetSize + delta, 300, Math.max(300, Math.min(rect.width - MIN_MAIN_PANE, rect.width * 0.45)));
       } else {
         const delta = rulesFirst ? e.clientY - startY : startY - e.clientY;
         last = clamp(presetSize + delta, 180, Math.max(180, Math.min(rect.height - 240, rect.height * 0.7)));
@@ -361,8 +384,72 @@ export function App() {
       // 中文输入法组字期间（含 macOS 输入法拦截的 ⌘ 组合）不当作快捷键，避免抢字
       if (e.isComposing || e.keyCode === 229) return;
       const state = useApp.getState();
-      // 键位窗打开时由其自行处理 Esc 与录制，避免误触全局命令
-      if (state.shortcutOpen) return;
+      // 键位窗打开时由其自行处理 Esc 与录制；Tab 仍要留在窗内，避免焦点跑到背后的工作台
+      if (state.shortcutOpen) {
+        if (e.key === 'Tab') {
+          const masks = document.querySelectorAll<HTMLElement>('.modal-mask');
+          const root = masks[masks.length - 1];
+          if (root) {
+            const focusable = Array.from(root.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+            )).filter((el) => el.offsetParent !== null);
+            if (!focusable.length) {
+              e.preventDefault();
+              root.focus();
+            } else {
+              const first = focusable[0];
+              const last = focusable[focusable.length - 1];
+              const active = document.activeElement;
+              if (e.shiftKey && (active === first || !root.contains(active))) {
+                e.preventDefault();
+                last.focus();
+              } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+                e.preventDefault();
+                first.focus();
+              }
+            }
+          }
+        }
+        return;
+      }
+      // 任何模态层打开时，全局快捷键都让位；Esc 只负责从最上层往下关，Tab 留在层内。
+      if (modalOpen) {
+        const masks = document.querySelectorAll<HTMLElement>('.modal-mask');
+        const root = masks[masks.length - 1];
+        if (root && e.key === 'Tab') {
+          const focusable = Array.from(root.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+          )).filter((el) => el.offsetParent !== null);
+          if (!focusable.length) {
+            e.preventDefault();
+            root.focus();
+            return;
+          }
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          const active = document.activeElement;
+          if (e.shiftKey && (active === first || !root.contains(active))) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          if (state.previewOpen) state.closePreview();
+          else if (state.metadata.open) state.closeMetadata();
+          else if (state.metaEditor.open) state.closeMetaEditor();
+          else if (state.planDialog) state.closePlanDialog();
+          else if (state.plansOpen) state.closePlans();
+          else if (state.commandsOpen) state.closeCommands();
+          else if (state.snapshotOpen) state.closeSnapshots();
+          else if (state.failureReport) state.closeFailureReport();
+          else if (state.drawer) state.closeDrawer();
+        }
+        return;
+      }
       const mod = e.ctrlKey || e.metaKey;
       const maps = state.settings.shortcuts;
       if (!mod && !e.altKey) {

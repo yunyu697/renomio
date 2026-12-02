@@ -24,6 +24,8 @@ export function PlansDialog() {
   const [plans, setPlans] = useState<SavedPlan[]>([]);
   const [recent, setRecent] = useState<RecentItem[]>([]);
   const [name, setName] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<{ kind: 'plan' | 'recent'; id: string; name: string } | null>(null);
+  const [pendingLoad, setPendingLoad] = useState<{ name: string; rules: SavedPlan['rules'] } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -49,13 +51,34 @@ export function PlansDialog() {
   };
 
   const removePlan = (plan: SavedPlan) => {
-    setPlans(deletePlan(plan.id));
-    showToast('info', t('plans.deleted', { name: plan.name }));
+    setPendingDelete({ kind: 'plan', id: plan.id, name: plan.name });
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    if (pendingDelete.kind === 'plan') setPlans(deletePlan(pendingDelete.id));
+    else setRecent(removeRecentItem(pendingDelete.id));
+    showToast('info', t('plans.deleted', { name: pendingDelete.name }));
+    setPendingDelete(null);
+  };
+
+  const requestLoad = (planName: string, planRules: SavedPlan['rules']) => {
+    if (rules.length > 0) {
+      setPendingLoad({ name: planName, rules: planRules });
+      return;
+    }
+    loadSavedPlan(planName, planRules);
+  };
+
+  const confirmLoad = () => {
+    if (!pendingLoad) return;
+    loadSavedPlan(pendingLoad.name, pendingLoad.rules);
+    setPendingLoad(null);
   };
 
   const openRecent = (item: RecentItem) => {
     if (item.kind === 'plan') {
-      loadSavedPlan(item.name, item.rules);
+      requestLoad(item.name, item.rules);
       return;
     }
     setRecent(pushRecentDir(item.path));
@@ -64,13 +87,16 @@ export function PlansDialog() {
   };
 
   const removeRecent = (item: RecentItem) => {
-    setRecent(removeRecentItem(item.id));
-    showToast('info', t('plans.deleted', { name: item.kind === 'plan' ? item.name : baseName(item.path) }));
+    setPendingDelete({
+      kind: 'recent',
+      id: item.id,
+      name: item.kind === 'plan' ? item.name : baseName(item.path),
+    });
   };
 
   return (
     <div className="modal-mask" onClick={close}>
-      <div className="dialog dialog-plan" data-testid="plans-dialog" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog dialog-plan" role="dialog" aria-modal="true" aria-label={t('plans.title')} data-testid="plans-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="dialog-head">
           <h4>
             <Icon name="save" size={16} style={{ color: 'var(--ds-color-accent)' }} />
@@ -80,6 +106,28 @@ export function PlansDialog() {
         </div>
 
         <div className="dialog-body">
+          {pendingLoad && (
+            <div className="inline-confirm" data-testid="plans-load-confirm" role="alertdialog" aria-modal="false" aria-label={t('plans.loadConfirm')}>
+              <span>{t('plans.loadConfirm', { name: pendingLoad.name, count: rules.length })}</span>
+              <button className="mini" type="button" data-testid="plans-load-cancel" onClick={() => setPendingLoad(null)}>
+                {t('common.cancel')}
+              </button>
+              <button className="mini" type="button" data-testid="plans-load-apply" onClick={confirmLoad}>
+                {t('plans.load')}
+              </button>
+            </div>
+          )}
+          {pendingDelete && (
+            <div className="inline-confirm" data-testid="plans-delete-confirm" role="alertdialog" aria-modal="false" aria-label={t('plans.deleteConfirm')}>
+              <span>{t('plans.deleteConfirm', { name: pendingDelete.name })}</span>
+              <button className="mini" type="button" data-testid="plans-delete-cancel" onClick={() => setPendingDelete(null)}>
+                {t('common.cancel')}
+              </button>
+              <button className="mini danger" type="button" data-testid="plans-delete-apply" onClick={confirmDelete}>
+                {t('plans.delete')}
+              </button>
+            </div>
+          )}
           <label className="field-label" htmlFor="plans-name">{t('plans.name')}</label>
           <div className="plans-save">
             <input
@@ -107,7 +155,7 @@ export function PlansDialog() {
               <div className="plans-item" key={plan.id} data-testid="plans-item">
                 <span className="plans-item-name" title={plan.name}>{plan.name}</span>
                 <span className="plans-item-meta">{t('plans.ruleCount', { count: plan.rules.length })}</span>
-                <button className="mini" type="button" data-testid="plans-load" onClick={() => loadSavedPlan(plan.name, plan.rules)}>
+                <button className="mini" type="button" data-testid="plans-load" onClick={() => requestLoad(plan.name, plan.rules)}>
                   {t('plans.load')}
                 </button>
                 <button className="mini" type="button" data-testid="plans-delete" onClick={() => removePlan(plan)}>

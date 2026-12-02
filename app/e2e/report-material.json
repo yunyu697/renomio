@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-01T08:01:14.152Z",
+  "generatedAt": "2026-12-02T10:44:45.429Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：material",
-  "passed": 506,
+  "passed": 508,
   "failed": 0,
   "results": [
     {
@@ -208,13 +208,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-12-01 15:57 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-12-02 18:41 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-01 15:57 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-02 18:41 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -350,9 +350,9 @@
     },
     {
       "layer": "UI",
-      "name": "检查器折叠状态写入设置（重启后保持收起，不会再次自动展开）",
+      "name": "检查器开合不写入设置（重启统一收起，不自动展开）",
       "ok": true,
-      "detail": "false"
+      "detail": "undefined"
     },
     {
       "layer": "UI",
@@ -407,6 +407,12 @@
       "name": "元数据弹窗展示图片尺寸与只读标识",
       "ok": true,
       "detail": "只读元数据只读旧照片 001.jpg · D:\\e2e\\旅行\\旧照片 001.jpg图片JPEG 图像尺寸1920 × 1080 px文件大小2.3 MB未发现 EXIF 信息（可能是截图、导出图或已剥离元数据）本面板仅读取展示，不会修改文"
+    },
+    {
+      "layer": "UI",
+      "name": "方案导出有未保存名称时取消先确认（可返回继续编辑）",
+      "ok": true,
+      "detail": "{\"confirm\":1,\"stillOpen\":true}"
     },
     {
       "layer": "UI",
@@ -712,7 +718,7 @@
       "layer": "UI",
       "name": "1272 进热区即亮提示线：宽 3px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"3px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.851115,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"3px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.892003,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -766,7 +772,7 @@
       "layer": "UI",
       "name": "1272 收起先播退场再卸载：逐帧采到 8 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":8,\"last\":{\"t\":194,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.98,\"tx\":29,\"pe\":\"none\"},\"frames\":13}"
+      "detail": "{\"midFrames\":8,\"last\":{\"t\":195,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.98,\"tx\":29,\"pe\":\"none\"},\"frames\":13}"
     },
     {
       "layer": "UI",
@@ -806,9 +812,9 @@
     },
     {
       "layer": "UI",
-      "name": "右侧抽屉展开：提示条让位到抽屉左侧（矩形不相交）",
+      "name": "抽屉展开：提示条让位，矩形不相交",
       "ok": true,
-      "detail": "pillRight=984.0 drawerLeft=1000.0 drawerW=440 data-drawer=1"
+      "detail": "pill=564.0..984.0 drawer=16.0..456.0 data-drawer=1"
     },
     {
       "layer": "UI",
@@ -1196,9 +1202,9 @@
     },
     {
       "layer": "UI",
-      "name": "900 窄窗放不下全部列时文件表格出现横向滚动条（最后一列可滚到）",
+      "name": "900 窄窗仍保留全部七列；放得下不横向滚动，放不下时可滚到最后一列",
       "ok": true,
-      "detail": "{\"clientWidth\":783,\"scrollWidth\":948,\"scrollable\":true}"
+      "detail": "{\"table\":{\"clientWidth\":783,\"scrollWidth\":783,\"scrollable\":false},\"cols\":{\"count\":7,\"visible\":7}}"
     },
     {
       "layer": "UI",
@@ -1366,7 +1372,7 @@
       "layer": "UI",
       "name": "ja-JP：界面文案确实切换到目标语言",
       "ok": true,
-      "detail": "\n    Renomioファイルを追加フォルダーを追加プラン履歴プランを読み込みプランを保存元に戻すCtrl+Z追加順に"
+      "detail": "\n    Renomioファイルを追加フォルダーを追加プランを読み込みプランを保存元に戻すCtrl+Z追加順に戻すCtr"
     },
     {
       "layer": "UI",
@@ -1384,7 +1390,7 @@
       "layer": "UI",
       "name": "es-ES：界面文案确实切换到目标语言",
       "ok": true,
-      "detail": "\n    RenomioAñadir archivosAñadir carpetaPlanesHistorialImpo"
+      "detail": "\n    RenomioAñadir archivosAñadir carpetaImportar planGuarda"
     },
     {
       "layer": "UI",
@@ -1402,7 +1408,7 @@
       "layer": "UI",
       "name": "en-US：界面文案确实切换到目标语言",
       "ok": true,
-      "detail": "\n    RenomioAdd filesAdd folderPlansHistoryImport planSave p"
+      "detail": "\n    RenomioAdd filesAdd folderImport planSave planUndoCtrl+"
     },
     {
       "layer": "UI",
@@ -2020,7 +2026,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx4ep3um6\",\"jumpState\":{\"openId\":\"rmx4ep3um6\",\"detail\":1,\"focused\":\"rmx4ep3um6\"}}"
+      "detail": "{\"firstRuleId\":\"rmx5zz8iy6\",\"jumpState\":{\"openId\":\"rmx5zz8iy6\",\"detail\":1,\"focused\":\"rmx5zz8iy6\"}}"
     },
     {
       "layer": "UI",
@@ -2072,9 +2078,9 @@
     },
     {
       "layer": "UI",
-      "name": "更多菜单：不再有「筛选」与「设置」项，设置改由标题栏常驻按钮进入",
+      "name": "更多菜单：命令 / 快捷键 / 关于三项，不再塞筛选与设置",
       "ok": true,
-      "detail": "{\"filterItem\":0,\"settingsItem\":0,\"settingsButton\":1,\"items\":2}"
+      "detail": "{\"filterItem\":0,\"settingsItem\":0,\"settingsButton\":1,\"aboutItem\":1,\"items\":3}"
     },
     {
       "layer": "UI",
@@ -2482,7 +2488,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/1, 04:00 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/2, 06:43 PM\"}"
     },
     {
       "layer": "UI",
@@ -2560,13 +2566,19 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796112027233.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796208237893.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
       "name": "属性编辑：重新打开可见写入后的值",
       "ok": true,
       "detail": "{\"rereadTitle\":\"E2E 新标题\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "属性编辑有未保存勾选时关闭先确认（可取消返回编辑）",
+      "ok": true,
+      "detail": "{\"confirm\":1,\"cancel\":1,\"stillOpen\":true}"
     },
     {
       "layer": "UI",
@@ -2764,7 +2776,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/1 16:00:373 条 · 仅映射预览还原删除"
+      "detail": "2026/12/2 18:44:083 条 · 仅映射预览还原删除"
     },
     {
       "layer": "UI",
@@ -2824,7 +2836,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-01 16:00 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-12-02 18:44 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",
@@ -3032,9 +3044,9 @@
     },
     {
       "layer": "UI",
-      "name": "重启保持：检查器收起状态重载后仍保持，不会自动展开",
+      "name": "重启后检查器默认收起，不会自动展开",
       "ok": true,
-      "detail": "{\"stored\":false,\"closedAfterReload\":true}"
+      "detail": "{\"closedAfterReload\":true}"
     },
     {
       "layer": "UI",

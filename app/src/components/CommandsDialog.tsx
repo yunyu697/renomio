@@ -22,6 +22,8 @@ export function CommandsDialog() {
 
   const [commands, setCommands] = useState<SavedCommand[]>([]);
   const [name, setName] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<SavedCommand | null>(null);
+  const [pendingApply, setPendingApply] = useState<{ cmd: SavedCommand; run: boolean } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -50,18 +52,48 @@ export function CommandsDialog() {
   };
 
   const run = (cmd: SavedCommand) => {
+    if (rules.length > 0) {
+      setPendingApply({ cmd, run: true });
+      return;
+    }
     runCommand(cmd.name, cmd.rules, cmd.policy);
     setCommands(touchCommand(cmd.id));
   };
 
+  const requestApply = (cmd: SavedCommand) => {
+    if (rules.length > 0) {
+      setPendingApply({ cmd, run: false });
+      return;
+    }
+    applyCommand(cmd.name, cmd.rules, cmd.policy);
+  };
+
+  const confirmApply = () => {
+    if (!pendingApply) return;
+    const { cmd, run: shouldRun } = pendingApply;
+    if (shouldRun) {
+      runCommand(cmd.name, cmd.rules, cmd.policy);
+      setCommands(touchCommand(cmd.id));
+    } else {
+      applyCommand(cmd.name, cmd.rules, cmd.policy);
+    }
+    setPendingApply(null);
+  };
+
   const remove = (cmd: SavedCommand) => {
-    setCommands(deleteCommand(cmd.id));
-    showToast('info', t('commands.deleted', { name: cmd.name }));
+    setPendingDelete(cmd);
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    setCommands(deleteCommand(pendingDelete.id));
+    showToast('info', t('commands.deleted', { name: pendingDelete.name }));
+    setPendingDelete(null);
   };
 
   return (
     <div className="modal-mask" onClick={close}>
-      <div className="dialog dialog-plan" data-testid="commands-dialog" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog dialog-plan" role="dialog" aria-modal="true" aria-label={t('commands.title')} data-testid="commands-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="dialog-head">
           <h4>
             <Icon name="bolt" size={16} style={{ color: 'var(--ds-color-accent)' }} />
@@ -71,6 +103,28 @@ export function CommandsDialog() {
         </div>
 
         <div className="dialog-body">
+          {pendingApply && (
+            <div className="inline-confirm" data-testid="commands-apply-confirm" role="alertdialog" aria-modal="false" aria-label={t('commands.overwriteConfirm')}>
+              <span>{t('commands.overwriteConfirm', { name: pendingApply.cmd.name, count: rules.length })}</span>
+              <button className="mini" type="button" data-testid="commands-apply-cancel" onClick={() => setPendingApply(null)}>
+                {t('common.cancel')}
+              </button>
+              <button className="mini" type="button" data-testid="commands-apply-apply" onClick={confirmApply}>
+                {pendingApply.run ? t('commands.run') : t('commands.apply')}
+              </button>
+            </div>
+          )}
+          {pendingDelete && (
+            <div className="inline-confirm" data-testid="commands-delete-confirm" role="alertdialog" aria-modal="false" aria-label={t('commands.deleteConfirm')}>
+              <span>{t('commands.deleteConfirm', { name: pendingDelete.name })}</span>
+              <button className="mini" type="button" data-testid="commands-delete-cancel" onClick={() => setPendingDelete(null)}>
+                {t('common.cancel')}
+              </button>
+              <button className="mini danger" type="button" data-testid="commands-delete-apply" onClick={confirmDelete}>
+                {t('commands.delete')}
+              </button>
+            </div>
+          )}
           <label className="field-label" htmlFor="commands-name">{t('commands.name')}</label>
           <div className="plans-save">
             <input
@@ -103,7 +157,12 @@ export function CommandsDialog() {
               <div className="plans-item" key={cmd.id} data-testid="commands-item" data-command-name={cmd.name}
                 data-command-runs={cmd.runs} data-command-policy={cmd.policy}>
                 <span className="plans-item-name" title={cmd.name}>{cmd.name}</span>
-                <span className="plans-item-meta" data-testid="commands-meta">
+                <span className="plans-item-meta" data-testid="commands-meta" title={t('commands.meta', {
+                    count: cmd.rules.length,
+                    policy: t(`policy.${cmd.policy}`),
+                    runs: cmd.runs,
+                    at: stamp(cmd.lastRunAt),
+                  })}>
                   {t('commands.meta', {
                     count: cmd.rules.length,
                     policy: t(`policy.${cmd.policy}`),
@@ -111,7 +170,7 @@ export function CommandsDialog() {
                     at: stamp(cmd.lastRunAt),
                   })}
                 </span>
-                <button className="mini" type="button" data-testid="commands-apply" onClick={() => applyCommand(cmd.name, cmd.rules, cmd.policy)}>
+                <button className="mini" type="button" data-testid="commands-apply" onClick={() => requestApply(cmd)}>
                   {t('commands.apply')}
                 </button>
                 <button className="mini" type="button" data-testid="commands-run" onClick={() => run(cmd)}>

@@ -24,6 +24,7 @@ export function Toolbar() {
   const os = useApp((s) => s.env.os);
   const openDrawer = useApp((s) => s.openDrawer);
   const openPlans = useApp((s) => s.openPlans);
+  const openSnapshots = useApp((s) => s.openSnapshots);
   const batches = useApp((s) => s.batches);
   const entries = useApp((s) => s.entries);
   const manualOrder = useApp((s) => s.manualOrder);
@@ -69,7 +70,7 @@ export function Toolbar() {
           <Icon name="folder-plus" /><span className="btn-label">{t('toolbar.addFolder')}</span>
         </button>
       </div>
-      {(uiStyle === 'hig' || uiStyle === 'material') && (
+      {uiStyle === 'hig' && (
         <div className="tb-group tb-hig-quick">
           <button className="btn btn-ghost" type="button" data-testid="hig-plans" onClick={openPlans}>
             <Icon name="save" /><span className="btn-label">{t('nav.plan')}</span>
@@ -77,6 +78,9 @@ export function Toolbar() {
           <button className="btn btn-ghost" type="button" data-testid="hig-history" onClick={() => openDrawer('history')}>
             <Icon name="history" /><span className="btn-label">{t('nav.history')}</span>
             {batches.length > 0 && <span className="count">{batches.length}</span>}
+          </button>
+          <button className="btn btn-ghost" type="button" data-testid="hig-snapshot" onClick={() => void openSnapshots()}>
+            <Icon name="layers" /><span className="btn-label">{t('nav.snapshot')}</span>
           </button>
         </div>
       )}

@@ -5,7 +5,7 @@ import { useListSelection } from '../hooks/useListSelection';
 import { useRowDrag } from '../hooks/useRowDrag';
 import { useMarquee } from '../hooks/useMarquee';
 import { useListKeys } from '../hooks/useListKeys';
-import { formatSize, formatTime } from '../lib/format';
+import { formatSize, formatTime, baseName } from '../lib/format';
 import { fileKind } from '../lib/rules';
 import { fitColumnWidth, type FitSpec } from '../lib/columnFit';
 import { useTranslation } from '../i18n';
@@ -48,7 +48,7 @@ const COLUMN_DEFS: ColumnDef[] = [
 
 /** 窄窗时的列收敛：列顺序由用户决定，name 固定第一列；空间不足时从后往前收起。 */
 const COLUMN_ORDER_DEFAULT: ColumnKey[] = ['name', 'location', 'size', 'modified', 'newName', 'status'];
-const COLUMN_MIN: Record<ColumnKey, number> = { name: 160, location: 346, size: 62, modified: 92, newName: 140, status: 90 };
+const COLUMN_MIN: Record<ColumnKey, number> = { name: 160, location: 120, size: 62, modified: 92, newName: 140, status: 90 };
 /** 未设置自定义宽度时的弹性模板：文本列走 fr，数值/时间列定宽。 */
 const COLUMN_FLEX: Record<ColumnKey, string> = {
   name: 'minmax(160px, 2fr)',
@@ -161,6 +161,7 @@ export function MainPane() {
   const [filterOpen, setFilterOpen] = useState(false);
   /** 清空列表要二次确认：这是唯一会让人「列表空了」的动作 */
   const [clearOpen, setClearOpen] = useState(false);
+  const [dupExpanded, setDupExpanded] = useState(false);
   const [dragWidths, setDragWidths] = useState<Partial<Record<ColumnKey, number>>>({});
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; kind: 'row' | 'blank' } | null>(null);
@@ -266,7 +267,7 @@ export function MainPane() {
       const room = listWidth ? listWidth - 34 - LIST_PAD : 0;
       if (width && room >= Math.max(60, width)) return `minmax(0, ${Math.max(60, width)}px)`;
       if (key === 'name') return 'minmax(160px, 2fr)';
-      if (key === 'location') return 'minmax(346px, 1.2fr)';
+      if (key === 'location') return 'minmax(120px, .85fr)';
       if (key === 'newName') return 'minmax(140px, 1.5fr)';
       return COLUMN_FLEX[key];
     })
@@ -328,7 +329,8 @@ export function MainPane() {
 
   const rowIds = useMemo(() => rows.map((row) => row.entry.id), [rows]);
   const selectedCount = entries.filter((e) => e.selected).length;
-  const allOn = entries.length > 0 && selectedCount === entries.length;
+  const visibleSelectedCount = rows.filter((row) => row.entry.selected).length;
+  const allOn = rows.length > 0 && visibleSelectedCount === rows.length;
   const selectedRows = rows.filter((row) => row.entry.selected);
   const selectedPaths = selectedRows.map((row) => row.entry.path);
 
@@ -748,7 +750,7 @@ export function MainPane() {
         </div>
         <div className="list-actions">
           <LayoutSwitch />
-          <span className="mini" data-testid="edit-meta" onClick={() => {
+          <button className="mini" type="button" data-testid="edit-meta" onClick={() => {
             const targets = entries.filter((e) => !e.isDir && e.selected).map((e) => e.path);
             if (!targets.length) {
               showToast('info', t('toast.needChecked'));
@@ -757,16 +759,19 @@ export function MainPane() {
             openMetaEditor(targets);
           }} title={t('meta.editSubtitle')}>
             <Icon name="tag" />{t('meta.editAction')}
-          </span>
+          </button>
           <div className="col-wrap">
-            <span
+            <button
+              type="button"
               className={`mini icon-mini ${colMenuOpen ? 'on' : ''}`}
               title={t('main.columnsHint')}
+              aria-label={t('main.columnsHint')}
+              aria-expanded={colMenuOpen}
               data-testid="col-settings"
               onClick={() => setColMenuOpen((open) => !open)}
             >
               <Icon name="columns" />
-            </span>
+            </button>
             {colMenuOpen && (
               <div className="popover col-menu" data-testid="col-menu">
                 <div className="col-menu-head">{t('main.columnsHint')}</div>
@@ -860,8 +865,18 @@ export function MainPane() {
       </div>
 
       {duplicates && duplicates.groups.length > 0 && (
-        <div className="dup-panel" data-testid="dup-panel">
+        <div className="dup-panel" data-testid="dup-panel" data-expanded={dupExpanded ? 'true' : 'false'}>
           <div className="dup-head">
+            <button
+              className="dup-toggle"
+              type="button"
+              data-testid="dup-toggle"
+              aria-expanded={dupExpanded}
+              title={t('dup.title')}
+              onClick={() => setDupExpanded((value) => !value)}
+            >
+              <Icon name={dupExpanded ? 'chevron-down' : 'chevron-right'} size={13} />
+            </button>
             <Icon name="layers" size={13} />
             <strong>{t('dup.title')}</strong>
             <span className="dup-sub">{t('dup.subtitle')}</span>
@@ -872,14 +887,14 @@ export function MainPane() {
               {t('dup.close')}
             </button>
           </div>
-          {duplicates.groups.map((group, index) => (
+          {dupExpanded && duplicates.groups.map((group, index) => (
             <div className="dup-group" key={`${group.hash}-${index}`} data-testid={`dup-group-${index}`}>
               <span className="dup-group-title">
                 {t('dup.group', { index: index + 1, size: formatSize(group.size), count: group.paths.length })}
               </span>
               <ul>
                 {group.paths.map((path) => (
-                  <li key={path} title={path}>{path}</li>
+                  <li key={path} title={path}>{baseName(path)}</li>
                 ))}
               </ul>
             </div>
@@ -922,10 +937,10 @@ export function MainPane() {
         <div className="thead" role="row">
           <div className="th">
             <span
-              className={`checkbox ${allOn ? 'on' : selectedCount ? 'partial' : ''}`}
+              className={`checkbox ${allOn ? 'on' : visibleSelectedCount ? 'partial' : ''}`}
               role="checkbox"
               aria-checked={allOn}
-              onClick={toggleSelectAll}
+              onClick={() => toggleSelectAll(rowIds)}
               title={t('main.selectAll')}
             >
               {allOn && <Icon name="check" size={10} />}

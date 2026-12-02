@@ -1,10 +1,10 @@
 # 无头浏览器 E2E 报告
 
-- 生成时间：2026-12-01T07:57:18.084Z
+- 生成时间：2026-12-02T10:40:49.765Z
 - 运行方式：无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent
 - 浏览器：`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`
 - 视口：1440×900（默认） / 1100×640@1.5x（最小尺寸）
-- 结果：**506 通过 / 0 失败**
+- 结果：**508 通过 / 0 失败**
 - 截图目录：`app/e2e/screenshots/ui-fluent/`（已加入 `.gitignore`，仅本机保留，不随仓库分发）
 
 ## UI 层断言（DOM / 可见性 / 截图）
@@ -38,8 +38,8 @@
 | ✅ 通过 | 应用 → 2 个完成 + 1 个冲突跳过（未改名文件不参与）（{"total":3,"done":2,"skipped":1,"failed":0}） |
 | ✅ 通过 | 冲突文件保持原名 |
 | ✅ 通过 | 撤销 → 4 个原名全部恢复（["旧照片 001.jpg","旧照片 002.jpg","旧照片 003.jpg","logo.png"]） |
-| ✅ 通过 | 历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（2026-12-01 15:53 · 更名D:\e2e\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤） |
-| ✅ 通过 | 历史面板：已撤销批次显示「已撤销」并说明原因（{"undoable":"0","state":"已撤销","reason":"该批次已经撤销","text":"2026-12-01 15:53 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销"}） |
+| ✅ 通过 | 历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（2026-12-02 18:37 · 更名D:\e2e\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤） |
+| ✅ 通过 | 历史面板：已撤销批次显示「已撤销」并说明原因（{"undoable":"0","state":"已撤销","reason":"该批次已经撤销","text":"2026-12-02 18:37 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销"}） |
 | ✅ 通过 | 历史面板：新批次显示「可撤销」（{"undoable":"1","id":"mock-batch-2"}） |
 | ✅ 通过 | 历史面板：撤销后条目变为「已撤销」（{"undoable":"0","state":"已撤销","chip":"已撤销","reason":"该批次已经撤销"}） |
 | ✅ 通过 | 历史面板：较新批次可撤销时，「撤销到此」可用（多级撤销）（{"index":1,"undoable":"1","disabled":false}） |
@@ -60,7 +60,7 @@
 | ✅ 通过 | Fluent 2 右上角最小化 / 最大化 / 关闭三键与设置按钮同高同轴（{"settings":[18.5,28],"controls":[[18.5,28],[18.5,28],[18.5,28]]}） |
 | ✅ 通过 | M3 选中文件不再自动展开检查器（折叠状态由用户决定）（{"inspectorClosedBeforeSelect":true,"inspectorStayedClosed":true}） |
 | ✅ 通过 | M3 属性页按设计稿：104×76 缩略图 + 概览/动作三栏，底部按钮完整可见（{"thumb":[104,76],"columns":"104px 572px 238px","barH":170}） |
-| ✅ 通过 | 检查器折叠状态写入设置（重启后保持收起，不会再次自动展开）（false） |
+| ✅ 通过 | 检查器开合不写入设置（重启统一收起，不自动展开）（undefined） |
 | ✅ 通过 | 界面风格写入设置：切回 fluent 后 settings.uiStyle=fluent（fluent） |
 | ✅ 通过 | 明暗与配色分别持久化：settings 同时记录 graphite 与 dark（{"palette":"graphite","theme":"dark"}） |
 | ✅ 通过 | hig 暗色外壳：标题栏/命令条/路径条/规则栏/检查器/执行条全部为深色表面（{"titlebar":[0.0823529,0.101961,0.137255],"toolbar":[0.0823529,0.101961,0.137255],"pathbar":[29,35,49],"rules":[29,35,49],"inspector":[21,26,35],"actionbar":[0.0823529,0.101961,0.137255]}） |
@@ -70,6 +70,7 @@
 | ✅ 通过 | 策略面板默认值（255 / 阻止 / 阻止 / 本地化备用名 / 关）（{"max":"255","long":"block","empty":"block","fallback":"","fallbackPlaceholder":"未命名","fallbackDisabled":true,"skip":"false"}） |
 | ✅ 通过 | 空名处理切到「备用名」后备用名输入框可用（false） |
 | ✅ 通过 | 元数据弹窗展示图片尺寸与只读标识（只读元数据只读旧照片 001.jpg · D:\e2e\旅行\旧照片 001.jpg图片JPEG 图像尺寸1920 × 1080 px文件大小2.3 MB未发现 EXIF 信息（可能是截图、导出图或已剥离元数据）本面板仅读取展示，不会修改文） |
+| ✅ 通过 | 方案导出有未保存名称时取消先确认（可返回继续编辑）（{"confirm":1,"stillOpen":true}） |
 | ✅ 通过 | 方案导出 → JSON 写入（版本 + 校验） |
 | ✅ 通过 | 方案 JSON 结构完整（rules 为数组）（rules=2） |
 | ✅ 通过 | 方案导入 → 显示校验通过与替换冲突提示 |
@@ -123,7 +124,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 再点一次恢复展开（data-collapsed=false 且正文回来）（false） |
 | ✅ 通过 | ≤1100 窄窗：抽屉依旧在内容列底部（不降级成覆盖列表的浮层）（{"position":"static","mainWidth":1046,"inMain":true}） |
 | ✅ 通过 | 1272 未固定：列表头无「规则链 N」入口、不占分栏，浮层处于收起态（{"innerWidth":1272,"toolbarEntry":false,"paneRules":false,"peek":true,"peekOpen":"false","splitter":false,"mainWidth":1218}） |
-| ✅ 通过 | 1272 进热区即亮提示线：宽 3px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）（{"armed":"true","open":"false","edgeTop":174,"edgeH":410,"edgeW":32,"tableTop":174,"tableH":410,"cueW":"3px","cueH":"260px","cueOpacity":0.851106,"cueMask":"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)","innerHeight":800}） |
+| ✅ 通过 | 1272 进热区即亮提示线：宽 3px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）（{"armed":"true","open":"false","edgeTop":174,"edgeH":410,"edgeW":32,"tableTop":174,"tableH":410,"cueW":"3px","cueH":"260px","cueOpacity":0.8511,"cueMask":"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)","innerHeight":800}） |
 | ✅ 通过 | 1272 贴右缘 → 浮层浮出且与文件列表卡片四边对齐（上/右/下偏差 ≤1px、圆角 0、宽 320、不挤压列表）（{"open":"true","panel":true,"rightGap":0,"topGap":0,"bottomGap":0,"panelWidth":320,"panelRadius":"0px","card":{"top":130,"right":1272,"bottom":748,"radius":"0px"},"dTop":0,"dRight":0,"dBottom":0,"pin":null,"paneRules":false,"splitter":false,"mainWidth":1218,"ui":"fluent","cardRightGap":0,"expectCardGap":0}） |
 | ✅ 通过 | 1272 窄窗浮层内不出现「固定展开」按钮（窄窗固定无效，按钮必须一起消失）（{"pin":null}） |
 | ✅ 通过 | 1272 指针停在热区不动 → 浮层保持展开（不会自己一开一合） |
@@ -139,7 +140,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 1440 固定后收窄到 1272 → 退回右缘浮层，面板不再标记「已固定」且不出现固定按钮（{"narrow":"true","paneRules":false,"peek":true,"open":"true","pinnedAttr":"false","pin":false}） |
 | ✅ 通过 | 1440 取消固定 → 立刻回到自动折叠态（分栏消失、浮层收起、列表恢复宽度）（{"paneRules":false,"splitter":false,"open":"false","pin":null,"mainWidth":1386}） |
 | ✅ 通过 | 无抽屉时提示条贴右侧边距（right ≈ 视口右缘 − space-6）（vw=1440 pillRight=1424.0 space6=16 data-drawer=0） |
-| ✅ 通过 | 右侧抽屉展开：提示条让位到抽屉左侧（矩形不相交）（pillRight=984.0 drawerLeft=1000.0 drawerW=440 data-drawer=1） |
+| ✅ 通过 | 抽屉展开：提示条让位，矩形不相交（pill=564.0..984.0 drawer=16.0..456.0 data-drawer=1） |
 | ✅ 通过 | 底部检查器展开：提示条与检查器矩形不相交（pill=[1004,634,1424,672] dock=[54,684,1440,848]） |
 | ✅ 通过 | 列表取消勾选一行 → 检查器计数同步减一（同一份选择源）（详情 / 列表勾选 3） |
 | ✅ 通过 | HIG 检查器属性页为缩略图 + 文件概览 + 右侧动作三栏，属性写回默认收起（{"w":104,"h":76,"cols":["104px","992px","238px"],"side":true,"sideButtons":["编辑元数据","加入整理队列"],"opsDisplay":"none"}） |
@@ -191,7 +192,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 拖放松手后提示拖入计数（已添加 2 个对象） |
 | ✅ 通过 | 1100×640 @150% DPI 外层无横向溢出（{"innerWidth":1100,"scrollWidth":1100,"innerHeight":640,"scrollHeight":640,"actionBottom":640,"actionRight":1100,"toolbarBottom":91,"dpr":1.5,"rulesVisible":false}） |
 | ✅ 通过 | 1100×640 @150% DPI 窄窗文件表格保留全部七列（不再按宽度丢列）（{"count":7,"visible":7,"labels":["名称","位置","大小","修改时间","新名称（预览）","执行状态"]}） |
-| ✅ 通过 | 900 窄窗放不下全部列时文件表格出现横向滚动条（最后一列可滚到）（{"clientWidth":831,"scrollWidth":948,"scrollable":true}） |
+| ✅ 通过 | 900 窄窗仍保留全部七列；放得下不横向滚动，放不下时可滚到最后一列（{"table":{"clientWidth":831,"scrollWidth":831,"scrollable":false},"cols":{"count":7,"visible":7}}） |
 | ✅ 通过 | 1100×640 @150% DPI 操作条与工具栏未被裁切（{"innerWidth":1100,"scrollWidth":1100,"innerHeight":640,"scrollHeight":640,"actionBottom":640,"actionRight":1100,"toolbarBottom":91,"dpr":1.5,"rulesVisible":false}） |
 | ✅ 通过 | 1100×640 @150% DPI：设置弹窗仍为固定 980×600，四边完整落在窗口内（{"w":980,"h":600,"left":60,"top":20,"right":1040,"bottom":620,"vw":1100,"vh":640,"dpr":1.5}） |
 | ✅ 通过 | 1100×640 @150% DPI：未固定时不占分栏、无分隔条、无列表头入口，浮层收起（{"paneRules":false,"splitter":false,"peekOpen":"false","toolbarEntry":false}） |
@@ -328,7 +329,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 冲突命中：同路径包含+排除、前缀/子目录重叠（2 条独立冲突）（{"count":2,"items":["include-exclude","path-overlap"]}） |
 | ✅ 通过 | 冲突命中：动作矛盾与正则等价合并为一条（同一对规则只出现一次）（{"count":1,"items":["regex-overlap,action-contradiction"],"badges":2,"rules":2,"modal":false}） |
 | ✅ 通过 | 冲突不阻断保存：两条规则仍在、无阻断弹窗、两条规则就地标出（{"count":1,"items":["regex-overlap,action-contradiction"],"badges":2,"rules":2,"modal":false}） |
-| ✅ 通过 | 点击冲突汇总可跳转到对应规则（展开并聚焦）（{"firstRuleId":"rmx4ek38q6","jumpState":{"openId":"rmx4ek38q6","detail":1,"focused":"rmx4ek38q6"}}） |
+| ✅ 通过 | 点击冲突汇总可跳转到对应规则（展开并聚焦）（{"firstRuleId":"rmx5zu6qf6","jumpState":{"openId":"rmx5zu6qf6","detail":1,"focused":"rmx5zu6qf6"}}） |
 | ✅ 通过 | 冲突命中：后一条被遮蔽不可达（{"items":2,"hasShadow":true}） |
 | ✅ 通过 | 冲突不命中：模式不重叠且替换互不相干时不提示（{"panel":false,"items":0,"badges":0,"rules":2}） |
 | ✅ 通过 | 筛选组：没填条件时执行按钮常驻但置灰（{"btn":1,"disabled":true,"rows":4}） |
@@ -337,7 +338,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 执行筛选：通配符匹配全部时行数不变并给出保留数（{"rows":4,"toast":"Kept 4 of 4 items after filtering"}） |
 | ✅ 通过 | 执行筛选：输入框里按 Enter 与点按钮等效（Nothing matches the current filter (of 4） |
 | ✅ 通过 | 执行筛选：Esc 清空条件后按钮保留并置灰（{"value":"","btn":1,"disabled":true}） |
-| ✅ 通过 | 更多菜单：不再有「筛选」与「设置」项，设置改由标题栏常驻按钮进入（{"filterItem":0,"settingsItem":0,"settingsButton":1,"items":2}） |
+| ✅ 通过 | 更多菜单：命令 / 快捷键 / 关于三项，不再塞筛选与设置（{"filterItem":0,"settingsItem":0,"settingsButton":1,"aboutItem":1,"items":3}） |
 | ✅ 通过 | 对照表：规则菜单可新增 map 规则，编辑器有表格框、大小写开关与提示（{"card":1,"table":1,"cases":1,"hint":1}） |
 | ✅ 通过 | 对照表：整段旧名映射成新词，扩展名保持不变（{"mapBefore":{"oldName":"旧照片 001.jpg","stem":"旧照片 001","ext":".jpg","newName":"旧照片 001.jpg"},"mapAfter":{"oldName":"旧照片 001.jpg","stem":"旧照片 001","ext":".jpg","newName":"MAPED.jpg"}}） |
 | ✅ 通过 | 对照表：条目计数按实际可解析的条数显示（2） |
@@ -404,7 +405,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 命令重载后仍在（写入本地存储，不是会话内存）（items=1） |
 | ✅ 通过 | 运行命令 → 关闭命令列表并进入预览确认（不动文件）（{"dialog":false,"preview":true,"rows":1,"summary":"4 items · 0 conflicts · 0 invalid · every rename uses a temp file + atomic replace; the batch journal is persisted and undoable.","sub":"","selectedForRun":4}） |
 | ✅ 通过 | 运行命令后预览列出该命令产生变化的行（{"rows":1,"selectedForRun":4,"summary":"4 items · 0 conflicts · 0 invalid · every rename uses a temp"}） |
-| ✅ 通过 | 运行后该命令记一次运行（次数 1、带上次运行时间）（{"runs":"1","meta":"1 rules · Skip conflicting rows · run 1 times · 12/1, 03:56 PM"}） |
+| ✅ 通过 | 运行后该命令记一次运行（次数 1、带上次运行时间）（{"runs":"1","meta":"1 rules · Skip conflicting rows · run 1 times · 12/2, 06:39 PM"}） |
 | ✅ 通过 | 删除命令 → 列表回到空态且本地存储同步清空（{"items":0,"empty":1,"stored":"[]"}） |
 | ✅ 通过 | 再次重载后列表仍为空（不恢复上次列表） |
 | ✅ 通过 | 右键下移前先落到单行选择（多选时该动作按设计禁用）（selected=1） |
@@ -417,8 +418,9 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 内容相同的不同路径进入「疑似重复」分组，未静默删除（{"dupPanelBefore":1,"dupGroups":1}） |
 | ✅ 通过 | 一键去重只移除列表中的一条，磁盘文件数不变（{"countBeforeDedupe":7,"countAfterDedupe":6,"filesOnDisk":7,"filesAfterDedupe":7}） |
 | ✅ 通过 | JPEG 属性编辑：显示 IPTC-IIM 双写说明（{"shown":true,"text":"On JPEG these four IPTC Core fields go into both XMP and IPTC-IIM (APP13 8BIM): modern apps read XMP, older ones read IIM, and both stay in sync."}） |
-| ✅ 通过 | 属性编辑：选中字段写入并回读校验通过（{"text":"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\e2e\\旅行\\旧照片 002.jpg.1796111792733.bak","ok":true,"verified":true}） |
+| ✅ 通过 | 属性编辑：选中字段写入并回读校验通过（{"text":"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\e2e\\旅行\\旧照片 002.jpg.1796208002223.bak","ok":true,"verified":true}） |
 | ✅ 通过 | 属性编辑：重新打开可见写入后的值（{"rereadTitle":"E2E 新标题"}） |
+| ✅ 通过 | 属性编辑有未保存勾选时关闭先确认（可取消返回编辑）（{"confirm":1,"cancel":1,"stillOpen":true}） |
 | ✅ 通过 | 属性编辑：DOCX 字段扩到 10 个（含公司 / 经理 / 模板）（{"count":10,"company":true,"manager":true,"template":true}） |
 | ✅ 通过 | 属性编辑：DOCX 公司字段预填 app.xml 值（{"docxCompanyValue":"示例科技"}） |
 | ✅ 通过 | 属性编辑：PDF 保持 7 个字段（没有公司 / 经理 / 模板）（{"count":7,"company":false}） |
@@ -451,7 +453,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 自检结束后两个按钮都恢复可用（不卡在忙状态）（true） |
 | ✅ 通过 | 快照：入口真实可用且哈希复选框默认关闭（false） |
 | ✅ 通过 | 快照（仅映射）→ 记录 3 条原名/新名与大小/时间，不含哈希（{"entryCount":3,"hashed":0}） |
-| ✅ 通过 | 快照列表显示「仅映射」（2026/12/1 15:56:423 条 · 仅映射预览还原删除） |
+| ✅ 通过 | 快照列表显示「仅映射」（2026/12/2 18:40:123 条 · 仅映射预览还原删除） |
 | ✅ 通过 | 快照：勾选后开启 SHA-256（true） |
 | ✅ 通过 | 快照（含哈希）→ 3 条 SHA-256 且逐条上报进度（{"id":"mock-snap-2","hashed":3}） |
 | ✅ 通过 | 快照生成 → 进度事件可取消/可观测（hash/done）（hash,done） |
@@ -461,7 +463,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 还原执行 → 2 条还原、1 条跳过，批次 kind=restore 且 policy=skip（{"total":3,"done":2,"skipped":1,"failed":0}） |
 | ✅ 通过 | 还原绝不覆盖：诱饵文件保持原样，冲突条目的新名文件仍在（{"decoyIntact":12345,"afterRestoreFiles":["照片_001.jpg","旧照片 002.jpg","旧照片 003.jpg","logo.png","旧照片 001.jpg"]}） |
 | ✅ 通过 | 还原结果逐条说明跳过原因（还原结果：成功 2 条，跳过/失败 1 条批次 mock-batch-2还原已写入操作记录，可在「操作记录」里整批撤销D:\e2e\旅行\照片_002.jpg→D:\e2e\旅行\旧照片 002.jpg已还原D:\e2e\旅行\照片_003.jpg→D:\e2e\旅行\旧照片 003.jpg已还原D:\e2e\旅行\照） |
-| ✅ 通过 | 操作记录把还原标为「快照还原」且可撤销（2026-12-01 15:56 · 快照还原D:\e2e\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销） |
+| ✅ 通过 | 操作记录把还原标为「快照还原」且可撤销（2026-12-02 18:40 · 快照还原D:\e2e\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销） |
 | ✅ 通过 | 撤销还原 → 2 条回到新名（冲突条目不受影响）（["照片_001.jpg","照片_002.jpg","照片_003.jpg","logo.png","旧照片 001.jpg"]） |
 | ✅ 通过 | 删除快照 → 列表与后端同步只剩 1 条（1） |
 | ✅ 通过 | 勾选一张图片后 EXIF 入口在检查器里可用（作用于勾选文件）（1 / 1） |
@@ -495,7 +497,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 三规范一致：material 下拖拽插入线可见且贴合真实行边界（{"line":{"ui":"material","line":true,"lineTop":393,"visualDelta":0,"targetTop":393,"height":2,"width":1000,"display":"block","visibility":"visible","opacity":"1","background":"rgb(143, 212, 127)"},"beforeSelection":{"ids":[0,1,2,3],"count":4},"pressedSelection":{"ids":[2],"count":1}}） |
 | ✅ 通过 | Esc 取消拖动：不改变顺序且清掉插入线与拖拽态（{"beforeCancel":["旧照片 002.jpg","旧照片 003.jpg","旧照片 001.jpg","logo.png"],"afterCancel":["旧照片 002.jpg","旧照片 003.jpg","旧照片 001.jpg","logo.png"],"cancelClean":true}） |
 | ✅ 通过 | 超过 200 行进入虚拟滚动后，End/Home 仍把焦点行滚进视口（不是停在已渲染窗口里）（{"bulk":{"total":304,"virtual":"1","rows":23},"afterEnd":{"total":304,"scrollTop":12598,"lastVisible":true,"focusedIdx":"303"},"afterHome":{"scrollTop":0,"firstVisible":true}}） |
-| ✅ 通过 | 重启保持：检查器收起状态重载后仍保持，不会自动展开（{"stored":false,"closedAfterReload":true}） |
+| ✅ 通过 | 重启后检查器默认收起，不会自动展开（{"closedAfterReload":true}） |
 | ✅ 通过 | 重启保持：界面风格持久化，重载后首帧 data-ui=fluent 且几何与重载前一致（{"before":"fluent","beforeGeom":{"attr":"fluent","titleH":38,"toolbarH":53,"mainRadius":"0px","mainBg":"rgb(22, 32, 23)","workspaceBg":"rgb(22, 32, 23)","listHeadBg":"rgb(22, 32, 23)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":39,"listHeadH":44,"theadH":31,"rowH":0,"rulesBg":"rgb(22, 32, 23)","pathRadius":"0px","navDisplay":"flex","navW":54,"rulesWidth":320,"rulesVar":320,"dwHeadH":0,"dwBodyH":0,"inspectorH":0,"settingsCenterY":18.5,"settingsH":28,"winCenters":[18.5,18.5,18.5],"winHeights":[28,28,28],"planGroup":"none"},"after":{"attr":"fluent","titleH":38,"toolbarH":53,"mainRadius":"0px","mainBg":"rgb(22, 32, 23)","workspaceBg":"rgb(22, 32, 23)","listHeadBg":"rgb(22, 32, 23)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":39,"listHeadH":44,"theadH":31,"rowH":0,"rulesBg":"rgb(22, 32, 23)","pathRadius":"0px","navDisplay":"flex","navW":54,"rulesWidth":320,"rulesVar":320,"dwHeadH":0,"dwBodyH":0,"inspectorH":0,"settingsCenterY":18.5,"settingsH":28,"winCenters":[18.5,18.5,18.5],"winHeights":[28,28,28],"planGroup":"none"}}） |
 
 ## 真实文件层断言（临时文件 → 改名 → 校验 → 撤销）
@@ -539,7 +541,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 模板移动后 → 4 个文件落入两级目录（d:\e2e\归类结果\jpg\2025\旧照片 001.jpg \| d:\e2e\归类结果\jpg\2025\旧照片 002.jpg \| d:\e2e\归类结果\jpg\2025\旧照片 003.jpg \| d:\e2e\归类结果\png\2025\logo.png） |
 | ✅ 通过 | 模板归类可撤销 → 路径全部回到原位置（D:\e2e\旅行\旧照片 001.jpg \| D:\e2e\旅行\旧照片 002.jpg \| D:\e2e\旅行\旧照片 003.jpg \| D:\e2e\设计\logo.png） |
 | ✅ 通过 | 拖放 drop → 调用扫描/添加路径命令，计数正确（+2）（paths=D:\e2e\新拖入\拖入 A.txt,D:\e2e\新拖入\拖入 B.txt, rows=11） |
-| ✅ 通过 | 交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）（load_rule_history,env_info,plugin:event\|listen,startup_report,privilege_info,migration_info,plugin:event\|unlisten,append_log,plugin:dialog\|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog\|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move） |
+| ✅ 通过 | 交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）（load_rule_history,plugin:event\|listen,env_info,startup_report,privilege_info,migration_info,plugin:event\|unlisten,append_log,plugin:dialog\|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog\|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,apply_attrs,attr_restore_backup,apply_move） |
 | ✅ 通过 | 右上角窗口按钮 → 实际调用 window API（minimize / toggle_maximize / close）（minimize,toggle_maximize,close） |
 | ✅ 通过 | 手动导入经 Tauri 命令层并回报导入/跳过数量（已导入 2 个文件，跳过 1 个已存在的文件（导入前已备份）。） |
 | ✅ 通过 | 启用 Analyze 后真的按需调用了 sniff_extensions（1） |

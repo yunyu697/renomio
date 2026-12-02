@@ -40,7 +40,7 @@ html[data-ui="hig"] .titlebar .tb-title {
   letter-spacing: -0.01em;
 }
 
-html[data-ui="hig"] .titlebar .win-controls span {
+html[data-ui="hig"] .titlebar .win-controls button {
   width: 40px;
   height: 30px;
   border-radius: 6px;
@@ -969,6 +969,11 @@ html[data-ui="hig"] .pathbar .chip-warn {
 /* 对齐 Apple HIG 设计稿：47 / 54 / 41 三段，表头 31、行 42 */
 html[data-ui="hig"] .titlebar { height: 47px; }
 html[data-ui="hig"] .toolbar { min-height: 54px; }
+/* HIG 宽窗隐藏左轨，方案/记录/快照必须在命令条有替代入口；窄窗左轨回来时隐藏，避免重复。 */
+html[data-ui="hig"] .toolbar .tb-hig-quick { display: none; }
+@media (min-width: 1181px) {
+  html[data-ui="hig"] .toolbar .tb-hig-quick { display: flex; }
+}
 html[data-ui="hig"] .pathbar { min-height: 41px; }
 html[data-ui="hig"] .list-head { height: 44px; min-height: 44px; }
 html[data-ui="hig"] .thead { height: 31px; }
@@ -981,7 +986,8 @@ html[data-ui="hig"] .inspector-drawer {
   background: var(--hig-chrome-inspector);
 }
 html[data-ui="hig"] .actionbar { background: var(--hig-chrome-actionbar); }
-html[data-ui="hig"] .thead { background: transparent; }
+/* sticky 表头必须有实色背板：透明会让滚动行从表头下穿出来。 */
+html[data-ui="hig"] .thead { background: var(--ds-color-surface); }
 
 /* 宽窗不再隐藏「规则链 N」按钮：收起状态在三套规范里保持一致。 */
 

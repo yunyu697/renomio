@@ -48,7 +48,6 @@ export function PathBar() {
         <span className="path" title={rootLabel}>
           <Icon name="folder" size={14} style={{ color: 'var(--ds-color-accent)' }} />
           {rootLabel}
-          {entries.length > 0 && <Icon name="chevron-down" size={11} />}
         </span>
         <span className={`chip ${includePattern ? 'chip-accent' : 'chip-ghost'}`}>
           {t('path.keep')}
@@ -65,7 +64,7 @@ export function PathBar() {
             onKeyDown={(e) => keyInFilter(e, () => setIncludePattern(''))}
           />
           {includePattern && (
-            <span className="x" onClick={() => setIncludePattern('')} role="button" aria-label={t('path.clearKeep')}>×</span>
+            <button type="button" className="x" onClick={() => setIncludePattern('')} aria-label={t('path.clearKeep')}>×</button>
           )}
         </span>
         <span className={`chip ${excludePattern ? 'chip-warn' : 'chip-ghost'}`}>
@@ -82,7 +81,7 @@ export function PathBar() {
             onKeyDown={(e) => keyInFilter(e, () => setExcludePattern(''))}
           />
           {excludePattern && (
-            <span className="x" onClick={() => setExcludePattern('')} role="button" aria-label={t('path.clearExclude')}>×</span>
+            <button type="button" className="x" onClick={() => setExcludePattern('')} aria-label={t('path.clearExclude')}>×</button>
           )}
         </span>
         {/* 设计稿里「筛选」是路径条的常驻入口；没有条件时置灰，填了条件即可执行 */}

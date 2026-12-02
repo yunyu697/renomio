@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useApp } from '../store';
 import { useTranslation } from '../i18n';
 import { Icon, type IconName } from './Icon';
-import type { ListTab } from '../lib/types';
 
 interface NavEntry {
   id: string;
@@ -33,8 +32,6 @@ export function Nav({
 }) {
   const { t } = useTranslation();
   const batches = useApp((s) => s.batches);
-  const listTab = useApp((s) => s.listTab);
-  const setListTab = useApp((s) => s.setListTab);
   const openDrawer = useApp((s) => s.openDrawer);
   const openPlans = useApp((s) => s.openPlans);
   const openSnapshots = useApp((s) => s.openSnapshots);
@@ -45,13 +42,13 @@ export function Nav({
     onNavigate?.();
   };
 
-  const view = (tab: ListTab): NavEntry => ({
+  const view = (): NavEntry => ({
     id: 'rename',
     label: t('nav.rename'),
     icon: 'file',
-    active: listTab === tab,
+    active: true,
     hint: t('nav.renameHint'),
-    action: go(() => setListTab(tab)),
+    action: go(() => undefined),
   });
 
   const groups: Array<{ id: string; label: string; items: NavEntry[] }> = [
@@ -59,7 +56,7 @@ export function Nav({
       id: 'files',
       label: t('nav.filesGroup'),
       items: [
-        view('rename'),
+        view(),
         {
           id: 'history', label: t('nav.history'), icon: 'history', count: batches.length,
           hint: t('nav.historyHint'), action: go(() => openDrawer('history')),
@@ -141,7 +138,7 @@ export function Nav({
           </div>
         );
       })}
-      {/* 「设置」下沉到工具栏「更多」菜单：HIG 不建议把关键入口压在侧栏底部 */}
+      {/* 「设置」常驻标题栏右侧，不进侧栏；这里不再提供下沉入口 */}
     </aside>
   );
 }

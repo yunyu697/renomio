@@ -343,7 +343,15 @@ body {
 }
 
 .modal-mask.drawer-mask {
-  justify-content: flex-end; padding: 0;
+  justify-content: flex-end; padding: 16px;
+}
+
+/* 记录入口在左侧栏/左侧快捷组，抽屉也从左侧出，视线与点击方向一致。 */
+.modal-mask.drawer-mask[data-drawer="history"] {
+  justify-content: flex-start;
+}
+.modal-mask.drawer-mask[data-drawer="history"] > .drawer {
+  animation-name: slide-in-left;
 }
 
 .dialog-wide {
@@ -409,6 +417,14 @@ body {
   display: flex;
   flex-direction: column;
   animation: slide-in var(--ds-dur-3) ease;
+}
+
+/* 记录 / 关于是浮层卡片，不是贴边侧板：留 16px 外边距，按皮肤令牌取圆角与描边 */
+.drawer:not(.settings-dialog) {
+  height: 100%;
+  border: 1px solid var(--ds-color-line);
+  border-radius: var(--ds-radius-xl);
+  overflow: hidden;
 }
 
 .drawer-head {
@@ -842,14 +858,6 @@ body {
   margin: 0; font-size: var(--ds-font-size-12); color: var(--ds-color-text-2);
 }
 
-.scope-list {
-  margin: 0; padding-left: var(--ds-space-6); font-size: var(--ds-font-size-12); color: var(--ds-color-text-2); line-height: var(--ds-leading-loose);
-}
-
-.scope-list.muted {
-  color: var(--ds-color-text-2);
-}
-
 .toast-host {
   position: fixed;
   right: var(--ds-space-6);
@@ -968,6 +976,15 @@ body {
 @keyframes slide-in {
   from {
     transform: translateX(24px); opacity: 0;
+  }
+  to {
+    transform: none; opacity: 1;
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-24px); opacity: 0;
   }
   to {
     transform: none; opacity: 1;

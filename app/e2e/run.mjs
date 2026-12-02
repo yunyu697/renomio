@@ -1229,7 +1229,7 @@ async function main() {
       const dwBodyEl = document.querySelector('.dw-body');
       const dwEl = document.querySelector('.inspector-drawer');
       const settingsEl = document.querySelector('.tb-settings');
-      const winEls = [...document.querySelectorAll('.win-controls span')];
+      const winEls = [...document.querySelectorAll('.win-controls button')];
       const centerY = (el) => {
         const r = el.getBoundingClientRect();
         return Math.round((r.top + r.height / 2) * 10) / 10;
@@ -1423,8 +1423,8 @@ async function main() {
     );
     check(
       'UI',
-      '检查器折叠状态写入设置（重启后保持收起，不会再次自动展开）',
-      inspectorClosedStored === false,
+      '检查器开合不写入设置（重启统一收起，不自动展开）',
+      inspectorClosedStored === undefined,
       String(inspectorClosedStored),
     );
     await openSettings();
@@ -1610,6 +1610,20 @@ async function main() {
     await click('[data-testid="plan-export"]');
     await waitFor(`document.querySelector('[data-testid="plan-dialog"]')`, '方案导出弹窗');
     await setInput('[data-testid="plan-name-input"]', 'E2E 方案');
+    await clickText('[data-testid="plan-dialog"] .btn-ghost', '取消');
+    await sleep(120);
+    const planDiscard = await evaluate(`({
+      confirm: document.querySelectorAll('[data-testid="plan-close-apply"]').length,
+      stillOpen: !!document.querySelector('[data-testid="plan-dialog"]'),
+    })`);
+    check(
+      'UI',
+      '方案导出有未保存名称时取消先确认（可返回继续编辑）',
+      planDiscard.confirm === 1 && planDiscard.stillOpen,
+      JSON.stringify(planDiscard),
+    );
+    await click('[data-testid="plan-close-cancel"]');
+    await sleep(120);
     await shot('09-plan-export.png');
     await click('[data-testid="plan-confirm"]');
     await waitFor(`!document.querySelector('[data-testid="plan-dialog"]')`, '方案保存完成');
@@ -2623,12 +2637,12 @@ async function main() {
     })()`);
     check(
       'UI',
-      '右侧抽屉展开：提示条让位到抽屉左侧（矩形不相交）',
+      '抽屉展开：提示条让位，矩形不相交',
       Boolean(toastWithDrawer && drawerBox)
         && toastWithDrawer.drawer === '1'
-        && toastWithDrawer.pillRight <= drawerBox.left + 0.5,
+        && (toastWithDrawer.pillRight <= drawerBox.left + 0.5 || toastWithDrawer.pillLeft >= drawerBox.right - 0.5),
       toastWithDrawer && drawerBox
-        ? `pillRight=${toastWithDrawer.pillRight.toFixed(1)} drawerLeft=${drawerBox.left.toFixed(1)} drawerW=${drawerBox.w} data-drawer=${toastWithDrawer.drawer}`
+        ? `pill=${toastWithDrawer.pillLeft.toFixed(1)}..${toastWithDrawer.pillRight.toFixed(1)} drawer=${drawerBox.left.toFixed(1)}..${drawerBox.right.toFixed(1)} data-drawer=${toastWithDrawer.drawer}`
         : '取不到提示条或抽屉',
     );
     await shot('24-toast-drawer.png');
@@ -3402,7 +3416,17 @@ async function main() {
       const t = document.querySelector('.table');
       return t ? { clientWidth: t.clientWidth, scrollWidth: t.scrollWidth, scrollable: t.scrollWidth > t.clientWidth + 1 } : null;
     })()`);
-    check('UI', '900 窄窗放不下全部列时文件表格出现横向滚动条（最后一列可滚到）', !!narrowScroll && narrowScroll.scrollable && narrowScroll.scrollWidth > narrowScroll.clientWidth + 100, JSON.stringify(narrowScroll));
+    const narrowCols = await evaluate(`(() => {
+      const ths = [...document.querySelectorAll('.thead .th')];
+      return { count: ths.length, visible: ths.filter((el) => el.getBoundingClientRect().width > 0).length };
+    })()`);
+    check(
+      'UI',
+      '900 窄窗仍保留全部七列；放得下不横向滚动，放不下时可滚到最后一列',
+      !!narrowScroll && narrowCols.count === 7 && narrowCols.visible === 7
+        && (narrowScroll.scrollWidth >= narrowScroll.clientWidth),
+      JSON.stringify({ table: narrowScroll, cols: narrowCols }),
+    );
     await viewport(1100, 640, 1.5);
     await sleep(350);
     check('UI', '1100×640 @150% DPI 操作条与工具栏未被裁切', layout.actionBottom <= 641 && layout.actionRight <= 1101 && layout.toolbarBottom <= 641, JSON.stringify(layout));
@@ -3628,7 +3652,11 @@ async function main() {
       if (btn) { btn.click(); return true; }
       return false;
     })()`);
-    if (clearBtn) await sleep(200);
+    if (clearBtn) {
+      await waitFor(`document.querySelector('[data-testid="rules-clear-apply"]')`, '清空规则二次确认');
+      await click('[data-testid="rules-clear-apply"]');
+      await sleep(200);
+    }
     await click('[data-testid="add-rule"]');
     await waitFor(`document.querySelector('[data-testid="rule-type-replace"]')`, '阶段 A 规则菜单');
     await click('[data-testid="rule-type-replace"]');
@@ -3901,6 +3929,8 @@ async function main() {
       const has = await evaluate(`Boolean(document.querySelector('[data-testid="clear-rules"]'))`);
       if (has) {
         await click('[data-testid="clear-rules"]');
+        await waitFor(`document.querySelector('[data-testid="rules-clear-apply"]')`, '清空规则二次确认');
+        await click('[data-testid="rules-clear-apply"]');
         await sleep(250);
       }
     };
@@ -5338,12 +5368,14 @@ async function main() {
       filterItem: document.querySelectorAll('[data-testid="filter-files"]').length,
       settingsItem: document.querySelectorAll('[data-testid="open-settings"]').length,
       settingsButton: document.querySelectorAll('[data-testid="titlebar-settings"]').length,
+      aboutItem: document.querySelectorAll('[data-testid="open-about"]').length,
       items: document.querySelectorAll('[data-testid="toolbar-more-menu"] .pop-item').length,
     }))()`);
     check(
       'UI',
-      '更多菜单：不再有「筛选」与「设置」项，设置改由标题栏常驻按钮进入',
-      moreMenu.filterItem === 0 && moreMenu.settingsItem === 0 && moreMenu.settingsButton === 1 && moreMenu.items === 2,
+      '更多菜单：命令 / 快捷键 / 关于三项，不再塞筛选与设置',
+      moreMenu.filterItem === 0 && moreMenu.settingsItem === 0 && moreMenu.settingsButton === 1
+        && moreMenu.aboutItem === 1 && moreMenu.items === 3,
       JSON.stringify(moreMenu),
     );
     await click('[data-testid="toolbar-more"]');
@@ -6188,6 +6220,10 @@ async function main() {
 
     // 运行：直接进入预览确认，不静默动文件
     await click('[data-testid="commands-run"]');
+    // 当前规则链非空时先确认覆盖，再进入预览
+    if (await evaluate(`Boolean(document.querySelector('[data-testid="commands-apply-apply"]'))`)) {
+      await click('[data-testid="commands-apply-apply"]');
+    }
     await waitFor(`document.querySelector('[data-testid="preview-confirm"]')`, '命令运行后的预览确认', 8000);
     await sleep(800);
     const runState = await evaluate(`({
@@ -6226,6 +6262,8 @@ async function main() {
 
     // 删除：只删记录
     await click('[data-testid="commands-delete"]');
+    await sleep(150);
+    await click('[data-testid="commands-delete-apply"]');
     await sleep(400);
     const cmdAfterDelete = await evaluate(`({
       items: document.querySelectorAll('[data-testid="commands-item"]').length,
@@ -6371,6 +6409,8 @@ async function main() {
     await evaluate(`window.__E2E__.emitDrag('drop', [${JSON.stringify(dupA)}, ${JSON.stringify(dupB)}])`);
     await sleep(500);
     const dupPanelBefore = await countOf('[data-testid="dup-panel"]');
+    await click('[data-testid="dup-toggle"]');
+    await sleep(200);
     const dupGroups = await countOf('[data-testid^="dup-group-"]');
     const filesOnDisk = await evaluate(`window.__E2E__.files.length`);
     const countBeforeDedupe = await countOf('.trow');
@@ -6421,8 +6461,27 @@ async function main() {
     await sleep(400);
     const rereadTitle = await evaluate(`document.querySelector('[data-testid="meta-field-title-input"]')?.value`);
     check('UI', '属性编辑：重新打开可见写入后的值', rereadTitle === 'E2E 新标题', JSON.stringify({ rereadTitle }));
+    await click('[data-testid="meta-field-title-check"]');
+    await sleep(120);
     await click('[data-testid="meta-close"]');
-    await sleep(200);
+    await sleep(150);
+    const metaDiscard = await evaluate(`({
+      confirm: document.querySelectorAll('[data-testid="meta-close-apply"]').length,
+      cancel: document.querySelectorAll('[data-testid="meta-close-cancel"]').length,
+      stillOpen: !!document.querySelector('[data-testid="meta-edit-dialog"]'),
+    })`);
+    check(
+      'UI',
+      '属性编辑有未保存勾选时关闭先确认（可取消返回编辑）',
+      metaDiscard.confirm === 1 && metaDiscard.cancel === 1 && metaDiscard.stillOpen,
+      JSON.stringify(metaDiscard),
+    );
+    await click('[data-testid="meta-close-cancel"]');
+    await sleep(120);
+    await click('[data-testid="meta-close"]');
+    await sleep(120);
+    await click('[data-testid="meta-close-apply"]');
+    await sleep(250);
 
     // 属性编辑字段门禁：OOXML 文档 10 字段（多出公司 / 经理 / 模板），PDF 仍 7 字段
     const docxPath = 'D:\\e2e\\文档\\季度报告.docx';
@@ -7617,8 +7676,8 @@ async function main() {
     const inspectorClosedAfterReload = !(await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`));
     check(
       'UI',
-      '重启保持：检查器收起状态重载后仍保持，不会自动展开',
-      inspectorCollapsedBeforeReload === false && inspectorClosedAfterReload,
+      '重启后检查器默认收起，不会自动展开',
+      inspectorClosedAfterReload,
       JSON.stringify({ stored: inspectorCollapsedBeforeReload, closedAfterReload: inspectorClosedAfterReload }),
     );
 

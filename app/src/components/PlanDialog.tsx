@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useApp } from '../store';
 import { planSummary } from '../lib/plan';
 import { RULE_TYPES } from '../lib/ruleDefaults';
@@ -14,12 +15,21 @@ export function PlanDialog() {
   const setPlanName = useApp((s) => s.setPlanName);
   const confirmExport = useApp((s) => s.confirmPlanExport);
   const confirmImport = useApp((s) => s.confirmPlanImport);
+  const [closeConfirm, setCloseConfirm] = useState(false);
+  useEffect(() => {
+    setCloseConfirm(false);
+  }, [dialog?.mode]);
   if (!dialog) return null;
 
   const isExport = dialog.mode === 'export';
+  const dirty = isExport && dialog.name.trim().length > 0 && dialog.name.trim() !== t('plan.defaultName');
+  const requestClose = () => {
+    if (dirty) setCloseConfirm(true);
+    else close();
+  };
   return (
-    <div className="modal-mask" onClick={close}>
-      <div className="dialog dialog-plan" data-testid="plan-dialog" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-mask" onClick={requestClose}>
+      <div className="dialog dialog-plan" role="dialog" aria-modal="true" aria-label={isExport ? t('plan.exportTitle') : t('plan.importTitle')} data-testid="plan-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="dialog-head">
           <h4>
             <Icon name={isExport ? 'save' : 'import'} size={16} style={{ color: 'var(--ds-color-accent)' }} />
@@ -121,21 +131,35 @@ export function PlanDialog() {
             {isExport ? t('plan.exportFooter') : t('plan.importFooter')}
           </span>
           <div className="right">
-            <button className="btn btn-ghost" type="button" onClick={close}>{t('common.cancel')}</button>
-            {isExport ? (
-              <button className="btn btn-primary" type="button" data-testid="plan-confirm" onClick={() => void confirmExport()}>
-                <Icon name="save" />{t('plan.save')}
-              </button>
+            {closeConfirm ? (
+              <div className="inline-confirm" role="alertdialog" aria-modal="false" aria-label={t('common.unsavedConfirm')}>
+                <span>{t('common.unsavedConfirm')}</span>
+                <button className="btn btn-ghost" type="button" data-testid="plan-close-cancel" onClick={() => setCloseConfirm(false)}>
+                  {t('common.cancel')}
+                </button>
+                <button className="btn btn-danger" type="button" data-testid="plan-close-apply" onClick={close}>
+                  {t('common.discard')}
+                </button>
+              </div>
             ) : (
-              <button
-                className="btn btn-primary"
-                type="button"
-                data-testid="plan-confirm"
-                disabled={!!dialog.error}
-                onClick={confirmImport}
-              >
-                <Icon name="import" />{currentRules > 0 ? t('plan.replaceImport') : t('plan.import')}
-              </button>
+              <>
+                <button className="btn btn-ghost" type="button" onClick={requestClose}>{t('common.cancel')}</button>
+                {isExport ? (
+                  <button className="btn btn-primary" type="button" data-testid="plan-confirm" onClick={() => void confirmExport()}>
+                    <Icon name="save" />{t('plan.save')}
+                  </button>
+                ) : (
+                  <button
+                    className="btn btn-primary"
+                    type="button"
+                    data-testid="plan-confirm"
+                    disabled={!!dialog.error}
+                    onClick={confirmImport}
+                  >
+                    <Icon name="import" />{currentRules > 0 ? t('plan.replaceImport') : t('plan.import')}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>

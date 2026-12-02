@@ -28,14 +28,19 @@ interface MetaEditorBodyProps {
   compact?: boolean;
   /** 对话框模式把「关闭」和主操作放进同一条 sticky 操作栏 */
   onClose?: () => void;
+  onRequestClose?: () => void;
   onApplied?: (results: MetaEditResultDto[]) => void;
+  /** 关闭前若存在未落盘的勾选/清空/封面改动，由父层先挂起确认 */
+  closeConfirm?: boolean;
+  onCancelClose?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 /**
  * 元数据编辑器主体：读取现有值 → 逐字段勾选/清空 → 备份写入 → 回读结果 → 可还原。
  * 对话框与侧栏功能页共用同一份实现。
  */
-export function MetaEditorBody({ paths, note, compact = false, onClose, onApplied }: MetaEditorBodyProps) {
+export function MetaEditorBody({ paths, note, compact = false, onClose, onRequestClose, onApplied, closeConfirm = false, onCancelClose, onDirtyChange }: MetaEditorBodyProps) {
   const { t } = useTranslation();
   const refresh = useApp((s) => s.refreshEntriesFromDisk);
   const showToast = useApp((s) => s.showToast);
@@ -53,8 +58,12 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onApplie
   const [results, setResults] = useState<MetaEditResultDto[] | null>(null);
   const [caps, setCaps] = useState<MetaCapabilityDto[] | null>(null);
   const [restoring, setRestoring] = useState<string | null>(null);
-  const [showAllFields, setShowAllFields] = useState(false);
-  const key = paths.join('\n');
+  const [showAllFields, setShowAllFields] = useState(false);  const key = paths.join('\n');
+  const dirty = selected.length > 0 || cleared.length > 0 || Boolean(coverPath) || clearCover;
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   useEffect(() => {
     if (!paths.length) return;
@@ -196,6 +205,10 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onApplie
       const ok = out.filter((r) => r.ok).length;
       const failed = out.length - ok;
       if (!failed) {
+        setSelected([]);
+        setCleared([]);
+        setCoverPath(null);
+        setClearCover(false);
         showToast('success', t('meta.applyAllOk', { ok }));
       } else {
         showToast(ok ? 'warn' : 'error', t('meta.applyDone', { ok, failed }));
@@ -461,21 +474,35 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onApplie
           </span>
         )}
         <div className="right">
-          {onClose && (
-            <button className="btn btn-ghost" type="button" data-testid="meta-close" onClick={onClose}>
-              {t('common.close')}
-            </button>
+          {closeConfirm ? (
+            <div className="inline-confirm" role="alertdialog" aria-modal="false" aria-label={t('common.unsavedConfirm')}>
+              <span>{t('common.unsavedConfirm')}</span>
+              <button className="btn btn-ghost" type="button" data-testid="meta-close-cancel" onClick={onCancelClose}>
+                {t('common.cancel')}
+              </button>
+              <button className="btn btn-danger" type="button" data-testid="meta-close-apply" onClick={onClose}>
+                {t('common.discard')}
+              </button>
+            </div>
+          ) : (
+            <>
+              {onClose && (
+                <button className="btn btn-ghost" type="button" data-testid="meta-close" onClick={onRequestClose ?? onClose}>
+                  {t('common.close')}
+                </button>
+              )}
+              <button
+                className="btn btn-primary"
+                type="button"
+                data-testid="meta-apply"
+                disabled={applying || loading || !snaps.length}
+                onClick={() => void apply()}
+              >
+                <Icon name="save" size={13} />
+                {applying ? t('meta.applying') : t('meta.apply')}
+              </button>
+            </>
           )}
-          <button
-            className="btn btn-primary"
-            type="button"
-            data-testid="meta-apply"
-            disabled={applying || loading || !snaps.length}
-            onClick={() => void apply()}
-          >
-            <Icon name="save" size={13} />
-            {applying ? t('meta.applying') : t('meta.apply')}
-          </button>
         </div>
       </div>
     </>
@@ -488,11 +515,26 @@ export function MetaEditDialog() {
   const editor = useApp((s) => s.metaEditor);
   const close = useApp((s) => s.closeMetaEditor);
   const isDemo = useApp((s) => s.isDemo);
+  const [dirty, setDirty] = useState(false);
+  const [closeConfirm, setCloseConfirm] = useState(false);
+  useEffect(() => {
+    if (!editor.open) {
+      setDirty(false);
+      setCloseConfirm(false);
+    }
+  }, [editor.open]);
   if (!editor.open) return null;
+  const requestClose = () => {
+    if (dirty) setCloseConfirm(true);
+    else close();
+  };
   return (
-    <div className="modal-mask" onClick={close}>
+    <div className="modal-mask" onClick={requestClose}>
       <div
         className="dialog dialog-meta-edit"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('meta.editTitle')}
         data-testid="meta-edit-dialog"
         onClick={(e) => e.stopPropagation()}
       >
@@ -509,7 +551,14 @@ export function MetaEditDialog() {
           </p>
         </div>
         <div className="dialog-body">
-          <MetaEditorBody paths={editor.paths} onClose={close} />
+          <MetaEditorBody
+            paths={editor.paths}
+            onClose={close}
+            onRequestClose={requestClose}
+            onDirtyChange={setDirty}
+            closeConfirm={closeConfirm}
+            onCancelClose={() => setCloseConfirm(false)}
+          />
         </div>
       </div>
     </div>

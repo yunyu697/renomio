@@ -22,7 +22,7 @@ export function FailureDialog() {
 
   return (
     <div className="modal-mask" onClick={close} data-testid="failure-dialog">
-      <div className="dialog dialog-wide" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog dialog-wide" role="dialog" aria-modal="true" aria-label={t('failure.title')} onClick={(e) => e.stopPropagation()}>
         <div className="dialog-head">
           <h4>
             <Icon name="alert" size={16} style={{ color: 'var(--ds-color-warn)' }} />

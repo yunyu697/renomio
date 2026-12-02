@@ -106,7 +106,6 @@ export interface AppSettings {
   language: LocaleSetting;
   strictWindowsNames: boolean;
   readonlySkip: boolean;
-  autoPreview: boolean;
   conflictPolicy: ConflictPolicy;
   /** 启动时若未提权，尝试以管理员身份重启（默认关闭；UAC 取消后继续以普通权限运行） */
   alwaysAdmin: boolean;
@@ -145,8 +144,6 @@ export interface AppSettings {
   ruleUi: RuleUiState;
   /** 文件列表与规则链的布局 */
   layout: LayoutState;
-  /** 检查器底部抽屉是否展开；随设置持久化，重启后保持 */
-  inspectorOpen: boolean;
 }
 
 /** 规则之间（含顶部路径筛选模式）的冲突类型。 */
@@ -981,12 +978,6 @@ export interface BatchMetadata {
   info?: MetadataInfo | null;
   error?: string | null;
 }
-
-/** 八类列表页签。「照片」「图像」原为两个页签、筛的是同一批文件，已合并为一个页签 + 列分组切换。 */
-export type ListTab = 'rename' | 'attrs' | 'music' | 'photo' | 'office' | 'pdf' | 'text' | 'organize';
-
-/** 照片页签的列分组：拍摄信息（EXIF）/ 描述信息（IPTC / XMP）。 */
-export type PhotoGroup = 'exif' | 'desc';
 
 /** 系统文件类型图标（Rust `file_type_icons`）：`ext` 为小写扩展名或 `folder`，`png` 为 base64 的 16×16 PNG。 */
 export interface FileTypeIconDto {

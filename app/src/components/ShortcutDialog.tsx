@@ -64,7 +64,7 @@ export function ShortcutDialog() {
 
   return (
     <div className="modal-mask" onClick={close}>
-      <div className="dialog shortcut-dialog" data-testid="shortcut-dialog" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog shortcut-dialog" role="dialog" aria-modal="true" aria-label={t('shortcuts.title')} data-testid="shortcut-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="dialog-head">
           <h4>
             <Icon name="help" size={16} style={{ color: 'var(--ds-color-accent)' }} />

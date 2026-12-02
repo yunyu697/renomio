@@ -89,7 +89,7 @@ export function PreviewDialog() {
 
   return (
     <div className="modal-mask" onClick={closePreview}>
-      <div className="dialog dialog-wide" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog dialog-wide" role="dialog" aria-modal="true" aria-label={t('preview.title')} data-testid="preview-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="dialog-head">
           <h4><Icon name="alert" size={16} style={{ color: 'var(--ds-color-warn)' }} />{t('preview.title')}</h4>
           <p>

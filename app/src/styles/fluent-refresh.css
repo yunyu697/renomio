@@ -65,17 +65,17 @@ html[data-ui="fluent"] .titlebar .win-controls {
   align-self: center;
 }
 
-html[data-ui="fluent"] .titlebar .win-controls span {
+html[data-ui="fluent"] .titlebar .win-controls button {
   width: 46px;
   height: 28px;
   border-radius: 0;
 }
 
-html[data-ui="fluent"] .titlebar .win-controls span:hover {
+html[data-ui="fluent"] .titlebar .win-controls button:hover {
   background: var(--ds-color-surface-3);
 }
 
-html[data-ui="fluent"] .titlebar .win-controls span.close:hover {
+html[data-ui="fluent"] .titlebar .win-controls button.close:hover {
   background: var(--ds-color-danger);
   color: var(--ds-color-on-accent);
 }

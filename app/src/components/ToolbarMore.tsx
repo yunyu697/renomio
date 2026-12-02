@@ -1,18 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from '../i18n';
+import { PRODUCT_NAME } from '../lib/branding';
 import { useApp } from '../store';
 import { Icon } from './Icon';
 
 /**
  * 工具栏末尾的「更多」菜单。
  * HIG：低频命令不进工具栏，收进「更多」；变宽变窄时只由系统/本品做溢出，不额外造一条工具栏。
- * 这里只承接「筛选跳转」「快捷键帮助」两件低频事；设置常驻标题栏右侧，不再藏进菜单。
+ * 这里承接「命令列表」「快捷键帮助」「关于」三件低频事；设置常驻标题栏右侧，不再藏进菜单。
  */
 export function ToolbarMore() {
   const { t } = useTranslation();
   const openShortcuts = useApp((s) => s.openShortcuts);
   const openCommands = useApp((s) => s.openCommands);
+  const openDrawer = useApp((s) => s.openDrawer);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -99,6 +101,16 @@ export function ToolbarMore() {
           >
             <Icon name="help" size={14} />
             <span>{t('toolbar.shortcuts')}</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="pop-item"
+            data-testid="open-about"
+            onClick={() => { close(); openDrawer('about'); }}
+          >
+            <Icon name="info" size={14} />
+            <span>{t('about.title', { product: PRODUCT_NAME })}</span>
           </button>
         </div>,
         document.body,

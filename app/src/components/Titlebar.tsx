@@ -60,15 +60,15 @@ export function Titlebar() {
       </button>
       {os === 'windows' && (
         <div className="win-controls">
-          <span title={t('title.minimize')} data-testid="win-min" onClick={act('minimize')}>
+          <button type="button" title={t('title.minimize')} aria-label={t('title.minimize')} data-testid="win-min" onClick={act('minimize')}>
             <Icon name="minus" size={12} />
-          </span>
-          <span title={t('title.maximize')} data-testid="win-max" onClick={act('maximize')}>
+          </button>
+          <button type="button" title={t('title.maximize')} aria-label={t('title.maximize')} data-testid="win-max" onClick={act('maximize')}>
             <Icon name="maximize" size={12} />
-          </span>
-          <span className="close" title={t('title.close')} data-testid="win-close" onClick={act('close')}>
+          </button>
+          <button type="button" className="close" title={t('title.close')} aria-label={t('title.close')} data-testid="win-close" onClick={act('close')}>
             <Icon name="x" size={12} />
-          </span>
+          </button>
         </div>
       )}
     </div>

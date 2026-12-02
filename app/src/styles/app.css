@@ -127,18 +127,20 @@ html[data-theme="dark"] .brand-mark {
   display: flex; gap: var(--ds-space-1);
 }
 
-.win-controls span {
+.win-controls button {
   width: 30px; height: var(--ds-control-h-sm);
   display: grid; place-items: center;
+  padding: 0; border: 0; background: transparent; font: inherit;
   border-radius: var(--ds-radius-role-control);
   color: var(--ds-color-text-2);
+  cursor: default;
 }
 
-.win-controls span:hover {
+.win-controls button:hover {
   background: var(--ds-color-surface-3);
 }
 
-.win-controls span.close:hover {
+.win-controls button.close:hover {
   background: var(--ds-color-danger); color: var(--ds-color-on-accent);
 }
 
@@ -671,6 +673,7 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .chip .x {
+  padding: 0; border: 0; background: transparent; font: inherit;
   color: var(--ds-color-text-muted);
   font-size: var(--ds-type-role-caption);
   line-height: var(--ds-leading-tight);
@@ -1770,7 +1773,9 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .new-name .add {
-  background: var(--ds-color-success-weak); color: var(--ds-color-success); border-radius: var(--ds-radius-hairline); padding: 1px var(--ds-space-1); font-weight: var(--ds-font-weight-600);
+  background: var(--ds-color-success-weak); color: var(--ds-color-success); border-radius: var(--ds-radius-hairline); padding: 1px 0; font-weight: var(--ds-font-weight-600);
+  /* 高亮只扩背景、不占布局：否则左右各多 2px 会看成文件名里多了空格 */
+  box-shadow: -2px 0 0 var(--ds-color-success-weak), 2px 0 0 var(--ds-color-success-weak);
 }
 
 .new-name .del {
@@ -3786,6 +3791,28 @@ html[data-theme="dark"] .brand-mark {
   border-bottom: 0;
 }
 
+/* 破坏性动作的页内二次确认：不移出当前上下文，也不新开一层模态。 */
+.inline-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  margin: 0 0 var(--ds-space-3);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border: 1px solid color-mix(in srgb, var(--ds-color-danger) 34%, var(--ds-color-line));
+  border-radius: var(--ds-radius-role-card);
+  background: color-mix(in srgb, var(--ds-color-danger) 8%, var(--ds-color-surface));
+  color: var(--ds-color-text);
+  font-size: var(--ds-font-size-12);
+}
+.inline-confirm > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.inline-confirm .mini.danger {
+  color: var(--ds-color-danger);
+  border-color: color-mix(in srgb, var(--ds-color-danger) 40%, var(--ds-color-line));
+}
+
 .plans-item-name {
   flex: 1 1 auto;
   min-width: 0;
@@ -3797,7 +3824,14 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .plans-item-meta {
-  flex: 0 0 auto; color: var(--ds-color-text-muted); font-family: var(--mono);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ds-color-text-muted);
+  font-family: var(--mono);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* P1 第二梯队：时间 / 属性 / 归类移动面板 */
@@ -3976,11 +4010,34 @@ html[data-theme="dark"] .brand-mark {
 
 .dup-panel {
   margin: var(--ds-space-4) 0 0; border: 1px solid color-mix(in srgb, var(--ds-color-warn) 30%, transparent);
-  background: var(--ds-color-warn-weak); border-radius: var(--ds-radius-role-card); padding: var(--ds-space-4) var(--ds-space-4); max-height: 190px; overflow: auto;
+  background: var(--ds-color-warn-weak); border-radius: var(--ds-radius-role-card); padding: var(--ds-space-4);
+  max-height: none; overflow: visible;
+}
+
+/* 展开后才限制高度；表头 sticky 并带实色背板，滚到第 3/4 组也不会把操作按钮滚走 */
+.dup-panel[data-expanded="true"] {
+  max-height: 190px;
+  overflow: auto;
 }
 
 .dup-head {
-  display: flex; align-items: center; gap: var(--ds-space-4); font-size: var(--ds-font-size-12); color: var(--ds-color-text-2); flex-wrap: wrap;
+  display: flex; align-items: center; gap: var(--ds-space-3); font-size: var(--ds-font-size-12); color: var(--ds-color-text-2); flex-wrap: wrap;
+  position: sticky; top: 0; z-index: 2;
+  margin: calc(var(--ds-space-4) * -1) calc(var(--ds-space-4) * -1) 0;
+  padding: var(--ds-space-4);
+  background: var(--ds-color-surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--ds-color-warn) 18%, transparent);
+}
+
+.dup-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--ds-radius-role-control);
+  background: transparent; color: var(--ds-color-text-2); cursor: pointer;
+}
+
+.dup-toggle:hover {
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text);
 }
 
 .dup-head strong {

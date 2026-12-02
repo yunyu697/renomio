@@ -28,8 +28,8 @@ import { normalizePath, targetPath } from './lib/validate';
 import { dropPathKeys } from './lib/pathCache';
 import type {
   AppSettings, ApplyItemDto, ApplyOutcome, ApplyProgress, Batch, BatchSummary, ConflictPolicy,
-  DuplicateReportDto, Entry, EntryFacts, EnvInfo, InspectorMode, LayoutState, ListTab, MetadataInfo, MetaFields, MigrationInfo,
-  OpsOutcome, PhotoGroup, PreviewRow, PrivilegeInfo, Rule, RuleType, ScanEntryDto, SessionDto, SkippedChange,
+  DuplicateReportDto, Entry, EntryFacts, EnvInfo, InspectorMode, LayoutState, MetadataInfo, MetaFields, MigrationInfo,
+  OpsOutcome, PreviewRow, PrivilegeInfo, Rule, RuleType, ScanEntryDto, SessionDto, SkippedChange,
   SnapshotPlanItemDto, SnapshotProgress, SnapshotRestoreResult, SnapshotSummaryDto, StartupMark, ThemeSetting,
   PaletteId, UiStyle,
 } from './lib/types';
@@ -73,6 +73,8 @@ export interface MetaEditorState {
  * 与设置分开保存，避免「规则链设置」被大量路径撑大；重启后按保存顺序恢复。
  */
 const SESSION_KEY = 'rename-studio.session';
+/** 提权重启前写入的一次性恢复标记：只有这一种桌面启动会恢复上次列表。 */
+const ELEVATION_RESTORE_KEY = 'rename-studio.elevation-restore';
 
 /** 读取上次会话：顺序、勾选状态与条目快照（桌面端会按路径重新扫描刷新 size/mtime）。 */
 export function readSession(): SessionDto | null {
@@ -86,6 +88,22 @@ export function readSession(): SessionDto | null {
   } catch {
     return null;
   }
+}
+
+/** 会话快照 → 列表条目；桌面提权重启与浏览器演示共用同一映射。 */
+function entriesFromSession(saved: SessionDto): Entry[] {
+  return saved.entries.map((e) => ({
+    id: e.path,
+    path: e.path,
+    name: e.name,
+    parent: e.parent,
+    isDir: e.isDir,
+    size: e.size,
+    modified: e.modified,
+    readonly: e.readonly,
+    addedSeq: e.addedSeq,
+    selected: e.selected,
+  }));
 }
 
 export type PlanDialogState =
@@ -143,8 +161,6 @@ interface AppState {
   openRuleId: string | null;
   search: string;
   statusFilter: StatusFilter;
-  listTab: ListTab;
-  photoGroup: PhotoGroup;
   includePattern: string;
   excludePattern: string;
   recursive: boolean;
@@ -228,7 +244,7 @@ interface AppState {
   chooseFiles: () => Promise<void>;
   chooseFolder: () => Promise<void>;
   toggleSelect: (id: string) => void;
-  toggleSelectAll: () => void;
+  toggleSelectAll: (visibleIds?: string[]) => void;
   /** 按可见顺序 id 批量写选中标记；replace 覆盖 / add 追加 / toggle 取反 */
   setSelected: (ids: string[], mode?: 'replace' | 'add' | 'toggle') => void;
   /** 拖拽排序：整块移动到 beforeId 之前（null = 追加到末尾），返回实际移动的条目 id */
@@ -267,8 +283,6 @@ interface AppState {
   applyCurrentFilter: () => void;
   setSearch: (value: string) => void;
   setStatusFilter: (value: StatusFilter) => void;
-  setListTab: (tab: ListTab) => void;
-  setPhotoGroup: (group: PhotoGroup) => void;
   setIncludePattern: (value: string) => void;
   setExcludePattern: (value: string) => void;
   setRecursive: (value: boolean) => void;
@@ -611,8 +625,6 @@ export const useApp = create<AppState>((set, get) => ({
   openRuleId: null,
   search: '',
   statusFilter: 'all',
-  listTab: 'rename',
-  photoGroup: 'exif',
   includePattern: '',
   excludePattern: '',
   recursive: true,
@@ -629,7 +641,7 @@ export const useApp = create<AppState>((set, get) => ({
   previewOpen: false,
   applyPolicy: settingsStore.value.conflictPolicy,
   drawer: null,
-  inspector: { open: settingsStore.value.inspectorOpen, mode: 'attrs' },
+  inspector: { open: false, mode: 'attrs' },
   shortcutOpen: false,
   layoutNarrow: false,
   toast: null,
@@ -702,20 +714,7 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       if (!isDesktop) {
         const saved = readSession();
-        const restored: Entry[] | null = saved?.entries.length
-          ? saved.entries.map((e) => ({
-              id: e.path,
-              path: e.path,
-              name: e.name,
-              parent: e.parent,
-              isDir: e.isDir,
-              size: e.size,
-              modified: e.modified,
-              readonly: e.readonly,
-              addedSeq: e.addedSeq,
-              selected: e.selected,
-            }))
-          : null;
+        const restored: Entry[] | null = saved?.entries.length ? entriesFromSession(saved) : null;
         set({
           ready: true,
           isDemo: true,
@@ -744,6 +743,16 @@ export const useApp = create<AppState>((set, get) => ({
       const privilege = await getPrivilegeInfo();
       // 旧版数据迁移在 Rust 侧早于 Core::new 完成；这里只取结果用于一次性提示/手动导入入口
       const migration = await getMigrationInfo();
+      // 提权重启前写过一次性恢复标记：只有这一种桌面启动带回上次列表。
+      const elevateRestore = (() => {
+        try {
+          if (!localStorage.getItem(ELEVATION_RESTORE_KEY)) return null;
+          return readSession();
+        } catch {
+          return null;
+        }
+      })();
+      const restored = elevateRestore?.entries.length ? entriesFromSession(elevateRestore) : [];
       // 批次历史只在打开「操作记录」时读取，避免启动首屏等待磁盘扫描
       set({
         ready: true,
@@ -751,7 +760,9 @@ export const useApp = create<AppState>((set, get) => ({
         env,
         settings,
         ruleHistory,
-        entries: [],
+        entries: restored,
+        manualOrder: !!elevateRestore?.manualOrder,
+        nameOverrides: elevateRestore?.nameOverrides ?? {},
         rules: startupRules,
         applyPolicy: settings.conflictPolicy,
         batches: [],
@@ -762,12 +773,13 @@ export const useApp = create<AppState>((set, get) => ({
       });
       try {
         localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(ELEVATION_RESTORE_KEY);
       } catch {
-        // 存储不可用时忽略：桌面端本就不读取上次列表
+        // 存储不可用时忽略
       }
       reportReady();
       logger.info('app.init', '桌面端启动', { env: env.os, caseSensitive: env.caseSensitive });
-      // 桌面端启动不恢复上次文件列表：每次打开都是空列表，避免误对上次文件执行批量操作
+      // 正常桌面启动不恢复上次列表：避免误对上次文件执行批量操作；只有提权重启带一次性恢复标记。
       if (privilege?.elevated) {
         logger.info('app.elevated', '已以管理员身份运行；UIPI 将拦截普通权限资源管理器的拖放', {
           installDir: privilege.installDir,
@@ -902,10 +914,16 @@ export const useApp = create<AppState>((set, get) => ({
   toggleSelect: (id) =>
     set((s) => ({ entries: s.entries.map((e) => (e.id === id ? { ...e, selected: !e.selected } : e)) })),
 
-  toggleSelectAll: () =>
+  toggleSelectAll: (visibleIds) =>
     set((s) => {
-      const allOn = s.entries.every((e) => e.selected);
-      return { entries: s.entries.map((e) => ({ ...e, selected: !allOn })) };
+      // 全选只作用于当前筛选/搜索后可见的行；没有传范围时保持旧的“全部”语义。
+      const scope = visibleIds ? new Set(visibleIds) : null;
+      const target = scope ? s.entries.filter((e) => scope.has(e.id)) : s.entries;
+      if (!target.length) return {};
+      const allOn = target.every((e) => e.selected);
+      return {
+        entries: s.entries.map((e) => !scope || scope.has(e.id) ? { ...e, selected: !allOn } : e),
+      };
     }),
 
   setSelected: (ids, mode = 'replace') =>
@@ -1251,8 +1269,6 @@ export const useApp = create<AppState>((set, get) => ({
 
   setSearch: (value) => set({ search: value }),
   setStatusFilter: (value) => set({ statusFilter: value }),
-  setListTab: (tab) => set({ listTab: tab }),
-  setPhotoGroup: (group) => set({ photoGroup: group }),
   setIncludePattern: (value) => set({ includePattern: value }),
   setExcludePattern: (value) => set({ excludePattern: value }),
   setRecursive: (value) => set({ recursive: value }),
@@ -1717,15 +1733,12 @@ export const useApp = create<AppState>((set, get) => ({
 
   openInspector: (mode) => {
     set((s) => ({ inspector: { open: true, mode: mode ?? s.inspector.mode } }));
-    if (!get().settings.inspectorOpen) get().updateSettings({ inspectorOpen: true });
   },
   closeInspector: () => {
     set((s) => ({ inspector: { ...s.inspector, open: false } }));
-    if (get().settings.inspectorOpen) get().updateSettings({ inspectorOpen: false });
   },
   setInspectorMode: (mode) => {
     set({ inspector: { open: true, mode } });
-    if (!get().settings.inspectorOpen) get().updateSettings({ inspectorOpen: true });
   },
 
   openShortcuts: () => set({ shortcutOpen: true }),
@@ -1841,8 +1854,17 @@ export const useApp = create<AppState>((set, get) => ({
     }
     try {
       const { relaunchAsAdmin } = await import('./lib/bridge');
+      // UAC 确认前先落盘列表；重启后由一次性标记消费，普通冷启动仍保持空列表。
+      const state = get();
+      try {
+        persistSession(state.entries, state.manualOrder, state.nameOverrides);
+        localStorage.setItem(ELEVATION_RESTORE_KEY, '1');
+      } catch {
+        // 存储不可用时仍允许提权，只是无法带回列表
+      }
       const started = await relaunchAsAdmin();
       if (!started) {
+        try { localStorage.removeItem(ELEVATION_RESTORE_KEY); } catch { /* 忽略 */ }
         set({ elevationMessage: translate('store.elevCancelDetail') });
         get().showToast('warn', translate('toast.elevationCancelled'));
         logger.info('elevation.cancelled', '用户取消 UAC');

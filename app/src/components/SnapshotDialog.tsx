@@ -58,7 +58,7 @@ export function SnapshotDialog() {
 
   return (
     <div className="modal-mask" onClick={close}>
-      <div className="dialog snapshot-dialog" data-testid="snapshot-dialog" onClick={(e) => e.stopPropagation()}>
+      <div className="dialog snapshot-dialog" role="dialog" aria-modal="true" aria-label={t('snapshot.title')} data-testid="snapshot-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="dialog-head">
           <h4>
             <Icon name="history" size={16} style={{ color: 'var(--ds-color-accent)' }} />

@@ -2,7 +2,7 @@
  * 命名方案库与最近记录。
  *
  * 方案只保存规则链（不含路径），与「保存方案 JSON」同源；最近记录保存方案与目录，
- * 各最多 10 条，写入 WebView 的 localStorage，关掉重开后仍在。
+ * 各最多 10 条；命名方案最多保留 30 条（与命令库一致），写入 WebView 的 localStorage，关掉重开后仍在。
  */
 
 import type { Rule } from './types';
@@ -11,6 +11,7 @@ import { normalizeRules } from './rules';
 export const SAVED_PLANS_KEY = 'renomio.saved-plans';
 export const RECENT_ITEMS_KEY = 'renomio.recent-items';
 export const RECENT_LIMIT = 10;
+export const SAVED_PLAN_LIMIT = 30;
 
 export interface SavedPlan {
   id: string;
@@ -75,8 +76,9 @@ export function savePlan(name: string, rules: Rule[]): SavedPlan[] {
   if (!trimmed || !normalized.length) return loadSavedPlans();
   const list = loadSavedPlans().filter((item) => item.name !== trimmed);
   list.unshift({ id: newId(), name: trimmed, rules: normalized, savedAt: Date.now() });
-  writeJson(SAVED_PLANS_KEY, list);
-  return list;
+  const capped = list.slice(0, SAVED_PLAN_LIMIT);
+  writeJson(SAVED_PLANS_KEY, capped);
+  return capped;
 }
 
 export function deletePlan(id: string): SavedPlan[] {

@@ -33,10 +33,9 @@ const KIND_KEY: Record<string, string> = {
 };
 
 export function Drawer() {
+  const { t } = useTranslation();
   const drawer = useApp((s) => s.drawer);
   const closeDrawer = useApp((s) => s.closeDrawer);
-
-  if (!drawer) return null;
 
   if (!drawer) return null;
 
@@ -54,7 +53,14 @@ export function Drawer() {
 
   return (
     <div className="modal-mask drawer-mask" data-drawer={drawer} onClick={closeDrawer}>
-      <div className="drawer" data-drawer={drawer} onClick={(e) => e.stopPropagation()}>
+      <div
+        className="drawer"
+        data-drawer={drawer}
+        role="dialog"
+        aria-modal="true"
+        aria-label={drawer === 'history' ? t('history.title') : t('about.title', { product: PRODUCT_NAME })}
+        onClick={(e) => e.stopPropagation()}
+      >
         {drawer === 'history' && <HistoryPanel />}
         {drawer === 'about' && <AboutPanel />}
       </div>
@@ -557,6 +563,7 @@ function SettingsPanel() {
   /** 设置文件编解码在 Rust 侧，浏览器演示模式没有这条链路，按钮必须禁用而不是假装成功 */
   const canUseSettingsFile = isDesktop;
   const [repairBusy, setRepairBusy] = useState<'check' | 'fix' | null>(null);
+  const [repairConfirm, setRepairConfirm] = useState(false);
   const [repairReport, setRepairReport] = useState<RepairReportDto | null>(null);
   const [menuState, setMenuState] = useState<ExplorerMenuStateDto | null>(null);
   const [menuBusy, setMenuBusy] = useState(false);
@@ -1159,11 +1166,30 @@ function SettingsPanel() {
               type="button"
               data-testid="repair-fix"
               disabled={!isDesktop || repairBusy !== null}
-              onClick={() => void runRepair('fix')}
+              onClick={() => setRepairConfirm(true)}
             >
               <Icon name="check" size={13} />{t('settings.repairFixAction')}
             </button>
           </Row>
+          {repairConfirm && (
+            <div className="inline-confirm" data-testid="repair-fix-confirm" role="alertdialog" aria-modal="false" aria-label={t('settings.repairFixConfirm')}>
+              <span>{t('settings.repairFixConfirm')}</span>
+              <button className="mini" type="button" data-testid="repair-fix-cancel" onClick={() => setRepairConfirm(false)}>
+                {t('common.cancel')}
+              </button>
+              <button
+                className="mini danger"
+                type="button"
+                data-testid="repair-fix-apply"
+                onClick={() => {
+                  setRepairConfirm(false);
+                  void runRepair('fix');
+                }}
+              >
+                {t('settings.repairFixAction')}
+              </button>
+            </div>
+          )}
           {repairReport && (
             <div
               className="repair-report"
@@ -1273,6 +1299,18 @@ function SettingsPanel() {
               </>
             )}
           </div>
+          {!isDemo && privilege && !privilege.elevated && (
+            <Row label={t('settings.elevateOnce')} hint={t('settings.elevateOnceHint')}>
+              <button
+                className="btn btn-outline"
+                type="button"
+                data-testid="relaunch-once"
+                onClick={() => void relaunchElevated()}
+              >
+                <Icon name="shield" size={13} />{t('settings.elevateOnceAction')}
+              </button>
+            </Row>
+          )}
           {!isDemo && privilege && !privilege.elevated && /program files/i.test(privilege.installDir) && (
             <div className="drawer-note" style={{ marginTop: 8 }}>
               {t('settings.programFilesNote')}
@@ -1361,18 +1399,6 @@ function AboutPanel() {
             <p>{t('about.tagline')}</p>
           </div>
         </div>
-        <section className="settings-section">
-          <h4>{t('about.scope')}</h4>
-          <ul className="scope-list">
-            {[1, 2, 3, 4, 5, 6].map((n) => <li key={n}>{t(`about.scope${n}`)}</li>)}
-          </ul>
-        </section>
-        <section className="settings-section">
-          <h4>{t('about.notImplemented')}</h4>
-          <ul className="scope-list muted">
-            {[1, 2, 3].map((n) => <li key={n}>{t(`about.not${n}`)}</li>)}
-          </ul>
-        </section>
         <div className="drawer-note">{t('about.note')}</div>
         <div className="drawer-note">{t('about.internalName', { name: 'renomio-core' })}</div>
       </div>
