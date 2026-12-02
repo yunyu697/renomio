@@ -332,14 +332,15 @@ async function main() {
       await click('[data-testid="titlebar-settings"]');
       await waitFor(`document.querySelector('.drawer')`, '设置抽屉打开');
     };
-    /** 三皮肤入口不同：Fluent 用左侧栏，HIG/M3 用命令条快捷按钮；统一从可见入口打开历史抽屉。 */
+    /** 三皮肤入口不同：Fluent 用左侧栏，HIG/M3 用命令条快捷按钮；统一从可见入口打开历史窗。 */
     const openHistoryDrawer = async () => {
       const navVisible = await evaluate(`(() => {
         const el = document.querySelector('[data-testid="nav-history"]');
         return !!el && el.getBoundingClientRect().width > 0;
       })()`);
       await click(navVisible ? '[data-testid="nav-history"]' : '[data-testid="hig-history"]');
-      await waitFor(`document.querySelector('.drawer[data-drawer="history"]')`, '历史抽屉', 4000);
+      // 记录已与方案/快照统一为居中模态（历史名称沿用 drawer 状态字段，容器不再贴边）
+      await waitFor(`document.querySelector('[data-testid="history-dialog"]')`, '历史窗', 4000);
     };
     const openSettingsTab = async (tab) => {      if (!(await evaluate(`Boolean(document.querySelector('.drawer.settings-dialog'))`))) {
         await openSettings();
@@ -1254,7 +1255,9 @@ async function main() {
         navDisplay: nav ? getComputedStyle(nav).display : 'missing',
         navW: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
         rulesWidth: rules ? Math.round(rules.getBoundingClientRect().width) : 0,
-        rulesVar: panes ? parseInt(getComputedStyle(panes).getPropertyValue('--rules-side'), 10) : 0,
+        // 分隔条拖动后 --rules-side 可能是小数（如 306.5px）。这里必须与 rulesWidth 用同一取整方式：
+        // 旧实现用 parseInt 截断成 306，rect 用 Math.round 进成 307，Material 皮肤会偶发假失败。
+        rulesVar: panes ? Math.round(parseFloat(getComputedStyle(panes).getPropertyValue('--rules-side')) || 0) : 0,
         dwHeadH: dwHeadEl ? Math.round(dwHeadEl.getBoundingClientRect().height) : 0,
         dwBodyH: dwBodyEl ? Math.round(dwBodyEl.getBoundingClientRect().height) : 0,
         inspectorH: dwEl ? Math.round(dwEl.getBoundingClientRect().height) : 0,
@@ -1279,7 +1282,13 @@ async function main() {
     await sleep(300);
     for (const id of ['hig', 'fluent', 'material']) {
       await click(`[data-testid="ui-${id}"]`);
-      await sleep(250);
+      // 换肤会跑 width/height 过渡（.rules 上绑了 --ds-dur-3）。固定 sleep 250ms 在 Material 上会量到
+      // 过渡末帧的 306.x（取整成 307），被误判成 1px 回归；改为等本页所有有限动画真正结束再量。
+      await evaluate(`(async () => {
+        const anims = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
+        await Promise.all(anims.map((a) => a.finished.catch(() => {})));
+      })()`);
+      await sleep(50);
       skins[id] = await readSkin();
     }
     fs.writeFileSync(SKINS_JSON, `${JSON.stringify(skins, null, 2)}\n`, 'utf8');
@@ -1304,7 +1313,9 @@ async function main() {
       && skins.fluent.rulesWidth === skins.fluent.rulesVar
       && skins.material.rulesWidth === skins.material.rulesVar
       && skins.hig.rulesWidth >= 300 && skins.fluent.rulesWidth >= 300 && skins.material.rulesWidth >= 300
-      && skins.hig.rulesWidth === 312 && skins.fluent.rulesWidth === 320 && skins.material.rulesWidth === 306
+      // 量之前先等过渡结束；设计稿宽度断言留 ±1px，只用于吸收 rect 取整误差。
+      && Math.abs(skins.hig.rulesWidth - 312) <= 1 && Math.abs(skins.fluent.rulesWidth - 320) <= 1
+      && Math.abs(skins.material.rulesWidth - 306) <= 1
       && skins.hig.navW === 0 && skins.fluent.navW === 54 && skins.material.navW === 54;
     const skinM3LayoutOk = skins.material.navDisplay === 'flex'
       && skins.material.navW === 54
@@ -2062,9 +2073,27 @@ async function main() {
     );
     check('UI', '「文件 → 重命名」切回更名列表，不打开整页', renameActive, String(renameActive));
     await click('[data-testid="nav-history"]');
-    await waitFor(`document.querySelector('.drawer')`, '历史抽屉');
+    await waitFor(`document.querySelector('[data-testid="history-dialog"]')`, '历史窗');
+    // 记录/方案/快照统一容器：三者都必须是居中工具窗，记录不再贴左侧滑出
+    const historyBox = await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="history-dialog"]');
+      const mask = el?.closest('.modal-mask');
+      if (!el || !mask) return null;
+      const b = el.getBoundingClientRect();
+      const m = getComputedStyle(mask);
+      return { left: b.left, right: b.right, w: b.width, vw: innerWidth, justify: m.justifyContent, radius: getComputedStyle(el).borderTopLeftRadius };
+    })()`);
+    check(
+      'UI',
+      '记录窗与方案/快照同为居中工具窗（水平居中、720 宽、遮罩居中）',
+      Boolean(historyBox)
+        && historyBox.justify === 'center'
+        && Math.abs((historyBox.left + historyBox.right) / 2 - historyBox.vw / 2) <= 1
+        && Math.abs(historyBox.w - Math.min(720, historyBox.vw - 32)) <= 1,
+      JSON.stringify(historyBox),
+    );
     await evaluate(`document.querySelector('.drawer-mask')?.click()`);
-    await waitFor(`!document.querySelector('.drawer')`, '历史抽屉关闭');
+    await waitFor(`!document.querySelector('[data-testid="history-dialog"]')`, '历史窗关闭');
     await click('[data-testid="nav-snapshot"]');
     await waitFor(`document.querySelector('[data-testid="snapshot-dialog"]')`, '快照对话框');
     await click('[data-testid="snapshot-close"]');
@@ -2341,7 +2370,99 @@ async function main() {
       await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'false'`),
     );
 
-    // 键盘入口：热区获焦 → 浮出并点亮分隔线焦点指示（方案：分隔线渐隐，不贴窗口外缘、不整块描边）
+    // 焦点在面板输入框里时指针离开不得收面板：否则规则参数输入到一半被收起，后续键入全丢（实机复测发现）
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await waitFor(
+      `document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`,
+      '规则浮层再次展开',
+      5000,
+    );
+    await click('[data-testid="add-rule"]');
+    await click('[data-testid="rule-type-replace"]');
+    await sleep(300);
+    const fieldRect = await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="replace-find"]');
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+    })()`);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: fieldRect.x, y: fieldRect.y, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: fieldRect.x, y: fieldRect.y, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: fieldRect.x, y: fieldRect.y, button: 'left', clickCount: 1 });
+    await sleep(150);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 320, y: 430, button: 'none', buttons: 0 });
+    await sleep(900);
+    const focusKept = await evaluate(`(() => ({
+      open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
+      active: document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName ?? 'none',
+    }))()`);
+    await send('Input.dispatchKeyEvent', {
+      type: 'keyDown', key: 'q', code: 'KeyQ', windowsVirtualKeyCode: 81, text: 'q', unmodifiedText: 'q',
+    });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'q', code: 'KeyQ', windowsVirtualKeyCode: 81 });
+    await sleep(200);
+    const typedAfterLeave = await evaluate(`document.querySelector('[data-testid="replace-find"]')?.value || ''`);
+    check(
+      'UI',
+      '1272 规则参数框获焦后指针移出浮层 → 面板不收、焦点不丢、键入照常落值（修复前会被收起并丢掉键入）',
+      focusKept.open === 'true' && focusKept.active === 'replace-find' && typedAfterLeave.includes('q'),
+      JSON.stringify({ focusKept, typedAfterLeave }),
+    );
+    // 焦点真正离开（blur 到 body）且指针在浮层外 → 恢复自动收起
+    await evaluate(`document.activeElement?.blur()`);
+    await sleep(750);
+    const closedAfterBlur = await evaluate(`(() => ({
+      open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
+      active: document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName ?? 'none',
+    }))()`);
+    check(
+      'UI',
+      '1272 规则参数框失焦且指针在浮层外 → 浮层恢复自动收起',
+      closedAfterBlur.open === 'false',
+      JSON.stringify(closedAfterBlur),
+    );
+    // 「正在编辑」只认文本输入框：面板按钮被点过留下焦点，不构成保留浮层的理由（否则点过「添加规则」后浮层永远收不掉）
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await waitFor(
+      `document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`,
+      '规则浮层再次展开（按钮获焦场景）',
+      5000,
+    );
+    await evaluate(`document.querySelector('[data-testid="add-rule"]')?.focus()`);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 320, y: 430, button: 'none', buttons: 0 });
+    await sleep(750);
+    const buttonFocusCollapse = await evaluate(`(() => ({
+      open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
+      active: document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName ?? 'none',
+    }))()`);
+    check(
+      'UI',
+      '1272 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起',
+      buttonFocusCollapse.open === 'false',
+      JSON.stringify(buttonFocusCollapse),
+    );
+    // 清掉这条临时规则，避免影响后续用例的规则数（面板已收起，先贴边展开再删）
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await waitFor(
+      `document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`,
+      '规则浮层再次展开（清理临时规则）',
+      5000,
+    );
+    await evaluate(`(() => {
+      const btns = [...document.querySelectorAll('[data-testid="rule-delete"]')];
+      btns[btns.length - 1]?.click();
+      return btns.length;
+    })()`);
+    await sleep(200);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 320, y: 430, button: 'none', buttons: 0 });
+    await sleep(750);
+    check(
+      'UI',
+      '1272 清理临时规则后浮层重新收起，用例回到不残留状态',
+      await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'false'`),
+    );
+
+
     await evaluate(`document.querySelector('[data-testid="rules-edge"]')?.focus()`);
     await sleep(350);
     const peekKbd = await evaluate(`(() => {
@@ -2625,29 +2746,23 @@ async function main() {
       toastBare ? `vw=${toastBare.vw} pillRight=${toastBare.pillRight.toFixed(1)} space6=${space6} data-drawer=${toastBare.drawer}` : '取不到提示条',
     );
 
-    // 右侧抽屉（440px 历史抽屉）展开：提示条左移让位，矩形不相交
+    // 记录已改为居中模态：不再按右侧 440px 抽屉给提示条让位，提示条保持贴右缘
     await openHistoryDrawer();
     await sleep(300);
-    const toastWithDrawer = await toastBox();
-    const drawerBox = await evaluate(`(() => {
-      const d = document.querySelector('.drawer[data-drawer="history"]');
-      if (!d) return null;
-      const b = d.getBoundingClientRect();
-      return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, w: b.width };
-    })()`);
+    const toastWithDialog = await toastBox();
     check(
       'UI',
-      '抽屉展开：提示条让位，矩形不相交',
-      Boolean(toastWithDrawer && drawerBox)
-        && toastWithDrawer.drawer === '1'
-        && (toastWithDrawer.pillRight <= drawerBox.left + 0.5 || toastWithDrawer.pillLeft >= drawerBox.right - 0.5),
-      toastWithDrawer && drawerBox
-        ? `pill=${toastWithDrawer.pillLeft.toFixed(1)}..${toastWithDrawer.pillRight.toFixed(1)} drawer=${drawerBox.left.toFixed(1)}..${drawerBox.right.toFixed(1)} data-drawer=${toastWithDrawer.drawer}`
-        : '取不到提示条或抽屉',
+      '记录窗居中展开：提示条不预留侧栏空间（right ≈ 视口右缘 − space-6）',
+      Boolean(toastWithDialog)
+        && toastWithDialog.drawer === '0'
+        && Math.abs(toastWithDialog.vw - toastWithDialog.pillRight - space6) <= 2,
+      toastWithDialog
+        ? `vw=${toastWithDialog.vw} pillRight=${toastWithDialog.pillRight.toFixed(1)} data-drawer=${toastWithDialog.drawer}`
+        : '取不到提示条',
     );
     await shot('24-toast-drawer.png');
     await click('.drawer-mask');
-    await waitFor(`!document.querySelector('.drawer')`, '抽屉关闭');
+    await waitFor(`!document.querySelector('[data-testid="history-dialog"]')`, '历史窗关闭');
     await sleep(300);
 
     // 底部检查器展开：提示条不压住检查器
@@ -4636,14 +4751,14 @@ async function main() {
     await click('[data-testid="nav-rail-toggle"]');
     await sleep(300);
     await click('[data-testid="nav-history"]');
-    await waitFor(`document.querySelector('.drawer')`, '窄窗点击侧栏入口打开抽屉', 4000);
+    await waitFor(`document.querySelector('[data-testid="history-dialog"]')`, '窄窗点击侧栏入口打开记录窗', 4000);
     const navAfterNav = await evaluate(`(() => ({
       nav: document.querySelector('.workspace').getAttribute('data-nav'),
-      drawer: !!document.querySelector('.drawer'),
+      drawer: !!document.querySelector('[data-testid="history-dialog"]'),
     }))()`);
-    check('UI', '窄窗点侧栏入口 → 打开对应抽屉并自动收回图标列', navAfterNav.drawer && navAfterNav.nav === 'rail', JSON.stringify(navAfterNav));
+    check('UI', '窄窗点侧栏入口 → 打开对应记录窗并自动收回图标列', navAfterNav.drawer && navAfterNav.nav === 'rail', JSON.stringify(navAfterNav));
     await evaluate(`document.querySelector('.drawer-mask')?.click()`);
-    await waitFor(`!document.querySelector('.drawer')`, '关闭窄窗抽屉');
+    await waitFor(`!document.querySelector('[data-testid="history-dialog"]')`, '关闭窄窗记录窗');
     await sleep(300);
     await viewport(1440, 900, 1);
     await sleep(500);

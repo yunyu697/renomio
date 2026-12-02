@@ -1861,6 +1861,9 @@ html[data-theme="dark"] .brand-mark {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* flex 项默认 min-width:auto 会按内容最小宽把分栏顶宽（Material 306px 档被顶到 307），
+     分隔条设的宽度就成了建议值。这里交回声明宽度，内容超出的 1px 由 overflow 裁掉。 */
+  min-width: 0;
   /* 两列阈值与列间距：数值源 design/rules-cols.tokens.json，组件与 E2E 都读这里，不写死像素 */
   --rules-cols-min: 560px;
   --rules-cols-gap: 12px;

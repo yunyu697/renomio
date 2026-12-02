@@ -62,6 +62,8 @@ export function RulesPeek() {
   const edgeRef = useRef<HTMLButtonElement | null>(null);
   const openTimer = useRef(0);
   const closeTimer = useRef(0);
+  /** 指针是否还停在面板里：焦点丢到 body 时靠它区分「点面板空白」与「点到面板外面」 */
+  const pointerInPanelRef = useRef(false);
   /** Esc 收起后要把焦点送回热区，但热区获焦本身会触发展开——这一次获焦必须忽略 */
   const ignoreFocusRef = useRef(false);
 
@@ -200,6 +202,7 @@ export function RulesPeek() {
   const expand = useCallback((focusPanel: boolean) => {
     clearTimers();
     if (openRef.current || modalRef.current) return;
+    pointerInPanelRef.current = false;
     openRef.current = true;
     setViaKeyboard(focusPanel);
     if (closingRef.current) {
@@ -251,6 +254,7 @@ export function RulesPeek() {
     clearTimers();
     setArmed(false);
     if (!openRef.current) return;
+    pointerInPanelRef.current = false;
     openRef.current = false;
     setOpen(false);
     // 进场还没播完就收：撤掉入场回调，避免它们把面板又推回展开位
@@ -274,6 +278,18 @@ export function RulesPeek() {
     }, exitDuration() + 40);
   }, [clearTimers, exitDuration]);
 
+  /**
+   * 面板里的文本输入框还有焦点（正在填规则参数）时不能收：浮层一收，input 会被卸载/失焦，
+   * 用户已经点进去却看着自己键入的字全部丢失。收起权交给焦点真正离开后的 blur。
+   * 只认可编辑元素：面板里的按钮被点过也会留焦点，那不构成「正在编辑」。
+   */
+  const focusEditingInPanel = () => {
+    const panel = panelRef.current;
+    const active = document.activeElement as HTMLElement | null;
+    if (!panel || !active || !panel.contains(active)) return false;
+    return active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || active.isContentEditable;
+  };
+
   const scheduleCollapse = useCallback(() => {
     if (openTimer.current) {
       window.clearTimeout(openTimer.current);
@@ -282,12 +298,14 @@ export function RulesPeek() {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = window.setTimeout(() => {
       closeTimer.current = 0;
+      if (focusEditingInPanel()) return;
       collapse();
     }, CLOSE_DELAY_MS);
   }, [collapse]);
 
   /** 模态/抽屉一打开就立即收（不放退场动画：整层都让位了，动画没有观看价值） */
   const jumpClose = useCallback(() => {
+    pointerInPanelRef.current = false;
     if (exitTimer.current) {
       window.clearTimeout(exitTimer.current);
       exitTimer.current = 0;
@@ -433,8 +451,14 @@ export function RulesPeek() {
           data-phase={open ? 'open' : 'closing'}
           tabIndex={-1}
           aria-hidden={open ? undefined : true}
-          onPointerEnter={() => clearTimers()}
-          onPointerLeave={scheduleCollapse}
+          onPointerEnter={() => {
+            pointerInPanelRef.current = true;
+            clearTimers();
+          }}
+          onPointerLeave={() => {
+            pointerInPanelRef.current = false;
+            scheduleCollapse();
+          }}
           onTransitionEnd={(e) => {
             // 退场自然播完就卸载，不必等兜底计时器（reduced-motion 下没有过渡，走计时器）
             if (!closingRef.current || e.target !== e.currentTarget) return;
@@ -449,8 +473,8 @@ export function RulesPeek() {
           }}
           onBlur={(e) => {
             const next = e.relatedTarget as Node | null;
-            if (!next) return;
             if (panelRef.current?.contains(next) || edgeRef.current === next) return;
+            if (!next && pointerInPanelRef.current) return;
             scheduleCollapse();
           }}
         >

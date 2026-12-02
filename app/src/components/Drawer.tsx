@@ -51,6 +51,30 @@ export function Drawer() {
     );
   }
 
+  if (drawer === 'history') {
+    // 记录与方案/快照统一成居中工具窗：同一类入口（记录/方案/快照）只允许一种容器语言。
+    // 保留 drawer-mask 类名是为了兼容既有 E2E 选择器，定位由 CSS 覆盖成居中。
+    return (
+      <div
+        className="modal-mask drawer-mask"
+        data-drawer={drawer}
+        onClick={closeDrawer}
+      >
+        <div
+          className="dialog dialog-history"
+          data-drawer="history"
+          data-testid="history-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('history.title')}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <HistoryPanel />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="modal-mask drawer-mask" data-drawer={drawer} onClick={closeDrawer}>
       <div
@@ -58,10 +82,9 @@ export function Drawer() {
         data-drawer={drawer}
         role="dialog"
         aria-modal="true"
-        aria-label={drawer === 'history' ? t('history.title') : t('about.title', { product: PRODUCT_NAME })}
+        aria-label={t('about.title', { product: PRODUCT_NAME })}
         onClick={(e) => e.stopPropagation()}
       >
-        {drawer === 'history' && <HistoryPanel />}
         {drawer === 'about' && <AboutPanel />}
       </div>
     </div>
@@ -86,6 +109,7 @@ function DrawerHead({ title, sub }: { title: string; sub: string }) {
 
 function HistoryPanel() {
   const { t } = useTranslation();
+  const closeDrawer = useApp((s) => s.closeDrawer);
   const batches = useApp((s) => s.batches);
   const refreshBatches = useApp((s) => s.refreshBatches);
   const undoBatch = useApp((s) => s.undoBatch);
@@ -106,12 +130,19 @@ function HistoryPanel() {
 
   return (
     <>
-      <DrawerHead
-        title={t('history.title')}
-        sub={t('history.sub', { total: batches.length, undoable: undoableCount })}
-      />
-      <div className="drawer-body">
-        {batches.length === 0 && <div className="drawer-empty">{t('history.empty')}</div>}
+      <div className="dialog-head dialog-head-row">
+        <div>
+          <h4>
+            <Icon name="history" size={16} style={{ color: 'var(--ds-color-accent)' }} />
+            {t('history.title')}
+          </h4>
+          <p>{t('history.sub', { total: batches.length, undoable: undoableCount })}</p>
+        </div>
+        <button className="btn-icon" type="button" data-testid="history-close" title={t('drawer.close')} onClick={closeDrawer}>
+          <Icon name="x" size={14} />
+        </button>
+      </div>
+      <div className="dialog-body">{batches.length === 0 && <div className="drawer-empty">{t('history.empty')}</div>}
         <div className="undo-list">
           {batches.map((batch, index) => {
             const canUndo = batch.undoable === true;
@@ -194,8 +225,8 @@ function HistoryPanel() {
           })}
         </div>
       </div>
-      <div className="drawer-foot">
-        <span className="drawer-note">
+      <div className="dialog-foot">
+        <span className="foot-note">
           {isDemo ? t('history.demoOnly') : t('history.dataDir', { dir: env.dataDir })}
         </span>
         {!isDemo && (

@@ -346,12 +346,34 @@ body {
   justify-content: flex-end; padding: 16px;
 }
 
-/* 记录入口在左侧栏/左侧快捷组，抽屉也从左侧出，视线与点击方向一致。 */
+/* 记录与方案/快照统一成居中工具窗：入口在左也不再从左侧贴边滑出，
+   同一类入口只保留一种容器与一种出场方式（横向居中、fade+scale 入场）。 */
 .modal-mask.drawer-mask[data-drawer="history"] {
-  justify-content: flex-start;
+  justify-content: center;
 }
-.modal-mask.drawer-mask[data-drawer="history"] > .drawer {
-  animation-name: slide-in-left;
+
+/* 记录窗：与快照窗同宽，列表自身滚动，头/脚固定 */
+.dialog-history {
+  width: 720px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-history .dialog-head-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-4);
+}
+
+.dialog-history .dialog-head-row .btn-icon {
+  margin-left: auto;
+}
+
+.dialog-history .dialog-body {
+  flex: 1 1 auto;
+  overflow: auto;
 }
 
 .dialog-wide {
