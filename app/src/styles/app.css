@@ -1918,7 +1918,7 @@ html[data-theme="dark"] .brand-mark {
 
 .rules-cue i {
   display: block;
-  width: 3px;
+  width: 2px;
   height: 260px;
   max-height: 76%;
   border-radius: 2px;
@@ -1999,7 +1999,8 @@ html[data-theme="dark"] .brand-mark {
 
 /* 焦点指示（方案 04「分隔线渐隐」，规格见 design/rules-peek.tokens.json）：
    光带全部画在面板**外侧**的 20px 留白里，不压在面板内容上。
-   ::before = 紧贴面板左缘的 2px 实色竖线（左边距 0，读作面板自己的边），竖向两端按 22%/78% 长渐隐；
+   ::before = 紧贴面板左缘的 1px 实色竖线（左边距 0，读作面板自己的边；1.4.11 按实机反馈由 2px 再收细一档），
+              竖向两端按 22%/78% 长渐隐；
    ::after  = 再往外 44px 的侧向渐隐（4% / 12% / 24% 三档，向窗口内侧散开），
               竖向 26%/74% 淡出，与竖线同一竖向范围（上下各让一个圆角半径）。
    收起态的 .rules-cue 是同一条光的短版本，不是另一套指示。 */
@@ -2015,8 +2016,8 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .rules-peek-panel::before {
-  left: -2px;
-  width: 2px;
+  left: -1px;
+  width: 1px;
   border-radius: 2px;
   background: var(--ds-color-accent);
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%);

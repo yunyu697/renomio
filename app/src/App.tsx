@@ -417,7 +417,8 @@ export function App() {
           else if (state.plansOpen) state.closePlans();
           else if (state.snapshotOpen) state.closeSnapshots();
           else if (state.failureReport) state.closeFailureReport();
-          else if (state.drawer) state.closeDrawer();
+          // 设置按用户要求只能由关闭按钮关闭：Esc 不再顺手把它关掉
+          else if (state.drawer && state.drawer !== 'settings') state.closeDrawer();
         }
         return;
       }
@@ -430,7 +431,9 @@ export function App() {
           if (rulesPeekControl.isOpen()) return;
           if (state.previewOpen) state.closePreview();
           else if (state.inspector.open) state.closeInspector();
-          else if (state.drawer) state.closeDrawer();
+          // 设置按用户要求只能由关闭按钮关闭：Esc 不再顺手把它关掉（本分支才是实际生效的 Esc 兜底，
+          // 上面的 modalOpen 分支因 effect 依赖写死为 [] 而拿不到最新值，不能只改那里）
+          else if (state.drawer && state.drawer !== 'settings') state.closeDrawer();
           else if (state.ruleMenuOpen) useApp.setState({ ruleMenuOpen: false });
         } else if (e.key === '/' && !isTyping(e.target)) {
           // `/` 聚焦搜索；输入框内不拦，保证能正常打字

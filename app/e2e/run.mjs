@@ -349,6 +349,12 @@ async function main() {
       await click('[data-testid="titlebar-settings"]');
       await waitFor(`document.querySelector('.drawer')`, '设置抽屉打开');
     };
+    /* 1.4.11：设置只能由关闭按钮关闭（遮罩点击与 Esc 都不再关），脚本一律走关闭按钮 */
+    const closeSettings = async () => {
+      if (!(await evaluate(`Boolean(document.querySelector('.drawer.settings-dialog'))`))) return;
+      await click('[data-testid="settings-close"]');
+      await waitFor(`!document.querySelector('.drawer.settings-dialog')`, '设置关闭');
+    };
     /** 三皮肤入口不同：Fluent 用左侧栏，HIG/M3 用命令条快捷按钮；统一从可见入口打开历史窗。 */
     const openHistoryDrawer = async () => {
       const navVisible = await evaluate(`(() => {
@@ -472,7 +478,7 @@ async function main() {
       await openSettings();
       await click(`[data-testid="ui-${TARGET_UI}"]`);
       await sleep(300);
-      await click('.drawer-mask');
+      await closeSettings();
       await sleep(200);
       await evaluate('location.reload()');
       await sleep(900);
@@ -1092,6 +1098,64 @@ async function main() {
         && settingsGeometry.dialogTestId === 'settings-dialog',
       JSON.stringify(settingsGeometry),
     );
+    /* 1.4.11 设置模态两条行为：①只能由关闭按钮关闭；②打开时主窗口仍可拖动（设置整窗居中随行） */
+    const settingsModal = await evaluate(`(() => {
+      const dialog = document.querySelector('.drawer.settings-dialog');
+      const mask = document.querySelector('.settings-mask');
+      const veil = document.querySelector('[data-testid="settings-veil"]');
+      const titlebar = document.querySelector('.titlebar');
+      if (!dialog || !mask || !veil || !titlebar) return null;
+      const tb = titlebar.getBoundingClientRect();
+      const v = veil.getBoundingClientRect();
+      const probe = document.elementFromPoint(tb.left + tb.width / 2, tb.top + tb.height / 2);
+      const dialogBox = dialog.getBoundingClientRect();
+      return {
+        maskPointer: getComputedStyle(mask).pointerEvents,
+        veilTop: Math.round(v.top),
+        veilBottom: Math.round(v.bottom),
+        titlebarH: Math.round(tb.height),
+        dragHit: !!probe && !!probe.closest('.titlebar'),
+        dragRegion: !!probe && !!probe.closest('[data-tauri-drag-region]'),
+        veilBlocking: getComputedStyle(veil).pointerEvents,
+        vh: window.innerHeight,
+        centeredX: Math.abs((dialogBox.left + dialogBox.right) / 2 - window.innerWidth / 2),
+        centeredY: Math.abs((dialogBox.top + dialogBox.bottom) / 2 - window.innerHeight / 2),
+      };
+    })()`);
+    check(
+      'UI',
+      '设置打开时主窗口仍可拖动：遮罩不吃指针、挡板上沿=标题栏高度、标题栏拖动区可命中，设置仍整窗居中',
+      Boolean(settingsModal)
+        && settingsModal.maskPointer === 'none'
+        && settingsModal.veilTop === settingsModal.titlebarH
+        && Math.abs(settingsModal.veilBottom - settingsModal.vh) <= 1
+        && settingsModal.dragHit === true
+        && settingsModal.dragRegion === true
+        && settingsModal.veilBlocking === 'auto'
+        && settingsModal.centeredX <= 1
+        && settingsModal.centeredY <= 1,
+      JSON.stringify(settingsModal),
+    );
+    /* 三种「非关闭按钮」的退出路径逐一试，每步等一帧 React 落盘再断言，防止「同步还在、下一帧没了」的假通过 */
+    const probeOpen = () => evaluate(`Boolean(document.querySelector('.drawer.settings-dialog'))`);
+    await evaluate(`document.querySelector('[data-testid="settings-veil"]')?.click()`);
+    await sleep(250);
+    const afterVeil = await probeOpen();
+    await evaluate(`document.querySelector('.drawer.settings-dialog')?.click()`);
+    await sleep(250);
+    const afterDialog = await probeOpen();
+    await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await sleep(250);
+    const afterEsc = await probeOpen();
+    const settingsCloseAttempts = { afterVeil, afterDialog, afterEsc };
+    check(
+      'UI',
+      '设置只能由关闭按钮关闭：点焦点外、点弹窗内、按 Esc 都不关（关闭只在右上角按钮）',
+      settingsCloseAttempts.afterVeil === true
+        && settingsCloseAttempts.afterDialog === true
+        && settingsCloseAttempts.afterEsc === true,
+      JSON.stringify(settingsCloseAttempts),
+    );
     check(
       'UI',
       'M3 设置左栏是圆角容器，且与右侧内容同顶、同底、左右外边距一致',
@@ -1418,14 +1482,14 @@ async function main() {
     await click('[data-testid="ui-fluent"]');
     await sleep(250);
     await shot('skin-fluent-settings-light.png');
-    await click('.drawer-mask');
+    await closeSettings();
     await sleep(220);
     await shot('skin-fluent-light.png');
     await openSettings();
     await click('[data-testid="ui-material"]');
     await sleep(250);
     await shot('skin-material-settings-light.png');
-    await click('.drawer-mask');
+    await closeSettings();
     await sleep(220);
     await shot('skin-material-light.png');
     if ((await countOf('.trow')) === 0) {
@@ -1555,7 +1619,7 @@ async function main() {
         };
       })()`);
       await shot(`skin-${skin}-settings-dark.png`);
-      await click('.drawer-mask');
+      await closeSettings();
       await sleep(240);
       const surfaces = await readChrome();
       const max = Math.max(...Object.values(surfaces).filter(Boolean).map((rgb) => Math.max(...rgb)));
@@ -1594,7 +1658,7 @@ async function main() {
     await openSettings();
     await click(`[data-testid="ui-${MATRIX_MODE ? TARGET_UI : 'hig'}"]`);
     await sleep(220);
-    await click('.drawer-mask');
+    await closeSettings();
     await sleep(200);
     await click('[data-testid="inspector-close"]').catch(() => undefined);
     await openSettings();
@@ -1644,7 +1708,7 @@ async function main() {
     })()`);
     await sleep(200);
     await shot('07-dark-theme.png');
-    await click('.drawer-mask');
+    await closeSettings();
     await sleep(200);
 
     // 元数据（只读）：行内不再放常驻按钮，改走右键菜单「属性」，避免挤压名称列
@@ -2393,7 +2457,7 @@ async function main() {
         && peekUnderModal.edgeTabIndex === -1 && peekUnderModal.topmost,
       JSON.stringify(peekUnderModal),
     );
-    await click('.drawer-mask');
+    await closeSettings();
     await sleep(320);
     const peekAfterModal = await evaluate(`(() => {
       const wrap = document.querySelector('[data-testid="rules-peek"]');
@@ -3092,13 +3156,13 @@ async function main() {
     await openSettings();
     await clickText('.drawer .seg-ctrl span', '浅色');
     await sleep(300);
-    await evaluate(`document.querySelector('.drawer-mask')?.click()`);
+    await closeSettings();
     await waitFor(`!document.querySelector('.drawer')`, '关闭设置抽屉（浅色）');
     await shot('15c-inspector-light.png');
     await openSettings();
     await clickText('.drawer .seg-ctrl span', '深色');
     await sleep(250);
-    await evaluate(`document.querySelector('.drawer-mask')?.click()`);
+    await closeSettings();
     await waitFor(`!document.querySelector('.drawer')`, '关闭设置抽屉（回到深色）');
 
     await click('[data-testid="inspector-close"]');
@@ -3633,20 +3697,23 @@ async function main() {
         left: Math.round(b.left), top: Math.round(b.top),
         right: Math.round(b.right), bottom: Math.round(b.bottom),
         vw: window.innerWidth, vh: window.innerHeight,
+        cx: Math.abs((b.left + b.right) / 2 - window.innerWidth / 2),
+        cy: Math.abs((b.top + b.bottom) / 2 - window.innerHeight / 2),
         dpr: window.devicePixelRatio,
       };
     })()`);
     check(
       'UI',
-      '1100×640 @150% DPI：设置弹窗仍为固定 980×600，四边完整落在窗口内',
+      '1100×640 @150% DPI：设置弹窗仍为固定 980×600、四边完整落在窗口内且仍居窗口正中',
       minSettings && minSettings.w === SETTINGS_TOKENS.global.width && minSettings.h === SETTINGS_TOKENS.global.height
         && minSettings.left >= 0 && minSettings.top >= 0
         && minSettings.right <= minSettings.vw && minSettings.bottom <= minSettings.vh
+        && minSettings.cx <= 1 && minSettings.cy <= 1
         && Math.abs(minSettings.dpr - 1.5) < 0.01,
       JSON.stringify(minSettings),
     );
     await shot('14-min-settings-1100x640-150dpi.png');
-    await click('.drawer-mask');
+    await closeSettings();
     await waitFor(`!document.querySelector('.drawer.settings-dialog')`, '关闭最小窗口设置弹窗');
     await sleep(200);
 
@@ -4602,7 +4669,7 @@ async function main() {
       await openSettings();
       await click(`[data-testid="ui-${skin}"]`);
       await sleep(300);
-      await click('.drawer-mask');
+      await closeSettings();
       await sleep(250);
     };
     const measureLayout = () => evaluate(`(() => {
@@ -7948,7 +8015,7 @@ async function main() {
     await openSettings();
     await click(`[data-testid="ui-${MATRIX_MODE ? TARGET_UI : 'hig'}"]`);
     await sleep(250);
-    await click('.drawer-mask');
+    await closeSettings();
     await sleep(220);
 
     cdp.close();

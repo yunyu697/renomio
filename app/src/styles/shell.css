@@ -533,14 +533,36 @@ body {
 }
 
 /* 设置弹窗：固定尺寸、居中、左侧分类导航 + 右侧独立滚动内容区。
-   历史与关于仍是右侧抽屉，只有 .settings-dialog 覆盖 .drawer 的宽度与位置。 */
+   历史与关于仍是右侧抽屉，只有 .settings-dialog 覆盖 .drawer 的宽度与位置。
+
+   1.4.11 两条行为约束（用户实机反馈）：
+   1) 只能由标题栏右上角的关闭按钮关闭——遮罩不再挂点击关闭，避免点焦点外误关；
+   2) 设置打开时主窗口必须还能拖：遮罩本身 pointer-events: none，只由 .settings-veil
+      挡内容区，且挡板上沿落在标题栏下沿（--settings-veil-top 由 JS 实测写入），
+      标题栏的 data-tauri-drag-region 依旧可命中。遮罩仍是 inset:0 整窗定位，
+      所以设置窗永远居窗口正中，窗口一移动它就跟着移动。 */
 .modal-mask.settings-mask {
   justify-content: center;
   padding: 16px;
+  pointer-events: none;
+  background: none;
+  backdrop-filter: none;
+}
+
+.modal-mask.settings-mask > .settings-veil {
+  position: absolute;
+  z-index: 0;
+  inset: var(--settings-veil-top, 40px) 0 0 0;
   background: color-mix(in srgb, var(--ds-color-overlay) 58%, transparent);
+  backdrop-filter: blur(2px);
+  pointer-events: auto;
+  animation: fade-in var(--ds-dur-3) ease;
 }
 
 .drawer.settings-dialog {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
   --settings-dialog-width: 980px;
   --settings-dialog-height: 600px;
   --settings-nav-width: 208px;

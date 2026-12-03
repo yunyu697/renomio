@@ -42,12 +42,16 @@ export function Drawer() {
   if (!drawer) return null;
 
   if (drawer === 'settings') {
+    /* 设置只由关闭按钮关闭：遮罩不再承接点击（此前点焦点外就关，误关率高）。
+       遮罩自身 pointer-events: none，只让 .settings-veil 挡内容区；
+       挡板从标题栏下沿起，标题栏（data-tauri-drag-region）保持可命中，
+       所以设置打开时主窗口照样能拖、设置跟着走；遮罩仍是整窗定位，设置始终居窗口正中。 */
     return (
       <div
         className="modal-mask drawer-mask settings-mask"
         data-drawer={drawer}
-        onClick={closeDrawer}
       >
+        <div className="settings-veil" data-testid="settings-veil" aria-hidden="true" />
         <SettingsPanel />
       </div>
     );
@@ -656,6 +660,22 @@ function SettingsPanel() {
     requestAnimationFrame(() => {
       document.querySelector<HTMLElement>('[data-testid="settings-dialog"]')?.focus();
     });
+  }, []);
+  /* 设置打开时只挡内容区，标题栏（拖动区）必须留着：挡板上沿 = .titlebar 实测高度。
+     三皮肤标题栏高度不同（40 / 38 / …），切换皮肤时高度会变，所以用 ResizeObserver 跟测。 */
+  useEffect(() => {
+    const mask = document.querySelector<HTMLElement>('.settings-mask');
+    const titlebar = document.querySelector<HTMLElement>('.titlebar');
+    if (!mask) return;
+    const apply = () => {
+      const h = titlebar ? Math.round(titlebar.getBoundingClientRect().height) : 0;
+      mask.style.setProperty('--settings-veil-top', `${h}px`);
+    };
+    apply();
+    if (!titlebar) return;
+    const observer = new ResizeObserver(apply);
+    observer.observe(titlebar);
+    return () => observer.disconnect();
   }, []);
   const settings = useApp((s) => s.settings);
   const previewTheme = resolveTheme(settings.theme);
