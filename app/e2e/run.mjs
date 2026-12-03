@@ -663,6 +663,38 @@ async function main() {
     );
     await waitFor(`document.querySelector('.trow')?.textContent.includes('旅行_001')`, '替换规则即时预览');
     check('UI', '规则编辑 → 原名/新名实时预览', (await textOf('.trow')).includes('旅行_001'));
+    const hlGuard = await evaluate(`(() => {
+      const adds = [...document.querySelectorAll('.trow .new-name .add')];
+      if (!adds.length) return { ok: false, reason: 'no diff row' };
+      const samples = adds.map((add) => {
+        const cs = getComputedStyle(add);
+        const r = add.getBoundingClientRect();
+        const prev = add.previousElementSibling;
+        const next = add.nextElementSibling;
+        const pr = prev ? prev.getBoundingClientRect() : null;
+        const nr = next ? next.getBoundingClientRect() : null;
+        const range = document.createRange();
+        range.selectNodeContents(add);
+        const rs = [...range.getClientRects()];
+        return {
+          text: add.textContent,
+          shadow: cs.boxShadow,
+          inkInside: rs.length > 0 && rs.every((x) => x.left >= r.left - 0.5 && x.right <= r.right + 0.5),
+          leftGap: pr ? +(r.left - pr.right).toFixed(2) : null,
+          rightGap: nr ? +(nr.left - r.right).toFixed(2) : null,
+        };
+      });
+      const ok = samples.every(
+        (s) => s.shadow === 'none' && s.inkInside && (s.leftGap === null || s.leftGap >= -0.5) && (s.rightGap === null || s.rightGap >= -0.5),
+      );
+      return { ok, count: samples.length, samples: samples.slice(0, 4) };
+    })()`);
+    check(
+      'UI',
+      '预览高亮不外扩：不盖住相邻字符（背景 = 自身文本框，无 box-shadow 伪内边距）',
+      !!hlGuard && hlGuard.ok === true,
+      JSON.stringify(hlGuard),
+    );
     await waitFor(`[...document.querySelectorAll('.trow')].some((r) => r.textContent.includes('冲突'))`, '冲突检测', 15000);
     const conflictInfo = await evaluate(`(() => {
       const row = [...document.querySelectorAll('.trow')].find((r) => r.textContent.includes('冲突'));
