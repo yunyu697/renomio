@@ -2589,6 +2589,7 @@ async function main() {
         kbd: wrap?.classList.contains('kbd-open') ?? false,
         open: wrap?.getAttribute('data-open') ?? 'none',
         innerBorderLeft: inner ? getComputedStyle(inner).borderLeftColor : '',
+        innerBorderLeftWidth: inner ? getComputedStyle(inner).borderLeftWidth : '0px',
         lineContent: line ? line.content : 'none',
         lineWidth: line ? line.width : '0px',
         lineLeft: line ? line.left : '',
@@ -2621,14 +2622,18 @@ async function main() {
     const peekKbdSkin = peekSkin(peekKbd.ui);
     check(
       'UI',
-      `1272 热区获焦 → 浮层展开，光带画在面板外侧（${PEEK.lineWidth}px 竖线 left −${PEEK.lineOffsetX} + ${PEEK.fadeWidth}px 渐隐 left −${PEEK.fadeOffsetX}），不压内容`,
+      `1272 热区获焦 → 浮层展开，光带不被描边拆开（${PEEK.lineWidth}px 竖线 left ${-PEEK.lineOffsetX}、压住面板 ${PEEK.lineWidth}px 描边 + ${PEEK.fadeWidth}px 渐隐右端接在竖线上 left ${-PEEK.fadeOffsetX}），不压内容`,
       peekKbd.kbd && peekKbd.open === 'true'
         && peekKbd.lineContent !== 'none' && peekKbd.lineWidth === `${PEEK.lineWidth}px`
-        && peekKbd.lineLeft === `-${PEEK.lineOffsetX}px` && peekKbd.lineOpacity >= 0.9
+        && parseFloat(peekKbd.lineLeft) === -PEEK.lineOffsetX && peekKbd.lineOpacity >= 0.9
+        // 竖线宽必须不小于面板自己的左描边：否则线压不住它，描边会在线右侧露成一条白边
+        && parseFloat(peekKbd.lineWidth) >= parseFloat(peekKbd.innerBorderLeftWidth)
         && peekKbd.lineMask.includes(pct(PEEK.lineMaskStops[1]))
         && peekKbd.lineMask.includes(pct(PEEK.lineMaskStops[2]))
         && peekKbd.cueContent !== 'none' && peekKbd.cueWidth === `${PEEK.fadeWidth}px`
-        && peekKbd.cueLeft === `-${PEEK.fadeOffsetX}px` && peekKbd.cueOpacity >= 0.9
+        && parseFloat(peekKbd.cueLeft) === -PEEK.fadeOffsetX && peekKbd.cueOpacity >= 0.9
+        // 渐隐右端必须与竖线左缘重合（两者之间不允许漏背景 = 那条「白边」）
+        && parseFloat(peekKbd.cueLeft) + parseFloat(peekKbd.cueWidth) === -PEEK.lineOffsetX
         && peekKbd.cueMask.includes(pct(PEEK.fadeMaskStops[1]))
         && peekKbd.cueMask.includes(pct(PEEK.fadeMaskStops[2]))
         && parseFloat(peekKbd.cueTop) === peekKbdSkin.panelRadius

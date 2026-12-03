@@ -1998,10 +1998,12 @@ html[data-theme="dark"] .brand-mark {
 }
 
 /* 焦点指示（方案 04「分隔线渐隐」，规格见 design/rules-peek.tokens.json）：
-   光带全部画在面板**外侧**的 20px 留白里，不压在面板内容上。
-   ::before = 紧贴面板左缘的 1px 实色竖线（左边距 0，读作面板自己的边；1.4.11 按实机反馈由 2px 再收细一档），
+   光带画在面板左缘与外侧留白里，不压面板内容。
+   ::before = 竖线本身，1px，画在面板内侧第一像素（left:0），正好盖住 .rules 自己的 1px border-left；
+              1.5.1 实机反馈「竖线旁露白边」就是因为外挂到 -1px 时露出了那条浅描边。
               竖向两端按 22%/78% 长渐隐；
    ::after  = 再往外 44px 的侧向渐隐（4% / 12% / 24% 三档，向窗口内侧散开），
+              右端正好止于面板左缘（-44 + 44 = 0，接在竖线上，中间不留背景缝），
               竖向 26%/74% 淡出，与竖线同一竖向范围（上下各让一个圆角半径）。
    收起态的 .rules-cue 是同一条光的短版本，不是另一套指示。 */
 .rules-peek-panel::before,
@@ -2016,7 +2018,9 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .rules-peek-panel::before {
-  left: -1px;
+  /* 0 而非负值：竖线落在面板内侧第一像素，压住 .rules 的 1px 浅描边。
+     外挂的话两者会并排，中间那条描边读作「紫线旁边的白边」。 */
+  left: 0;
   width: 1px;
   border-radius: 2px;
   background: var(--ds-color-accent);
@@ -2025,7 +2029,9 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .rules-peek-panel::after {
-  left: -46px;
+  /* 右端与面板左缘齐平（-44 + 44 = 0）：外挂竖线时这里要留 2px 让它盖住，收细到 1px 后
+     那 1px 就露成背景缝，所以渐隐直接接到面板边上。 */
+  left: -44px;
   width: 44px;
   background: linear-gradient(
     90deg,

@@ -1,7 +1,7 @@
 {
-  "version": 8,
+  "version": 9,
   "component": "rules-peek",
-  "note": "规则链右缘浮层的触发、指示几何与开合动效。方案 04「分隔线渐隐」。v2 按交互稿 .panel::before/::after 原规格改回外侧光带（v1 误把光带画进面板内侧）；v3 面板尺寸收回交互稿口径：宽 320、右/上让 20、下让 12（此前落地为 400 / 四边 20）；v4 补齐 e2e 需要的两项，令验收脚本只读本文件、不再在用例里写死数值——skins.*.mainInset（列表右缘到窗口的实测内衬，随皮肤结构不同）与 cueMaxHeightRatio 校正为实装的 0.76（v3 误记 0.6）；v5 按实机反馈收口：竖线贴死面板左缘（lineOffsetX 3→2，中间不再留缝，读作面板自己的边），三处竖向渐隐一并拉长并保证两端完全透明（lineMaskStops 10/90→22/78、fadeMaskStops 14/86→26/74、cueMaskStops 12/88→24/76）。v6 按实机截图收口：面板不再相对工作区写死 20/20/12，改为与文件列表卡片四边重合（卡片矩形由 JS 实测写入 --peek-top/right/bottom，圆角取卡片圆角），三皮肤 1440/1272/1100 实测偏差 ≤1px；panelInset/panelInsetBottom 降级为首帧兜底值 panelFallbackInset；M3 圆角 22→20（实装卡片是 20，22 只是稿面近似，边对齐后 2px 台阶可见）。v7 按实机反馈收口开合动效：此前只有进场（一次性 keyframes），收起是条件渲染直接删元素，读作「展开浮出、收起瞬没」；改为收起位/展开位两态过渡，收起先播退场再卸载，三皮肤各自一套时长与曲线（见 motion.skins），删除已失效的 global.slideDurationMs/slideEasing。v8 按实机反馈再收细指示线：展开态 ::before 由 2px 收到 1px，lineOffsetX 同步 2→1 保持「贴死面板左缘、间距 0」的读法（否则会出现 1px 缝隙、读成两个物件）；收起态提示线 cueWidth 3→2，维持「同一条光的短版本」比展开线粗一档的既有关系。三皮肤共享同一组数值，不按皮肤分叉。",
+  "note": "规则链右缘浮层的触发、指示几何与开合动效。方案 04「分隔线渐隐」。v2 按交互稿 .panel::before/::after 原规格改回外侧光带（v1 误把光带画进面板内侧）；v3 面板尺寸收回交互稿口径：宽 320、右/上让 20、下让 12（此前落地为 400 / 四边 20）；v4 补齐 e2e 需要的两项，令验收脚本只读本文件、不再在用例里写死数值——skins.*.mainInset（列表右缘到窗口的实测内衬，随皮肤结构不同）与 cueMaxHeightRatio 校正为实装的 0.76（v3 误记 0.6）；v5 按实机反馈收口：竖线贴死面板左缘（lineOffsetX 3→2，中间不再留缝，读作面板自己的边），三处竖向渐隐一并拉长并保证两端完全透明（lineMaskStops 10/90→22/78、fadeMaskStops 14/86→26/74、cueMaskStops 12/88→24/76）。v6 按实机截图收口：面板不再相对工作区写死 20/20/12，改为与文件列表卡片四边重合（卡片矩形由 JS 实测写入 --peek-top/right/bottom，圆角取卡片圆角），三皮肤 1440/1272/1100 实测偏差 ≤1px；panelInset/panelInsetBottom 降级为首帧兜底值 panelFallbackInset；M3 圆角 22→20（实装卡片是 20，22 只是稿面近似，边对齐后 2px 台阶可见）。v7 按实机反馈收口开合动效：此前只有进场（一次性 keyframes），收起是条件渲染直接删元素，读作「展开浮出、收起瞬没」；改为收起位/展开位两态过渡，收起先播退场再卸载，三皮肤各自一套时长与曲线（见 motion.skins），删除已失效的 global.slideDurationMs/slideEasing。v8 按实机反馈再收细指示线：展开态 ::before 由 2px 收到 1px，lineOffsetX 同步 2→1 保持「贴死面板左缘、间距 0」的读法（否则会出现 1px 缝隙、读成两个物件）；收起态提示线 cueWidth 3→2，维持「同一条光的短版本」比展开线粗一档的既有关系。三皮肤共享同一组数值，不按皮肤分叉。v9 修 v8 收细后暴露的白边：1px 线外挂到 -1px 时，线左侧露出「渐隐止于 -2、线从 -1 起」的 1px 背景缝，线右侧露出 .rules 自己的 1px 浅描边（实机采样 rgb(227,220,236)），整条线读成「紫线被两条白边夹住」。改为 lineOffsetX 0——竖线画在面板内侧第一像素、直接压住那条描边；同时 fadeOffsetX 46→44，让 44px 渐隐的右端正好接在竖线上（-44 + 44 = 0），两侧都不再有缝。三皮肤共用同一组数值。",
   "source": {
     "prototype": "Renomio-1.3.11-焦点指示与设置间距-交互稿.html",
     "cssRef": "第 146-183 行 .panel::before / .panel::after / 收起态",
@@ -25,10 +25,10 @@
     "cueFadeMs": 150,
     "cueFadeOutMs": 120,
     "lineWidth": 1,
-    "lineOffsetX": 1,
+    "lineOffsetX": 0,
     "lineMaskStops": [0, 0.22, 0.78, 1],
     "fadeWidth": 44,
-    "fadeOffsetX": 46,
+    "fadeOffsetX": 44,
     "fadeStops": [0, 0.04, 0.12, 0.24],
     "fadeStopPositions": [0, 0.24, 0.54, 1],
     "fadeMaskStops": [0, 0.26, 0.74, 1],
@@ -86,8 +86,8 @@
       "收起态提示线：宽 global.cueWidth、高 min(global.cueHeight, global.cueMaxHeightRatio × 热区高)、右偏 global.cueRightOffset、竖向 mask 取 global.cueMaskStops",
       "展开态：面板上/右/下三边与文件列表卡片三边偏差 ≤1px、圆角等于卡片圆角、宽 = min(global.panelMaxWidth, 100% − 卡片右让位 − global.panelMinLeftGap)",
       "展开态列表右缘留白 = skins[ui].mainInset（浮层模式不得把内容推到窗口边缘）",
-      "展开态 ::before：宽 global.lineWidth、left −lineOffsetX（贴死面板左缘，间距 0）、实色强调、竖向 mask 取 lineMaskStops",
-      "展开态 ::after：宽 global.fadeWidth、left −fadeOffsetX、横向取 fadeStops/fadeStopPositions、竖向取 fadeMaskStops",
+      "展开态 ::before：宽 global.lineWidth、left −lineOffsetX（0 = 与面板左缘齐平，压住面板自己的 1px 描边；不得为负值，否则描边露成白边）、实色强调、竖向 mask 取 lineMaskStops",
+      "展开态 ::after：宽 global.fadeWidth、left −fadeOffsetX、右端必须接在竖线上（fadeOffsetX = fadeWidth，−fadeOffsetX + fadeWidth = −lineOffsetX，中间不留背景缝）、横向取 fadeStops/fadeStopPositions、竖向取 fadeMaskStops",
       "光带不进入面板内侧：::after 的 left 必须为负值，且 ::before/::after 竖向 top/bottom 都等于面板圆角半径",
       "窄窗（<1280）与紧凑视图里面板不得出现「固定展开」按钮；宽窗未固定时必须出现"
     ]
