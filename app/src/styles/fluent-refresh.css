@@ -10,6 +10,8 @@ html[data-ui="fluent"] {
   --fluent-chrome-pathbar: #f7f7f7;
   --fluent-chrome-rules: #fafafa;
   --fluent-chrome-actionbar: #f3f3f3;
+  /* 窄档取 Fluent 2 规则栏默认 320（4/8 栅格上的一步）；宽档沿用根上的两列阈值 */
+  --rules-w-narrow: 320px;
 }
 
 /* 深色主题沿用同一套 --ds-* 色板，不能把浅灰常量继续套上去 */

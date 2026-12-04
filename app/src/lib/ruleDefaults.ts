@@ -15,9 +15,11 @@ export function createRuleDefaults(type: RuleType, id: string, addPrefix = '前�
       return rule;
     }
     case 'replace': {
+      // 新增的替换规则不给「替换空格为下划线」这类预设：默认值一旦可执行，
+      // 用户还没输入就先把文件名改掉了。留空 → 规则在校验期报「查找内容不能为空」并被预览跳过。
       const rule: ReplaceRule = {
         id, type: 'replace', enabled: true,
-        find: ' ', replace: '_', caseSensitive: false, regex: false, nth: 0,
+        find: '', replace: '', caseSensitive: false, regex: false, nth: 0,
       };
       return rule;
     }

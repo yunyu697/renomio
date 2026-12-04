@@ -5,6 +5,7 @@ import { useApp } from '../store';
 import { ExportMenu } from './ExportMenu';
 import { Icon } from './Icon';
 import { ToolbarInfo } from './ToolbarInfo';
+import { toggleRulesEntry } from './RulesPeek';
 
 export function Toolbar() {
   const { t } = useTranslation();
@@ -27,6 +28,7 @@ export function Toolbar() {
   const openSnapshots = useApp((s) => s.openSnapshots);
   const batches = useApp((s) => s.batches);
   const entries = useApp((s) => s.entries);
+  const rules = useApp((s) => s.rules);
   const manualOrder = useApp((s) => s.manualOrder);
   const orderUndo = useApp((s) => s.orderUndo);
   const restoreAddedOrder = useApp((s) => s.restoreAddedOrder);
@@ -68,6 +70,21 @@ export function Toolbar() {
         </button>
         <button className="btn btn-soft" type="button" data-testid="add-folder" onClick={() => void chooseFolder()}>
           <Icon name="folder-plus" /><span className="btn-label">{t('toolbar.addFolder')}</span>
+        </button>
+      </div>
+      {/* 组 2：规则链——「改名怎么做」的唯一常驻入口。空列表时它在，规则链没展开时它也在；
+          点它 = 与全局快捷键完全相同的开合（紧凑视图展开底部面板条，否则开合右缘浮层） */}
+      <div className="tb-group tb-rules">
+        <button
+          className="btn btn-ghost"
+          type="button"
+          title={t('toolbar.rulesHint')}
+          data-testid="open-rules"
+          onClick={() => toggleRulesEntry()}
+        >
+          <Icon name="rules" /><span className="btn-label">{t('toolbar.rules')}</span>
+          {rules.length > 0 && <span className="count">{rules.length}</span>}
+          {shortcuts.toggleRules && <span className="kbd">{displayBinding(shortcuts.toggleRules)}</span>}
         </button>
       </div>
       {uiStyle === 'hig' && (

@@ -1,11 +1,11 @@
 {
-  "version": 1,
+  "version": 3,
   "component": "rules-pane-columns",
-  "note": "规则链侧栏的列数规则：面板宽到 twoColumnMinWidth 后，同一条链的规则卡片改排两列，阅读顺序仍是「先自上而下、再自左向右」。v1 只定义阈值与栏间距，卡片自身的圆角/描边/间距沿用既有 ds 令牌，不另立一套。",
+  "note": "规则链侧栏的列数规则：面板宽到 twoColumnMinWidth 后，同一条链的规则卡片改排两列，阅读顺序仍是「先自上而下、再自左向右」。v2 把侧栏宽度收成两档：窄档由各皮肤给，宽档等于两列阈值，拖动分隔条只换档、不产生中间值。v3 补三件事：宽档在默认窗口就摸得到（默认窗 1400）、分隔条键盘可操作（左右切档 / Home-End / 上下 8px）、放不下宽档时 aria 如实报窄档。卡片自身的圆角/描边/间距沿用既有 ds 令牌，不另立一套。",
   "source": {
-    "request": "用户 2026-12-01：规则链面板宽度调大到一定尺寸时，规则链上面增加一列",
-    "confirmed": "澄清确认：形态=规则卡片排两列（同一条链）；阈值=560px；三套皮肤各按自己规范独立给数值",
-    "impl": "app/src/components/RulesPanel.tsx（列数判定与两列渲染）、app/src/styles/app.css（--rules-cols-min / --rules-cols-gap）、三皮肤 refresh 覆盖层"
+    "request": "用户 2026-12-01：规则链面板宽度调大到一定尺寸时，规则链上面增加一列；用户 2026-12-04：干脆直接做成固定的两段宽度，不能自由调节",
+    "confirmed": "澄清确认：形态=规则卡片排两列（同一条链）；阈值=560px；三套皮肤各按自己规范独立给数值；v2 确认切换方式=拖分隔条时直接跳档、宽档=560px",
+    "impl": "app/src/components/RulesPanel.tsx（列数判定与两列渲染）、app/src/App.tsx（两档吸附与换档）、app/src/styles/app.css（--rules-cols-min / --rules-cols-gap / --rules-w-narrow / --rules-w-wide / --rules-switch）、三皮肤 refresh 覆盖层"
   },
   "global": {
     "twoColumnMinWidth": 560,
@@ -14,12 +14,33 @@
     "listPadding": 12,
     "scrollbarWidth": 10
   },
-  "skins": {
-    "hig": { "columnGap": 12 },
-    "fluent": { "columnGap": 8 },
-    "material": { "columnGap": 16 }
+  "widths": {
+    "note": "侧栏只有两档宽度。narrow 按各皮肤规范默认给，wide 与 twoColumnMinWidth 同值；拖动分隔条时，位移方向 + switch 决定换到哪一档，落点永远等于档位宽度，不存在中间值。上下分栏调的是高度，不参与两档。",
+    "switch": 24,
+    "narrow": { "hig": 312, "fluent": 320, "material": 306 },
+    "wide": 560,
+    "switchNote": "24 是「手抖容差」：位移不到 24px 不换档，越过才整块跳。从宽档往回拖需要反向越过同样的 24px，形成迟滞，避免在边界抖动。",
+    "fallbackNote": "窗口放不下宽档时（主表需保留 760px 最小可用宽度）只保留窄档，拖向宽档无效，不会把主表挤成横向溢出。"
   },
-  "skinsNote": "columnGap 按各规范自己的间距栅格取：HIG 12（卡片间距 6 的两倍，栏沟要能看出来，落在 8pt 栅格的 1.5 步上，与 Apple 侧栏分组的 12 一致）；Fluent 2 8（4/8/12/16 栅格上的一步，与卡片间距相同，栏与栏靠描边分隔而非靠宽沟）；M3 16（与 M3 窗口内衬同值，两列读作两张等宽 surface）。minColumnWidth 是「两列还值得排」的下限：560 宽时单列净宽 = (560 − 2×12 − 10 − gap)/2，HIG/Fluent/M3 分别 257 / 259 / 255，均高于 240。",
+  "window": {
+    "note": "宽档能不能用，取决于窗口而不是面板：面板区可用宽 = innerWidth − 皮肤左侧外框（导航 + 间距），再减去主表最小的 760。所以窗口 ≥ 560 + 760 + 外框 时宽档才成立。",
+    "defaultWidth": 1400,
+    "defaultWidthWhy": "外框实测 HIG 16 / Fluent 54 / M3 70（1400 窗下 panesW 分别 1384 / 1346 / 1330）。要三个皮肤首启都能摸到宽档，窗口下限 = 560 + 760 + 70 = 1390，取 1400；1366 宽的笔记本屏会被系统夹到屏幕宽，此时宽档退化为不可用（不影响其它功能）。",
+    "chromeInset": { "hig": 16, "fluent": 54, "material": 70 },
+    "minWidthNote": "窗口 < 1390 时不是「不能拖」而是「只有一档」：分隔条 aria-valuemax 等于窄档，读屏不会被告知一个拖不到的位置。"
+  },
+  "keyboard": {
+    "note": "分隔条是 role=separator 且可 Tab 聚焦，键盘与拖动同权；焦点环沿用悬停那条线（2px 强调色），否则 Tab 过去等于没有反馈。",
+    "horizontal": "ArrowLeft / ArrowRight 按「移动分隔条」的方向切档：文件列表在左时 ← 变宽、→ 变窄；rules-left 视图相反。Home 回窄档、End 进宽档。",
+    "vertical": "上下分栏时 ↑↓ 每次 8px 连续挪（与拖动一致，仍是连续值）。",
+    "aria": "aria-valuenow = 当前宽度，aria-valuemin = 窄档，aria-valuemax = 宽档（放不下时等于窄档）。"
+  },
+  "skins": {
+    "hig": { "columnGap": 12, "widthNarrow": 312 },
+    "fluent": { "columnGap": 8, "widthNarrow": 320 },
+    "material": { "columnGap": 16, "widthNarrow": 306 }
+  },
+  "skinsNote": "columnGap 按各规范自己的间距栅格取：HIG 12（卡片间距 6 的两倍，栏沟要能看出来，落在 8pt 栅格的 1.5 步上，与 Apple 侧栏分组的 12 一致）；Fluent 2 8（4/8/12/16 栅格上的一步，与卡片间距相同，栏与栏靠描边分隔而非靠宽沟）；M3 16（与 M3 窗口内衬同值，两列读作两张等宽 surface）。minColumnWidth 是「两列还值得排」的下限：560 宽时单列净宽 = (560 − 2×12 − 10 − gap)/2，HIG/Fluent/M3 分别 257 / 259 / 255，均高于 240。widthNarrow 取各皮肤原有的规则栏默认宽度：HIG 312（设计稿栏宽）、Fluent 320（4/8 栅格上的一步）、M3 306（4dp 栅格上的一步）。",
   "measure": "面板净宽 = 面板外宽 − 列表左右内衬（listPadding×2）− 竖向滚动条（scrollbarWidth）− 栏间距（columnGap）；两列各取 1fr，卡片宽度随面板线性变化。",
   "verification": {
     "runner": "app/e2e/run.mjs 读本文件生成期望值，阈值与栏间距不在用例里写死",
@@ -31,7 +52,32 @@
       "栏间距实测（两列卡片右缘到另一列左缘）等于 skins[ui].columnGap ±1",
       "回车/展开某条：detail 只在该卡片所在列内展开，另一列卡片顶边不动",
       "方向键 ↓↑ 仍是「从上到下、先左后右」：左列末条按 ↓ 落到右列首条",
+      "两档：窄档宽度 = widths.narrow[ui]、宽档宽度 = widths.wide；拖分隔条位移 < widths.switch 不换档",
+      "两档：从窄档拖向宽档后 panelW 恰等于 widths.wide、splitter[data-band=\"wide\"]；反向拖回窄档、双击回窄档",
+      "两档：窗口放不下宽档时（面板区宽 − widths.wide < 760）拖向宽档不生效，宽度停在 widths.narrow[ui]",
+      "窗口：默认窗 widths.defaultWidth 下三皮肤都能拖到 widths.wide 并排两列（1300 窗则任何皮肤都不出现宽档；外框按 window.chromeInset 实测）",
+      "键盘：分隔条聚焦后 Home 回窄档、← 进宽档，aria-valuenow 同步；聚焦时中线加粗到 2px 且为强调色",
       "三皮肤各自跑一遍，数值取同视口实测，不用手写期望值"
     ]
-  }
+  },
+  "changelog": [
+    {
+      "version": 3,
+      "date": "2026-12-04",
+      "change": "新增 window 段（默认窗 1400、皮肤外框 16/54/70）与 keyboard 段（切档键位、aria 映射）；默认窗宽由 1200 提到 1400",
+      "why": "两档做完后默认窗 1200 仍摸不到宽档，功能等于只在手动拉宽窗口时存在；顺带补上分隔条的键盘操作与焦点可见性（原先只有拖动和双击）"
+    },
+    {
+      "version": 2,
+      "date": "2026-12-04",
+      "change": "新增 widths 段：窄档 312/320/306、宽档 560、切换位移 24；侧栏宽度由连续拖动改为两档吸附",
+      "why": "用户要求「干脆直接做成固定的两段宽度，不能自由调节」；原实现的中间宽度既不常用，又让两列阈值在默认窗口内不可达"
+    },
+    {
+      "version": 1,
+      "date": "2026-12-01",
+      "change": "首版：定义 twoColumnMinWidth 560、minColumnWidth 240 与三皮肤栏间距 12/8/16",
+      "why": "用户要求规则链面板调宽后增加一列"
+    }
+  ]
 }

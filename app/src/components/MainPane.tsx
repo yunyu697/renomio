@@ -939,12 +939,13 @@ export function MainPane() {
             <span
               className={`checkbox ${allOn ? 'on' : visibleSelectedCount ? 'partial' : ''}`}
               role="checkbox"
-              aria-checked={allOn}
+              aria-checked={allOn ? 'true' : visibleSelectedCount ? 'mixed' : 'false'}
+              aria-label={t('main.selectAll')}
               onClick={() => toggleSelectAll(rowIds)}
               title={t('main.selectAll')}
             >
               {allOn && <Icon name="check" size={10} />}
-              {!allOn && selectedCount > 0 && <Icon name="minus" size={10} />}
+              {!allOn && visibleSelectedCount > 0 && <Icon name="minus" size={10} />}
             </span>
           </div>
           {shownKeys.map((key) => {

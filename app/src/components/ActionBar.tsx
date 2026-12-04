@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usePreview } from '../hooks/usePreview';
+import { displayBinding } from '../lib/shortcuts';
 import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import { Icon } from './Icon';
@@ -54,6 +55,7 @@ export function ActionBar() {
   const undoBusy = useApp((s) => s.undoBusy);
   const batches = useApp((s) => s.batches);
   const readonlySkip = useApp((s) => s.settings.readonlySkip);
+  const shortcuts = useApp((s) => s.settings.shortcuts);
   const preview = usePreview();
 
   const selected = entries.filter((e) => e.selected).length;
@@ -95,10 +97,12 @@ export function ActionBar() {
       <div className="spacer" />
       <div className="btns">
         <button className="btn btn-soft" type="button" data-testid="action-undo" onClick={() => void undoLast()} disabled={!canUndo || undoBusy || applying}>
-          <Icon name="undo" />{t('action.undo')} <span className="kbd">Ctrl Z</span>
+          <Icon name="undo" />{t('action.undo')}
+          {shortcuts.undo && <span className="kbd">{displayBinding(shortcuts.undo)}</span>}
         </button>
         <button className="btn btn-outline" type="button" data-testid="action-preview" onClick={openPreview} disabled={!entries.length}>
           <Icon name="eye" />{t('action.preview')}
+          {shortcuts.preview && <span className="kbd">{displayBinding(shortcuts.preview)}</span>}
         </button>
         <button
           className="btn btn-primary"
@@ -108,7 +112,7 @@ export function ActionBar() {
           disabled={!entries.length || !actionable || applying}
           title={actionable ? t('action.applyHint') : t('action.applyDisabled')}
         >
-          <Icon name="play" />{t('action.apply')} <span className="kbd" style={{ background: 'rgba(255,255,255,.16)', borderColor: 'rgba(255,255,255,.25)', color: '#fff' }}>Ctrl ⏎</span>
+          <Icon name="play" />{t('action.apply')}
         </button>
       </div>
     </div>

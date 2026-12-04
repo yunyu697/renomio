@@ -5,6 +5,8 @@
 html[data-ui="material"] {
   --font: "Roboto", "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC",
     "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  /* 窄档取 M3 规则栏默认 306（4dp 栅格上的一步）；宽档沿用根上的两列阈值 */
+  --rules-w-narrow: 306px;
 }
 
 /* M3 中性色固定为设计稿的 tonal surface：

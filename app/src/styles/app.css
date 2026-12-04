@@ -349,7 +349,7 @@ html[data-theme="dark"] .brand-mark {
 }
 
 :is(button, label, .menuitem, .trow):hover .kbd,
-:is(button, label, .menuitem, .trow):focus-visible .kbd,
+:is(button, label, .menuitem, .trow):focus .kbd,
 :is(button, label, .menuitem, .trow):focus-within .kbd {
   opacity: 1;
 }
@@ -990,6 +990,22 @@ html[data-theme="dark"] .brand-mark {
 .panes[data-dragging="true"] > .splitter::before {
   width: 2px;
   background: var(--ds-color-accent);
+}
+
+/* 键盘可达：分隔条能 Tab 到，就得让焦点看得见——沿用悬停那条线的加粗与强调色。 */
+.splitter:focus {
+  outline: none;
+}
+
+.splitter:focus::before {
+  width: 2px;
+  background: var(--ds-color-accent);
+}
+
+.panes[data-view="files-top"] > .splitter:focus::before,
+.panes[data-view="rules-top"] > .splitter:focus::before {
+  width: auto;
+  height: 2px;
 }
 
 .panes[data-view="files-top"] > .splitter,
@@ -1936,7 +1952,7 @@ html[data-theme="dark"] .brand-mark {
   transition-duration: 120ms;
 }
 
-.rules-edge:focus-visible {
+.rules-edge:focus {
   outline: none;
 }
 
@@ -2597,7 +2613,7 @@ html[data-theme="dark"] .brand-mark {
   flex: 0 0 auto;
 }
 
-.rule-row:focus-visible {
+.rule-row:focus {
   border-color: var(--ds-color-accent); box-shadow: 0 0 0 2px var(--ds-color-accent-weak);
 }
 
@@ -2664,7 +2680,7 @@ html[data-theme="dark"] .brand-mark {
   border-color: var(--ds-color-accent-weak-2); box-shadow: var(--shadow-md);
 }
 
-.rule-card:focus-visible {
+.rule-card:focus {
   outline: 2px solid var(--ds-color-accent); outline-offset: -1px;
 }
 
@@ -4428,6 +4444,11 @@ body.marquee-active * {
 
 :root {
   --actionbar: 52px;
+  /* 规则链侧栏只有两档宽度：窄档=各皮肤规范的默认宽度（三皮肤各自覆盖 --rules-w-narrow），
+     宽档与两列阈值同值。放在根上让布局层也能读，拖动不产生中间值，位移越过 --rules-switch 整块换档。 */
+  --rules-w-narrow: 312px;
+  --rules-w-wide: 560px;
+  --rules-switch: 24px;
 }
 
 .toolbar .tb-group {

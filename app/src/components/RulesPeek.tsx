@@ -33,6 +33,26 @@ export const rulesPeekControl: { toggle: (focus?: boolean) => void; close: () =>
 };
 
 /**
+ * 「规则链」的唯一开合语义：工具栏按钮与全局快捷键都走这里，两处行为不允许有任何差别。
+ * 紧凑视图的规则链收在底部面板条里（宽窗）→ 开合它；固定分栏 → 先解除固定再浮出；
+ * 其余（含窄窗下 pinned 但已经退成浮层）→ 直接开合浮层。
+ */
+export function toggleRulesEntry(): void {
+  const s = useApp.getState();
+  if (s.settings.layout.view === 'compact' && !s.layoutNarrow) {
+    s.setLayout({ compactOpen: !s.settings.layout.compactOpen });
+    return;
+  }
+  if (s.settings.ruleUi.pinned && !s.layoutNarrow) {
+    s.setRulesPinned(false);
+    // 解除固定后浮层才挂载，等一帧再让新挂载的浮层接管展开
+    window.setTimeout(() => rulesPeekControl.toggle(true), 80);
+    return;
+  }
+  rulesPeekControl.toggle(true);
+}
+
+/**
  * 未固定时的规则链浮层：贴右缘或键盘聚焦热区 → 延迟浮出；
  * 指针/焦点离开面板 → 延迟收回；面板获得焦点时显示 accent 焦点环。
  * 固定（钉住）由面板头部的锁按钮切换，固定后走常驻分栏，不再经过这里。
