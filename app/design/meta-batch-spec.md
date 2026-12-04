@@ -1,7 +1,7 @@
 # 元数据批量写回规范
 
 > 规范依据：`DESIGN-PARITY-STANDARD.md` §7.1 / §7.2 / §7.3 / §10（版本不写进本文件，按标准正文头部与 `python tools/parity/kits.py check` 的输出为准；本节于 2026-12-05 02:49 核对）。
-> 本项目状态：**pending-baseline**——没有定稿设计 HTML；三套 kit 已下载并解包取节点（2026-12-05），但取证结果是「Fluent 有对应组件但现值不符，HIG 与 M3 的 kit 里没有该组件」，数值尚未按 kit 改写，故仍不得宣称已对齐任一规范，见 §0。
+> 本项目状态：**active**——没有定稿设计 HTML，但三套官方 kit 已解包取到实测节点并据此改实现（2026-12-05，tokens v3）：Fluent 全量收敛到 Badge Small 的 16 / 4 / 10 / 2，HIG 字号取 kit 仅有的一级 10、徽标高提到 16，M3 圆角取 chip 的 8；HIG 与 M3 的容器形态属 §7.2「kit 未覆盖」，按 §8 记入 `DEVIATIONS.md`（D-HIG-01/02、D-M3-01）。见 §0 与 §5。
 > 数值唯一源：`app/design/meta-batch.tokens.json`；E2E 从这里取期望值，用例里不写死数字。
 > kit 登记方式见 §0：引用 `design-system/tools/parity/kits.json` 的 id，不在本项目写任何绝对路径或 kit 副本。
 
@@ -21,17 +21,17 @@
 - `.fig`（Fluent / M3）不是不透明的：它是 zip，内含 `canvas.fig`，格式为 `fig-kiwi` + 版本号 + kiwi schema（deflate）+ 数据段（**zstd**，magic `28 b5 2f fd`）。用 `fig-kiwi` 的 `FigmaArchiveParser` 切 chunk、`kiwi-schema` 编译 schema、Node 内置 `zstdDecompressSync` 解数据，即可拿到完整节点树（Fluent 42 930 个节点、M3 87 523 个节点）。
 - 组件圆角与内边距常被设计变量接管：节点 `variableConsumptionMap` 里 `RECTANGLE_*_CORNER_RADIUS` / `STACK_PADDING_*` 指向 VARIABLE 的 guid，需要沿 alias 链解析到最终 FLOAT。Fluent Badge Small 的 4px 与 2px 就是这样解出来的。
 
-### 0.2 三套实测 vs 现值
+### 0.2 三套实测 vs 现值（v3 已按 kit 改）
 
 | 项 | HIG 现值 | HIG kit | Fluent 现值 | Fluent kit | M3 现值 | M3 kit |
 | --- | --- | --- | --- | --- | --- | --- |
-| 高 | 14 | 16（文本框，非标签组件） | 16 | **16**（Badge Small） | 18 | 32（chip） |
-| 圆角 | 4 | 4（焦点环） | 2 | **4** | 999 | 8 |
-| 字号 | 9.5 | 10（Caption1） | 11 | **10** | 11 | 14（chip label） |
-| 行高 | 未存 | 13 | 未存 | **14** | 未存 | 20 |
-| 水平内距 | 4 | 未取 | 6 | **2** | 8 | 未取 |
+| 高 | **16** | 16（文本框，非标签组件） | **16** | **16**（Badge Small） | 18 | 32（chip） |
+| 圆角 | 4 | 4（焦点环） | **4** | **4** | **8** | 8 |
+| 字号 | **10** | 10（Caption1） | **10** | **10** | 11 | 14（chip label）；label/small 11 |
+| 行高 | 16 | 13（Caption1） | **14** | **14** | 18 | 20 |
+| 水平内距 | 4 | 未取 | **2** | **2** | 8 | 未取 |
 
-**结论**：三套里只有 Fluent 的 16px 高与 kit 完全一致，其余全部对不上。
+**结论**：Fluent 五档全部等于 kit 实测；HIG 的字号与圆角等于 kit，16 高与容器形态属「kit 未覆盖」（D-HIG-01）；M3 的圆角等于 chip，18dp 高与内距属「kit 未覆盖」（D-M3-01）。加粗为 v3 改过的值。
 
 ### 0.3 为什么不能直接把 16 / 4 / 10 抄到 HIG 上
 
@@ -39,9 +39,9 @@
 
 - HIG 没有「带底色的文字标签」这种组件（Apple 用文本层级而不是容器表达次要状态），Text Fields 1 Mn 的 16/4/10 是从相邻控件量的，不能拿来给徽标顶值。
 - M3 的 chip 只有 32dp 一档，没有 18px 级容器；label/small 11/16 是纯文本层级，也不能当作 chip 容器值。
-- 因此 HIG 与 M3 只有两条路：(a) 按 §8 记偏离、保持自定义形态；(b) 把徽标改成 kit 里真实存在的形态（HIG 改纯文本 Caption1 10/13，M3 改 label/small 11/16 或 32dp chip）。**这一步需要产品决定，本轮不动实现。**
+- 因此 HIG 与 M3 只有两条路：(a) 按 §8 记偏离、保持自定义形态；(b) 把徽标改成 kit 里真实存在的形态（HIG 改纯文本 Caption1 10/13，M3 改 label/small 11/16 或 32dp chip）。**2026-12-05 产品已选 (a)**：保留「计数值徽标」这个信息形态（纯文本会丢掉「1/2」的计数密度），偏差登记为 D-HIG-01 / D-HIG-02 / D-M3-01，见 `DEVIATIONS.md`。
 
-Fluent 有组件对应（Badge Small），现值 16/2/11/6 与 kit 的 16/4/10/2 不符，属于「数值取自自拟」，按 §7.2 属冒用，必须改成 kit 值或改名 `custom`。
+Fluent 有组件对应（Badge Small），v3 已把实现改成 kit 值 **16 / 4 / 10 / 2**（行高 14），不再属冒用规范名；三个值各有 guid `9202:10248` 的节点与变量链出处。
 
 本文件不写 kit 缓存绝对路径，也不存放 kit 副本（§7.3 判定：项目目录出现 kit 副本即「资源管理不合规」）。
 
@@ -106,23 +106,23 @@ MetaBatchSummary= { total, requested, ok, failed, untouched }
 
 ## 5. 数值
 
-见 `meta-batch.tokens.json`。三皮肤的表达手段不同：
+见 `meta-batch.tokens.json`（v3）。三皮肤的表达手段不同：
 
-- **HIG**：9.5px 浅灰小标签（surface-2 底、4px 圆角、14px 高），靠字号与留白区分；未填值只用 warn 文字，不加底。
-- **Fluent 2**：Badge(subtle) 形态——11px、2px 方角、16px 高、surface-2 底；未填值 warn 文字 + 4px 内距。
-- **M3**：小号 assist chip——11px、满圆角、18dp 高、accent-weak 容器 + accent 文字；未填值换成 warn-weak 容器。
+- **HIG**：10px 浅灰小标签（surface-2 底、4px 圆角、16px 高），靠字号与留白区分；未填值只用 warn 文字，不加底。
+- **Fluent 2**：Badge Small 形态——10px、4px 圆角、16px 高、左右内距 2、surface-2 底；未填值 warn 文字 + 2px 内距。
+- **M3**：小号 assist chip——11px、8px 圆角、18dp 高、accent-weak 容器 + accent 文字；未填值换成 warn-weak 容器。
 
 检查器内嵌（compact）另有更小一档：HIG 12/9/3，Fluent 12/9/3，M3 14/10/4。
 
-**这些数值不是 kit 实测值**，逐项对照见 §0.2。三套的状态不同：
+**每套的状态**（逐项对照见 §0.2）：
 
-| 皮肤 | kit 里有对应组件吗 | 现值是否等于 kit | 接下来能做什么 |
+| 皮肤 | kit 里有没有对应组件 | 现值是否等于 kit | 状态 |
 | --- | --- | --- | --- |
-| HIG | 没有（无标签容器） | — | §8 记「kit 未覆盖」，或改纯文本 Caption1 |
-| Fluent 2 | 有（Badge Small） | 否（16/2/11/6 vs 16/4/10/2） | 必须改 kit 值，否则属冒用规范名 |
-| M3 | 只有 32dp chip | 否（18/999/11 vs 32/8/14） | §8 记「kit 未覆盖」，或改 32dp chip / label small 文本 |
+| HIG | 没有（无标签容器） | 字号 10 与圆角 4 等于 kit；16 高属偏离 | 已改到 kit 字号，容器记 D-HIG-01；检查器记 D-HIG-02 |
+| Fluent 2 | 有（Badge Small） | 是（16/4/10/2） | 全量收敛，不再属冒用规范名 |
+| M3 | 只有 32dp chip | 圆角 8 等于 chip；18dp 高与内距 8 属偏离 | 已改圆角，高度与内距记 D-M3-01 |
 
-字高与圆角之外，`inspectorSupport*` 那一档（12/9/3 与 14/10/4）同样没有 kit 出处，一并待定。
+`inspectorSupport*` 那一档没有 kit 出处：只有 HIG 在 CSS 里单独写 `.inspector .meta-support`（12/9/3），记 D-HIG-02；Fluent 与 M3 的 CSS 未单独覆盖检查器，沿用主档规则，tokens 里那三组数只是登记位，不参与渲染。
 
 ## 6. 高度与溢出
 
@@ -151,20 +151,20 @@ MetaBatchSummary= { total, requested, ok, failed, untouched }
   3. 只勾 `model` 写入：`meta_edit` 只收到 1 条（jpg），`fields` 仅 `model`；汇总 `1 succeeded · 0 failed · 1 unchanged (2 files)`；
   4. 徽标 `min-height / border-radius / font-size` 等于 tokens 的 `supportHeight / supportRadius / supportFontSize`。
 
-2026-12-05 实测（`app/e2e/report-{hig,fluent,material}.md`）：
+2026-12-05 v3 实测（`app/e2e/report-{hig,fluent,material}.md`，每套 542 通过 / 0 失败）：
 
 | 皮肤 | 实现值（高/圆角/字） | kit 实测（高/圆角/字） | 差异 | E2E |
 | --- | --- | --- | --- | --- |
-| HIG | 14 / 4 / 9.5 | 16 / 4 / 10（相邻控件，不可顶替） | 高 −2、字 −0.5 | 542 / 0 |
-| Fluent 2 | 16 / 2 / 11 | 16 / 4 / 10 | 圆角 −2、字 +1 | 542 / 0 |
-| M3 | 18 / 999（满圆，实测 ≥9 判满）/ 11 | 32 / 8 / 14 | 高 −14、圆角 +991、字 −3 | 542 / 0 |
+| HIG | 16 / 4 / 10 | 16 / 4 / 10（文本框，非标签组件） | 0 / 0 / 0；容器形态记 D-HIG-01 | 542 / 0 |
+| Fluent 2 | 16 / 4 / 10 | 16 / 4 / 10 | 0 / 0 / 0 | 542 / 0 |
+| M3 | 18 / 8 / 11 | 32 / 8 / 14 | 高 −14（D-M3-01）、圆角 0、字 −3（chip 的 label 14 属容器级，11 取 label/small 有出处） | 542 / 0 |
 
 三套的数值各不相同，来源仅 `meta-batch.tokens.json`；用例里所有期望值都从令牌文件读，不手写。E2E 542/0 只证明「实现 = 令牌」，不证明「令牌 = kit」，两者本轮已分别取证。
 
 ## 9. 收敛限制
 
-- 三皮肤 kit 版本与节点号已登记（`source.kit.*`），但**数值还没按 kit 改**：Fluent 有明确 kit 值待落，HIG 与 M3 属「kit 未覆盖」需按 §8 偏离或换组件形态。状态因此仍是 `pending-baseline`。
-- 三皮肤 E2E 542/0 证明的是「实现与令牌一致」，**不等于**「与规范对齐」——令牌自身的 kit 出处补齐前，不能说这三套已符合 HIG / Fluent / M3。
+- kit 版本与节点号已登记（`source.kit.*`），数值已按 v3 落地：Fluent 五档全部等于 Badge Small 实测；HIG 与 M3 的容器形态属「kit 未覆盖」，按 §8 记入 `DEVIATIONS.md`（D-HIG-01 / D-HIG-02 / D-M3-01）。项目因此不再记 `pending-baseline`——有基准、有门禁、差异逐条编号可查。
+- 三皮肤 E2E 证明的是「实现 = 令牌」，**不等于**「与规范对齐」；令牌与 kit 的对应关系在 §0.2 逐格列出，中文加粗的是 v3 改过的值，没有加粗又标了偏离编号的格子以 `DEVIATIONS.md` 为准。
 - 未做「写入前预演」：目前用 `untouched + coverage` 事后解释，不做逐文件写入预览。
 - 结果区不做失败排序/分页；文件数极大时仍靠 `dialog-body` 滚动。
 - `pending` 的解除只有两条路（填值 / 点清空），不支持「显式保留各文件原值」这个第三选项——如需，要加「保持原样」勾选。

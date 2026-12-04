@@ -896,11 +896,12 @@ html[data-ui="material"] .insp-trace-note { gap: 9px; padding: 6px 2px; font-siz
 
 html[data-ui="material"] .inspector[data-mode='trace'] .dw-body { flex: 0 0 auto; height: auto; max-height: min(304px, 46vh); }
 
-/* 批量写回状态徽标：M3 assist chip——18dp 高、满圆角、accent 容器 + accent 文字 */
+/* 批量写回状态徽标：M3 assist chip——圆角取 chip 实测 8dp；18dp 高与 11px 字为密集列表的偏离项
+   （chip 只有 32dp 一档，11 对应 label/small），见 design/DEVIATIONS.md */
 html[data-ui="material"] .meta-support {
   min-height: 18px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: 8px;
   font-size: 11px;
   line-height: 18px;
   background: var(--ds-color-accent-weak);
@@ -910,7 +911,7 @@ html[data-ui="material"] .meta-support {
 html[data-ui="material"] .meta-pending {
   min-height: 18px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: 8px;
   font-size: 11px;
   line-height: 18px;
   background: var(--ds-color-warn-weak);

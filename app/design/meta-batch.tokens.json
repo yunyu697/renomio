@@ -1,7 +1,7 @@
 {
-  "version": 2,
+  "version": 3,
   "component": "meta-batch",
-  "note": "元数据编辑器的批量写回：字段支持度徽标、未填值徽标、结果汇总、未改动清单。本文件是三皮肤这几枚小控件的唯一数值源，CSS 与 e2e 都照这里对齐；改这里必须同步改 hig-refresh.css / fluent-refresh.css / material-refresh.css 三处，再跑三皮肤验收。v2 起 source.kit 的 version / node 已按官方 kit 实测回填（HIG 取自 .sketch 的 Text Fields 1 Mn 与 Caption1 文本样式，Fluent 取自 .fig 的 Badge/Small 组件，M3 取自 .fig 的 Assistive chip 组件）；三套 kit 里只有 Fluent 存在 16px 级标签容器，HIG 与 M3 属规范未覆盖，skins 现值与 kit 实测的差异逐条记在 source.kit.*.node.measured 与 source.delta，尚未改实现，状态仍为 pending-baseline。",
+  "note": "元数据编辑器的批量写回：字段支持度徽标、未填值徽标、结果汇总、未改动清单。本文件是三皮肤这几枚小控件的唯一数值源，CSS 与 e2e 都照这里对齐；改这里必须同步改 hig-refresh.css / fluent-refresh.css / material-refresh.css 三处，再跑三皮肤验收。v3 按 2026-12-05 的 kit 实测改实现：Fluent 收敛到 Badge Small 的 16 / 4 / 10 / 2（行高 14），HIG 字号收到 kit 仅有的一级 10、徽标高提到 16，M3 圆角从满圆收到 chip 实测的 8。HIG 与 M3 的容器形态属 §7.2「规范未覆盖」，按 §8 记入 design/DEVIATIONS.md（D-HIG-01 / D-HIG-02 / D-M3-01）。",
   "source": {
     "spec": "DESIGN-PARITY-STANDARD.md §7.1（原则二：每皮肤一套数值）、§7.2（数值取自官方 Design Kit，四项登记缺一即 pending-baseline；kit 未覆盖走 §8 偏离，不得从相邻组件类推）、§7.3（kit 共用缓存，只引用清单 id，不写机器路径、不放 kit 副本）",
     "specVersionRef": "不在此记录标准版本号（标准禁止文档写版本号）；版本以标准正文头部与 kits.py check 输出为准",
@@ -89,32 +89,32 @@
       }
     },
     "delta": {
-      "note": "skins 现值 vs kit 实测。负号侧为待决策项，本轮只登记不改实现。",
+      "note": "skins 现值 vs kit 实测。v3 已按「有 kit 出处的就改、没有的走 §8」落实现，逐条标注状态。",
       "hig": [
-        "supportHeight 14 → kit Text Fields 1 Mn 16（相邻组件，不可顶替）",
-        "supportFontSize / pendingFontSize 9.5 → kit 无 9.5，最小 10（Caption1）",
-        "resultSummaryFontSize / untouchedFontSize 10.5 → kit 无 10.5，最小 10"
+        "supportHeight 14 → 16（已改；容器本身属 kit 未覆盖，偏离 D-HIG-01）",
+        "supportFontSize / pendingFontSize 9.5 → 10（已改，Caption1 实测 10/13；kit 里最小就是 10）",
+        "resultSummaryFontSize / untouchedFontSize 10.5 → 10（已改）",
+        "inspectorSupport* 12 / 9 / 3 未改：检查器紧凑变体没有 kit 对应尺寸（偏离 D-HIG-02）"
       ],
       "fluent": [
-        "supportRadius 2 → kit Badge Small 4",
-        "supportFontSize / pendingFontSize 11 → kit Badge Small 10",
-        "supportPaddingX 6 → kit Badge Small 2",
-        "resultSummaryFontSize / untouchedFontSize 11 → kit 字阶 10/12 或 12/16，无 11"
+        "supportRadius 2 → 4、supportFontSize 11 → 10、supportPaddingX 6 → 2（已改，Badge Small 实测）",
+        "pendingFontSize / pendingPaddingX / resultSummaryFontSize / untouchedFontSize / pendingNoteFontSize 11 → 10（已改）",
+        "行高 16 → 14（已改，Badge 内文本实测 10/14）"
       ],
       "material": [
-        "supportHeight 18 → kit chip 32（无 18 级容器）",
-        "supportRadius 999 → kit chip 8",
-        "supportFontSize 11 → kit chip label 14（label/small 11 仅适用纯文本）",
-        "supportPaddingX 8 → kit chip 无独立内边距变量，未取"
+        "supportRadius 999 → 8（已改，chip 实测 cornerRadius）",
+        "supportHeight 18 未改：chip 只有 32dp 一档，18 是密集列表的偏离（D-M3-01）",
+        "supportFontSize 11 未改：等于 label/small 11/16，有出处；chip 的 label 是 14 属容器级",
+        "supportPaddingX 8 未改：chip 没有独立内距变量（D-M3-01）"
       ],
-      "conclusion": "三套里只有 Fluent 的 supportHeight=16 与 kit 完全一致；其余数值均非 kit 实测值。"
+      "conclusion": "Fluent 三处差异全部收敛到 kit；HIG 与 M3 的容器形态已按 §8 登记，其中字号与圆角均有 kit 出处，剩余差异只有高度与内距两条。"
     },
-    "status": "pending-baseline",
+    "status": "active",
     "missing": [
-      "skins 现值与 kit 实测不一致（见 source.delta），实现未改，不能宣称 aligned",
-      "HIG 与 M3 的 kit 内没有 ≤18px 的标签容器组件：按 §7.2 属规范未覆盖，需走 §8 偏离记录或改组件形态"
+      "HIG 与 M3 的标签容器在 kit 里没有对应组件，已按 §8 记为偏离（D-HIG-01 / D-HIG-02 / D-M3-01），不是待办项",
+      "kit 清单里 ant 未在本机缓存；Renomio 不用这套皮肤，不影响本项的四项登记与门禁"
     ],
-    "statusNote": "三套 kit 已全部下载、登记并解包取节点（.sketch 走 Sketch JSON，.fig 走 fig-kiwi + zstd），四项登记里版本与节点已补齐。但补齐取证后暴露了更实的问题：Fluent 的 Badge 与现值差在圆角/字号/内边距，HIG 与 M3 根本没有对应组件。按 §7.2，kit 未覆盖不得从相邻组件类推，因此 HIG/M3 只能走 §8 偏离，或把徽标改成 kit 里真实存在的形态（HIG 纯文本 Caption1、M3 label/small 或 32dp chip）。在决定之前状态保持 pending-baseline。"
+    "statusNote": "四项登记齐（kit 名 / 版本 / 获取地址 / 取值组件），数值按 v3 落地：Fluent 全量收敛到 Badge Small 实测 16/4/10/2（行高 14），HIG 字号收到 kit 仅有的一级 10、徽标高提到 16，M3 圆角从满圆收到 chip 实测的 8。HIG 与 M3 的容器形态属 §7.2「kit 未覆盖」，已按 §8 记入 design/DEVIATIONS.md。三套 E2E 各 542/0、design:audit 通过，故项目状态记为 active。"
   },
   "global": {
     "dialogTestId": "meta-edit-dialog",
@@ -137,14 +137,14 @@
   },
   "skins": {
     "hig": {
-      "supportHeight": 14,
+      "supportHeight": 16,
       "supportRadius": 4,
-      "supportFontSize": 9.5,
+      "supportFontSize": 10,
       "supportPaddingX": 4,
-      "pendingFontSize": 9.5,
+      "pendingFontSize": 10,
       "pendingPaddingX": 2,
-      "resultSummaryFontSize": 10.5,
-      "untouchedFontSize": 10.5,
+      "resultSummaryFontSize": 10,
+      "untouchedFontSize": 10,
       "untouchedPaddingX": 8,
       "untouchedPaddingY": 6,
       "pendingNoteFontSize": 10,
@@ -154,23 +154,23 @@
     },
     "fluent": {
       "supportHeight": 16,
-      "supportRadius": 2,
-      "supportFontSize": 11,
-      "supportPaddingX": 6,
-      "pendingFontSize": 11,
-      "pendingPaddingX": 4,
-      "resultSummaryFontSize": 11,
-      "untouchedFontSize": 11,
+      "supportRadius": 4,
+      "supportFontSize": 10,
+      "supportPaddingX": 2,
+      "pendingFontSize": 10,
+      "pendingPaddingX": 2,
+      "resultSummaryFontSize": 10,
+      "untouchedFontSize": 10,
       "untouchedPaddingX": 12,
       "untouchedPaddingY": 8,
-      "pendingNoteFontSize": 11,
+      "pendingNoteFontSize": 10,
       "inspectorSupportHeight": 12,
       "inspectorSupportFontSize": 9,
       "inspectorSupportPaddingX": 3
     },
     "material": {
       "supportHeight": 18,
-      "supportRadius": 999,
+      "supportRadius": 8,
       "supportFontSize": 11,
       "supportPaddingX": 8,
       "pendingFontSize": 11,

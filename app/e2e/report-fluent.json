@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T18:45:30.876Z",
+  "generatedAt": "2026-12-04T20:13:09.181Z",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
@@ -214,13 +214,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-12-05 02:40 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-12-05 04:08 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-05 02:40 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-05 04:08 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -742,7 +742,7 @@
       "layer": "UI",
       "name": "1272 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851115,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.892014,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -820,7 +820,7 @@
       "layer": "UI",
       "name": "1272 收起先播退场再卸载：逐帧采到 4 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":4,\"last\":{\"t\":174,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":13,\"pe\":\"none\"},\"frames\":12}"
+      "detail": "{\"midFrames\":4,\"last\":{\"t\":180,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":13,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
@@ -2188,7 +2188,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx9c0nok6\",\"jumpState\":{\"openId\":\"rmx9c0nok6\",\"detail\":1,\"focused\":\"rmx9c0nok6\"}}"
+      "detail": "{\"firstRuleId\":\"rmx9f5lit6\",\"jumpState\":{\"openId\":\"rmx9f5lit6\",\"detail\":1,\"focused\":\"rmx9f5lit6\"}}"
     },
     {
       "layer": "UI",
@@ -2668,7 +2668,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/5, 02:44 AM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/5, 04:12 AM\"}"
     },
     {
       "layer": "UI",
@@ -2746,7 +2746,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796409862264.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796415130855.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2794,13 +2794,13 @@
       "layer": "UI",
       "name": "批量属性编辑：只有部分文件支持的字段仍可勾选，并标出支持数（1/2）",
       "ok": true,
-      "detail": "{\"badge\":\"1/2\",\"level\":\"partial\",\"enabled\":true,\"hint\":\"Writing 2 files: each file is judged on its own, so a field unsupported by one format is only skipped for that file\",\"h\":16,\"radius\":2,\"font\":11}"
+      "detail": "{\"badge\":\"1/2\",\"level\":\"partial\",\"enabled\":true,\"hint\":\"Writing 2 files: each file is judged on its own, so a field unsupported by one format is only skipped for that file\",\"h\":16,\"radius\":4,\"font\":10}"
     },
     {
       "layer": "UI",
-      "name": "支持度徽标几何对齐 meta-batch.tokens.json（fluent：高 16 / 圆角 2 / 字号 11）",
+      "name": "支持度徽标几何对齐 meta-batch.tokens.json（fluent：高 16 / 圆角 4 / 字号 10）",
       "ok": true,
-      "detail": "{\"h\":16,\"radius\":2,\"font\":11,\"expect\":{\"supportHeight\":16,\"supportRadius\":2,\"supportFontSize\":11,\"supportPaddingX\":6,\"pendingFontSize\":11,\"pendingPaddingX\":4,\"resultSummaryFontSize\":11,\"untouchedFontSize\":11,\"untouchedPaddingX\":12,\"untouchedPaddingY\":8,\"pendingNoteFontSize\":11,\"inspectorSupportHeight\":12,\"inspectorSupportFontSize\":9,\"inspectorSupportPaddingX\":3}}"
+      "detail": "{\"h\":16,\"radius\":4,\"font\":10,\"expect\":{\"supportHeight\":16,\"supportRadius\":4,\"supportFontSize\":10,\"supportPaddingX\":2,\"pendingFontSize\":10,\"pendingPaddingX\":2,\"resultSummaryFontSize\":10,\"untouchedFontSize\":10,\"untouchedPaddingX\":12,\"untouchedPaddingY\":8,\"pendingNoteFontSize\":10,\"inspectorSupportHeight\":12,\"inspectorSupportFontSize\":9,\"inspectorSupportPaddingX\":3}}"
     },
     {
       "layer": "UI",
@@ -2980,7 +2980,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/5 02:44:373 条 · 仅映射预览还原删除"
+      "detail": "2026/12/5 04:12:253 条 · 仅映射预览还原删除"
     },
     {
       "layer": "UI",
@@ -3040,7 +3040,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-05 02:44 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-12-05 04:12 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",

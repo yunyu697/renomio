@@ -1077,21 +1077,22 @@ html[data-ui="hig"] .rules-peek-panel > .rules {
   border-radius: inherit;
 }
 
-/* 批量写回状态徽标：HIG 取 NSTextField 标签级 9.5px、浅灰底、4px 圆角、14px 高 */
+/* 批量写回状态徽标：字号取 kit Caption1 实测 10px（kit 里最小就是 10），圆角 4px；
+   16px 高与容器本身属「kit 未覆盖」（HIG 无带底色文字标签），按 §8 记偏离，见 design/DEVIATIONS.md */
 html[data-ui="hig"] .meta-support {
-  min-height: 14px;
+  min-height: 16px;
   padding: 0 4px;
   border-radius: 4px;
-  font-size: 9.5px;
-  line-height: 14px;
+  font-size: 10px;
+  line-height: 16px;
   background: var(--ds-color-surface-2);
   color: var(--ds-color-text-2);
 }
 
 html[data-ui="hig"] .meta-pending {
   padding: 0 2px;
-  font-size: 9.5px;
-  line-height: 14px;
+  font-size: 10px;
+  line-height: 16px;
   color: var(--ds-color-warn);
 }
 
@@ -1107,6 +1108,6 @@ html[data-ui="hig"] .inspector .meta-pending {
   line-height: 12px;
 }
 
-html[data-ui="hig"] .meta-result-sum { font-size: 10.5px; }
-html[data-ui="hig"] .meta-untouched { padding: 6px 8px; font-size: 10.5px; }
+html[data-ui="hig"] .meta-result-sum { font-size: 10px; }
+html[data-ui="hig"] .meta-untouched { padding: 6px 8px; font-size: 10px; }
 html[data-ui="hig"] .meta-pending-note { font-size: 10px; }
