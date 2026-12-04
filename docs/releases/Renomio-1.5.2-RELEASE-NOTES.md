@@ -38,7 +38,21 @@
 
 ## 产物
 
-（构建后回填）
+| 平台 | 文件 | 字节 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows | `Renomio_1.5.2_x64-setup.exe` | 3,403,140 | `B7103855EC1F12E9C02442650D47620DDB75A4339FB941C6D9C72C6221D7DBA2` |
+| Windows | `Renomio_1.5.2_x64_en-US.msi` | 4,288,512 | `55DDE637878846AFF0A674425843EC4C356E0095B1EF9E0C78316F384DBD49AB` |
+| macOS | `Renomio_1.5.2_aarch64.dmg` | 4,578,730 | `C7EF33FD1404E8E7833B06697FF22F492993A8DAC9FA8CFD48F42B29418C7CE6` |
+| macOS | `Renomio_1.5.2_aarch64.app.tar.gz` | 4,132,801 | `2F82987A3FBBE55086CCC657A44840F1F2CE5F2289859819D4BCBE7F2B1859A8` |
+| macOS | `Renomio_1.5.2_arm64.app.zip` | 4,005,691 | `D9E870CFD2FC46FD5219E407DD8AFF4D15F842D68B056E1BC6BAE90D73DEB66E` |
+| Linux | `Renomio_1.5.2_amd64.AppImage` | 87,853,560 | `4A585C113DC3BE57EDD36AFADC8865E0DC1A8D5AB962ABEB9C99B01F171C9CE5` |
+| Linux | `Renomio_1.5.2_amd64.deb` | 4,383,494 | `BAC6933DA330946F6A7EE3C7231C9665924FB33C5AC97AE3611E2BC338594390` |
+| 更新清单 | `latest.json` | 2,095 | `8B5F5DF59428A5FFE0C3826D2D15157D3B166FD1BAEAD9FF023CD05A4479EB37` |
+
+- 全部由 tag CI `47360599048` 构建（10 个 job 全 success），`SHA256SUMS` 14 行逐条核对一致。
+- 六个 `.sig` 用 `tauri.conf.json` 里的公钥离线复核，**文件签名与全局签名 6/6 通过**，keyid `a1d8edb60bbc50fd`，trusted comment 绑定 `1.5.2` 与实际文件名；macOS 更新归档改名后以 `--app-version 1.5.2` 重签。
+- GitHub Release `v1.5.2` 共 **15 个资产**（7 包 + 6 签名 + `latest.json` + `SHA256SUMS`），已标记 latest；`latest.json` 同时覆盖到滚动 channel release `updates`，回读 version `1.5.2`、字节与本地逐字节一致。
+- 本机（MS-7B18）签名预检构建：NSIS 3,384,107 / MSI 4,263,936，`test:bundle` 18 条全过；与 CI 字节不同属正常，两者各带自己的 `.sig`。
 
 ## 边界
 

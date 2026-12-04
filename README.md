@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新发布是正式版 `v1.4.7`（2026-12-02，按 v3 自查修复 HIG 表头穿透、命令按钮裁切、规则链拖动挤爆主表，并统一一批二次确认与开合行为）**：Windows / macOS / Linux 三平台产物由 tag CI `46868954076` 构建并带 updater `.sig`，统一上传到同一 Release（15 资产、已标记 latest）；滚动更新清单 `latest.json` 已指向本版（三平台键齐全，version / size / 文件名 / 签名四项与实际包对齐，mac 键使用带版本号并重签的 `Renomio_1.4.7_aarch64.app.tar.gz`）。下表为 Release 中的两个 Windows 包：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新发布是正式版 `v1.5.2`（2026-12-04，规则链侧栏由连续拖动改为固定两档：窄档取各皮肤原默认、宽档 560，拖分隔条跨 24px 直接跳档；默认窗口 1200 → 1400，宽档在首启即可排两列；分隔条可聚焦，`←`/`→`/`Home`/`End` 切档）**：Windows / macOS / Linux 三平台产物由 tag CI `47360599048` 构建并带 updater `.sig`，统一上传到同一 Release（15 资产、已标记 latest）；滚动更新清单 `latest.json` 已指向本版（三平台键齐全，version / size / 文件名 / 签名四项与实际包对齐，mac 键使用带版本号的 `Renomio_1.5.2_aarch64.dmg`）。下表为 Release 中的两个 Windows 包：
 
-| 包 | 文件 | 大小 | SHA-256（1.4.7） |
+| 包 | 文件 | 大小 | SHA-256（1.5.2） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.4.7_x64-setup.exe` | 3,399,273 字节（3.24 MiB） | `2402121AA178840339CFB25CCAE2CDC02426E7F4155C0B38E9ACAEE56AA0A7C6` |
-| MSI（机器级单一包） | `Renomio_1.4.7_x64_en-US.msi` | 4,284,416 字节（4.09 MiB） | `B4380936793AC807B2FA3006D9DCA6FD913B90CD2BDCD0B52F428ACBC538D706` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.5.2_x64-setup.exe` | 3,403,140 字节（3.25 MiB） | `B7103855EC1F12E9C02442650D47620DDB75A4339FB941C6D9C72C6221D7DBA2` |
+| MSI（机器级单一包） | `Renomio_1.5.2_x64_en-US.msi` | 4,288,512 字节（4.09 MiB） | `55DDE637878846AFF0A674425843EC4C356E0095B1EF9E0C78316F384DBD49AB` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 
