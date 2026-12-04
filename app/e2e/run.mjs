@@ -26,6 +26,9 @@ const SKIN_TOKENS = SETTINGS_TOKENS.skins[TARGET_UI] || SETTINGS_TOKENS.skins.hi
 /** 规则链右缘浮层的几何期望值全部来自 design/rules-peek.tokens.json，用例里不写死数值。 */
 const PEEK_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'rules-peek.tokens.json'), 'utf8'));
 const PEEK = PEEK_TOKENS.global;
+/** 检查器「归因」页签的行几何：期望值只来自 design/inspector-trace.tokens.json。 */
+const TRACE_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'inspector-trace.tokens.json'), 'utf8'));
+const TRACE_SKIN = TRACE_TOKENS.skins[TARGET_UI] || TRACE_TOKENS.skins.hig;
 /** 按运行期实际皮肤取值：圆角与列表右缘内衬随皮肤结构不同 */
 const peekSkin = (ui) => ({ ...PEEK, ...(PEEK_TOKENS.skins[ui] || PEEK_TOKENS.skins.hig) });
 /**
@@ -2135,8 +2138,8 @@ async function main() {
     );
     check(
       'UI',
-      '抽屉头部六段分段齐全（属性 / 元数据 / 时间 / 归类 / EXIF / 编码）',
-      ['attrs', 'meta', 'time', 'organize', 'exif', 'encoding'].every((id) => navStructure.segments.includes(`inspector-tab-${id}`)) &&
+      '抽屉头部七段分段齐全（属性 / 元数据 / 时间 / 归类 / EXIF / 编码 / 归因）',
+      ['attrs', 'meta', 'time', 'organize', 'exif', 'encoding', 'trace'].every((id) => navStructure.segments.includes(`inspector-tab-${id}`)) &&
         !navStructure.footSettings,
       JSON.stringify(navStructure.segments),
     );
@@ -2982,6 +2985,106 @@ async function main() {
     );
     await shot('15d-inspector-attrs.png');
 
+    // 逐规则归因：只勾一行，检查器「归因」页签应把规则链逐步列出来
+    await evaluate(`(() => {
+      document.querySelectorAll('.trow .checkbox[aria-checked="true"]').forEach((cb) => cb.click());
+      return true;
+    })()`);
+    await sleep(200);
+    // 只勾一个「文件」行：目录不计入检查器目标，遇到目录就换下一行
+    for (let i = 0; i < 6; i += 1) {
+      await evaluate(`(() => { document.querySelectorAll('.trow .checkbox')[${i}]?.click(); return true; })()`);
+      await sleep(250);
+      const targetCount = await evaluate(`Number(document.querySelector('[data-testid="inspector-scope"]')?.dataset.count || 0)`);
+      if (targetCount === 1) break;
+      await evaluate(`(() => { document.querySelectorAll('.trow .checkbox')[${i}]?.click(); return true; })()`);
+      await sleep(150);
+    }
+    await sleep(250);
+    await click('[data-testid="inspector-tab-trace"]');
+    await sleep(250);
+    const traceState = await evaluate(`(() => {
+      const root = document.querySelector('[data-testid="inspector"]');
+      const steps = [...document.querySelectorAll('[data-testid="${TRACE_TOKENS.global.stepTestId}"]')];
+      const first = steps[0];
+      const cs = first ? getComputedStyle(first) : null;
+      const no = first?.querySelector('.insp-trace-no');
+      const noBox = no ? no.getBoundingClientRect() : null;
+      const names = document.querySelector('.insp-trace-names');
+      const branch = {};
+      for (const id of ${JSON.stringify(TRACE_TOKENS.global.branches)}) {
+        branch[id] = Boolean(document.querySelector('[data-testid="' + id + '"]'));
+      }
+      return {
+        mode: root?.getAttribute('data-mode') || '',
+        branch,
+        onBranches: Object.values(branch).filter(Boolean).length,
+        note: document.querySelector('[data-testid="inspector-trace-note"]')?.textContent?.trim() || '',
+        count: document.querySelector('[data-testid="${TRACE_TOKENS.global.countTestId}"]')?.textContent?.trim() || '',
+        steps: steps.length,
+        hits: document.querySelectorAll('[data-testid="${TRACE_TOKENS.global.stepTestId}"][data-changed="true"]').length,
+        misses: document.querySelectorAll('[data-testid="${TRACE_TOKENS.global.stepTestId}"][data-changed="false"]').length,
+        rowH: cs ? parseFloat(cs.minHeight) : 0,
+        radius: cs ? parseFloat(cs.borderTopLeftRadius) : 0,
+        font: cs ? parseFloat(cs.fontSize) : 0,
+        indexW: noBox ? Math.round(noBox.width) : 0,
+        indexH: noBox ? Math.round(noBox.height) : 0,
+        nameFont: names ? parseFloat(getComputedStyle(names).fontSize) : 0,
+        bodyH: Math.round(document.querySelector('.dw-body')?.getBoundingClientRect().height || 0),
+        innerH: window.innerHeight,
+      };
+    })()`);
+    check(
+      'UI',
+      '归因页签接线：data-mode=trace，四个分支（列表 / 多选 / 空链 / 关闭收集）恰好出现一个',
+      traceState.mode === 'trace' && traceState.onBranches === 1,
+      JSON.stringify({ mode: traceState.mode, branch: traceState.branch }),
+    );
+    check(
+      'UI',
+      '归因页签顶部说明条非空（讲清这一步在做什么）',
+      traceState.note.length > 0,
+      traceState.note,
+    );
+    const traceCap = Math.min(TRACE_SKIN.bodyMaxHeight, Math.round(traceState.innerH * TRACE_TOKENS.global.bodyMaxHeightRatio));
+    check(
+      'UI',
+      `归因页签正文按内容自适应（${TARGET_UI || 'hig'}：上限 ${traceCap}px，至少容纳 ${Math.min(traceState.steps, 6)} 行）`,
+      traceState.bodyH <= traceCap + 1
+        && traceState.bodyH >= Math.min(traceState.steps, 6) * TRACE_SKIN.rowMinHeight - 1,
+      JSON.stringify({ bodyH: traceState.bodyH, cap: traceCap, steps: traceState.steps }),
+    );
+    if (traceState.steps > 0) {      check(
+        'UI',
+        '归因列表：计数行含「规则数 · 命中数」，且命中 + 未命中 = 步骤数',
+        traceState.count.includes('·') && traceState.hits + traceState.misses === traceState.steps,
+        JSON.stringify({ count: traceState.count, hits: traceState.hits, misses: traceState.misses }),
+      );
+      check(
+        'UI',
+        `归因行几何对齐 inspector-trace.tokens.json（${TARGET_UI || 'hig'}：行高 ${TRACE_SKIN.rowMinHeight} / 圆角 ${TRACE_SKIN.rowRadius} / 字号 ${TRACE_SKIN.rowFontSize}）`,
+        Math.abs(traceState.rowH - TRACE_SKIN.rowMinHeight) <= 1
+          && Math.abs(traceState.radius - TRACE_SKIN.rowRadius) <= 1
+          && Math.abs(traceState.font - TRACE_SKIN.rowFontSize) <= 0.1
+          && Math.abs(traceState.indexW - TRACE_SKIN.indexSize) <= 1
+          && Math.abs(traceState.indexH - TRACE_SKIN.indexSize) <= 1
+          && Math.abs(traceState.nameFont - TRACE_SKIN.nameFontSize) <= 0.1,
+        JSON.stringify(traceState),
+      );
+    }
+    await shot('15e-inspector-trace.png');
+    // 复位成「全选后取消一行」：后面按 dockSyncN（全选 − 1）继续断言
+    await evaluate(`(() => {
+      const cb = document.querySelector('.thead .checkbox');
+      if (cb && !cb.classList.contains('on')) cb.click();
+      return true;
+    })()`);
+    await sleep(300);
+    await evaluate(`(() => { document.querySelector('.trow .checkbox[aria-checked="true"]')?.click(); return true; })()`);
+    await sleep(250);
+    await click('[data-testid="inspector-tab-attrs"]');
+    await sleep(200);
+
     await click('[data-testid="hig-attr-toggle"]');
     await sleep(250);
     const dockWriteback = await evaluate(`(() => {
@@ -2998,7 +3101,7 @@ async function main() {
       dockWriteback.display !== 'none' && dockWriteback.toggle === 'true' && dockWriteback.readonlyCtrl,
       JSON.stringify(dockWriteback),
     );
-    await shot('15e-inspector-writeback.png');
+    await shot('15f-inspector-writeback.png');
     await click('[data-testid="hig-attr-toggle"]');
     await sleep(180);
 
@@ -3814,10 +3917,10 @@ async function main() {
     })()`);
     check(
       'UI',
-      '1100×640 @150% DPI：底部抽屉不撑破页面，抽屉头部六段与内容都可读',
+      '1100×640 @150% DPI：底部抽屉不撑破页面，抽屉头部七段与内容都可读',
       tabLayout.scrollWidth <= tabLayout.innerWidth + 1 &&
         !tabLayout.segOverflow &&
-        tabLayout.segItems === 6 &&
+        tabLayout.segItems === 7 &&
         tabLayout.viewBottom <= tabLayout.innerHeight + 1 &&
         tabLayout.viewHeight >= 110,
       JSON.stringify(tabLayout),

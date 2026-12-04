@@ -4508,3 +4508,49 @@ body.marquee-active * {
   min-height: 360px;
   padding: 48px var(--ds-space-role-region) 0;
 }
+
+/* ── 检查器 · 逐规则归因（HIG 数值：小字密排，行高 24，圆角 6） ─────────
+   结构与数值来源：DESIGN-PARITY-STANDARD.md §7.1「每皮肤一套数值」。
+   HIG 沿用检查器既有小字层级（11 / 10.5 / 9.5），命中行用 success-weak 底。 */
+.insp-trace { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.insp-trace-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.insp-trace-names { display: flex; align-items: center; gap: 3px; min-width: 0; font-size: 11px; }
+.insp-trace-origin { min-width: 0; overflow: hidden; color: var(--ds-color-text-muted); text-decoration: line-through; text-overflow: ellipsis; white-space: nowrap; }
+.insp-trace-final { min-width: 0; overflow: hidden; color: var(--ds-color-text); font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
+.insp-trace-count { flex: 0 0 auto; color: var(--ds-color-text-muted); font-size: 9.5px; font-variant-numeric: tabular-nums; }
+.insp-trace-list { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.insp-trace-step {
+  display: grid; grid-template-columns: 16px minmax(84px, 30%) minmax(0, 1fr);
+  align-items: center; gap: 6px; min-height: 24px; padding: 1px 5px;
+  border-radius: 6px; font-size: 10.5px;
+}
+.insp-trace-step[data-changed='true'] { background: color-mix(in srgb, var(--ds-color-success-weak) 55%, transparent); }
+.insp-trace-step[data-changed='false'] { color: var(--ds-color-text-muted); }
+.insp-trace-no {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 999px;
+  background: var(--ds-color-surface-2); color: var(--ds-color-text-muted);
+  font-size: 8.5px; font-variant-numeric: tabular-nums;
+}
+.insp-trace-step[data-changed='true'] .insp-trace-no { background: var(--ds-color-success-weak); color: var(--ds-color-success); }
+.insp-trace-rule { overflow: hidden; color: var(--ds-color-text-2); text-overflow: ellipsis; white-space: nowrap; }
+.insp-trace-delta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.insp-trace-part { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.insp-trace-part s {
+  max-width: 160px; overflow: hidden; color: var(--ds-color-text-muted);
+  text-decoration: line-through; text-overflow: ellipsis; white-space: nowrap;
+}
+.insp-trace-part b { max-width: 200px; overflow: hidden; color: var(--ds-color-text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.insp-trace-part[data-part='ext'] s, .insp-trace-part[data-part='ext'] b { max-width: 92px; }
+.insp-trace-miss { color: var(--ds-color-text-muted); font-size: 9.5px; }
+.insp-trace-note { display: flex; align-items: flex-start; gap: 7px; padding: 4px 2px; color: var(--ds-color-text-muted); font-size: 11px; }
+.insp-trace-note svg { flex: 0 0 auto; margin-top: 1px; }
+.insp-trace-note p { margin: 0; }
+.insp-trace-note-sub { margin-top: 3px; opacity: .8; }
+
+/* ── 归因页签的纵向空间（HIG：抬高到 6 行可读，矮窗仍受 46vh 约束） ──
+   只影响 data-mode=trace 的正文高度，其它页签的高度不变，切换皮肤不改变这一读法。 */
+.inspector[data-mode='trace'] .dw-body { flex: 0 0 auto; height: auto; max-height: min(216px, 46vh); }
+.insp-trace-hint { margin-bottom: 2px; }
+.insp-trace-hint svg { flex: 0 0 auto; }
+.insp-trace-hint-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -629,3 +629,32 @@ html[data-ui="fluent"] .rules-peek-panel > .rules {
   border-right: 0;
   border-radius: inherit;
 }
+
+/* ── 检查器 · 逐规则归因（Fluent 2 数值：行高 32，圆角 4，序号方角 20） ──
+   依据 Fluent 2 设计稿的检查器行高（39）与命令条字号（12），
+   用 32px 压缩一行以在 119px 抽屉里放下三行；命中行用 surface-2 + 左侧强调条。 */
+html[data-ui="fluent"] .insp-trace { gap: 8px; }
+html[data-ui="fluent"] .insp-trace-names { gap: 4px; font-size: 12px; }
+html[data-ui="fluent"] .insp-trace-count { font-size: 11px; }
+html[data-ui="fluent"] .insp-trace-list { gap: 2px; }
+html[data-ui="fluent"] .insp-trace-step {
+  grid-template-columns: 20px minmax(88px, 32%) minmax(0, 1fr);
+  gap: 8px; min-height: 32px; padding: 2px 8px; border-radius: 4px; font-size: 12px;
+}
+html[data-ui="fluent"] .insp-trace-step[data-changed='true'] {
+  background: var(--ds-color-surface-2);
+  box-shadow: inset 2px 0 0 var(--ds-color-accent);
+}
+html[data-ui="fluent"] .insp-trace-no {
+  width: 20px; height: 20px; border-radius: 4px;
+  background: var(--ds-color-surface-3); font-size: 11px;
+}
+html[data-ui="fluent"] .insp-trace-step[data-changed='true'] .insp-trace-no {
+  background: var(--ds-color-accent-weak); color: var(--ds-color-accent);
+}
+html[data-ui="fluent"] .insp-trace-part s, html[data-ui="fluent"] .insp-trace-part b { max-width: 150px; }
+html[data-ui="fluent"] .insp-trace-part[data-part='ext'] s, html[data-ui="fluent"] .insp-trace-part[data-part='ext'] b { max-width: 84px; }
+html[data-ui="fluent"] .insp-trace-miss { font-size: 11px; }
+html[data-ui="fluent"] .insp-trace-note { gap: 8px; padding: 6px 2px; font-size: 12px; }
+
+html[data-ui="fluent"] .inspector[data-mode='trace'] .dw-body { flex: 0 0 auto; height: auto; max-height: min(272px, 46vh); }

@@ -454,7 +454,7 @@ export interface DuplicateGroupDto {
 }
 
 /** 右侧检查器：属性 / 元数据 / 时间 / 归类 / EXIF / 编码共用一块面板，内容跟随列表勾选。 */
-export type InspectorMode = 'attrs' | 'meta' | 'time' | 'organize' | 'exif' | 'encoding';
+export type InspectorMode = 'attrs' | 'meta' | 'time' | 'organize' | 'exif' | 'encoding' | 'trace';
 
 /** EXIF 清除前预览：按文件实际存在的条目。 */
 export interface ExifGroupDto {
@@ -646,6 +646,20 @@ export interface PreviewRow {
   /** 目标完整路径超过平台提示阈值（预览中标红，但仍可在 Windows 长路径前缀下执行） */
   pathTooLong?: boolean;
   diff: DiffSegments;
+  /** 逐规则归因（仅 collectTrace 打开时存在；未勾选的行不做求值，因此为空） */
+  trace?: ApplyTraceStep[];
+}
+
+/** 规则链单步快照：给「逐规则归因」用，只记录这一步把名字从什么改成了什么。 */
+export interface ApplyTraceStep {
+  ruleId: string;
+  type: RuleType;
+  beforeStem: string;
+  afterStem: string;
+  beforeExt: string;
+  afterExt: string;
+  /** 该步是否真的改变了名字（false = 模式未命中 / 被排除 / 目录不适用 / 规则求值失败保留原名） */
+  changed: boolean;
 }
 
 export interface DiffSegments {

@@ -29,6 +29,7 @@
     "test:contrast": "node scripts/check-contrast.mjs",
     "test:drop": "node scripts/test-drop-gate.mjs",
     "test:preview": "node scripts/test-preview-finalize.mjs",
+    "test:trace": "node scripts/test-trace.mjs",
     "test:vars": "node scripts/test-vars.mjs",
     "test:overrides": "node scripts/test-overrides.mjs",
     "test:pathcache": "node scripts/test-path-cache.mjs",

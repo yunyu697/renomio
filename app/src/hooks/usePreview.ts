@@ -37,6 +37,14 @@ interface Cache {
 
 let cache: Cache | null = null;
 
+/**
+ * 逐规则归因的收集上限。归因是「每行 × 每条规则」一份前后快照，
+ * 超过上限就整体关闭（检查器会说明原因），保证大目录下的预览仍然流畅。
+ * 按「已勾选文件数」而不是总条目数判断：一万个文件只勾十个，仍然要看得到归因。
+ */
+export const TRACE_MAX_SELECTED = 2000;
+export const TRACE_MAX_RULES = 24;
+
 export function usePreview(): PreviewResult {
   const { t } = useTranslation();
   const entries = useApp((s) => s.entries);
@@ -84,6 +92,8 @@ export function usePreview(): PreviewResult {
 
     if (sameContext && cache && cache.entries === entries) return cache.result;
 
+    // 归因只对「会真正执行」的行有意义：目录与未勾选行不产生目标名
+    const selectedCount = entries.reduce((n, entry) => (entry.selected && !entry.isDir ? n + 1 : n), 0);
     const opts = previewOptionsFrom({
       env,
       settings: {
@@ -105,6 +115,7 @@ export function usePreview(): PreviewResult {
       facts,
       nameOverrides,
       emptyNameFallbackDefault: t('settings.emptyFallbackPlaceholder'),
+      collectTrace: selectedCount <= TRACE_MAX_SELECTED && rules.length <= TRACE_MAX_RULES,
     });
 
     // 纯换序（拖拽排序、上移/下移、恢复添加顺序）：逐条对象身份必须一致，

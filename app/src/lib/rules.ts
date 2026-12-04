@@ -1,9 +1,11 @@
 /** 规则引擎：纯函数，输入原名 + 规则链，输出新名。所有语义在 README 中固化说明。 */
 import { t } from '../i18n';
 import type {
-  AddRule, CaseRule, CodepageRule, DeleteRule, EncodingRule, EncryptRule, ExtRule, MapRule, MetaFieldKey, MetaFields,
+  AddRule, ApplyTraceStep, CaseRule, CodepageRule, DeleteRule, EncodingRule, EncryptRule, ExtRule, MapRule, MetaFieldKey, MetaFields,
   MoveRule, NumberRule, ReplaceRule, Rule, ScriptRule,
 } from './types';
+
+export type { ApplyTraceStep };
 import { META_FIELDS, metaFieldLabelKey } from './metaFields';
 import { applyCodepage, isCodepageMode } from './codepage';
 import { applyFilenameEncrypt, isEncryptMode } from './encrypt';
@@ -681,6 +683,8 @@ export interface ApplyContext {
   sniff?: string;
   /** 当前文件的元变量取值（原文件名、扩展名、目录、时间、大小、哈希、用户文本） */
   vars: VarContext;
+  /** 逐规则归因：每处理完一条启用的规则回调一次（只在需要展示归因时传入，避免常态开销） */
+  trace?: (step: ApplyTraceStep) => void;
 }
 
 /** 编号规则的计数分组键：不分组 / 按目录 / 按元数据字段。 */
@@ -709,6 +713,8 @@ export function applyRules(
 
   for (const rule of rules) {
     if (!rule.enabled || ruleError(rule)) continue;
+    const beforeStem = stem;
+    const beforeExt = ext;
     switch (rule.type) {
       case 'add':
         stem = applyAdd(stem, rule, vars);
@@ -803,6 +809,15 @@ export function applyRules(
       default:
         break;
     }
+    ctx.trace?.({
+      ruleId: rule.id,
+      type: rule.type,
+      beforeStem,
+      afterStem: stem,
+      beforeExt,
+      afterExt: ext,
+      changed: beforeStem !== stem || beforeExt !== ext,
+    });
   }
   return { stem, ext, numbers };
 }

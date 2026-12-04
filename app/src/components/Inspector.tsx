@@ -7,10 +7,11 @@ import { MetaEditorBody } from './MetaEditDialog';
 import { AttrBody, MoveBody, TimeBody } from './OpsBodies';
 import { ExifClearPanel } from './ExifClearPanel';
 import { TextEncodingBody } from './TextEncodingBody';
+import { TraceBody } from './TraceBody';
 import { matchesKind } from '../lib/fileKind';
 import { readImagePreview, revealPath } from '../lib/bridge';
 import { formatSize, formatTime } from '../lib/format';
-import { usePreview } from '../hooks/usePreview';
+import { usePreview, TRACE_MAX_RULES, TRACE_MAX_SELECTED } from '../hooks/usePreview';
 
 const STATUS_KEY: Record<RowStatus, string> = {
   ready: 'row.ready',
@@ -28,6 +29,7 @@ const TABS: Array<{ id: InspectorMode; labelKey: string; icon: IconName }> = [
   { id: 'organize', labelKey: 'inspector.tab.organize', icon: 'folder' },
   { id: 'exif', labelKey: 'inspector.tab.exif', icon: 'ban' },
   { id: 'encoding', labelKey: 'inspector.tab.encoding', icon: 'text' },
+  { id: 'trace', labelKey: 'inspector.tab.trace', icon: 'rules' },
 ];
 
 /**
@@ -38,6 +40,7 @@ const TABS: Array<{ id: InspectorMode; labelKey: string; icon: IconName }> = [
 export function Inspector() {
   const { t } = useTranslation();
   const entries = useApp((s) => s.entries);
+  const rules = useApp((s) => s.rules);
   const mode = useApp((s) => s.inspector.mode);
   const closeInspector = useApp((s) => s.closeInspector);
   const setInspectorMode = useApp((s) => s.setInspectorMode);
@@ -325,6 +328,24 @@ export function Inspector() {
                 <Icon name="info" size={13} />{t('inspector.encodingNote')}
               </div>
               <TextEncodingBody targets={textTargets} />
+            </>
+          ) : mode === 'trace' ? (
+            <>
+              <div
+                className="meta-edit-hint page-note insp-trace-hint"
+                data-testid="inspector-trace-note"
+                title={t('inspector.traceNote')}
+              >
+                <Icon name="info" size={13} />
+                <span className="insp-trace-hint-text">{t('inspector.traceNote')}</span>
+              </div>
+              <TraceBody
+                targets={targets}
+                row={subjectRow}
+                rules={rules}
+                maxRows={TRACE_MAX_SELECTED}
+                maxRules={TRACE_MAX_RULES}
+              />
             </>
           ) : (
             <MoveBody targets={targets} onClose={closeInspector} compact />

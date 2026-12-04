@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { applyRules, numberGroupKey, ruleError } from './rules';
+import { applyRules, numberGroupKey, ruleError, type ApplyTraceStep } from './rules';
 import type { EntryFacts, EnvInfo, Entry, MetaFields, NumberRule, PreviewRow, Rule } from './types';
 import { normalizePath, pathLengthCheck, sanitizeInvalid, targetPath, validateName } from './validate';
 import { splitName, joinName } from './rules';
@@ -34,6 +34,11 @@ export interface PreviewOptions {
   skipSystemHidden?: boolean;
   /** 自定义显示名（路径 → 名称）：优先于规则结果，只影响取名不写磁盘 */
   nameOverrides?: Record<string, string>;
+  /**
+   * 收集逐规则归因（每行一条 ApplyTraceStep[]，写进 PreviewRow.trace）。
+   * 常态关闭：只有检查器要展示时才打开，避免给上万行各存一份步骤。
+   */
+  collectTrace?: boolean;
 }
 
 /** 预览选项里与「设置」相关的子集：界面与快照都必须用同一份来源拼装 */
@@ -61,6 +66,8 @@ export interface PreviewSources {
   nameOverrides?: Record<string, string>;
   /** 空名备用名的本地化默认值（设置里留空时使用，由调用方按当前语言给出） */
   emptyNameFallbackDefault: string;
+  /** 是否收集逐规则归因（检查器展示时才需要） */
+  collectTrace?: boolean;
 }
 
 /**
@@ -90,6 +97,7 @@ export function previewOptionsFrom(src: PreviewSources): PreviewOptions {
     emptyNameFallback: (s.emptyNameFallback ?? '').trim() || src.emptyNameFallbackDefault,
     skipSystemHidden: s.skipSystemHidden ?? false,
     nameOverrides: src.nameOverrides,
+    collectTrace: src.collectTrace ?? false,
   };
 }
 
@@ -292,6 +300,7 @@ export function buildRow(
     if (!rule.enabled || (entry.isDir && rule.type === 'ext')) return false;
     return varFieldsOf(rule).some((field) => scanTemplate(field).hashes.some((algo) => !facts?.[algo]));
   });
+  const trace: ApplyTraceStep[] | undefined = opts.collectTrace ? [] : undefined;
   const applied = applyRules(
     original,
     entry.isDir,
@@ -305,6 +314,7 @@ export function buildRow(
       meta: opts.meta?.[entry.path],
       sniff: opts.sniff?.[entry.path],
       vars,
+      trace: trace ? (step) => { trace.push(step); } : undefined,
     },
     entry.selected,
   );
@@ -408,6 +418,7 @@ export function buildRow(
       reasons: uniqueReasons,
       pathTooLong: pathCheck.block.length > 0 || pathCheck.warn.length > 0,
       diff: diffNames(entry.name, newName),
+      trace,
     },
     status,
     reasons: uniqueReasons,

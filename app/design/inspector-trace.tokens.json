@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "component": "inspector-trace",
+  "note": "检查器「归因」页签：把一行目标名拆回规则链的每一步。本文件是三皮肤行几何的唯一数值源，CSS 与 e2e 都照这里对齐；改这里必须同步改 app.css / fluent-refresh.css / material-refresh.css 三处，再跑三皮肤验收。v1 首版：三皮肤各自一套行高、圆角、字号与序号尺寸，不共用骨架数值——HIG 小字密排（24/6/10.5）、Fluent 2 命令行（32/4/12）、M3 列表行（36/12/13）。",
+  "source": {
+    "spec": "DESIGN-PARITY-STANDARD.md §7.1（原则二：每皮肤一套数值）",
+    "anchor": "app/src/components/TraceBody.tsx 的 DOM 结构；各皮肤数值参照同文件里检查器既有行高（HIG 25 / Fluent 39 / M3 44）向下取一档"
+  },
+  "global": {
+    "tabId": "trace",
+    "tabTestId": "inspector-tab-trace",
+    "panelTestId": "inspector-trace",
+    "stepTestId": "inspector-trace-step",
+    "countTestId": "inspector-trace-count",
+    "branches": [
+      "inspector-trace",
+      "inspector-trace-multi",
+      "inspector-trace-empty",
+      "inspector-trace-off"
+    ],
+    "collectLimit": {
+      "rows": 2000,
+      "rules": 24
+    },
+    "bodyMaxHeightRatio": 0.46,
+    "collectLimitNote": "按「已勾选文件数」判断，不是总条目数：一万个文件只勾十个仍然看得到归因；超出时整表不收集，页签给 inspector.traceDisabled 说明"
+  },
+  "skins": {
+    "hig": {
+      "bodyMaxHeight": 216,
+      "rowMinHeight": 24,
+      "rowRadius": 6,
+      "rowFontSize": 10.5,
+      "rowGap": 1,
+      "indexSize": 16,
+      "nameFontSize": 11,
+      "countFontSize": 9.5
+    },
+    "fluent": {
+      "bodyMaxHeight": 272,
+      "rowMinHeight": 32,
+      "rowRadius": 4,
+      "rowFontSize": 12,
+      "rowGap": 2,
+      "indexSize": 20,
+      "nameFontSize": 12,
+      "countFontSize": 11
+    },
+    "material": {
+      "bodyMaxHeight": 304,
+      "rowMinHeight": 36,
+      "rowRadius": 12,
+      "rowFontSize": 13,
+      "rowGap": 3,
+      "indexSize": 22,
+      "nameFontSize": 13,
+      "countFontSize": 12
+    }
+  },
+  "bodyHeightNote": "归因页签正文按内容自适应，上限取「头部 + 说明条 + 6 行」：HIG 216 / Fluent 2 272 / M3 304（6×rowMinHeight + 56），矮窗再受 maxHeightRatio（46%）压回；超过 6 行就在页签内滚动。其它页签高度不变，切走即回落。",
+  "skinsNote": "HIG 沿用检查器 9.5–11px 的小字层级，命中行用 success-weak 底；Fluent 2 取命令条 12px 与 4px 方角，命中行靠 surface-2 底 + 左侧 2px 强调条区分；M3 取列表行 44 下一档的 36px、12px 圆角与胶囊序号，命中行用 accent-weak（次要容器）+ accent 实心序号。三皮肤通过「底色 / 竖条 / 实心序号」三种不同手段表达同一个「这一步命中了」，不是同一骨架换色。",
+  "verification": {
+    "runner": "app/e2e/run.mjs 读本文件生成期望值（testid 见 global），不写死数值",
+    "e2e": [
+      "只勾一行时点开归因页签：data-mode=trace，四个分支（列表 / 多选 / 空链 / 关闭收集）恰好出现一个",
+      "页签顶部提示条 inspector-trace-note 非空（说明这一步在讲什么）",
+      "列表分支下：步骤数 ≥1，且计数行含「·」分隔的规则数 / 命中数",
+      "每行 min-height、border-top-left-radius、font-size 等于 skins[ui] 的 rowMinHeight / rowRadius / rowFontSize（±1px 容差，字号 ±0.1）",
+      "序号徽标实测宽高等于 skins[ui].indexSize（±1px）",
+      "原名 → 新名行的字号等于 skins[ui].nameFontSize（±0.1）",
+      "trace 模式正文高度按内容自适应：不超过 min(skins[ui].bodyMaxHeight, 窗口高 × global.bodyMaxHeightRatio)（+1），且至少容纳 min(步骤数, 6) 行（行高 × 行数）；切回其它页签后高度回到各皮肤原值"
+    ]
+  }
+}
