@@ -110,7 +110,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 随机预览 → 每个文件落在所选区间且取值不同（2020-01-06 07:19 \| 2020-01-03 02:33 \| 2020-01-09 13:58 \| 2020-01-02 21:57） |
 | ✅ 通过 | 时间面板提供 EXIF 拍摄时间写入开关 |
 | ✅ 通过 | 时间修改 → 逐条结果面板 + 可撤销提示（4 成功 · 0 跳过 · 0 失败批次 mock-batch-6 已写入日志，可在「操作记录」撤销撤销本次关闭） |
-| ✅ 通过 | 左栏只剩「文件」一组（检查器六类操作迁到抽屉分段），侧栏底部不再压「设置」（{"groups":[{"id":"nav-group-files","label":"文件▾","items":["nav-rename","nav-history","nav-snapshot","nav-plan"]}],"legacy":[],"oldPages":[],"segments":["inspector-tab-attrs","inspector-tab-meta","inspector-tab-time","inspector-tab-organize","inspector-tab-exif","inspector-tab-encoding","inspector-tab-trace"],"footSettings":false}） |
+| ✅ 通过 | 左栏只剩「文件」一组（检查器七类操作迁到抽屉分段），侧栏底部不再压「设置」（{"groups":[{"id":"nav-group-files","label":"文件▾","items":["nav-rename","nav-history","nav-snapshot","nav-plan"]}],"legacy":[],"oldPages":[],"segments":["inspector-tab-attrs","inspector-tab-meta","inspector-tab-time","inspector-tab-organize","inspector-tab-exif","inspector-tab-encoding","inspector-tab-trace"],"footSettings":false}） |
 | ✅ 通过 | 抽屉头部七段分段齐全（属性 / 元数据 / 时间 / 归类 / EXIF / 编码 / 归因）（["inspector-tab-attrs","inspector-tab-meta","inspector-tab-time","inspector-tab-organize","inspector-tab-exif","inspector-tab-encoding","inspector-tab-trace"]） |
 | ✅ 通过 | 抽屉分段 attrs → 选中态正确，抽屉贴在内容列底部（列表与规则链不被替换）（{"selected":"true","inline":true,"collapsed":"false","main":true,"rules":true,"scope":"详情"}） |
 | ✅ 通过 | 抽屉分段 meta → 选中态正确，抽屉贴在内容列底部（列表与规则链不被替换）（{"selected":"true","inline":true,"collapsed":"false","main":true,"rules":true,"scope":"详情"}） |

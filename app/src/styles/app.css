@@ -4142,6 +4142,26 @@ html[data-theme="dark"] .brand-mark {
   opacity: .5;
 }
 
+/* 批量写回的三个状态徽标：结构在共用层，字号/行高/圆角/底色一律进各皮肤块 */
+.meta-support,
+.meta-pending {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.meta-edit-row.partial .meta-edit-pick {
+  color: var(--ds-color-text);
+}
+
+.meta-edit-pick .meta-support,
+.meta-edit-pick .meta-pending {
+  margin-left: auto;
+}
+
 .meta-edit-pick {
   display: flex; align-items: center; gap: var(--ds-space-3); font-size: var(--ds-font-size-13); color: var(--ds-color-text-2);
 }
@@ -4188,7 +4208,41 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .meta-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  flex-wrap: wrap;
   padding: var(--ds-space-3) var(--ds-space-4); background: var(--ds-color-surface-2); font-size: var(--ds-font-size-12); color: var(--ds-color-text-2);
+}
+
+.meta-result-sum {
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-untouched {
+  border-top: 1px solid var(--ds-color-line);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  font-size: var(--ds-font-size-12);
+  color: var(--ds-color-text-2);
+}
+
+.meta-untouched summary {
+  cursor: pointer;
+}
+
+.meta-untouched-note {
+  margin: var(--ds-space-2) 0 0;
+  color: var(--ds-color-text-muted);
+}
+
+.meta-untouched ul {
+  margin: var(--ds-space-2) 0 0;
+  padding-left: var(--ds-space-6);
+}
+
+.meta-pending-note {
+  color: var(--ds-color-warn);
 }
 
 .meta-result {

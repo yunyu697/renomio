@@ -4,6 +4,10 @@ import { metaCapabilities, metaEdit, metaRead, metaRestoreBackup, pickCoverImage
 import type {
   MetaCapabilityDto, MetaEditResultDto, MetaFieldId, MetaSnapshotDto,
 } from '../lib/types';
+import {
+  fieldSupport, mixedFields, planMetaBatch, summarizeMetaBatch,
+  type MetaBatchSummary, type MixedField,
+} from '../lib/metaBatch';
 import { baseName } from '../lib/format';
 import { useApp } from '../store';
 import { Icon } from './Icon';
@@ -19,6 +23,45 @@ const FIELD_ORDER: MetaFieldId[] = [
   // 文档（OOXML）：公司 / 经理 / 模板写在 docProps/app.xml，PDF 没有这三项
   'company', 'manager', 'template',
 ];
+
+/**
+ * 多选读取的并发上限：`Promise.allSettled` 会把 N 个 `meta_read` 一次性打到 IPC，
+ * 上千个文件时界面会明显卡住（窗口不响应、进度无处显示）。8 路足够吃满单核解析，
+ * 又不会把 IPC 队列灌爆。
+ */
+const READ_CONCURRENCY = 8;
+const READ_PROGRESS_EVERY = 4;
+
+type SettledSnap = PromiseSettledResult<MetaSnapshotDto>;
+
+async function readSnaps(
+  paths: string[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<SettledSnap[]> {
+  const settled: SettledSnap[] = new Array(paths.length);
+  let cursor = 0;
+  let done = 0;
+  const worker = async () => {
+    for (;;) {
+      const index = cursor;
+      cursor += 1;
+      if (index >= paths.length) return;
+      try {
+        settled[index] = { status: 'fulfilled', value: await metaRead(paths[index]) };
+      } catch (error) {
+        settled[index] = { status: 'rejected', reason: error };
+      }
+      done += 1;
+      if (onProgress && (done % READ_PROGRESS_EVERY === 0 || done === paths.length)) {
+        onProgress(done, paths.length);
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(READ_CONCURRENCY, paths.length) }, () => worker()),
+  );
+  return settled;
+}
 
 interface MetaEditorBodyProps {
   paths: string[];
@@ -51,14 +94,21 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
   const [snaps, setSnaps] = useState<MetaSnapshotDto[]>([]);
   const [selected, setSelected] = useState<MetaFieldId[]>([]);
   const [values, setValues] = useState<Partial<Record<MetaFieldId, string>>>({});
+  const [mixed, setMixed] = useState<MixedField[]>([]);
+  /** 用户真正动过的输入框：空值 + 动过 = 明确清空；空值 + 没动过 = 不改 */
+  const [touched, setTouched] = useState<MetaFieldId[]>([]);
   const [cleared, setCleared] = useState<MetaFieldId[]>([]);
   const [coverPath, setCoverPath] = useState<string | null>(null);
   const [clearCover, setClearCover] = useState(false);
   const [applying, setApplying] = useState(false);
   const [results, setResults] = useState<MetaEditResultDto[] | null>(null);
+  const [summary, setSummary] = useState<MetaBatchSummary | null>(null);
+  const [untouched, setUntouched] = useState<string[]>([]);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [caps, setCaps] = useState<MetaCapabilityDto[] | null>(null);
   const [restoring, setRestoring] = useState<string | null>(null);
-  const [showAllFields, setShowAllFields] = useState(false);  const key = paths.join('\n');
+  const [showAllFields, setShowAllFields] = useState(false);
+  const key = paths.join('\n');
   const dirty = selected.length > 0 || cleared.length > 0 || Boolean(coverPath) || clearCover;
 
   useEffect(() => {
@@ -71,11 +121,17 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
     setLoading(true);
     setLoadError(null);
     setResults(null);
+    setSummary(null);
+    setUntouched([]);
     setCoverPath(null);
     setClearCover(false);
     setSelected([]);
+    setTouched([]);
     setShowAllFields(false);
-    void Promise.allSettled(paths.map((path) => metaRead(path))).then((settled) => {
+    setProgress(paths.length > READ_PROGRESS_EVERY ? { done: 0, total: paths.length } : null);
+    void readSnaps(paths, (done, total) => {
+      if (alive) setProgress({ done, total });
+    }).then((settled) => {
       if (!alive) return;
       const ok: MetaSnapshotDto[] = [];
       const errors: { path: string; error: string }[] = [];
@@ -93,11 +149,14 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
         ? errors.map((e) => t('meta.loadErrorEntry', { name: baseName(e.path), error: e.error })).join(t('meta.loadErrorSeparator'))
         : null);
       const nextValues: Partial<Record<MetaFieldId, string>> = {};
+      const nextMixed = mixedFields(ok, FIELD_ORDER);
       for (const field of FIELD_ORDER) {
-        const shared = ok.every((snap) => (snap.fields[field] ?? '') === (ok[0].fields[field] ?? ''));
-        nextValues[field] = shared ? ok[0].fields[field] ?? '' : '';
+        const shared = ok.every((snap) => (snap.fields[field] ?? '') === (ok[0]?.fields[field] ?? ''));
+        nextValues[field] = shared ? ok[0]?.fields[field] ?? '' : '';
       }
       setValues(nextValues);
+      setMixed(nextMixed);
+      setProgress(null);
       setLoading(false);
     });
     void metaCapabilities().then((list) => {
@@ -116,11 +175,13 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
       }
     }
     const out = FIELD_ORDER.filter((id) => union.has(id));
-    // 音频不展示图片专属的 XMP 字段，避免误导
+    // 图片专属的 XMP 字段：只要有图片就展示，其余文件按「部分支持」标注并在提交时裁剪。
+    // 若要求「全部是图片」才显示，图片+音频混合选择时这些字段整行消失，
+    // 用户无法给其中的图片批量写机型/地点，三态支持度也就永远触发不到。
     return out.filter((id) => {
       const imageOnly = ['model', 'city', 'location', 'latitude', 'longitude'].includes(id);
       if (!imageOnly) return true;
-      return snaps.every((s) => s.kind === 'image');
+      return snaps.some((s) => s.kind === 'image');
     });
   }, [snaps]);
 
@@ -160,23 +221,38 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
   const allAudio = snaps.length > 0 && snaps.every((s) => s.kind === 'audio');
   const coverSupported = allAudio && snaps.every((s) => s.supportedFields.includes('cover'));
   const first = snaps[0] ?? null;
+  const mixedById = useMemo(() => new Map(mixed.map((m) => [m.id, m.variants])), [mixed]);
+
+  /**
+   * 勾了、但既没填值也没点清空：多文件取值不一致的字段初始是空框，
+   * 直接提交会把每个文件的该字段清空。这类字段一律不写，并在行内与操作栏说明。
+   */
+  const pending = useMemo(() => mixed
+    .filter((m) => selected.includes(m.id)
+      && !cleared.includes(m.id)
+      && !touched.includes(m.id)
+      && (values[m.id] ?? '') === '')
+    .map((m) => m.id), [mixed, selected, cleared, touched, values]);
 
   const toggleField = (id: MetaFieldId, checked: boolean) => {
     setSelected((prev) => (checked ? [...prev, id] : prev.filter((x) => x !== id)));
     if (!checked) {
       setCleared((prev) => prev.filter((x) => x !== id));
+      setTouched((prev) => prev.filter((x) => x !== id));
       setValues((prev) => ({ ...prev, [id]: '' }));
     }
   };
 
   const setValue = (id: MetaFieldId, value: string) => {
     setValues((prev) => ({ ...prev, [id]: value }));
+    setTouched((prev) => (prev.includes(id) ? prev : [...prev, id]));
     if (cleared.includes(id)) setCleared((prev) => prev.filter((x) => x !== id));
   };
 
   const toggleClear = (id: MetaFieldId) => {
     const on = !cleared.includes(id);
     setCleared((prev) => (on ? [...prev, id] : prev.filter((x) => x !== id)));
+    setTouched((prev) => (prev.includes(id) ? prev : [...prev, id]));
     if (on) {
       setSelected((prev) => (prev.includes(id) ? prev : [...prev, id]));
       setValues((prev) => ({ ...prev, [id]: '' }));
@@ -184,29 +260,32 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
   };
 
   const apply = async () => {
-    if (writable.length > 0 && !selected.length && !clearCover && !coverPath) {
+    const plan = planMetaBatch({
+      snaps, selected, cleared, values, touched,
+      mixed: mixed.map((m) => m.id),
+      coverPath,
+      clearCover,
+      coverSupported,
+    });
+    if (writable.length > 0 && !plan.requests.length) {
       showToast('info', t('meta.applyNoField'));
       return;
     }
     setApplying(true);
     setResults(null);
+    setSummary(null);
+    setUntouched([]);
     try {
-      const payload: Record<string, string> = {};
-      for (const id of selected) payload[id] = cleared.includes(id) ? '' : values[id] ?? '';
-      const requests = snaps.map((snap) => ({
-        path: snap.path,
-        fields: payload,
-        coverPath: coverSupported && coverPath ? coverPath : undefined,
-        clearCover: coverSupported && clearCover ? true : undefined,
-        backup: true,
-      }));
-      const out = await metaEdit(requests);
+      const out = await metaEdit(plan.requests);
       setResults(out);
+      setSummary(summarizeMetaBatch(out, plan.untouched));
+      setUntouched(plan.untouched);
       const ok = out.filter((r) => r.ok).length;
       const failed = out.length - ok;
       if (!failed) {
         setSelected([]);
         setCleared([]);
+        setTouched([]);
         setCoverPath(null);
         setClearCover(false);
         showToast('success', t('meta.applyAllOk', { ok }));
@@ -243,7 +322,13 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
           <Icon name="info" size={13} />{note}
         </div>
       )}
-      {loading && <div className="meta-loading">{t('meta.loading')}</div>}
+      {loading && (
+        <div className="meta-loading" data-testid="meta-loading">
+          {progress && progress.total > READ_PROGRESS_EVERY
+            ? t('meta.readProgress', { done: progress.done, total: progress.total })
+            : t('meta.loading')}
+        </div>
+      )}
 
       {!loading && unsupported.length > 0 && (
         <div className="meta-unsupported" data-testid="meta-unsupported">
@@ -268,8 +353,9 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
       {!loading && fields.length > 0 && (
         <>
           {!compact && (
-            <div className="meta-edit-hint">
-              <Icon name="info" size={13} />{t('meta.editSubtitle')}
+            <div className="meta-edit-hint" data-testid="meta-batch-hint">
+              <Icon name="info" size={13} />
+              {paths.length > 1 ? t('meta.batchHint', { count: paths.length }) : t('meta.editSubtitle')}
             </div>
           )}
           {(!compact || showAllFields)
@@ -280,28 +366,47 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
           )}
           <div className="meta-edit-grid" data-testid="meta-fields">
             {visibleFields.map((id) => {
-              const shared = snaps.every((s) => s.supportedFields.includes(id));
+              const support = fieldSupport(snaps, id);
+              const shared = support.level === 'full';
               const on = selected.includes(id);
               const clearing = cleared.includes(id);
-              const placeholder = shared ? '' : t('meta.skippedKind');
+              const isPending = pending.includes(id);
+              const variants = mixedById.get(id);
+              const placeholder = variants === undefined ? '' : t('meta.valueMixed', { count: variants });
+              const supportNote = t('meta.supportPartial', { supported: support.supported, total: support.total });
               return (
-                <div className={`meta-edit-row ${shared ? '' : 'disabled'}`} key={id}>
-                  <label className="meta-edit-pick" title={shared ? undefined : t('meta.skippedKind')}>
+                <div className={`meta-edit-row ${shared ? '' : 'partial'}`} key={id} data-support={support.level}>
+                  <label className="meta-edit-pick" title={shared ? undefined : supportNote}>
                     <input
                       type="checkbox"
                       checked={on}
-                      disabled={!shared}
+                      disabled={support.level === 'none'}
                       data-testid={`meta-field-${id}-check`}
                       onChange={(e) => toggleField(id, e.target.checked)}
                     />
                     <span>{t(`meta.field.${id}`)}</span>
+                    {!shared && (
+                      <span
+                        className="meta-support"
+                        data-testid={`meta-field-${id}-support`}
+                        data-level={support.level}
+                        title={supportNote}
+                      >
+                        {t('meta.supportCount', { supported: support.supported, total: support.total })}
+                      </span>
+                    )}
+                    {isPending && (
+                      <span className="meta-pending" data-testid={`meta-field-${id}-pending`} title={t('meta.pendingNote', { count: 1 })}>
+                        {t('meta.pendingBadge')}
+                      </span>
+                    )}
                   </label>
                   {id === 'lyrics' ? (
                     <textarea
                       className="input meta-edit-input meta-edit-textarea"
                       rows={4}
                       value={clearing ? '' : values[id] ?? ''}
-                      disabled={!shared || !on || clearing}
+                      disabled={!on || clearing}
                       placeholder={placeholder}
                       data-testid={`meta-field-${id}-input`}
                       onChange={(e) => setValue(id, e.target.value)}
@@ -311,7 +416,7 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
                       className="input meta-edit-input"
                       type="text"
                       value={clearing ? '' : values[id] ?? ''}
-                      disabled={!shared || !on || clearing}
+                      disabled={!on || clearing}
                       placeholder={placeholder}
                       data-testid={`meta-field-${id}-input`}
                       onChange={(e) => setValue(id, e.target.value)}
@@ -320,7 +425,7 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
                   <button
                     className={`mini ${clearing ? 'on' : ''}`}
                     type="button"
-                    disabled={!shared}
+                    disabled={support.level === 'none'}
                     data-testid={`meta-field-${id}-clear`}
                     onClick={() => toggleClear(id)}
                     title={t('meta.clearField')}
@@ -393,7 +498,19 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
 
       {results && (
         <div className="meta-results" data-testid="meta-results">
-          <div className="meta-results-head">{t('meta.resultTitle')}</div>
+          <div className="meta-results-head">
+            <span>{t('meta.resultTitle')}</span>
+            {summary && (
+              <span className="meta-result-sum" data-testid="meta-result-summary">
+                {t('meta.resultSummary', {
+                  ok: summary.ok,
+                  failed: summary.failed,
+                  untouched: summary.untouched,
+                  total: summary.total,
+                })}
+              </span>
+            )}
+          </div>
           {results.map((item, index) => (
             <div
               className={`meta-result ${item.ok ? 'ok' : 'bad'}`}
@@ -447,6 +564,15 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
               ))}
             </div>
           ))}
+          {untouched.length > 0 && (
+            <details className="meta-untouched" data-testid="meta-untouched">
+              <summary>{t('meta.untouchedTitle', { count: untouched.length })}</summary>
+              <p className="meta-untouched-note">{t('meta.untouchedNote')}</p>
+              <ul>
+                {untouched.map((path) => <li key={path}>{baseName(path)}</li>)}
+              </ul>
+            </details>
+          )}
         </div>
       )}
 
@@ -468,7 +594,11 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
       )}
 
       <div className="meta-editor-actions">
-        {(compact || onClose) && (
+        {pending.length > 0 ? (
+          <span className="foot-note meta-pending-note" data-testid="meta-pending-note">
+            {t('meta.pendingNote', { count: pending.length })}
+          </span>
+        ) : (compact || onClose) && (
           <span className="foot-note" data-testid="meta-page-note">
             {compact ? note || t('meta.backupHint') : t('meta.backupHint')}
           </span>

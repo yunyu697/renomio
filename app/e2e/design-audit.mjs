@@ -182,6 +182,16 @@ async function main() {
     await ev(`(() => { document.querySelector('.trow')?.click(); if (!document.querySelector('.inspector-drawer')) document.querySelector('[data-testid="inspector-toggle"]')?.click(); return true; })()`);
     await sleep(300);
 
+    // 定稿 HTML 里规则栏是常驻分栏；应用默认是右缘浮层（规则链两态改造后）。
+    // 测量前先把它固定成 docked，否则主区会撑满、`.rules` 取不到，90 组里 18 组假失败。
+    if (!(await ev(`Boolean(document.querySelector('.panes > .rules'))`))) {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1496, y: 420, button: 'none', buttons: 0 });
+      await sleep(420);
+      await ev(`(() => { document.querySelector('[data-testid="pin-rules"]')?.click(); return true; })()`);
+      await sleep(450);
+    }
+    await waitFor(`document.querySelector('.panes > .rules')`, 'docked rules pane');
+
     const skinData = {};
     const paletteSet = async () => {
       // 配色入口在设置抽屉，先打开再点 graphite，再关抽屉
@@ -237,32 +247,6 @@ async function main() {
       skinData[skin].designFile = path.join(DESIGN_DIR, DESIGNS[skin]);
       // 页面内切主题（每份稿默认就是一个主题，保留原状）
     }
-    // 把设计稿的实际渲染值回写进同一份令牌合同，CSS 与验收不再各用一套数字
-    const contractPath = path.resolve(APP_ROOT, 'design', 'design-contract.json');
-    if (fs.existsSync(contractPath)) {
-      const contract = JSON.parse(fs.readFileSync(contractPath, 'utf8'));
-      const map = {
-        title: '--titlebar-h', command: '--command-h', scope: '--scope-h',
-        listHead: '--list-head-h', thead: '--thead-h', row: '--row-h',
-        rules: '--rules-w', inspector: '--inspector-h',
-      };
-      for (const skin of ['hig', 'fluent', 'material']) {
-        const light = contract.themes?.[skin]?.light;
-        const d = skinData[skin].design;
-        if (!light || !d) continue;
-        for (const [key, token] of Object.entries(map)) {
-          const value = key === 'rules' ? d[key].w : d[key].h;
-          light[token] = `${value}px`;
-        }
-        light['--row-r'] = d.row.radius;
-        light['--inspector-r'] = d.inspector.radius;
-        light['--card-r'] = d.listHead.radius;
-        contract.render = contract.render || {};
-        contract.render[skin] = d;
-      }
-      contract.renderSource = 'e2e/design-audit.mjs（设计 HTML 同视口渲染实测）';
-      fs.writeFileSync(contractPath, `${JSON.stringify(contract, null, 2)}\n`, 'utf8');
-    }
     fs.writeFileSync(path.join(OUT, 'audit.json'), `${JSON.stringify(skinData, null, 2)}\n`, 'utf8');
 
     const rows = [];
@@ -298,6 +282,36 @@ async function main() {
         const dr = parseFloat(d.radius) || 0;
         if (Math.abs(ar - dr) > 1) failures.push(`${skin}.${key}.radius: ${a.radius} vs ${d.radius}`);
       }
+    }
+    // 只有全部通过才把设计稿实测值回写进合同。
+    // 失败时回写等于用「当前设计稿渲染值」洗掉偏差，这正是 §7.3 禁止的「改清单迁就盘上的文件」同款错误。
+    const contractPath = path.resolve(APP_ROOT, 'design', 'design-contract.json');
+    if (failures.length) {
+      console.log(`合同未回写：本次 ${failures.length} 项未达标，合同保持原值（design-contract.json）`);
+    } else if (fs.existsSync(contractPath)) {
+      const contract = JSON.parse(fs.readFileSync(contractPath, 'utf8'));
+      const map = {
+        title: '--titlebar-h', command: '--command-h', scope: '--scope-h',
+        listHead: '--list-head-h', thead: '--thead-h', row: '--row-h',
+        rules: '--rules-w', inspector: '--inspector-h',
+      };
+      for (const skin of ['hig', 'fluent', 'material']) {
+        const light = contract.themes?.[skin]?.light;
+        const d = skinData[skin].design;
+        if (!light || !d) continue;
+        for (const [key, token] of Object.entries(map)) {
+          const value = key === 'rules' ? d[key].w : d[key].h;
+          light[token] = `${value}px`;
+        }
+        light['--row-r'] = d.row.radius;
+        light['--inspector-r'] = d.inspector.radius;
+        light['--card-r'] = d.listHead.radius;
+        contract.render = contract.render || {};
+        contract.render[skin] = d;
+      }
+      contract.renderSource = 'e2e/design-audit.mjs（设计 HTML 同视口渲染实测）';
+      fs.writeFileSync(contractPath, `${JSON.stringify(contract, null, 2)}\n`, 'utf8');
+      console.log('合同已按设计稿实测值回写：design-contract.json');
     }
     const verdict = failures.length ? `失败 ${failures.length} 项` : '通过（几何 ≤2px，行卡宽度按可视区，规则卡高度随规则数）';
     const md = ['# Renomio 设计渲染核对', '', `- 结果：**${verdict}**`, '- 基准：设计 HTML 在同一浏览器、同一视口渲染后的实际矩形与底色', '', '| 皮肤 | 元素 | 应用（x,y w×h 底色 圆角） | 设计稿 |', '|---|---|---|---|', ...rows.map((r) => `| ${r.skin} | ${r.key} | ${r.app} | ${r.design} |`), '', '## 未达标项', '', ...(failures.length ? failures.map((f) => `- ${f}`) : ['- 无'])].join('\n');

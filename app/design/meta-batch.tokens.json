@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "component": "meta-batch",
+  "note": "元数据编辑器的批量写回：字段支持度徽标、未填值徽标、结果汇总、未改动清单。本文件是三皮肤这几枚小控件的唯一数值源，CSS 与 e2e 都照这里对齐；改这里必须同步改 hig-refresh.css / fluent-refresh.css / material-refresh.css 三处，再跑三皮肤验收。v1 首版按三套规范的组件取向分别拟定（HIG 小字标签 9.5px 密排、Fluent 2 方角 subtle badge 16px、M3 assist chip 18dp 满圆角），不共用骨架数值；kit 未就绪，故不是 kit 实测值，见 source.status。",
+  "source": {
+    "spec": "DESIGN-PARITY-STANDARD.md §7.1（原则二：每皮肤一套数值）、§7.2（数值取自官方 Design Kit，四项登记缺一即 pending-baseline）、§7.3（kit 共用缓存，只引用清单 id，不写机器路径、不放 kit 副本）",
+    "specVersionRef": "不在此记录标准版本号（标准禁止文档写版本号）；版本以标准正文头部与 kits.py check 输出为准",
+    "specCheckedAt": "2026-12-05T02:49+08:00",
+    "kitManifest": "design-system/tools/parity/kits.json（本机仓库位置由 ~/.dpp/machine.json 的 repoPath 解析）",
+    "kitsVerify": {
+      "at": "2026-12-05T02:49+08:00",
+      "cacheRoot": "按 ~/.dpp/machine.json 的 kitsRoot 解析（不在本文件记录绝对路径）",
+      "ready": 0,
+      "pending": 4,
+      "mismatch": 0,
+      "note": "hig-macos / fluent2 / m3 / ant 全部未下载"
+    },
+    "kit": {
+      "hig": {
+        "kitId": "hig-macos",
+        "name": "Apple Design Resources — macOS UI Kit",
+        "version": null,
+        "sourceUrl": "https://developer.apple.com/design/resources/",
+        "component": "NSTextField label（小字级）+ 4px 标签圆角",
+        "node": null
+      },
+      "fluent": {
+        "kitId": "fluent2",
+        "name": "Fluent 2 Design Toolkit",
+        "version": null,
+        "sourceUrl": "https://fluent2.microsoft.design/",
+        "component": "Badge — subtle（16px 高 / 2px 圆角 / 11px）",
+        "node": null
+      },
+      "material": {
+        "kitId": "m3",
+        "name": "Material 3 Design Kit",
+        "version": null,
+        "sourceUrl": "https://m3.material.io/",
+        "component": "assist chip（小号，18dp / 满圆角 / 11px）",
+        "node": null
+      }
+    },
+    "status": "pending-baseline",
+    "missing": [
+      "kit 版本或发布日期（三套 version 均为 null，清单 status=pending）",
+      "kit 节点号（node 均为 null）"
+    ],
+    "statusNote": "本项目没有定稿设计 HTML，且三套官方 kit 在 kits.py verify 里均未下载，因此 skins 里的数值是「按规范组件取向分别拟定」的实现值，不是从 kit 节点量出的证据值。四项登记里版本与节点为空，按 §7.2 只能记 pending-baseline；补齐后需重读 kit 组件状态值并复核三皮肤数值，E2E 期望值随本文件自动更新。"
+  },
+  "global": {
+    "dialogTestId": "meta-edit-dialog",
+    "fieldGridTestId": "meta-fields",
+    "supportTestId": "meta-field-{id}-support",
+    "pendingTestId": "meta-field-{id}-pending",
+    "pendingNoteTestId": "meta-pending-note",
+    "summaryTestId": "meta-result-summary",
+    "untouchedTestId": "meta-untouched",
+    "batchHintTestId": "meta-batch-hint",
+    "readConcurrency": 8,
+    "readProgressEvery": 4,
+    "readNote": "多选读取按 8 路并发逐批取快照，每 4 个文件回报一次进度；不再是 Promise.allSettled 一次性打满 IPC",
+    "semantics": {
+      "fieldState": "full（所有可写文件都支持）/ partial（部分支持，仍可勾，仅发给支持的文件）/ none（不出现）",
+      "mixed": "只在所有可写文件都支持的字段上判断；取值不唯一时输入框留空并显示「各不相同 · N 种」",
+      "pending": "勾选 + 多文件取值不一致 + 未填值 + 未点清空 = 不写入，行内标「未填值」，操作栏给汇总说明",
+      "untouched": "没有任何字段/封面落到该文件时不发请求，也不生成 .bak；逐条不列，只在结果区收起列表里给文件名"
+    }
+  },
+  "skins": {
+    "hig": {
+      "supportHeight": 14,
+      "supportRadius": 4,
+      "supportFontSize": 9.5,
+      "supportPaddingX": 4,
+      "pendingFontSize": 9.5,
+      "pendingPaddingX": 2,
+      "resultSummaryFontSize": 10.5,
+      "untouchedFontSize": 10.5,
+      "untouchedPaddingX": 8,
+      "untouchedPaddingY": 6,
+      "pendingNoteFontSize": 10,
+      "inspectorSupportHeight": 12,
+      "inspectorSupportFontSize": 9,
+      "inspectorSupportPaddingX": 3
+    },
+    "fluent": {
+      "supportHeight": 16,
+      "supportRadius": 2,
+      "supportFontSize": 11,
+      "supportPaddingX": 6,
+      "pendingFontSize": 11,
+      "pendingPaddingX": 4,
+      "resultSummaryFontSize": 11,
+      "untouchedFontSize": 11,
+      "untouchedPaddingX": 12,
+      "untouchedPaddingY": 8,
+      "pendingNoteFontSize": 11,
+      "inspectorSupportHeight": 12,
+      "inspectorSupportFontSize": 9,
+      "inspectorSupportPaddingX": 3
+    },
+    "material": {
+      "supportHeight": 18,
+      "supportRadius": 999,
+      "supportFontSize": 11,
+      "supportPaddingX": 8,
+      "pendingFontSize": 11,
+      "pendingPaddingX": 6,
+      "resultSummaryFontSize": 12,
+      "untouchedFontSize": 12,
+      "untouchedPaddingX": 16,
+      "untouchedPaddingY": 8,
+      "pendingNoteFontSize": 11,
+      "inspectorSupportHeight": 14,
+      "inspectorSupportFontSize": 10,
+      "inspectorSupportPaddingX": 4
+    }
+  },
+  "skinsNote": "三皮肤用三种不同手段表达同一个「这个字段只有部分文件支持」：HIG 用浅灰小标签（靠字号与留白区分），Fluent 2 用方角 subtle badge（靠边界形状区分），M3 用 accent 容器的胶囊 chip（靠色彩与完全圆角区分）。不是同一骨架换色。",
+  "verification": {
+    "runner": "app/e2e/run.mjs 读本文件生成期望值（testid 见 global），不写死数值",
+    "e2e": [
+      "混合格式（jpg + mp3）打开属性编辑：只被图片支持的 model 字段带 support 徽标、data-level=partial、文本为「1/2」、复选框未禁用",
+      "取值不一致的 title 字段：输入框占位含不同取值数，勾选后出现 pending 徽标，操作栏出现 pending-note",
+      "只勾 model 并填值写入：meta_edit 只收到 1 条请求（只发给 jpg），该请求 fields 只有 model；结果汇总与未改动清单各记 1",
+      "support 徽标的 min-height / border-radius / font-size 等于 skins[ui].supportHeight / supportRadius / supportFontSize（±1px，字号 ±0.1）"
+    ]
+  }
+}

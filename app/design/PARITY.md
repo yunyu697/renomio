@@ -1,25 +1,39 @@
 # Renomio 设计对齐状态
 
-- 状态：**active（已通过渲染级门禁）**
+- 状态：**active（已通过渲染级门禁）**——指与三份定稿 HTML 的 1:1 渲染对齐；官方 kit 取值溯源另见下节，未就绪
 - 方法：共享仓库 `design-system/PARITY.md`
-- 最近验收：2026-11-29，三套皮肤 × 30 个元素 = 90 组，0 项未达标，几何容差 2px
+- 最近验收：2026-12-05 复跑 `npm run design:verify`，三套皮肤 × 30 个元素 = **90 组 0 项未达标**（合规重跑；此前 2026-11-29 RC11 同为 90/0）
+- 复跑修复：用例测量前把规则栏显式固定成常驻分栏（定稿 HTML 里就是常驻，产品默认是右缘浮层），并把「设计稿实测回写合同」改到全绿之后——原实现失败也会回写，等于用当前偏差洗掉基线
+- `design-parity.md` 是 2026-11 的旧快照（26/7），权威结论看 `render-audit/audit.md`，两份冲突时以后者为准
 - 产物版本：RC11
 
 ## 基准
 
 | 项 | 值 |
 | --- | --- |
-| 设计目录 | `C:/Users/Tyler Zhang/Doubao/chats/2026-11-24/new-chat-10` |
+| 设计目录 | 2026-11-24 会话目录下的 `new-chat-10`（本机绝对路径不入文档，按日期与目录名定位） |
 | 设计文件 | `Renomio-重设计-Apple-HIG.html` / `-Fluent-2.html` / `-Material-3.html` |
 | 设计视口 | 1758×966 |
 | 应用视口 | 1500×862 |
 | 应用产物 | `app/dist` |
 | 配色 | graphite 中性配色 |
 
+## kit 溯源（§7.2 / §7.3）
+
+| 皮肤 | kit id（`design-system/tools/parity/kits.json`） | kit 名称 | 版本 | 节点 |
+| --- | --- | --- | --- | --- |
+| HIG | `hig-macos` | Apple Design Resources — macOS UI Kit | 未下载 | 未登记 |
+| Fluent 2 | `fluent2` | Fluent 2 Design Toolkit | 未下载 | 未登记 |
+| M3 | `m3` | Material 3 Design Kit | 未下载 | 未登记 |
+
+`python tools/parity/kits.py verify`（2026-12-05 02:49）：**0 套就绪 / 4 套待下载 / 0 项不一致**。
+
+结论：上表 90/90 证明的是「实现与定稿 HTML 一致」，**不构成**三套数值源自官方 kit 的证据。按 §7.2 强制项（kit 版本 + 节点缺一即 `pending-baseline`），本项目的主状态严格说应记为 `pending-baseline`；是否据此降级等用户裁决，本文先如实登记缺口，不改历史测量值。
+
 ## 命令
 
 ```powershell
-cd D:\Users\Tyler Zhang\Documents\Trae-CN\Renomio\app
+cd <本仓库>/app
 npm run design:verify
 ```
 

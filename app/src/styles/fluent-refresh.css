@@ -658,3 +658,25 @@ html[data-ui="fluent"] .insp-trace-miss { font-size: 11px; }
 html[data-ui="fluent"] .insp-trace-note { gap: 8px; padding: 6px 2px; font-size: 12px; }
 
 html[data-ui="fluent"] .inspector[data-mode='trace'] .dw-body { flex: 0 0 auto; height: auto; max-height: min(272px, 46vh); }
+
+/* 批量写回状态徽标：Fluent 2 Badge（subtle）——方角 2px、16px 高、11px 字 */
+html[data-ui="fluent"] .meta-support {
+  min-height: 16px;
+  padding: 0 6px;
+  border-radius: 2px;
+  font-size: 11px;
+  line-height: 16px;
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text-2);
+}
+
+html[data-ui="fluent"] .meta-pending {
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--ds-color-warn);
+}
+
+html[data-ui="fluent"] .meta-result-sum { font-size: 11px; }
+html[data-ui="fluent"] .meta-untouched { padding: 8px 12px; font-size: 11px; }
+html[data-ui="fluent"] .meta-pending-note { font-size: 11px; }

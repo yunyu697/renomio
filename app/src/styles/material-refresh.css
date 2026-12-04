@@ -895,3 +895,28 @@ html[data-ui="material"] .insp-trace-miss { font-size: 12px; }
 html[data-ui="material"] .insp-trace-note { gap: 9px; padding: 6px 2px; font-size: 13px; }
 
 html[data-ui="material"] .inspector[data-mode='trace'] .dw-body { flex: 0 0 auto; height: auto; max-height: min(304px, 46vh); }
+
+/* 批量写回状态徽标：M3 assist chip——18dp 高、满圆角、accent 容器 + accent 文字 */
+html[data-ui="material"] .meta-support {
+  min-height: 18px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent);
+}
+
+html[data-ui="material"] .meta-pending {
+  min-height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  background: var(--ds-color-warn-weak);
+  color: var(--ds-color-warn);
+}
+
+html[data-ui="material"] .meta-result-sum { font-size: 12px; }
+html[data-ui="material"] .meta-untouched { padding: 8px 16px; font-size: 12px; }
+html[data-ui="material"] .meta-pending-note { font-size: 11px; }

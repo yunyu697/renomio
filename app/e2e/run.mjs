@@ -29,6 +29,9 @@ const PEEK = PEEK_TOKENS.global;
 /** 检查器「归因」页签的行几何：期望值只来自 design/inspector-trace.tokens.json。 */
 const TRACE_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'inspector-trace.tokens.json'), 'utf8'));
 const TRACE_SKIN = TRACE_TOKENS.skins[TARGET_UI] || TRACE_TOKENS.skins.hig;
+/** 元数据批量写回的徽标几何：期望值只来自 design/meta-batch.tokens.json。 */
+const META_BATCH_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'meta-batch.tokens.json'), 'utf8'));
+const META_BATCH_SKIN = META_BATCH_TOKENS.skins[TARGET_UI] || META_BATCH_TOKENS.skins.hig;
 /** 按运行期实际皮肤取值：圆角与列表右缘内衬随皮肤结构不同 */
 const peekSkin = (ui) => ({ ...PEEK, ...(PEEK_TOKENS.skins[ui] || PEEK_TOKENS.skins.hig) });
 /**
@@ -7162,6 +7165,147 @@ async function main() {
     })()`);
     check('UI', '不支持格式（HEIC）明确拒绝并附文件与原因', unsupportedShown === 1 && heicResult.bad && heicResult.text.includes('HEIC'), JSON.stringify({ unsupportedShown, heicResult }));
     await click('[data-testid="meta-close"]');
+    await sleep(200);
+
+    // 批量元数据写回：混合格式按文件裁剪字段；取值不一致不静默清空；结果给汇总与未改动
+    const mp3Path = 'D:\\e2e\\音乐\\旧歌.mp3';
+    await evaluate(`(() => {
+      window.__E2E__.files.push({ path: ${JSON.stringify(mp3Path)}, size: 4096, modified: 1740000000000, readonly: false, hidden: false, creation: 1735603200000 });
+      return true;
+    })()`);
+    await evaluate(`window.__E2E__.emitDrag('drop', [${JSON.stringify(mp3Path)}])`);
+    await sleep(400);
+    // 按「父目录 + 文件名」定位：列表里可能存在同名文件（旅行/设计 各一份旧照片 001.jpg），
+    // 只按文件名勾选会把两个目录都选上，支持数从预期的 1/2 变成 2/3。
+    await evaluate(`(() => {
+      const want = [
+        { dir: 'D:/e2e/旅行', name: '旧照片 001.jpg' },
+        // 旧歌.mp3 名字唯一，不锁目录：drop 进来的 entry.parent 由后端列表决定，锁死容易误伤
+        { dir: null, name: '旧歌.mp3' },
+      ];
+      [...document.querySelectorAll('.trow')].forEach((row) => {
+        const name = row.querySelector('.cell.name-cell .txt')?.textContent;
+        if (!name) return;
+        const dir = (row.querySelector('.location-cell .txt')?.textContent || '').replace(/\\\\/g, '/');
+        const hit = want.some((w) => w.name === name && (w.dir === null || dir === w.dir));
+        const on = row.querySelector('.checkbox.on');
+        if (hit && !on) row.querySelector('.checkbox').click();
+        if (!hit && on) on.click();
+      });
+      return true;
+    })()`);
+    await sleep(200);
+    await click('[data-testid="edit-meta"]');
+    await waitFor(`document.querySelector('[data-testid="meta-edit-dialog"]')`, '批量属性编辑弹窗', 8000);
+    await sleep(400);
+    const batchSupport = await evaluate(`(() => {
+      const badge = document.querySelector('[data-testid="meta-field-model-support"]');
+      const check = document.querySelector('[data-testid="meta-field-model-check"]');
+      const cs = badge ? getComputedStyle(badge) : null;
+      const rect = badge ? badge.getBoundingClientRect() : null;
+      return {
+        badge: badge?.textContent?.trim() || '',
+        level: badge?.getAttribute('data-level') || '',
+        enabled: check ? !check.disabled : false,
+        hint: document.querySelector('[data-testid="meta-batch-hint"]')?.textContent?.trim() || '',
+        h: rect ? Math.round(rect.height) : 0,
+        radius: cs ? Math.round(parseFloat(cs.borderTopLeftRadius)) : -1,
+        font: cs ? parseFloat(cs.fontSize) : -1,
+      };
+    })()`);
+    check(
+      'UI',
+      '批量属性编辑：只有部分文件支持的字段仍可勾选，并标出支持数（1/2）',
+      batchSupport.level === 'partial' && batchSupport.badge === '1/2' && batchSupport.enabled && batchSupport.hint.length > 10,
+      JSON.stringify(batchSupport),
+    );
+    check(
+      'UI',
+      `支持度徽标几何对齐 meta-batch.tokens.json（${TARGET_UI || 'hig'}：高 ${META_BATCH_SKIN.supportHeight} / 圆角 ${META_BATCH_SKIN.supportRadius === 999 ? '999（已满圆）' : META_BATCH_SKIN.supportRadius} / 字号 ${META_BATCH_SKIN.supportFontSize}）`,
+      Math.abs(batchSupport.h - META_BATCH_SKIN.supportHeight) <= 1
+        && (META_BATCH_SKIN.supportRadius === 999 ? batchSupport.radius >= 9 : Math.abs(batchSupport.radius - META_BATCH_SKIN.supportRadius) <= 1)
+        && Math.abs(batchSupport.font - META_BATCH_SKIN.supportFontSize) <= 0.1,
+      JSON.stringify({
+        h: batchSupport.h, radius: batchSupport.radius, font: batchSupport.font, expect: META_BATCH_SKIN,
+      }),
+    );
+
+    await click('[data-testid="meta-field-title-check"]');
+    await sleep(150);
+    const batchMixed = await evaluate(`(() => ({
+      placeholder: document.querySelector('[data-testid="meta-field-title-input"]')?.getAttribute('placeholder') || '',
+      pending: !!document.querySelector('[data-testid="meta-field-title-pending"]'),
+      note: document.querySelector('[data-testid="meta-pending-note"]')?.textContent?.trim() || '',
+    }))()`);
+    check(
+      'UI',
+      '批量属性编辑：取值不一致的字段标「各不相同」并提示未填值不会写入',
+      batchMixed.placeholder.includes('2') && batchMixed.pending && batchMixed.note.length > 0,
+      JSON.stringify(batchMixed),
+    );
+
+    await click('[data-testid="meta-field-model-check"]');
+    await setInput('[data-testid="meta-field-model-input"]', 'X-T5');
+    await click('[data-testid="meta-apply"]');
+    await waitFor(`document.querySelector('[data-testid="meta-result-summary"]')`, '批量写入汇总', 8000);
+    const batchApply = await evaluate(`(() => {
+      const summary = document.querySelector('[data-testid="meta-result-summary"]')?.textContent?.trim() || '';
+      const results = [...document.querySelectorAll('.meta-result')].length;
+      const calls = window.__E2E__.calls.filter((c) => c.cmd === 'meta_edit');
+      const last = calls[calls.length - 1];
+      const items = (last?.args?.items) || [];
+      return {
+        summary,
+        nums: (summary.match(/\\d+/g) || []).join(','),
+        results,
+        paths: items.map((i) => i.path),
+        fields: items.map((i) => Object.keys(i.fields || {}).sort().join(',')),
+        untouched: document.querySelector('[data-testid="meta-untouched"] summary')?.textContent?.trim() || '',
+      };
+    })()`);
+    check(
+      'UI',
+      '批量属性编辑：只向支持该字段的格式发请求，其余文件记入未改动',
+      batchApply.paths.length === 1
+        && batchApply.paths[0].includes('旅行')
+        && batchApply.paths[0].includes('旧照片 001.jpg')
+        && batchApply.fields[0] === 'model'
+        && batchApply.results === 1
+        // 成功 1 · 失败 0 · 未改动 1（共 2 个文件），顺序即 resultSummary 的占位顺序
+        && batchApply.nums === '1,0,1,2'
+        && batchApply.untouched.includes('1'),
+      JSON.stringify(batchApply),
+    );
+    // 留证：字段行 1/2 徽标 + 未填值徽标 + 结果汇总 + 未改动清单
+    await evaluate(`(() => {
+      const body = document.querySelector('[data-testid="meta-edit-dialog"] .dialog-body');
+      if (body) body.scrollTop = 0;
+      return true;
+    })()`);
+    await sleep(150);
+    await shot('25b-meta-batch.png');
+    // 第二张：滚到底，让「成功 · 失败 · 未改动（共 N）」与未改动清单入画
+    await evaluate(`(() => {
+      const res = document.querySelector('[data-testid="meta-results"]');
+      if (res) res.scrollIntoView({ block: 'end' });
+      return true;
+    })()`);
+    await sleep(250);
+    await shot('25c-meta-batch-result.png');
+    await click('[data-testid="meta-close"]');
+    await sleep(200);
+    // 复原勾选：回到本段之前的「只勾一个不支持格式」状态，避免影响后续用例
+    await evaluate(`(() => {
+      const want = new Set(['sample.heic']);
+      [...document.querySelectorAll('.trow')].forEach((row) => {
+        const txt = row.querySelector('.cell.name-cell .txt')?.textContent;
+        if (!txt) return;
+        const on = row.querySelector('.checkbox.on');
+        if (want.has(txt) && !on) row.querySelector('.checkbox').click();
+        if (!want.has(txt) && on) on.click();
+      });
+      return true;
+    })()`);
     await sleep(200);
 
     // --- 4) 设置页「检查更新」按钮显隐状态机 ---

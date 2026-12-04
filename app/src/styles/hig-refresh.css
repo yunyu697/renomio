@@ -1076,3 +1076,37 @@ html[data-ui="hig"] .rules-peek-panel > .rules {
   border-right: 0;
   border-radius: inherit;
 }
+
+/* 批量写回状态徽标：HIG 取 NSTextField 标签级 9.5px、浅灰底、4px 圆角、14px 高 */
+html[data-ui="hig"] .meta-support {
+  min-height: 14px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  line-height: 14px;
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text-2);
+}
+
+html[data-ui="hig"] .meta-pending {
+  padding: 0 2px;
+  font-size: 9.5px;
+  line-height: 14px;
+  color: var(--ds-color-warn);
+}
+
+html[data-ui="hig"] .inspector .meta-support {
+  min-height: 12px;
+  padding: 0 3px;
+  font-size: 9px;
+  line-height: 12px;
+}
+
+html[data-ui="hig"] .inspector .meta-pending {
+  font-size: 9px;
+  line-height: 12px;
+}
+
+html[data-ui="hig"] .meta-result-sum { font-size: 10.5px; }
+html[data-ui="hig"] .meta-untouched { padding: 6px 8px; font-size: 10.5px; }
+html[data-ui="hig"] .meta-pending-note { font-size: 10px; }
