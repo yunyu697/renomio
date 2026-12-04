@@ -1,52 +1,120 @@
 {
-  "version": 1,
+  "version": 2,
   "component": "meta-batch",
-  "note": "元数据编辑器的批量写回：字段支持度徽标、未填值徽标、结果汇总、未改动清单。本文件是三皮肤这几枚小控件的唯一数值源，CSS 与 e2e 都照这里对齐；改这里必须同步改 hig-refresh.css / fluent-refresh.css / material-refresh.css 三处，再跑三皮肤验收。v1 首版按三套规范的组件取向分别拟定（HIG 小字标签 9.5px 密排、Fluent 2 方角 subtle badge 16px、M3 assist chip 18dp 满圆角），不共用骨架数值；kit 未就绪，故不是 kit 实测值，见 source.status。",
+  "note": "元数据编辑器的批量写回：字段支持度徽标、未填值徽标、结果汇总、未改动清单。本文件是三皮肤这几枚小控件的唯一数值源，CSS 与 e2e 都照这里对齐；改这里必须同步改 hig-refresh.css / fluent-refresh.css / material-refresh.css 三处，再跑三皮肤验收。v2 起 source.kit 的 version / node 已按官方 kit 实测回填（HIG 取自 .sketch 的 Text Fields 1 Mn 与 Caption1 文本样式，Fluent 取自 .fig 的 Badge/Small 组件，M3 取自 .fig 的 Assistive chip 组件）；三套 kit 里只有 Fluent 存在 16px 级标签容器，HIG 与 M3 属规范未覆盖，skins 现值与 kit 实测的差异逐条记在 source.kit.*.node.measured 与 source.delta，尚未改实现，状态仍为 pending-baseline。",
   "source": {
-    "spec": "DESIGN-PARITY-STANDARD.md §7.1（原则二：每皮肤一套数值）、§7.2（数值取自官方 Design Kit，四项登记缺一即 pending-baseline）、§7.3（kit 共用缓存，只引用清单 id，不写机器路径、不放 kit 副本）",
+    "spec": "DESIGN-PARITY-STANDARD.md §7.1（原则二：每皮肤一套数值）、§7.2（数值取自官方 Design Kit，四项登记缺一即 pending-baseline；kit 未覆盖走 §8 偏离，不得从相邻组件类推）、§7.3（kit 共用缓存，只引用清单 id，不写机器路径、不放 kit 副本）",
     "specVersionRef": "不在此记录标准版本号（标准禁止文档写版本号）；版本以标准正文头部与 kits.py check 输出为准",
     "specCheckedAt": "2026-12-05T02:49+08:00",
     "kitManifest": "design-system/tools/parity/kits.json（本机仓库位置由 ~/.dpp/machine.json 的 repoPath 解析）",
     "kitsVerify": {
-      "at": "2026-12-05T02:49+08:00",
+      "at": "2026-12-05T11:05+08:00",
       "cacheRoot": "按 ~/.dpp/machine.json 的 kitsRoot 解析（不在本文件记录绝对路径）",
-      "ready": 0,
-      "pending": 4,
-      "mismatch": 0,
-      "note": "hig-macos / fluent2 / m3 / ant 全部未下载"
+      "ready": 3,
+      "pending": 0,
+      "mismatch": 1,
+      "note": "hig-macos / fluent2 / m3 三套本机就绪；ant 在另一台机器登记、本机未缓存（Renomio 不用）"
     },
     "kit": {
       "hig": {
         "kitId": "hig-macos",
         "name": "Apple Design Resources — macOS UI Kit",
-        "version": null,
+        "version": "macOS 27 · Sketch 2026.3.1 (196/234013) · Sketch Cloud share 57153a31",
         "sourceUrl": "https://developer.apple.com/design/resources/",
-        "component": "NSTextField label（小字级）+ 4px 标签圆角",
-        "node": null
+        "component": "kit 内无「带底色的文字标签」组件；最小号文本框 Text Fields/1 Mn 为 120×16、焦点环圆角 4、值文本 10px",
+        "node": {
+          "coverage": "none",
+          "layer": "Text Fields/Light/1 Mn/Value + Typing",
+          "objectId": "7402D13B-5EFB-47AB-A5D5-C2A3662276C2",
+          "measured": {
+            "height": 16,
+            "radius": 4,
+            "fontSize": 10,
+            "lineHeight": 13
+          },
+          "textStyle": {
+            "name": "10 Caption1/Default",
+            "objectId": "506CEC2F-50E2-4DE9-8E4C-E0067EDFFBA0",
+            "fontSize": 10,
+            "lineHeight": 13,
+            "font": "SFPro-Regular",
+            "alpha": 0.85
+          },
+          "note": "HIG 用文本层级而不是容器表达次要状态，kit 里没有可挂 1/2 徽标的组件；16px 与 4px 只来自相邻的最小号文本框，按 §7.2 不得类推顶替，故 coverage=none"
+        }
       },
       "fluent": {
         "kitId": "fluent2",
         "name": "Fluent 2 Design Toolkit",
-        "version": null,
+        "version": "Fluent 2 Web (Community) · 导出 2026-12-04T19:41Z",
         "sourceUrl": "https://fluent2.microsoft.design/",
-        "component": "Badge — subtle（16px 高 / 2px 圆角 / 11px）",
-        "node": null
+        "component": "Badge — Small / Appearance=Filled（49×16，圆角 4，字 10/14，左右内边距 2）",
+        "node": {
+          "coverage": "component",
+          "layer": "Badge/Color=Brand, Size=Small, Appearance=Filled",
+          "objectId": "9202:10248",
+          "measured": {
+            "height": 16,
+            "radius": 4,
+            "fontSize": 10,
+            "lineHeight": 14,
+            "paddingX": 2
+          },
+          "note": "圆角来自变量链 Badge/Small → Corner radius/Medium → Corner radius/40 = 4；左右内边距来自 Spacing/Horizontal/XXS → Size/20 = 2；字号行高取自组件内 TEXT「Badge」29×14"
+        }
       },
       "material": {
         "kitId": "m3",
         "name": "Material 3 Design Kit",
-        "version": null,
+        "version": "Material 3 Design Kit (Community) · 导出 2026-12-04T19:39Z",
         "sourceUrl": "https://m3.material.io/",
-        "component": "assist chip（小号，18dp / 满圆角 / 11px）",
-        "node": null
+        "component": "Assistive chip — Style=Elevated, Configuration=Label & icon（85×32，圆角 8，label 14/20）；字阶 label/small 11/16",
+        "node": {
+          "coverage": "none",
+          "layer": "Chip/Assistive/Style=Elevated, Configuration=Label & icon, State=Enabled",
+          "objectId": "53923:28256",
+          "measured": {
+            "height": 32,
+            "radius": 8,
+            "fontSize": 14,
+            "lineHeight": 20
+          },
+          "textStyle": {
+            "name": "M3/label/small",
+            "fontSize": 11,
+            "lineHeight": 16
+          },
+          "note": "M3 的 chip 只有 32dp 一档，没有 18px 级容器；11/16 的 label/small 属纯文本层级，不能被当作 chip 容器值，故 coverage=none"
+        }
       }
+    },
+    "delta": {
+      "note": "skins 现值 vs kit 实测。负号侧为待决策项，本轮只登记不改实现。",
+      "hig": [
+        "supportHeight 14 → kit Text Fields 1 Mn 16（相邻组件，不可顶替）",
+        "supportFontSize / pendingFontSize 9.5 → kit 无 9.5，最小 10（Caption1）",
+        "resultSummaryFontSize / untouchedFontSize 10.5 → kit 无 10.5，最小 10"
+      ],
+      "fluent": [
+        "supportRadius 2 → kit Badge Small 4",
+        "supportFontSize / pendingFontSize 11 → kit Badge Small 10",
+        "supportPaddingX 6 → kit Badge Small 2",
+        "resultSummaryFontSize / untouchedFontSize 11 → kit 字阶 10/12 或 12/16，无 11"
+      ],
+      "material": [
+        "supportHeight 18 → kit chip 32（无 18 级容器）",
+        "supportRadius 999 → kit chip 8",
+        "supportFontSize 11 → kit chip label 14（label/small 11 仅适用纯文本）",
+        "supportPaddingX 8 → kit chip 无独立内边距变量，未取"
+      ],
+      "conclusion": "三套里只有 Fluent 的 supportHeight=16 与 kit 完全一致；其余数值均非 kit 实测值。"
     },
     "status": "pending-baseline",
     "missing": [
-      "kit 版本或发布日期（三套 version 均为 null，清单 status=pending）",
-      "kit 节点号（node 均为 null）"
+      "skins 现值与 kit 实测不一致（见 source.delta），实现未改，不能宣称 aligned",
+      "HIG 与 M3 的 kit 内没有 ≤18px 的标签容器组件：按 §7.2 属规范未覆盖，需走 §8 偏离记录或改组件形态"
     ],
-    "statusNote": "本项目没有定稿设计 HTML，且三套官方 kit 在 kits.py verify 里均未下载，因此 skins 里的数值是「按规范组件取向分别拟定」的实现值，不是从 kit 节点量出的证据值。四项登记里版本与节点为空，按 §7.2 只能记 pending-baseline；补齐后需重读 kit 组件状态值并复核三皮肤数值，E2E 期望值随本文件自动更新。"
+    "statusNote": "三套 kit 已全部下载、登记并解包取节点（.sketch 走 Sketch JSON，.fig 走 fig-kiwi + zstd），四项登记里版本与节点已补齐。但补齐取证后暴露了更实的问题：Fluent 的 Badge 与现值差在圆角/字号/内边距，HIG 与 M3 根本没有对应组件。按 §7.2，kit 未覆盖不得从相邻组件类推，因此 HIG/M3 只能走 §8 偏离，或把徽标改成 kit 里真实存在的形态（HIG 纯文本 Caption1、M3 label/small 或 32dp chip）。在决定之前状态保持 pending-baseline。"
   },
   "global": {
     "dialogTestId": "meta-edit-dialog",
@@ -117,7 +185,7 @@
       "inspectorSupportPaddingX": 4
     }
   },
-  "skinsNote": "三皮肤用三种不同手段表达同一个「这个字段只有部分文件支持」：HIG 用浅灰小标签（靠字号与留白区分），Fluent 2 用方角 subtle badge（靠边界形状区分），M3 用 accent 容器的胶囊 chip（靠色彩与完全圆角区分）。不是同一骨架换色。",
+  "skinsNote": "三皮肤用三种不同手段表达同一个「这个字段只有部分文件支持」：HIG 用浅灰小标签（靠字号与留白区分），Fluent 2 用方角 subtle badge（靠边界形状区分），M3 用 accent 容器的胶囊 chip（靠色彩与完全圆角区分）。不是同一骨架换色。注意：这段是设计意图，不等于 kit 依据——kit 实测见 source.kit。",
   "verification": {
     "runner": "app/e2e/run.mjs 读本文件生成期望值（testid 见 global），不写死数值",
     "e2e": [
