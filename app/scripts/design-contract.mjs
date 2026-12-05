@@ -8,8 +8,13 @@
  * 默认目录：C:/Users/Tyler Zhang/Doubao/chats/2026-11-24/new-chat-10
  *
  * `--tokens=<前缀,...>`：只把名字以该前缀开头的令牌并回现有合同，其余令牌保持原值。
- * 用于设计稿存在未确认的基线漂移时补拆新令牌：整份重生成会把无关历史基线一起改写，
- * 让 design:parity 报出与本次改动无关的红。带了该参数时合同头部会写明本次只并了哪些前缀。
+ * 用于只想补拆某几个新令牌、其余保持冻结的场合。带了该参数时合同头部会写明本次只并了哪些前缀。
+ *
+ * 几何令牌归渲染层所有（见 RENDER_OWNED）：本脚本只解析设计稿的**声明值**，而布局真值要等
+ * `npm run design:render`（e2e/design-audit.mjs）把设计 HTML 真渲染一遍才拿得到——两者在同一批键上
+ * 并不相等（inspector 被 flex 压矮、rules 宽度被容器边距吃掉、个别皮肤把圆角显式置 0）。
+ * 所以整份重生成时这里保留上一版合同里的几何值，只把差异打印出来；否则每次重生成都会用
+ * 声明值盖掉渲染真值，让 design:parity 报出一堆与本次改动无关的红。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,6 +74,12 @@ const contract = {
   themes: {},
 };
 
+/** 渲染层拥有的几何令牌：真值来自 `npm run design:render`（设计 HTML 同视口渲染实测）。 */
+const RENDER_OWNED = [
+  '--titlebar-h', '--command-h', '--scope-h', '--list-head-h', '--thead-h', '--row-h',
+  '--inspector-h', '--rules-w', '--row-r', '--card-r', '--inspector-r',
+];
+
 for (const [id, file] of Object.entries(FILES)) {
   const css = readCss(file);
   contract.sources[id] = file;
@@ -78,10 +89,30 @@ for (const [id, file] of Object.entries(FILES)) {
   };
 }
 
+const prev = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
+
+// 几何令牌：保留上一版（渲染实测）的值，只把「稿里声明值 ≠ 渲染值」的差异打印出来
+const geometryDiffs = [];
+if (prev?.themes) {
+  for (const id of Object.keys(FILES)) {
+    for (const mode of ['light', 'dark']) {
+      const frozen = prev.themes?.[id]?.[mode] || {};
+      const next = contract.themes[id][mode];
+      for (const key of RENDER_OWNED) {
+        if (frozen[key] === undefined) continue;
+        if (next[key] !== undefined && next[key] !== frozen[key]) {
+          geometryDiffs.push(`${id}/${mode} ${key}: 保留渲染值 ${frozen[key]}（稿里声明 ${next[key]}）`);
+        }
+        next[key] = frozen[key];
+      }
+    }
+  }
+}
+
 // --tokens=<前缀,...>：只并指定前缀，其余保持已冻结的基线
 let output = contract;
 if (MERGE_PREFIXES.length) {
-  const prev = JSON.parse(fs.readFileSync(OUT, 'utf8'));
+  if (!prev) throw new Error('--tokens 模式需要已存在的合同做基线');
   const merged = [];
   for (const id of Object.keys(FILES)) {
     for (const mode of ['light', 'dark']) {
@@ -95,16 +126,27 @@ if (MERGE_PREFIXES.length) {
     }
   }
   contract.mergeOnly = MERGE_PREFIXES;
-  contract.baselineKept = '未匹配 --tokens 前缀的令牌沿用上一版合同（设计稿存在未确认的基线漂移）';
-  // 合同还被 design:render 追加过 render / renderSource 等键，局部合并必须原样留着
-  output = { ...prev, ...contract };
+  contract.baselineKept = '未匹配 --tokens 前缀的令牌沿用上一版合同';
   console.log(`只并 ${MERGE_PREFIXES.join(', ')}：${merged.length} 处变更`);
   for (const line of merged) console.log(`  ${line}`);
 }
 
+// 合同还被 design:render 追加过 render / renderSource 等键，重生成必须原样留着
+output = prev ? { ...prev, ...contract } : contract;
+if (!MERGE_PREFIXES.length) {
+  delete output.mergeOnly;
+  delete output.baselineKept;
+}
+output.geometrySource = '几何令牌的几何真值来自 `npm run design:render`（设计 HTML 同视口渲染实测）；design:contract 只解析声明值做对照，不覆盖';
+
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, `${JSON.stringify(output, null, 2)}\n`, 'utf8');
 console.log(`设计契约已生成：${OUT}`);
+if (geometryDiffs.length) {
+  console.log(`几何令牌保留渲染值，与稿里声明值不同 ${geometryDiffs.length} 处（这是设计稿声明 ≠ 渲染的已知差异，不是回归）：`);
+  for (const line of geometryDiffs) console.log(`  ${line}`);
+}
+if (prev?.render) console.log('render 快照沿用上一版；要复核请跑 `npm run design:render`（会重新渲染设计 HTML 并回写）。');
 for (const id of Object.keys(FILES)) {
   const t = contract.themes[id].light;
   console.log(

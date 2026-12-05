@@ -1,10 +1,10 @@
 # Renomio 设计对齐状态
 
-- 状态：**active（已通过渲染级门禁）**——指与三份定稿 HTML 的 1:1 渲染对齐；官方 kit 取值溯源另见下节，未就绪
+- 状态：**active（已通过渲染级门禁）**——指与三份定稿 HTML 的 1:1 渲染对齐；官方 kit 取值溯源见 `kit-registry.md`
 - 方法：共享仓库 `design-system/PARITY.md`
-- 最近验收：2026-12-05 复跑 `npm run design:verify`，三套皮肤 × 30 个元素 = **90 组 0 项未达标**（合规重跑；此前 2026-11-29 RC11 同为 90/0）
+- 最近验收：2026-12-05 复跑 `npm run design:verify`，三套皮肤 × 30 个元素 = **90 组 0 项未达标**；同轮 `npm run design:parity` **45/0**（含新增的 12 条弹窗角色令牌）；三皮肤 E2E 各 **548/0**
 - 复跑修复：用例测量前把规则栏显式固定成常驻分栏（定稿 HTML 里就是常驻，产品默认是右缘浮层），并把「设计稿实测回写合同」改到全绿之后——原实现失败也会回写，等于用当前偏差洗掉基线
-- `design-parity.md` 是 2026-11 的旧快照（26/7），权威结论看 `render-audit/audit.md`，两份冲突时以后者为准
+- `design-parity.md` 与 `render-audit/audit.md` 各管一段：前者比「合同 vs 应用」（含颜色、阴影、弹窗令牌），后者比「设计稿渲染 vs 应用」（几何）。几何冲突以 `render-audit` 为准
 - 产物版本：RC11
 
 ## 基准
@@ -22,15 +22,26 @@
 
 | 皮肤 | kit id（`design-system/tools/parity/kits.json`） | kit 名称 | 版本 | 节点 |
 | --- | --- | --- | --- | --- |
-| HIG | `hig-macos` | Apple Design Resources — macOS UI Kit | 未下载 | 未登记 |
-| Fluent 2 | `fluent2` | Fluent 2 Design Toolkit | 未下载 | 未登记 |
-| M3 | `m3` | Material 3 Design Kit | 未下载 | 未登记 |
+| HIG | `hig-macos` / `hig-macos-figma` | Apple Design Resources — macOS UI Kit（Sketch 母版 + Figma Community） | `macOS 27 (Sketch 2026.3.1)` / `macOS 27 (Figma Community, 2026-12)` | 弹窗：`SYMBOL Alert/3 Options`、`SYMBOL Sheet/True`（见 `kit-registry.md`） |
+| Fluent 2 | `fluent2` | Fluent 2 Design Toolkit | `Fluent 2 Web (Community)` | 弹窗：`FRAME Dialog → SYMBOL`（Size=600px, Layout=Text） |
+| M3 | `m3` | Material 3 Design Kit | `Material 3 Design Kit (Community)` | 弹窗：`FRAME Basic dialog → SYMBOL Icon=False`、`ROUNDED_RECTANGLE Elevation 3` |
 
-`python tools/parity/kits.py verify`（2026-12-05 02:49）：**0 套就绪 / 4 套待下载 / 0 项不一致**。
+`python tools/parity/kits.py verify`（2026-12-05 11:0x）：**本机就绪 7/7，0 项不一致**。
 
-结论：上表 90/90 证明的是「实现与定稿 HTML 一致」，**不构成**三套数值源自官方 kit 的证据。按 §7.2 强制项（kit 版本 + 节点缺一即 `pending-baseline`），本项目的主状态严格说应记为 `pending-baseline`；是否据此降级等用户裁决，本文先如实登记缺口，不改历史测量值。
+结论：上表 90/90 证明的是「实现与定稿 HTML 一致」，弹窗四项另有 kit 节点出处（`kit-registry.md` 的 §7.2 四项：kit 名 / 版本 / 获取地址 / 取值节点），因此本项目的弹窗数值可以记 `active`；其余历史数值仍按「与 HTML 一致」表述，不冒充 kit 来源。
 
-## 命令
+## 令牌归属：谁写合同的哪些键
+
+合同由两个生成器共同维护，**同一批键只能有一个主人**，否则每次重生成都会互相覆盖：
+
+| 键 | 主人 | 方式 |
+| --- | --- | --- |
+| 颜色、字号、圆角、阴影、`--dialog-*` 等样式令牌 | `npm run design:contract` | 静态解析设计 HTML 的 `--x: y;` 声明 |
+| 几何：`--titlebar-h` `--command-h` `--scope-h` `--list-head-h` `--thead-h` `--row-h` `--inspector-h` `--rules-w` `--row-r` `--card-r` `--inspector-r` | `npm run design:render` | 把设计 HTML 在同一浏览器、同一视口真渲染后量矩形 |
+
+`design:contract` 仍会解析几何令牌的声明值，但只用来**对照**：与渲染值不同时打印「保留渲染值 X（稿里声明 Y）」并不覆盖。已知差异 13 处，全部是声明 ≠ 渲染的正常情形——M3 的 `.titlebar` 写死 56px、`--titlebar-h: 43px` 在该皮肤无人消费；inspector 被 flex 压矮（220/210/226 → 164/164/170）；rules 宽度被容器边距吃掉 8–14px；HIG/Fluent 的 `--card-r` `--inspector-r` 声明了 12/14 与 7 但元素实际是 0。
+
+**别再犯**：不要为了「让重生成不报差异」去把稿里的声明值改成渲染值——声明的 220 是设计意图（视口更矮时才压到 164），改死会让另一个视口更错。
 
 ```powershell
 cd <本仓库>/app
