@@ -1432,7 +1432,8 @@ async function main() {
       await sleep(120);
       dialogBySkin[id] = await readDialog();
     }
-    await click(`[data-testid="ui-${TARGET_UI}"]`);
+    // 非矩阵模式（不传 E2E_UI）没有目标皮肤，回到默认 HIG；写死 TARGET_UI 会点成 [data-testid="ui-"]。
+    await click(`[data-testid="ui-${MATRIX_MODE ? TARGET_UI : 'hig'}"]`);
     await sleep(80);
     await click('[data-testid="snapshot-close"]');
     await waitFor(`!document.querySelector('[data-testid="snapshot-dialog"]')`, '弹窗令牌量测后关闭');

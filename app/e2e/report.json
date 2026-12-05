@@ -1,9 +1,10 @@
 {
-  "generatedAt": "2026-12-04T17:05:00.366Z",
+  "generatedAt": "2026-12-05T03:49:10.866Z",
+  "generatedAtLocal": "2026-12-05 11:49（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）",
-  "passed": 538,
+  "passed": 549,
   "failed": 0,
   "results": [
     {
@@ -214,13 +215,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-12-05 01:00 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-12-05 11:44 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-05 01:00 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-05 11:44 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -332,9 +333,15 @@
     },
     {
       "layer": "UI",
+      "name": "弹窗角色令牌：三套皮肤的圆角/阴影/头部底色各不相同",
+      "ok": true,
+      "detail": "{\"hig\":{\"radius\":\"10px\",\"shadow\":\"rgba(0, 0, 0, 0.25) 0px 38px 90px 0px, rgba(0, 0, 0, 0.05) 0px 0px 2px 0px, rgba(0, 0, 0, 0.6) 0px 0px 1px 0px\",\"bg\":\"rgb(246, 246, 246)\",\"headBg\":\"rgb(246, 246, 246)\"},\"fluent\":{\"radius\":\"8px\",\"shadow\":\"rgba(0, 0, 0, 0.24) 0px 32px 64px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px\",\"bg\":\"rgb(255, 255, 255)\",\"headBg\":\"rgb(255, 255, 255)\"},\"material\":{\"radius\":\"28px\",\"shadow\":\"rgba(0, 0, 0, 0.15) 0px 4px 8px 3px, rgba(0, 0, 0, 0.3) 0px 1px 3px 0px\",\"bg\":\"rgb(236, 230, 240)\",\"headBg\":\"rgb(236, 230, 240)\"}}"
+    },
+    {
+      "layer": "UI",
       "name": "三套界面风格（HIG / Fluent 2 / Material 3）：data-ui 生效，标题栏与卡片形状按各自规范切换",
       "ok": true,
-      "detail": "{\"hig\":{\"attr\":\"hig\",\"titleH\":47,\"toolbarH\":54,\"mainRadius\":\"14px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(238, 241, 246)\",\"listHeadBg\":\"rgba(0, 0, 0, 0)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":41,\"listHeadH\":44,\"theadH\":31,\"rowH\":42,\"rulesBg\":\"rgb(248, 248, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"none\",\"navW\":0,\"rulesWidth\":312,\"rulesVar\":312,\"dwHeadH\":44,\"dwBodyH\":118,\"inspectorH\":164,\"settingsCenterY\":23,\"settingsH\":32,\"winCenters\":[23,23,23],\"winHeights\":[30,30,30],\"planGroup\":\"none\"},\"fluent\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(255, 255, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"rowH\":39,\"rulesBg\":\"rgb(250, 250, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"flex\",\"navW\":54,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":44,\"dwBodyH\":119,\"inspectorH\":164,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28],\"planGroup\":\"none\"},\"material\":{\"attr\":\"material\",\"titleH\":56,\"toolbarH\":58,\"mainRadius\":\"0px\",\"mainBg\":\"rgba(0, 0, 0, 0)\",\"workspaceBg\":\"rgb(254, 247, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgb(255, 255, 255)\",\"tableRadius\":\"20px\",\"pathH\":38,\"listHeadH\":44,\"theadH\":34,\"rowH\":47,\"rulesBg\":\"rgb(255, 255, 255)\",\"pathRadius\":\"999px\",\"navDisplay\":\"flex\",\"navW\":54,\"rulesWidth\":306,\"rulesVar\":306,\"dwHeadH\":44,\"dwBodyH\":126,\"inspectorH\":170,\"settingsCenterY\":28,\"settingsH\":34,\"winCenters\":[28,28,28],\"winHeights\":[34,34,34],\"planGroup\":\"none\"}}"
+      "detail": "{\"hig\":{\"attr\":\"hig\",\"titleH\":47,\"toolbarH\":54,\"mainRadius\":\"14px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(238, 241, 246)\",\"listHeadBg\":\"rgba(0, 0, 0, 0)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":41,\"listHeadH\":44,\"theadH\":31,\"rowH\":42,\"rulesBg\":\"rgb(248, 248, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"none\",\"navW\":0,\"rulesWidth\":312,\"rulesVar\":312,\"dwHeadH\":44,\"dwBodyH\":118,\"inspectorH\":164,\"settingsCenterY\":23,\"settingsH\":32,\"winCenters\":[23,23,23],\"winHeights\":[30,30,30],\"planGroup\":\"none\",\"dialogRadius\":\"10px\",\"dialogShadow\":\"rgba(0, 0, 0, 0.25) 0px 38px 90px 0px, rgba(0, 0, 0, 0.05) 0px 0px 2px 0px, rgba(0, 0, 0, 0.6) 0px 0px 1px 0px\",\"dialogBg\":\"rgb(246, 246, 246)\",\"dialogHeadBg\":\"rgb(246, 246, 246)\"},\"fluent\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(255, 255, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"rowH\":39,\"rulesBg\":\"rgb(250, 250, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"flex\",\"navW\":54,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":44,\"dwBodyH\":119,\"inspectorH\":164,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28],\"planGroup\":\"none\",\"dialogRadius\":\"8px\",\"dialogShadow\":\"rgba(0, 0, 0, 0.24) 0px 32px 64px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px\",\"dialogBg\":\"rgb(255, 255, 255)\",\"dialogHeadBg\":\"rgb(255, 255, 255)\"},\"material\":{\"attr\":\"material\",\"titleH\":56,\"toolbarH\":58,\"mainRadius\":\"0px\",\"mainBg\":\"rgba(0, 0, 0, 0)\",\"workspaceBg\":\"rgb(254, 247, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgb(255, 255, 255)\",\"tableRadius\":\"20px\",\"pathH\":38,\"listHeadH\":44,\"theadH\":34,\"rowH\":47,\"rulesBg\":\"rgb(255, 255, 255)\",\"pathRadius\":\"999px\",\"navDisplay\":\"flex\",\"navW\":54,\"rulesWidth\":306,\"rulesVar\":306,\"dwHeadH\":44,\"dwBodyH\":126,\"inspectorH\":170,\"settingsCenterY\":28,\"settingsH\":34,\"winCenters\":[28,28,28],\"winHeights\":[34,34,34],\"planGroup\":\"none\",\"dialogRadius\":\"28px\",\"dialogShadow\":\"rgba(0, 0, 0, 0.15) 0px 4px 8px 3px, rgba(0, 0, 0, 0.3) 0px 1px 3px 0px\",\"dialogBg\":\"rgb(236, 230, 240)\",\"dialogHeadBg\":\"rgb(236, 230, 240)\"}}"
     },
     {
       "layer": "UI",
@@ -406,7 +413,7 @@
       "layer": "UI",
       "name": "设置弹窗三套皮肤各自落地：HIG 14px / Fluent 8px / M3 28px，侧栏宽度与选中胶囊也不同",
       "ok": true,
-      "detail": "{\"tokens\":{\"hig\":{\"radius\":14,\"navWidth\":208,\"navItemHeight\":34,\"navItemRadius\":7,\"sectionRadius\":10,\"headerHeight\":56},\"fluent\":{\"radius\":8,\"navWidth\":212,\"navItemHeight\":36,\"navItemRadius\":4,\"sectionRadius\":4,\"headerHeight\":56},\"material\":{\"radius\":28,\"navWidth\":220,\"navItemHeight\":40,\"navItemRadius\":999,\"sectionRadius\":16,\"headerHeight\":62}},\"actual\":{\"hig\":{\"radius\":\"14px\",\"tokenRadius\":\"14px\",\"tokenNavWidth\":\"208px\",\"tokenHeader\":\"56px\",\"tokenItemRadius\":\"7px\",\"tokenItemHeight\":\"34px\",\"tokenSectionRadius\":\"10px\",\"navWidth\":208,\"itemHeight\":34,\"itemRadius\":\"7px\",\"itemBg\":\"rgb(27, 36, 64)\",\"navBg\":\"color(srgb 0.111216 0.134431 0.187765)\",\"sectionRadius\":\"10px\"},\"fluent\":{\"radius\":\"8px\",\"tokenRadius\":\"8px\",\"tokenNavWidth\":\"212px\",\"tokenHeader\":\"56px\",\"tokenItemRadius\":\"4px\",\"tokenItemHeight\":\"36px\",\"tokenSectionRadius\":\"4px\",\"navWidth\":212,\"itemHeight\":36,\"itemRadius\":\"4px\",\"itemBg\":\"rgb(21, 26, 35)\",\"navBg\":\"color(srgb 0.128784 0.154196 0.206902)\",\"sectionRadius\":\"4px\"},\"material\":{\"radius\":\"28px\",\"tokenRadius\":\"28px\",\"tokenNavWidth\":\"220px\",\"tokenHeader\":\"62px\",\"tokenItemRadius\":\"999px\",\"tokenItemHeight\":\"40px\",\"tokenSectionRadius\":\"16px\",\"navWidth\":220,\"itemHeight\":40,\"itemRadius\":\"999px\",\"itemBg\":\"rgb(26, 35, 60)\",\"navBg\":\"rgb(43, 41, 48)\",\"sectionRadius\":\"16px\"}}}"
+      "detail": "{\"tokens\":{\"hig\":{\"radius\":14,\"navWidth\":208,\"navItemHeight\":34,\"navItemRadius\":7,\"sectionRadius\":10,\"headerHeight\":56},\"fluent\":{\"radius\":8,\"navWidth\":212,\"navItemHeight\":36,\"navItemRadius\":4,\"sectionRadius\":4,\"headerHeight\":56},\"material\":{\"radius\":28,\"navWidth\":220,\"navItemHeight\":40,\"navItemRadius\":999,\"sectionRadius\":16,\"headerHeight\":62}},\"actual\":{\"hig\":{\"radius\":\"14px\",\"tokenRadius\":\"14px\",\"tokenNavWidth\":\"208px\",\"tokenHeader\":\"56px\",\"tokenItemRadius\":\"7px\",\"tokenItemHeight\":\"34px\",\"tokenSectionRadius\":\"10px\",\"navWidth\":208,\"itemHeight\":34,\"itemRadius\":\"7px\",\"itemBg\":\"rgb(27, 36, 64)\",\"navBg\":\"color(srgb 0.111216 0.134431 0.187765)\",\"sectionRadius\":\"10px\"},\"fluent\":{\"radius\":\"8px\",\"tokenRadius\":\"8px\",\"tokenNavWidth\":\"212px\",\"tokenHeader\":\"56px\",\"tokenItemRadius\":\"4px\",\"tokenItemHeight\":\"36px\",\"tokenSectionRadius\":\"4px\",\"navWidth\":212,\"itemHeight\":36,\"itemRadius\":\"4px\",\"itemBg\":\"rgb(21, 26, 35)\",\"navBg\":\"color(srgb 0.128784 0.154196 0.206902)\",\"sectionRadius\":\"4px\"},\"material\":{\"radius\":\"28px\",\"tokenRadius\":\"28px\",\"tokenNavWidth\":\"220px\",\"tokenHeader\":\"62px\",\"tokenItemRadius\":\"999px\",\"tokenItemHeight\":\"40px\",\"tokenSectionRadius\":\"16px\",\"navWidth\":220,\"itemHeight\":40,\"itemRadius\":\"999px\",\"itemBg\":\"rgb(27, 36, 64)\",\"navBg\":\"rgb(43, 41, 48)\",\"sectionRadius\":\"16px\"}}}"
     },
     {
       "layer": "UI",
@@ -694,7 +701,7 @@
       "layer": "UI",
       "name": "记录窗与方案/快照同为居中工具窗（水平居中、720 宽、遮罩居中）",
       "ok": true,
-      "detail": "{\"left\":343,\"right\":1063,\"w\":720,\"vw\":1406,\"justify\":\"center\",\"radius\":\"14px\"}"
+      "detail": "{\"left\":343,\"right\":1063,\"w\":720,\"vw\":1406,\"justify\":\"center\",\"radius\":\"10px\"}"
     },
     {
       "layer": "UI",
@@ -742,7 +749,7 @@
       "layer": "UI",
       "name": "1272 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":195,\"edgeH\":380,\"edgeW\":32,\"tableTop\":195,\"tableH\":380,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851093,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":195,\"edgeH\":380,\"edgeW\":32,\"tableTop\":195,\"tableH\":380,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.891994,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -820,7 +827,7 @@
       "layer": "UI",
       "name": "1272 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":7,\"last\":{\"t\":190,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":19,\"pe\":\"none\"},\"frames\":13}"
+      "detail": "{\"midFrames\":7,\"last\":{\"t\":189,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":19,\"pe\":\"none\"},\"frames\":13}"
     },
     {
       "layer": "UI",
@@ -1148,9 +1155,15 @@
     },
     {
       "layer": "UI",
-      "name": "模板含 <#> → 提示不支持序号变量",
+      "name": "模板含 <#> → 出现编号口径输入，按列表顺序 3 位补齐生成目录",
       "ok": true,
-      "detail": "原位置新位置（子目录 / 文件名）状态D:\\e2e\\旅行\\旧照片 001.jpg（无法计算）归类模板不支持 <#>（没有编号上下文）D:\\e2e\\旅行\\旧照片 002.jpg（无法计算）归类模板不支持 <#>（没有编号上下文）D:\\e2e\\旅行\\旧照片 003.jpg（无法计算）归类模板不支持 <#>（没有编号上下文）D:\\e2e\\设计\\logo.png（无"
+      "detail": "shown=true, ready=4, d:\\e2e\\归类结果\\jpg\\001\\旧照片 001.jpg | d:\\e2e\\归类结果\\jpg\\002\\旧照片 002.jpg | d:\\e2e\\归类结果\\jpg\\003\\旧照片 003.jpg | d:\\e2e\\归类结果\\png\\004\\logo.png"
+    },
+    {
+      "layer": "UI",
+      "name": "编号改起始=10、位数=2 → 目录号变 10 / 11 / 12（立即重算预览）",
+      "ok": true,
+      "detail": "d:\\e2e\\归类结果\\jpg\\10\\旧照片 001.jpg | d:\\e2e\\归类结果\\jpg\\11\\旧照片 002.jpg | d:\\e2e\\归类结果\\jpg\\12\\旧照片 003.jpg | d:\\e2e\\归类结果\\png\\13\\logo.png"
     },
     {
       "layer": "UI",
@@ -1366,7 +1379,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "load_rule_history,startup_report,plugin:event|listen,env_info,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,list_snapshots,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "startup_report,load_rule_history,env_info,plugin:event|listen,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -2188,7 +2201,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmx98fpu46\",\"jumpState\":{\"openId\":\"rmx98fpu46\",\"detail\":1,\"focused\":\"rmx98fpu46\"}}"
+      "detail": "{\"firstRuleId\":\"rmx9vg2oy6\",\"jumpState\":{\"openId\":\"rmx9vg2oy6\",\"detail\":1,\"focused\":\"rmx9vg2oy6\"}}"
     },
     {
       "layer": "UI",
@@ -2668,7 +2681,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/5, 01:03 AM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/5, 11:48 AM\"}"
     },
     {
       "layer": "UI",
@@ -2746,7 +2759,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796403845970.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1796442493279.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2789,6 +2802,30 @@
       "name": "不支持格式（HEIC）明确拒绝并附文件与原因",
       "ok": true,
       "detail": "{\"unsupportedShown\":1,\"heicResult\":{\"bad\":true,\"text\":\"sample.heicHEICFailedHEIC 不支持写入：HEIC/HEIF 解码能力缺失，本版本不支持Backup: No backup\"}}"
+    },
+    {
+      "layer": "UI",
+      "name": "批量属性编辑：只有部分文件支持的字段仍可勾选，并标出支持数（1/2）",
+      "ok": true,
+      "detail": "{\"badge\":\"1/2\",\"level\":\"partial\",\"enabled\":true,\"hint\":\"Writing 2 files: each file is judged on its own, so a field unsupported by one format is only skipped for that file\",\"h\":16,\"radius\":4,\"font\":10}"
+    },
+    {
+      "layer": "UI",
+      "name": "支持度徽标几何对齐 meta-batch.tokens.json（hig：高 16 / 圆角 4 / 字号 10）",
+      "ok": true,
+      "detail": "{\"h\":16,\"radius\":4,\"font\":10,\"expect\":{\"supportHeight\":16,\"supportRadius\":4,\"supportFontSize\":10,\"supportPaddingX\":4,\"pendingFontSize\":10,\"pendingPaddingX\":2,\"resultSummaryFontSize\":10,\"untouchedFontSize\":10,\"untouchedPaddingX\":8,\"untouchedPaddingY\":6,\"pendingNoteFontSize\":10,\"inspectorSupportHeight\":12,\"inspectorSupportFontSize\":9,\"inspectorSupportPaddingX\":3}}"
+    },
+    {
+      "layer": "UI",
+      "name": "批量属性编辑：取值不一致的字段标「各不相同」并提示未填值不会写入",
+      "ok": true,
+      "detail": "{\"placeholder\":\"Varies · 2 values\",\"pending\":true,\"note\":\"1 checked field(s) have no value and will not be written; press \\\"Clear\\\" on that row to erase them\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "批量属性编辑：只向支持该字段的格式发请求，其余文件记入未改动",
+      "ok": true,
+      "detail": "{\"summary\":\"1 succeeded · 0 failed · 1 unchanged (2 files)\",\"nums\":\"1,0,1,2\",\"results\":1,\"paths\":[\"D:\\\\e2e\\\\旅行\\\\旧照片 001.jpg\"],\"fields\":[\"model\"],\"untouched\":\"Unchanged (1)\"}"
     },
     {
       "layer": "UI",
@@ -2948,6 +2985,12 @@
     },
     {
       "layer": "UI",
+      "name": "快照哈希说明：短文案不截断，悬停 title 给全文",
+      "ok": true,
+      "detail": "{\"text\":\"仅记大小与时间；勾选后算 SHA-256\",\"title\":\"默认只记大小与修改时间；勾选后逐条算 SHA-256，大文件更慢但能识别「同名不同内容」\",\"cw\":415,\"sw\":415}"
+    },
+    {
+      "layer": "UI",
       "name": "快照（仅映射）→ 记录 3 条原名/新名与大小/时间，不含哈希",
       "ok": true,
       "detail": "{\"entryCount\":3,\"hashed\":0}"
@@ -2956,7 +2999,31 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/5 01:04:163 条 · 仅映射预览还原删除"
+      "detail": "2026/12/5 11:48:273 条 · 仅映射导出预览还原删除"
+    },
+    {
+      "layer": "UI",
+      "name": "快照条目提供「导出」入口",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "layer": "UI",
+      "name": "导出快照 → 经保存对话框写出独立 JSON",
+      "ok": true,
+      "detail": "{\"id\":\"mock-snap-1\",\"path\":\"D:\\\\e2e\\\\out\\\\plan.json\",\"bytes\":524}"
+    },
+    {
+      "layer": "UI",
+      "name": "导入快照 → 列表新增并按条数提示",
+      "ok": true,
+      "detail": "已导入快照：2 条"
+    },
+    {
+      "layer": "UI",
+      "name": "导入的快照可继续预览还原",
+      "ok": true,
+      "detail": "true"
     },
     {
       "layer": "UI",
@@ -3016,7 +3083,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-05 01:04 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-12-05 11:48 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",
@@ -3292,9 +3359,12 @@
     "23-case-protect.png",
     "24-toast-drawer.png",
     "25-meta-fields.png",
+    "25b-meta-batch.png",
+    "25c-meta-batch-result.png",
     "26-move-position.png",
     "27-move-markers.png",
     "27-snapshot-created.png",
+    "27b-snapshot-io.png",
     "28-delete-modes.png",
     "28-ext-analyze.png",
     "28-snapshot-preview-before.png",

@@ -111,7 +111,7 @@ dependencies = [
 
 [[package]]
 name = "renomio-core"
-version = "1.5.3"
+version = "1.5.4"
 dependencies = [
  "encoding_rs",
  "flate2",
