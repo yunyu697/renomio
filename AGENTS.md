@@ -5,7 +5,7 @@
 ## 项目
 
 - 产品：Renomio，Windows 批量重命名与文件操作工具（Tauri 2 + React 19 + TypeScript + Vite 7，核心逻辑在 Rust crate `renomio-core`）。
-- 版本：`VERSION` 是唯一来源，当前 `1.5.3`（正式版补丁，已发布）。
+- 版本：`VERSION` 是唯一来源，当前 `1.5.4`（正式版补丁，已发布）。
 - 仓库：`yunyu697/renomio`（源码与 Releases 同仓）。当前发布 Windows x64、macOS Apple Silicon 与 Linux x64 三平台。
 - 许可证见 `LICENSE`，第三方见 `THIRD-PARTY-NOTICES.md`。
 
@@ -118,9 +118,9 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 - Windows 安装包未做 Authenticode 代码签名（本机无 OV/EV 证书），SmartScreen 会警告；更新用 `.sig` 已验过。
 - PDF 写回对对象流里 LZW / ASCII85 等非 Flate / Hex 编码仍只能新建 Info 并告警，加密 PDF 一律拒写。
 - 域三 3.13 高级规则已全部落地：对照表、编码转换、脚本执行、中文内码（GBK↔Big5）、文件名加解密；加解密只改文件名主干，不碰文件内容、不做 EFS。
-已发布：`v1.5.3`（2026-12-05，正式版补丁，15 资产，已标记 latest）为当前最新；提交 `88cf95e`（15 files，+139/−75）。本版三件事：① 检查器新增第七段**逐规则归因**页签——按规则顺序逐条显示命中/未命中与原因，HIG 与 Fluent 2 用 surface-2 底 + 左侧 2px 强调条，M3 用 accent-weak 底 + accent 实心序号；② 批量元数据写回按文件**裁剪字段**——勾选字段但输入框为空时不再写空串，结果区给出 `N succeeded · N failed · N unchanged`；③ 三皮肤批量徽标按官方 Design Kit 实测收口：Fluent 直接采用 kit 的 16/4/10/2，HIG 走 §8 偏离但数值向 kit 靠（16/4/10），M3 走 §8 偏离、圆角 999 → 8、字号 11 保留（记 D-HIG-01/02、D-M3-01）。守卫：core **450/0**，三皮肤 E2E 各 **542/0**（283.9 / 283.3 / 280.3 s），`test:trace` 14、`test:metabatch` 36、`test:preview` 54、`test:i18n` 25、`test:css` 0 孤儿，build + core + 28 个 node 守卫共 30 项全 exit=0，`test:bundle` 全过。tag CI `47422773162`（十 job 全绿）、main CI `47422758151`。滚动 `updates` 的 `latest.json` 已指向 1.5.3（windows 3,408,132 / darwin 4,583,473 / linux 87,853,560；2,075 B，SHA-256 `03C5AE96602CF3B8660093C43568E20D158A71938E02FE55C55D33947A92F6A7`）；全部包与 `SHA256SUMS` 14 行逐条相符；六个 `.sig` 的文件签名与全局签名离线验签 6/6 通过，mac 归档改名后以 `--app-version 1.5.3` 重签。本机（MS-7B18）签名预检：NSIS 3,389,296 / MSI 4,268,032，`tauri:build` 313.4 s。本轮 `github.com` 解析正常，代理推送一次成功（未复现 1.5.2 的 DNS 事故）。
+已发布：`v1.5.4`（2026-12-05，正式版补丁，15 资产，已标记 latest）为当前最新；提交 `81c6cc6`（21 files，+295/−124）。本版四件事：① 快照可导出为独立 JSON 并回读导入——core `snapshot::export/import`（同内容判重、ID 冲突换发、单文件 20 万条上限），Tauri 两命令，列表每条「导出」+ 底部「导入」，core +4 条真实文件测试；② 归类模板补编号变量 `<#>` / `<<#>>` / `<IF:#…>`——起始/步长/位数/补齐可配，按「勾选的非目录」条目顺序分配、失败行不跳号，`test:movecounter` 31 条；③ 设计令牌各自归位——几何键归 `design:render` 独占（`RENDER_OWNED`，13 处声明≠渲染只打印不落值），弹窗按三套官方 kit 取角色令牌并纳入合同（HIG 260×316 r=10 / Fluent 600 r=8 / M3 r=28，DEVIATIONS 5 条含 D-HIG-03、D-FLUENT-01）；④ 设计核对与 E2E 报告头带生成命令与本地时间，未量到的项不再报达标；顺带修 `e2e/run.mjs` 默认模式点成 `ui-` 空皮肤的入口（DT-251）。守卫：core **454/0**，三皮肤 E2E 各 **549/0**（默认入口也 549/0），`test:movecounter` 31、`test:i18n` 25、`test:css` 0 孤儿，32 个 node 守卫全 exit=0，`test:bundle` 全过。tag CI `47475904495`（十 job 全绿）、main CI `47475891019`。滚动 `updates` 的 `latest.json` 已指向 1.5.4（windows 3,413,108 / darwin 4,591,085 / linux 87,857,656；2,078 B，SHA-256 `c8528ad9af5a4a2e0c1919306c1289354e7184e913f4556dd63d608cfd9a474f`）；全部包与 `SHA256SUMS` 14 行逐条相符；六个 `.sig` 离线验签 6/6 通过，mac 归档改名后以 `--app-version 1.5.4` 重签。本机（MS-7B18）签名预检：NSIS 3,395,200 / MSI 4,272,128，`tauri:build` 320 s。
 
-上一版：`v1.4.7`（2026-12-02，正式版补丁）——滚动清单已由 1.5.2 接管；提交 `d746947`（51 files，+1975/−873），tag CI 46868954076、main CI 46864443581 十 job 全绿；为 v3 界面自查修复（HIG 表头实色 sticky、命令弹窗按钮不裁切、位置列最小宽 120 + 拖动 clamp 760 保两列、二次确认补全），三皮肤 E2E 各 508/0。更早 `v1.4.6`（2026-12-01）为规则链浮窗收起先播退场再卸载。
+上一版：`v1.5.3`（2026-12-05，正式版补丁）——逐规则归因页签、批量元数据写回按文件裁剪字段、三皮肤徽标按官方 kit 实测；core 450/0，三皮肤 E2E 各 542/0，tag CI `47422773162`。更早 `v1.4.7`（2026-12-02）为 v3 界面自查修复（HIG 表头实色 sticky、命令弹窗按钮不裁切、位置列最小宽 120 + 拖动 clamp 760 保两列、二次确认补全），三皮肤 E2E 各 508/0。
 
 - `renomio-core` 的 `rename::tests::directory_junction_is_renamed_as_a_link` 在部分环境因联接点权限失败，属环境问题。
 - 界面层遗留（2026-11-25 清零）：`.list-tabs/.tab` 旧样式块连同 105 个死选择器一并删除（app.css −17%、shell.css −8.5%），`npm run test:css` 孤儿守卫进 CI，`scripts/test-css-orphans.mjs` 当前 0 孤儿；toast 改为让位式（右侧抽屉展开左移到抽屉左侧、底部检查器展开抬到检查器上方）；表头与行逐列几何断言实测 7 列 Δ=0、状态列表头文字与徽标 Δ=0.00（`e2e/run.mjs` 第 4 条断言起）。
