@@ -562,6 +562,40 @@ export interface TextBatchResultDto {
   failed: number;
 }
 
+/** 文本内容批量替换：不改编码，`dryRun` 只预演。 */
+export interface TextReplaceRequestDto {
+  paths: string[];
+  find: string;
+  replace: string;
+  sourceEncoding?: string | null;
+  replaceAll: boolean;
+  dryRun: boolean;
+  backup: boolean;
+}
+
+export interface TextReplaceRowDto {
+  path: string;
+  encoding: string;
+  encodingLabel: string;
+  matches: number;
+  replaced: number;
+  bytesBefore: number;
+  bytesAfter: number;
+  backup: string | null;
+  changed: boolean;
+  verified: boolean;
+  ok: boolean;
+  error: string | null;
+}
+
+export interface TextReplaceResultDto {
+  results: TextReplaceRowDto[];
+  ok: number;
+  failed: number;
+  changed: number;
+  dryRun: boolean;
+}
+
 export interface DuplicateReportDto {
   groups: DuplicateGroupDto[];
   scanned: number;

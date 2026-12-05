@@ -8,7 +8,7 @@ import type {
   MoveItemDto, MoveSpecDto, OpTargetDto, OpsOutcome,
   PrivilegeInfo, RepairReportDto, SavedUpdate, ScanResultDto, SnapshotDto, SnapshotPlanItemDto, SnapshotProgress,
   SnapshotRestoreResult, SnapshotSummaryDto, StartupMark, TextBatchRequestDto, TextBatchResultDto,
-  TextDetectDto, TextSaveRequestDto,
+  TextDetectDto, TextReplaceRequestDto, TextReplaceResultDto, TextSaveRequestDto,
   TextSaveResultDto, TimeInfo, TimeSpecDto, UndoOutcome,
   UpdateInfo, UpdateProgress,
 } from './types';
@@ -431,6 +431,12 @@ export async function textSave(req: TextSaveRequestDto): Promise<TextSaveResultD
 export async function textSaveBatch(req: TextBatchRequestDto): Promise<TextBatchResultDto> {
   if (!isDesktop) throw new Error('浏览器演示模式：未连接桌面端');
   return invoke<TextBatchResultDto>('text_save_batch', { req });
+}
+
+/** 文本内容批量替换：保持原编码；`dryRun` 只预演（不落盘、不备份）。 */
+export async function textReplace(req: TextReplaceRequestDto): Promise<TextReplaceResultDto> {
+  if (!isDesktop) throw new Error('浏览器演示模式：未连接桌面端');
+  return invoke<TextReplaceResultDto>('text_replace', { req });
 }
 
 /** 内容完全相同（不同路径）的疑似重复组；只读，不删除文件。 */

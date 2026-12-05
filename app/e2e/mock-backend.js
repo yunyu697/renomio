@@ -1318,6 +1318,51 @@
         verified: true, ok: true, error: null, elapsedMs: Date.now() - started,
       };
     },
+    text_replace: (args) => {
+      const req = args.req || {};
+      const started = Date.now();
+      const rows = (req.paths || []).map((path) => {
+        const fixture = (state.text || {})[path];
+        const base = {
+          path, encoding: 'unknown', encodingLabel: '未识别', matches: 0, replaced: 0,
+          bytesBefore: 0, bytesAfter: 0, backup: null, changed: false, verified: false, ok: false, error: null,
+        };
+        if (!fixture) return { ...base, error: 'mock 未提供该文件的文本样本' };
+        if (!req.find) return { ...base, encoding: fixture.encoding, encodingLabel: fixture.encodingLabel, error: '查找内容不能为空' };
+        if (fixture.encoding === 'unknown' && !req.sourceEncoding) {
+          return { ...base, encoding: fixture.encoding, encodingLabel: fixture.encodingLabel, error: '编码未识别，需手动指定源编码' };
+        }
+        const text = fixture.content ?? fixture.preview ?? '';
+        const matches = req.find ? text.split(req.find).length - 1 : 0;
+        const replaced = matches === 0 ? 0 : req.replaceAll ? matches : 1;
+        const changed = replaced > 0 && req.find !== req.replace;
+        if (changed && !req.dryRun) {
+          state.text[path] = {
+            ...fixture,
+            content: req.replaceAll ? text.split(req.find).join(req.replace) : text.replace(req.find, req.replace),
+            bytes: fixture.bytes + (req.replace.length - req.find.length) * replaced,
+          };
+        }
+        return {
+          ...base, encoding: fixture.encoding, encodingLabel: fixture.encodingLabel,
+          matches, replaced, changed,
+          bytesBefore: fixture.bytes,
+          bytesAfter: changed ? fixture.bytes + (req.replace.length - req.find.length) * replaced : fixture.bytes,
+          backup: changed && !req.dryRun && req.backup ? `${path}.${Date.now()}.bak` : null,
+          verified: changed && !req.dryRun,
+          ok: true,
+        };
+      });
+      const ok = rows.filter((r) => r.ok).length;
+      return {
+        results: rows,
+        ok,
+        failed: rows.length - ok,
+        changed: rows.filter((r) => r.ok && r.changed).length,
+        dryRun: !!req.dryRun,
+        elapsedMs: Date.now() - started,
+      };
+    },
     check_update: () => {
       const mode = state.updateMode || 'latest';
       if (mode === 'error') throw new Error('mock 网络不可用');

@@ -1148,6 +1148,16 @@ async fn text_save_batch(
         .map_err(|e| format!("文本编码批量转换线程异常：{e}"))
 }
 
+/// 文本内容批量替换：保持原编码，默认备份、写完回读校验；`dryRun` 只预演不落盘。
+#[tauri::command]
+async fn text_replace(
+    req: renomio_core::textedit::TextReplaceRequest,
+) -> Result<renomio_core::textedit::TextReplaceResult, String> {
+    tauri::async_runtime::spawn_blocking(move || renomio_core::textedit::replace(&req))
+        .await
+        .map_err(|e| format!("文本内容替换线程异常：{e}"))
+}
+
 static EXPORT_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// 原子写入任意字节：同目录临时文件 → fsync → 两阶段改名。
@@ -1770,6 +1780,7 @@ pub fn run() {
             text_detect,
             text_save,
             text_save_batch,
+        text_replace,
             write_text_atomic,
             write_bytes_atomic,
             load_rule_history,

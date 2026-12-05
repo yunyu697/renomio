@@ -358,6 +358,22 @@ fn backup_path(path: &Path) -> Result<PathBuf, String> {
     Err("生成备份失败：同名备份过多".into())
 }
 
+/// 带 BOM 的编码写完后必须真能看到 BOM，否则视为写入失败。
+fn verify_bom(encoding: &str, written: &[u8]) -> Result<(), String> {
+    match encoding {
+        UTF8BOM if !written.starts_with(&[0xEF, 0xBB, 0xBF]) => {
+            Err("写入后回读未发现 UTF-8 BOM（已保留备份）".into())
+        }
+        UTF16LE if !written.starts_with(&[0xFF, 0xFE]) => {
+            Err("写入后回读未发现 UTF-16 LE BOM（已保留备份）".into())
+        }
+        UTF16BE if !written.starts_with(&[0xFE, 0xFF]) => {
+            Err("写入后回读未发现 UTF-16 BE BOM（已保留备份）".into())
+        }
+        _ => Ok(()),
+    }
+}
+
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let tmp = path.with_extension(format!(
         "{}.renomio-tmp",
@@ -513,21 +529,165 @@ fn save_inner(req: &TextSaveRequest, out: &mut TextSaveResult) -> Result<(), Str
     if back != text {
         return Err("写入后回读内容与原内容不一致（已保留备份，可恢复）".into());
     }
-    match req.target_encoding.as_str() {
-        UTF8BOM if !written.starts_with(&[0xEF, 0xBB, 0xBF]) => {
-            return Err("写入后回读未发现 UTF-8 BOM（已保留备份）".into())
-        }
-        UTF16LE if !written.starts_with(&[0xFF, 0xFE]) => {
-            return Err("写入后回读未发现 UTF-16 LE BOM（已保留备份）".into())
-        }
-        UTF16BE if !written.starts_with(&[0xFE, 0xFF]) => {
-            return Err("写入后回读未发现 UTF-16 BE BOM（已保留备份）".into())
-        }
-        _ => {}
-    }
+    verify_bom(&req.target_encoding, &written)?;
     out.verified = true;
     out.output_path = target.to_string_lossy().to_string();
     let _ = warnings;
+    Ok(())
+}
+
+/// 文本内容批量替换：在原文编码内做字面量查找/替换，不改编码；默认先备份、写完回读校验。
+///
+/// 预演（`dry_run`）只统计命中与预计字节，不落盘、不生成备份——界面必须先预演再执行。
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextReplaceRequest {
+    pub paths: Vec<String>,
+    pub find: String,
+    pub replace: String,
+    /// None / "auto" = 按探测结果；其余为手动指定源编码
+    #[serde(default)]
+    pub source_encoding: Option<String>,
+    #[serde(default = "default_true")]
+    pub replace_all: bool,
+    #[serde(default)]
+    pub dry_run: bool,
+    #[serde(default = "default_true")]
+    pub backup: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextReplaceRow {
+    pub path: String,
+    pub encoding: String,
+    pub encoding_label: String,
+    pub matches: usize,
+    pub replaced: usize,
+    pub bytes_before: u64,
+    pub bytes_after: u64,
+    pub backup: Option<String>,
+    pub changed: bool,
+    pub verified: bool,
+    pub ok: bool,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextReplaceResult {
+    pub results: Vec<TextReplaceRow>,
+    pub ok: usize,
+    pub failed: usize,
+    /// 真正改动了内容的文件数（命中但替换值与原文一致不计）
+    pub changed: usize,
+    pub dry_run: bool,
+}
+
+pub fn replace(req: &TextReplaceRequest) -> TextReplaceResult {
+    let results: Vec<TextReplaceRow> = req.paths.iter().map(|path| replace_one(path, req)).collect();
+    let ok = results.iter().filter(|r| r.ok).count();
+    let changed = results.iter().filter(|r| r.ok && r.changed).count();
+    TextReplaceResult {
+        failed: results.len() - ok,
+        ok,
+        changed,
+        dry_run: req.dry_run,
+        results,
+    }
+}
+
+fn replace_one(path: &str, req: &TextReplaceRequest) -> TextReplaceRow {
+    let mut row = TextReplaceRow {
+        path: path.to_string(),
+        encoding: String::new(),
+        encoding_label: String::new(),
+        matches: 0,
+        replaced: 0,
+        bytes_before: 0,
+        bytes_after: 0,
+        backup: None,
+        changed: false,
+        verified: false,
+        ok: false,
+        error: None,
+    };
+    match replace_inner(path, req, &mut row) {
+        Ok(()) => row.ok = true,
+        Err(err) => row.error = Some(err),
+    }
+    row
+}
+
+fn replace_inner(path: &str, req: &TextReplaceRequest, row: &mut TextReplaceRow) -> Result<(), String> {
+    if req.find.is_empty() {
+        return Err("查找内容不能为空".into());
+    }
+    let source = Path::new(path);
+    let meta = fs::metadata(source).map_err(|e| format!("无法读取文件信息：{e}"))?;
+    if meta.is_dir() {
+        return Err("文件夹不是文本文件".into());
+    }
+    if meta.len() > 64 * 1024 * 1024 {
+        return Err("文件超过 64MB，文本内容替换已拒绝".into());
+    }
+    row.bytes_before = meta.len();
+
+    let data = fs::read(source).map_err(|e| format!("读取文件失败：{e}"))?;
+    let manual = req
+        .source_encoding
+        .as_deref()
+        .filter(|v| !v.is_empty() && *v != "auto");
+    let (detected, confirmed, _warnings) = detect_encoding(&data);
+    let encoding = match manual {
+        Some(id) if is_known(id) => id.to_string(),
+        Some(other) => return Err(format!("源编码 {other} 不受支持")),
+        None => {
+            if detected == "unknown" {
+                return Err("源编码未识别，需手动指定源编码".into());
+            }
+            // 改正文比换编码更怕误判：GB18030 试探结果必须人工确认后才能动内容
+            if !confirmed {
+                return Err("源编码由 GB18030 试探得出、尚未确认，需手动指定源编码后再替换".into());
+            }
+            detected.clone()
+        }
+    };
+    let text = decode(&data, &encoding).map_err(|e| format!("按 {} 解码失败：{e}", label(&encoding)))?;
+    row.encoding = encoding.clone();
+    row.encoding_label = label(&encoding).to_string();
+    row.matches = text.matches(&req.find).count();
+    if row.matches == 0 {
+        row.bytes_after = row.bytes_before;
+        return Ok(());
+    }
+
+    let next = if req.replace_all {
+        text.replace(&req.find, &req.replace)
+    } else {
+        text.replacen(&req.find, &req.replace, 1)
+    };
+    row.replaced = if req.replace_all { row.matches } else { 1 };
+    row.changed = next != text;
+    let encoded = encode(&next, &encoding).map_err(|e| format!("按 {} 重新编码失败：{e}", label(&encoding)))?;
+    row.bytes_after = if row.changed { encoded.len() as u64 } else { row.bytes_before };
+    if !row.changed || req.dry_run {
+        return Ok(());
+    }
+
+    if req.backup {
+        row.backup = Some(backup_path(source)?.to_string_lossy().to_string());
+    }
+    write_atomic(source, &encoded)?;
+    let written = fs::read(source).map_err(|e| format!("回读文件失败：{e}"))?;
+    let back = decode(&written, &encoding)
+        .map_err(|e| format!("写入后回读解码失败（已保留备份）：{e}"))?;
+    if back != next {
+        return Err("写入后回读内容与预期不一致（已保留备份，可恢复）".into());
+    }
+    verify_bom(&encoding, &written)?;
+    row.verified = true;
+    row.bytes_after = written.len() as u64;
     Ok(())
 }
 
@@ -667,5 +827,129 @@ mod tests {
         for path in [backup_a, backup_b] {
             let _ = fs::remove_file(path);
         }
+    }
+
+    #[test]
+    fn replace_all_keeps_bytes_and_backs_up() {
+        let path = temp("replace-all.txt", "old-1 old-2\nold-3\n".as_bytes());
+        let req = TextReplaceRequest {
+            paths: vec![path.to_string_lossy().to_string()],
+            find: "old".into(),
+            replace: "新".into(),
+            source_encoding: None,
+            replace_all: true,
+            dry_run: false,
+            backup: true,
+        };
+        let out = replace(&req);
+        assert_eq!((out.ok, out.failed, out.changed), (1, 0, 1));
+        let row = &out.results[0];
+        assert!(row.ok, "{:?}", row.error);
+        assert_eq!((row.matches, row.replaced), (3, 3));
+        assert!(row.verified);
+        assert_eq!(row.encoding, UTF8);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "新-1 新-2\n新-3\n");
+        let backup = row.backup.clone().expect("必须生成 .bak");
+        assert_eq!(fs::read_to_string(&backup).unwrap(), "old-1 old-2\nold-3\n");
+        let _ = fs::remove_file(&path);
+        let _ = fs::remove_file(&backup);
+    }
+
+    #[test]
+    fn replace_first_only_and_dry_run_writes_nothing() {
+        let path = temp("replace-first.txt", "old old old".as_bytes());
+        let req = TextReplaceRequest {
+            paths: vec![path.to_string_lossy().to_string()],
+            find: "old".into(),
+            replace: "new".into(),
+            source_encoding: None,
+            replace_all: false,
+            dry_run: true,
+            backup: true,
+        };
+        let out = replace(&req);
+        let row = &out.results[0];
+        assert!(row.ok, "{:?}", row.error);
+        assert_eq!((row.matches, row.replaced, row.changed), (3, 1, true));
+        assert!(!row.verified, "预演不得声称已写入校验");
+        assert!(row.backup.is_none(), "预演不得生成备份");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "old old old", "预演不得改文件");
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn replace_keeps_gb18030_encoding() {
+        let bytes = match encode("中文 中文", GB18030) {
+            Ok(bytes) => bytes,
+            Err(err) if cfg!(not(windows)) => {
+                assert!(err.contains("仅支持在 Windows"));
+                return;
+            }
+            Err(err) => panic!("GB18030 编码失败：{err}"),
+        };
+        let path = temp("replace-gbk.txt", &bytes);
+        // 自动探测出的 GB18030 未确认：改正文必须拒绝，不能拿试探结果去动内容
+        let auto = TextReplaceRequest {
+            paths: vec![path.to_string_lossy().to_string()],
+            find: "中文".into(),
+            replace: "汉语".into(),
+            source_encoding: None,
+            replace_all: true,
+            dry_run: true,
+            backup: false,
+        };
+        let rejected = replace(&auto);
+        assert_eq!(rejected.failed, 1);
+        assert!(rejected.results[0]
+            .error
+            .as_deref()
+            .unwrap_or("")
+            .contains("尚未确认"));
+        assert_eq!(fs::read(&path).unwrap(), bytes, "被拒绝时文件不得改动");
+
+        let req = TextReplaceRequest {
+            paths: vec![path.to_string_lossy().to_string()],
+            find: "中文".into(),
+            replace: "汉语".into(),
+            source_encoding: Some(GB18030.into()),
+            replace_all: true,
+            dry_run: false,
+            backup: false,
+        };
+        let out = replace(&req);
+        let row = &out.results[0];
+        assert!(row.ok, "{:?}", row.error);
+        assert_eq!(row.encoding, GB18030);
+        let written = fs::read(&path).unwrap();
+        assert!(!written.starts_with(&[0xEF, 0xBB, 0xBF]), "不得偷偷加 BOM");
+        assert!(std::str::from_utf8(&written).is_err(), "必须仍是 GB18030，不是 UTF-8");
+        assert_eq!(decode(&written, GB18030).unwrap(), "汉语 汉语");
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn replace_rejects_empty_find_and_unknown_source() {
+        let path = temp("replace-empty.txt", "abc".as_bytes());
+        let mut req = TextReplaceRequest {
+            paths: vec![path.to_string_lossy().to_string()],
+            find: String::new(),
+            replace: "x".into(),
+            source_encoding: None,
+            replace_all: true,
+            dry_run: false,
+            backup: true,
+        };
+        let out = replace(&req);
+        assert_eq!(out.failed, 1);
+        assert!(out.results[0].error.as_deref().unwrap_or("").contains("不能为空"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "abc", "失败不得改文件");
+
+        req.find = "abc".into();
+        req.source_encoding = Some("cp437".into());
+        let out = replace(&req);
+        assert_eq!(out.failed, 1);
+        assert!(out.results[0].error.as_deref().unwrap_or("").contains("不受支持"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "abc");
+        let _ = fs::remove_file(&path);
     }
 }

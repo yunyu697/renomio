@@ -8001,6 +8001,98 @@ async function main() {
     await sleep(400);
     const restoreCallsAfterText = await evaluate(`window.__E2E__.calls.filter((c) => c.cmd === 'meta_restore_backup').length`);
     check('UI', '文本编码结果提供「还原」按钮并走已有备份还原通路', restoreCallsAfterText === restoreCallsBeforeText + 1, JSON.stringify({ restoreCallsBeforeText, restoreCallsAfterText }));
+
+    // 文本内容替换：未预演不得执行 → 预演 dryRun 不落盘 → 执行带备份与回读 → 改词使预演失效
+    await evaluate(`(() => {
+      const p = ${JSON.stringify(txtPath)};
+      const cur = window.__E2E__.text[p] || {};
+      window.__E2E__.text[p] = {
+        ...cur,
+        encoding: 'gb18030',
+        encodingLabel: 'GB18030',
+        confirmed: true,
+        content: '旧标题 旧标题\\n第二行 旧标题',
+      };
+      return true;
+    })()`);
+    await click('[data-testid="text-mode-content"]');
+    await waitFor(`document.querySelector('[data-testid="text-content"]')`, '切换到内容替换', 4000);
+    await evaluate(`(() => {
+      const setVal = (el, v) => {
+        const proto = Object.getPrototypeOf(el);
+        Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      setVal(document.querySelector('[data-testid="text-find"]'), '旧标题');
+      setVal(document.querySelector('[data-testid="text-replace"]'), '新标题');
+      return true;
+    })()`);
+    await sleep(250);
+    const replaceBefore = await evaluate(`({
+      disabled: document.querySelector('[data-testid="text-replace-apply"]').disabled,
+      previewFirst: !!document.querySelector('[data-testid="text-preview-first"]'),
+    })`);
+    check('UI', '内容替换未预演时执行按钮禁用，并提示先预演', replaceBefore.disabled && replaceBefore.previewFirst, JSON.stringify(replaceBefore));
+    await click('[data-testid="text-replace-preview"]');
+    await waitFor(`document.querySelector('[data-testid="text-replace-preview-result"]')`, '替换预演结果', 5000);
+    const replacePreview = await evaluate(`(() => ({
+      summary: document.querySelector('[data-testid="text-replace-preview-result"] .text-batch-sum')?.textContent || '',
+      row: document.querySelector('[data-testid="text-replace-row-0"]')?.textContent || '',
+      applyDisabled: document.querySelector('[data-testid="text-replace-apply"]').disabled,
+      call: window.__E2E__.calls.filter((c) => c.cmd === 'text_replace').map((c) => c.args?.req || null).pop(),
+    }))()`);
+    check(
+      'UI-triggered mock',
+      '内容替换预演：dryRun=true、命中 3 处且只占 1 个文件，预演完成前执行按钮保持禁用',
+      replacePreview.call?.dryRun === true
+        && replacePreview.call?.find === '旧标题'
+        && replacePreview.call?.replace === '新标题'
+        && replacePreview.call?.replaceAll === true
+        && replacePreview.call?.backup === true
+        && replacePreview.summary.includes('3')
+        && replacePreview.row.includes('3')
+        && !replacePreview.applyDisabled,
+      JSON.stringify(replacePreview),
+    );
+    await click('[data-testid="text-replace-apply"]');
+    await waitFor(`document.querySelector('[data-testid="text-replace-result"]')`, '内容替换结果', 5000);
+    const replaceApplied = await evaluate(`(() => ({
+      ok: !!document.querySelector('[data-testid="text-replace-result"] .text-result.ok'),
+      restore: !!document.querySelector('[data-testid="text-replace-restore-0"]'),
+      text: document.querySelector('[data-testid="text-replace-result"]')?.textContent || '',
+      call: window.__E2E__.calls.filter((c) => c.cmd === 'text_replace').map((c) => c.args?.req || null).pop(),
+    }))()`);
+    check(
+      'UI-triggered mock',
+      '内容替换执行：dryRun=false、保持原编码，结果含逐文件命中/替换与备份还原入口',
+      replaceApplied.ok
+        && replaceApplied.restore
+        && replaceApplied.call?.dryRun === false
+        && replaceApplied.call?.sourceEncoding === 'gb18030'
+        && replaceApplied.call?.paths?.[0] === txtPath
+        && replaceApplied.text.includes('GB18030'),
+      JSON.stringify(replaceApplied),
+    );
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="text-find"]');
+      const proto = Object.getPrototypeOf(el);
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, '旧标题 旧标题');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(250);
+    const replaceStale = await evaluate(`({
+      disabled: document.querySelector('[data-testid="text-replace-apply"]').disabled,
+      stale: !!document.querySelector('[data-testid="text-preview-stale"]'),
+    })`);
+    check('UI', '改动查找词后上次预演立即失效，执行按钮重新禁用', replaceStale.disabled && replaceStale.stale, JSON.stringify(replaceStale));
+    const restoreCallsBeforeReplace = await evaluate(`window.__E2E__.calls.filter((c) => c.cmd === 'meta_restore_backup').length`);
+    await click('[data-testid="text-replace-restore-0"]');
+    await sleep(400);
+    const restoreCallsAfterReplace = await evaluate(`window.__E2E__.calls.filter((c) => c.cmd === 'meta_restore_backup').length`);
+    check('UI', '内容替换结果提供逐条「还原」并复用备份还原通路', restoreCallsAfterReplace === restoreCallsBeforeReplace + 1, JSON.stringify({ restoreCallsBeforeReplace, restoreCallsAfterReplace }));
+    await click('[data-testid="text-mode-encoding"]');
+    await waitFor(`document.querySelector('[data-testid="text-source"]')`, '切回编码页', 4000);
     await click('[data-testid="inspector-close"]');
     await waitFor(`!document.querySelector('[data-testid="inspector"]')`, '关闭编码检查器');
     await sleep(250);
@@ -8660,7 +8752,7 @@ ${perf.map(line).join('\n')}
 ## 层级别说明
 
 - **UI 层已验证**：无头浏览器渲染真实构建产物，交互事件、DOM 状态、主题、列设置、九类列表页签、拖放高亮/计数、弹窗与截图均来自真实前端代码。
-- **mock 后端**：\`scan_paths / apply_plan / undo_batch / read_metadata / read_metadata_batch / read_times / read_attrs / apply_time / apply_attrs / apply_move / meta_read / meta_edit / meta_restore_backup / exif_inventory / exif_clear / text_detect / text_save / write_text_atomic / plugin:event|listen\` 为内存实现，用于跑通交互路径；EXIF 与文本样本由测试显式注入（\`window.__E2E__.exif\` / \`text\`），mock 不凭空编造；真实磁盘行为另见 \`src-tauri/renomio-core/tests/\` 的 Rust 测试（含 \`ops_fs.rs\`）。
+- **mock 后端**：\`scan_paths / apply_plan / undo_batch / read_metadata / read_metadata_batch / read_times / read_attrs / apply_time / apply_attrs / apply_move / meta_read / meta_edit / meta_restore_backup / exif_inventory / exif_clear / text_detect / text_save / text_replace / write_text_atomic / plugin:event|listen\` 为内存实现，用于跑通交互路径；EXIF 与文本样本由测试显式注入（\`window.__E2E__.exif\` / \`text\`），mock 不凭空编造；真实磁盘行为另见 \`src-tauri/renomio-core/tests/\` 的 Rust 测试（含 \`ops_fs.rs\`）。
 - **真机已验证（用户手工确认）**：真实窗口的右上角关闭、最小化、最大化在 Windows 真机上由用户在 2026-11-04 手工确认正常；这是人工确认，**不是本脚本的自动断言**。脚本仍只验证「点击后确实调用了 \`plugin:window|*\`」。
 - **未验证（本脚本不覆盖）**：真实 Explorer 拖放（需用户从资源管理器实际拖入一次）、Tauri IPC 序列化、系统文件对话框、NSIS 安装器界面、macOS/Linux 平台差异。需要启动 GUI 或有头环境，按项目约定不在此处自动执行。
 
