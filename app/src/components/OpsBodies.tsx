@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { applyAttrs, applyMove, applyTime, isDesktop, listAttrBackups, pathsExist, readAttrs, readTimes, restoreAttrBackup } from '../lib/bridge';
 import { formatTime } from '../lib/format';
-import { buildMoveRows, defaultMoveRoot, type DateGranularity, type MoveRuleKind } from '../lib/moveRules';
+import { buildMoveRows, defaultMoveRoot, DEFAULT_MOVE_COUNTER, type DateGranularity, type MoveRuleKind } from '../lib/moveRules';
+import { scanTemplate } from '../lib/vars';
 import { randomMsOf } from '../lib/time';
 import { useTranslation } from '../i18n';
 import type { AttrBackupSummaryDto, AttrInfo, AttrSpecDto, Entry, OpsOutcome, TimeField, TimeInfo, TimeSpecDto } from '../lib/types';
@@ -773,6 +774,11 @@ export function MoveBody({ onClose, targets, compact = false }: { onClose: () =>
   const [template, setTemplate] = useState('<EXT>');
   const userVars = useApp((s) => s.settings.userVars);
   const user0 = useApp((s) => s.settings.userVar0 ?? '');
+  const [counterStart, setCounterStart] = useState(String(DEFAULT_MOVE_COUNTER.start));
+  const [counterStep, setCounterStep] = useState(String(DEFAULT_MOVE_COUNTER.step));
+  const [counterDigits, setCounterDigits] = useState(String(DEFAULT_MOVE_COUNTER.digits));
+  const [counterPad, setCounterPad] = useState(DEFAULT_MOVE_COUNTER.padChar);
+  const needsCounter = useMemo(() => scanTemplate(template).counter, [template]);
   const [existing, setExisting] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<OpsOutcome | null>(null);
@@ -787,11 +793,20 @@ export function MoveBody({ onClose, targets, compact = false }: { onClose: () =>
     template,
     users: userVars,
     user0,
+    counter: {
+      start: Number(counterStart),
+      step: Number(counterStep),
+      digits: Number(counterDigits),
+      padChar: counterPad,
+    },
   };
   const rows = useMemo(
     () => buildMoveRows(targets, cfg, env, existing),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [targets, kind, root, keepStructure, granularity, pattern, capture, template, userVars, user0, existing, env],
+    [
+      targets, kind, root, keepStructure, granularity, pattern, capture, template, userVars, user0,
+      counterStart, counterStep, counterDigits, counterPad, existing, env,
+    ],
   );
 
   const signature = rows.map((r) => r.target).filter(Boolean).join('\n');
@@ -869,6 +884,54 @@ export function MoveBody({ onClose, targets, compact = false }: { onClose: () =>
     ['day', t('ops.yearMonthDay')],
   ];
 
+  /** 模板里出现 `<#>` / `<<#>>` / `<IF:#…>` 才显示编号口径，避免常态多占两行。 */
+  const counterFields = (
+    <div className="field-row" data-testid="ops-move-counter" style={{ marginBottom: 8 }}>
+      <label className="field" style={{ flex: 1 }}>
+        <span>{t('ops.moveCounterStart')}</span>
+        <input
+          className="input"
+          type="number"
+          data-testid="ops-move-counter-start"
+          value={counterStart}
+          onChange={(e) => setCounterStart(e.target.value)}
+        />
+      </label>
+      <label className="field" style={{ flex: 1 }}>
+        <span>{t('ops.moveCounterStep')}</span>
+        <input
+          className="input"
+          type="number"
+          min={1}
+          data-testid="ops-move-counter-step"
+          value={counterStep}
+          onChange={(e) => setCounterStep(e.target.value)}
+        />
+      </label>
+      <label className="field" style={{ flex: 1 }}>
+        <span>{t('ops.moveCounterDigits')}</span>
+        <input
+          className="input"
+          type="number"
+          min={1}
+          max={12}
+          data-testid="ops-move-counter-digits"
+          value={counterDigits}
+          onChange={(e) => setCounterDigits(e.target.value)}
+        />
+      </label>
+      <label className="field" style={{ flex: 1 }}>
+        <span>{t('ops.moveCounterPad')}</span>
+        <input
+          className="input"
+          data-testid="ops-move-counter-pad"
+          value={counterPad}
+          onChange={(e) => setCounterPad(e.target.value.slice(0, 1))}
+        />
+      </label>
+    </div>
+  );
+
   return (
     <>
       <DialogHead title={t('ops.moveTitle')} subtitle={t('ops.moveSub', { count: targets.length })} />
@@ -914,6 +977,7 @@ export function MoveBody({ onClose, targets, compact = false }: { onClose: () =>
                     placeholder="<EXT>/<DATE:yyyy>"
                   />
                 </label>
+                {needsCounter && counterFields}
                 <label className="ops-check">
                   <input
                     type="checkbox"
@@ -989,6 +1053,7 @@ export function MoveBody({ onClose, targets, compact = false }: { onClose: () =>
                   <span className="drawer-note">{t('ops.moveTemplateHint')}</span>
                 </label>
               )}
+              {kind === 'template' && needsCounter && counterFields}
               <label className="field">
                 <span>{t('ops.moveRoot')}</span>
                 <input

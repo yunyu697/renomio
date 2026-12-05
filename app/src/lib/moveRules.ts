@@ -8,6 +8,16 @@ import { expandTemplate, scanTemplate, type VarContext } from './vars';
 export type MoveRuleKind = 'ext' | 'date' | 'initial' | 'regex' | 'template';
 export type DateGranularity = 'year' | 'month' | 'day';
 
+/** 归类模板里的编号口径：与改名「编号」规则同名同义，便于用户迁移理解。 */
+export interface MoveCounterConfig {
+  start: number;
+  step: number;
+  digits: number;
+  padChar: string;
+}
+
+export const DEFAULT_MOVE_COUNTER: MoveCounterConfig = { start: 1, step: 1, digits: 3, padChar: '0' };
+
 export interface MoveConfig {
   kind: MoveRuleKind;
   /** 目标根目录（可以是尚不存在的新目录） */
@@ -21,6 +31,8 @@ export interface MoveConfig {
   capture: number;
   /** 变量模板（可用 `<EXT>/<DATE:yyyy>`，结果中的 / 会拆成多级目录；仅 template 规则使用） */
   template?: string;
+  /** 模板里的编号变量 `<#>` / `<<#>>` / `<IF:#…>` 取值口径；缺省 1 起、步长 1、3 位补零 */
+  counter?: MoveCounterConfig;
   /** USER1–USER9 的取值 */
   users?: string[];
   /** USER0 的取值 */
@@ -76,7 +88,21 @@ function dateBucket(ms: number, granularity: DateGranularity): string {
   return granularity === 'month' ? month : `${month}-${pad(d.getDate())}`;
 }
 
-function bucketFor(entry: Entry, cfg: MoveConfig): { ok: true; value: string } | { ok: false; reason: string } {
+/** 编号格式化：负数保留符号，补位只补数字部分（`-1` 不留出 `00-1` 这种怪串）。 */
+export function formatMoveCounter(value: number, digits: number, padChar: string): string {
+  const n = Math.trunc(Number.isFinite(value) ? value : 0);
+  const size = Math.min(12, Math.max(1, Math.trunc(Number(digits)) || 1));
+  const pad = (padChar || '0').slice(0, 1);
+  const abs = String(Math.abs(n));
+  const padded = abs.length >= size ? abs : pad.repeat(size - abs.length) + abs;
+  return n < 0 ? `-${padded}` : padded;
+}
+
+function bucketFor(
+  entry: Entry,
+  cfg: MoveConfig,
+  seq: number,
+): { ok: true; value: string } | { ok: false; reason: string } {
   const name = entry.name;
   switch (cfg.kind) {
     case 'ext': {
@@ -115,7 +141,15 @@ function bucketFor(entry: Entry, cfg: MoveConfig): { ok: true; value: string } |
       if (scan.hashes.length) {
         return { ok: false, reason: t('move.hashVar', { name: scan.hashes[0].toUpperCase() }) };
       }
-      if (scan.counter) return { ok: false, reason: t('move.counterVar') };
+      if (scan.counterBad) return { ok: false, reason: t('move.counterBadExpr') };
+      if (scan.condBad) return { ok: false, reason: t('move.badCond', { cond: scan.condBad }) };
+      const counter = cfg.counter ?? DEFAULT_MOVE_COUNTER;
+      const start = Number.isFinite(counter.start) ? Math.trunc(counter.start) : DEFAULT_MOVE_COUNTER.start;
+      const step = Number.isFinite(counter.step) && counter.step !== 0 ? Math.trunc(counter.step) : DEFAULT_MOVE_COUNTER.step;
+      const digits = Number.isFinite(counter.digits) ? counter.digits : DEFAULT_MOVE_COUNTER.digits;
+      const padChar = counter.padChar || DEFAULT_MOVE_COUNTER.padChar;
+      /** 编号按「参与本次归类的勾选文件」在列表里的位置连续分配，前面某行失败不跳号。 */
+      const counterRaw = start + (seq - 1) * step;
       const ctx: VarContext = {
         stem: removeExt(name),
         ext: extName(name),
@@ -125,6 +159,9 @@ function bucketFor(entry: Entry, cfg: MoveConfig): { ok: true; value: string } |
         hashes: {},
         users: cfg.users ?? [],
         user0: cfg.user0 ?? '',
+        counter: formatMoveCounter(counterRaw, digits, padChar),
+        counterRaw,
+        counterFormat: (value: number) => formatMoveCounter(value, digits, padChar),
       };
       const expanded = expandTemplate(raw, ctx);
       const parts = expanded.replace(/[\\/]+/g, '/').split('/').filter((p) => p !== '' && p !== '.');
@@ -165,10 +202,12 @@ export function buildMoveRows(
   const root = cfg.root.trim().replace(/[\\/]+$/g, '');
   const rows: MovePreviewRow[] = [];
   const seen = new Map<string, number>();
+  let seq = 0;
 
   for (const entry of entries) {
     if (!entry.selected || entry.isDir) continue;
-    const bucket = bucketFor(entry, cfg);
+    seq += 1;
+    const bucket = bucketFor(entry, cfg, seq);
     if (!bucket.ok) {
       rows.push({ entry, subdir: '', target: '', status: 'invalid', reasons: [bucket.reason] });
       continue;

@@ -3602,10 +3602,36 @@ async function main() {
     await sleep(300);
     const unknownPreview = await textOf('[data-testid="ops-preview"]');
     check('UI', '模板含未知变量 → 提示「未知变量 <FOO>」', unknownPreview.includes('未知变量 <FOO>'), unknownPreview.slice(0, 180));
-    await setInput('[data-testid="ops-move-template"]', '<#>/<EXT>');
-    await sleep(300);
-    const counterPreview = await textOf('[data-testid="ops-preview"]');
-    check('UI', '模板含 <#> → 提示不支持序号变量', counterPreview.includes('不支持 <#>'), counterPreview.slice(0, 180));
+    await setInput('[data-testid="ops-move-template"]', '<EXT>/<#>');
+    await sleep(400);
+    const counterShown = await evaluate(`!!document.querySelector('[data-testid="ops-move-counter-start"]')`);
+    const counterReady = await evaluate(`document.querySelectorAll('[data-testid="ops-row"][data-status="ready"]').length`);
+    const counterTargets = await evaluate(
+      `[...document.querySelectorAll('[data-testid="ops-target"]')].map((n) => n.textContent).filter((t) => t.includes('归类结果'))`,
+    );
+    check(
+      'UI',
+      '模板含 <#> → 出现编号口径输入，按列表顺序 3 位补齐生成目录',
+      counterShown === true &&
+        counterReady === 4 &&
+        counterTargets.some((t) => /归类结果\\jpg\\001\\旧照片 001\.jpg/.test(t)) &&
+        counterTargets.some((t) => /归类结果\\jpg\\003\\旧照片 003\.jpg/.test(t)),
+      `shown=${counterShown}, ready=${counterReady}, ${counterTargets.join(' | ')}`,
+    );
+    await setInput('[data-testid="ops-move-counter-start"]', '10');
+    await setInput('[data-testid="ops-move-counter-digits"]', '2');
+    await sleep(400);
+    const counterEdited = await evaluate(
+      `[...document.querySelectorAll('[data-testid="ops-target"]')].map((n) => n.textContent).filter((t) => t.includes('归类结果'))`,
+    );
+    check(
+      'UI',
+      '编号改起始=10、位数=2 → 目录号变 10 / 11 / 12（立即重算预览）',
+      counterEdited.some((t) => /归类结果\\jpg\\10\\旧照片 001\.jpg/.test(t)) &&
+        counterEdited.some((t) => /归类结果\\jpg\\11\\旧照片 002\.jpg/.test(t)) &&
+        counterEdited.some((t) => /归类结果\\jpg\\12\\旧照片 003\.jpg/.test(t)),
+      counterEdited.join(' | '),
+    );
     await clickText('[data-testid="inspector"] .dialog-foot .btn-outline', '取消');
     await waitFor(`!document.querySelector('[data-testid="inspector"]')`, '非法模板检查器关闭');
 

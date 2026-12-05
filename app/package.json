@@ -41,6 +41,7 @@
     "test:css": "node scripts/test-css-orphans.mjs",
     "test:meta": "node scripts/test-meta-fields.mjs",
     "test:move": "node scripts/test-move.mjs",
+    "test:movecounter": "node scripts/test-movecounter.mjs",
     "test:ext": "node scripts/test-ext.mjs",
     "test:del": "node scripts/test-del.mjs",
     "test:iptc": "node scripts/test-iptc.mjs",
