@@ -26,7 +26,7 @@
 | Fluent 2 | `fluent2` | Fluent 2 Design Toolkit | `Fluent 2 Web (Community)` | 弹窗：`FRAME Dialog → SYMBOL`（Size=600px, Layout=Text） |
 | M3 | `m3` | Material 3 Design Kit | `Material 3 Design Kit (Community)` | 弹窗：`FRAME Basic dialog → SYMBOL Icon=False`、`ROUNDED_RECTANGLE Elevation 3` |
 
-`python tools/parity/kits.py verify`（2026-12-05 11:0x）：**本机就绪 7/7，0 项不一致**。
+`python tools/parity/kits.py verify`（以命令输出为准，2026-12-05 复跑）：**本机就绪 7/7，0 项不一致**。
 
 结论：上表 90/90 证明的是「实现与定稿 HTML 一致」，弹窗四项另有 kit 节点出处（`kit-registry.md` 的 §7.2 四项：kit 名 / 版本 / 获取地址 / 取值节点），因此本项目的弹窗数值可以记 `active`；其余历史数值仍按「与 HTML 一致」表述，不冒充 kit 来源。
 
