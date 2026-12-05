@@ -153,4 +153,4 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 
 ## 文档索引
 
-`docs/README.md`（文档总索引）、`docs/FEATURE-GAP.md`、`docs/规则语义确认清单.md`、`docs/界面重构-HIG基线.md`、`docs/签名与打包流程.md`、`docs/更新链路真机记录.md`（应用内更新链真机跑通记录 + 复现脚本）、`docs/releases/`（版本说明）、`docs/archive/`（历史快照）、`CONTRIBUTING.md`。
+`docs/README.md`（文档总索引）、`docs/FEATURE-GAP.md`、`docs/规则语义确认清单.md`、`docs/界面重构-HIG基线.md`、`docs/签名与打包流程.md`、`docs/更新链路真机记录.md`（应用内更新链真机跑通记录 + 复现脚本）、`docs/releases/`（版本说明；`README.md` 是按系列排序的版本索引，含产物表指向与 1.0.0→1.1.0-alpha1 真机升级实测归档，两个 README 只保留当前版产物表）、`docs/archive/`（历史快照）、`CONTRIBUTING.md`。
