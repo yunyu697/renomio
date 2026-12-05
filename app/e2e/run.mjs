@@ -8488,6 +8488,7 @@ function renderMarkdown(report) {
   return `# 无头浏览器 E2E 报告
 
 - 生成时间：${report.generatedAt}
+- 触发：\`${TARGET_UI ? `E2E_UI=${TARGET_UI} npm run test:e2e` : 'npm run test:e2e'}\`（脚本产物；未重跑即过期）
 - 运行方式：${report.mode}
 - 浏览器：\`${report.browser}\`
 - 视口：${report.viewport}

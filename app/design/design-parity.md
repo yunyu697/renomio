@@ -3,6 +3,7 @@
 - 设计契约：`design/design-contract.json`（由三份设计 HTML 自动解析）
 - 应用实测：`e2e/skins.json`（E2E 无头浏览器 computed style）
 - 结果：**33 项通过 / 0 项不一致**
+- 生成：`npm run design:parity` · 2026-12-05 08:52（本地时间，脚本产物；未重跑即过期）
 
 | 皮肤 | 项目 | 设计稿令牌 | 设计值 | 应用实测 | 结果 |
 | --- | --- | --- | --- | --- | --- |

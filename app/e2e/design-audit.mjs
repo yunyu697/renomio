@@ -318,7 +318,12 @@ async function main() {
         : '合同已按设计稿实测值回写：design-contract.json（有变更）');
     }
     const verdict = failures.length ? `失败 ${failures.length} 项` : '通过（几何 ≤2px，行卡宽度按可视区，规则卡高度随规则数）';
-    const md = ['# Renomio 设计渲染核对', '', `- 结果：**${verdict}**`, '- 基准：设计 HTML 在同一浏览器、同一视口渲染后的实际矩形与底色', '', '| 皮肤 | 元素 | 应用（x,y w×h 底色 圆角） | 设计稿 |', '|---|---|---|---|', ...rows.map((r) => `| ${r.skin} | ${r.key} | ${r.app} | ${r.design} |`), '', '## 未达标项', '', ...(failures.length ? failures.map((f) => `- ${f}`) : ['- 无'])].join('\n');
+    const stamp = () => {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
+    const md = ['# Renomio 设计渲染核对', '', `- 结果：**${verdict}**`, `- 生成：\`npm run design:render\` · ${stamp()}（本地时间，脚本产物；未重跑即过期）`, '- 基准：设计 HTML 在同一浏览器、同一视口渲染后的实际矩形与底色', '', '| 皮肤 | 元素 | 应用（x,y w×h 底色 圆角） | 设计稿 |', '|---|---|---|---|', ...rows.map((r) => `| ${r.skin} | ${r.key} | ${r.app} | ${r.design} |`), '', '## 未达标项', '', ...(failures.length ? failures.map((f) => `- ${f}`) : ['- 无'])].join('\n');
     fs.writeFileSync(path.join(OUT, 'audit.md'), md, 'utf8');
     console.log(`audit written: ${OUT} (${verdict})`);
     if (failures.length) console.log(failures.join('\n'));
