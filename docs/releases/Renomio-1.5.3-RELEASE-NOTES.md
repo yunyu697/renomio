@@ -46,14 +46,19 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.5.3_x64-setup.exe` | 待回填 | 待回填 |
-| Windows | `Renomio_1.5.3_x64_en-US.msi` | 待回填 | 待回填 |
-| macOS | `Renomio_1.5.3_aarch64.dmg` | 待回填 | 待回填 |
-| macOS | `Renomio_1.5.3_aarch64.app.tar.gz` | 待回填 | 待回填 |
-| macOS | `Renomio_1.5.3_arm64.app.zip` | 待回填 | 待回填 |
-| Linux | `Renomio_1.5.3_amd64.AppImage` | 待回填 | 待回填 |
-| Linux | `Renomio_1.5.3_amd64.deb` | 待回填 | 待回填 |
-| 更新清单 | `latest.json` | 待回填 | 待回填 |
+| Windows | `Renomio_1.5.3_x64-setup.exe` | 3,408,132 | `70C7061BF5C8E3E43692CB68BA2F4EE5A70B0A4BC19472A6B1869FFCD92753FB` |
+| Windows | `Renomio_1.5.3_x64_en-US.msi` | 4,292,608 | `729FECDCC4EAF818DB441F003282B2571B4AEF6593A5B804C74723E2F988F408` |
+| macOS | `Renomio_1.5.3_aarch64.dmg` | 4,583,473 | `8561451479B1F6E9FB8F0CAF530714C49C14F3D91B44EC24BA0834A3AC48276D` |
+| macOS | `Renomio_1.5.3_aarch64.app.tar.gz` | 4,136,394 | `F8BAFEB31E0E1D4534E303E0C6D056DDDB4F8F1FEFE8737C5D788C6465931C6E` |
+| macOS | `Renomio_1.5.3_arm64.app.zip` | 4,009,972 | `069B62A35F0C1C2B6EC15F4D78C4F3A3A8E80C72E0E10EA7802B58039F0E1AAD` |
+| Linux | `Renomio_1.5.3_amd64.AppImage` | 87,853,560 | `7FA4B435A15133467737C4586789023DF2ED7E6364EC1B8DE6681385BF378064` |
+| Linux | `Renomio_1.5.3_amd64.deb` | 4,387,196 | `CD5F3AD1297F85923CAFA2783950F9E2447D36A7255CD81B0BA7463FD0BB6A0F` |
+| 更新清单 | `latest.json` | 2,075 | `03C5AE96602CF3B8660093C43568E20D158A71938E02FE55C55D33947A92F6A7` |
+
+- 全部由 tag CI `47422773162` 构建（10 个 job 全 success），`SHA256SUMS` 14 行逐条核对一致。
+- 六个 `.sig` 用 `tauri.conf.json` 里的公钥离线复核，**文件签名与全局签名 6/6 通过**，keyid `a1d8edb60bbc50fd`，trusted comment 绑定 `1.5.3` 与实际文件名；macOS 更新归档改名后以 `--app-version 1.5.3` 重签。
+- GitHub Release `v1.5.3` 共 **15 个资产**（7 包 + 6 签名 + `latest.json` + `SHA256SUMS`），已标记 latest；`latest.json` 同时覆盖到滚动 channel release `updates`，回读 version `1.5.3`、字节哈希与本地逐字节一致。
+- 本机（MS-7B18）签名预检构建：NSIS 3,389,296 / MSI 4,268,032，`test:bundle` 全过；与 CI 字节不同属正常，两者各带自己的 `.sig`。
 
 ## 边界
 
