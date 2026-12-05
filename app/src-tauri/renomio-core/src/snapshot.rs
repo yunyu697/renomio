@@ -265,14 +265,7 @@ pub fn list(data_dir: &Path) -> Vec<SnapshotSummary> {
         let Ok(snap) = serde_json::from_str::<Snapshot>(&raw) else {
             continue;
         };
-        out.push(SnapshotSummary {
-            id: snap.id,
-            created_at: snap.created_at,
-            entry_count: snap.entry_count,
-            hashed: snap.hashed,
-            skipped: snap.skipped,
-            roots: snap.roots,
-        });
+        out.push(summary_of(&snap));
     }
     out.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     out
@@ -473,5 +466,144 @@ pub fn restore(
         skipped,
         failed: outcome.failed,
         hash_checked,
+    })
+}
+
+/// 单个导入文件最多容纳的条目数；防止异常文件把列表拖垮。
+pub const IMPORT_MAX_ENTRIES: usize = 200_000;
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportOutcome {
+    pub snapshot: SnapshotSummary,
+    /// 本地已存在同内容快照（时间、条目数、首尾条目一致），未重复写入
+    pub duplicate: bool,
+    /// 原 ID 已被占用或非法，换发了新 ID
+    pub remapped_id: bool,
+}
+
+fn summary_of(snap: &Snapshot) -> SnapshotSummary {
+    SnapshotSummary {
+        id: snap.id.clone(),
+        created_at: snap.created_at,
+        entry_count: snap.entry_count,
+        hashed: snap.hashed,
+        skipped: snap.skipped,
+        roots: snap.roots.clone(),
+    }
+}
+
+/// 导出：把内部快照原样写成独立 JSON（与 `snapshots/<id>.json` 同格式），
+/// 便于留证、交接或跨机器审阅。返回写入的字节数。
+pub fn export(data_dir: &Path, id: &str, dest: &Path) -> Result<usize, String> {
+    let snap = load(data_dir, id).ok_or_else(|| "快照不存在或已损坏".to_string())?;
+    if let Some(parent) = dest.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(native_path(parent)).map_err(|e| format!("无法创建目录：{e}"))?;
+        }
+    }
+    let json = serde_json::to_vec_pretty(&snap).map_err(|e| format!("无法序列化快照：{e}"))?;
+    let name = dest
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .ok_or_else(|| "导出路径缺少文件名".to_string())?;
+    let tmp = dest.with_file_name(format!("{name}.tmp"));
+    {
+        let mut file = File::create(native_path(&tmp)).map_err(|e| format!("无法写入文件：{e}"))?;
+        file.write_all(&json).map_err(|e| format!("无法写入文件：{e}"))?;
+        file.sync_all().map_err(|e| format!("无法写入文件：{e}"))?;
+    }
+    let dest_native = native_path(dest);
+    if dest_native.exists() {
+        let _ = fs::remove_file(&dest_native);
+    }
+    fs::rename(native_path(&tmp), &dest_native).map_err(|e| format!("无法写入文件：{e}"))?;
+    Ok(json.len())
+}
+
+/// 同内容判定：生成时间、条目数与首尾条目一致即视为同一份快照。
+fn find_duplicate(data_dir: &Path, incoming: &Snapshot) -> Option<SnapshotSummary> {
+    let dir = snapshots_dir(data_dir);
+    let Ok(read) = fs::read_dir(native_path(&dir)) else {
+        return None;
+    };
+    for entry in read.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let Ok(raw) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let Ok(snap) = serde_json::from_str::<Snapshot>(&raw) else {
+            continue;
+        };
+        if snap.created_at != incoming.created_at || snap.entries.len() != incoming.entries.len() {
+            continue;
+        }
+        let same_first = snap.entries.first().map(|e| (&e.from, &e.to))
+            == incoming.entries.first().map(|e| (&e.from, &e.to));
+        let same_last = snap.entries.last().map(|e| (&e.from, &e.to))
+            == incoming.entries.last().map(|e| (&e.from, &e.to));
+        if same_first && same_last {
+            return Some(summary_of(&snap));
+        }
+    }
+    None
+}
+
+/// 导入：校验格式与条目，重算统计后落盘。同内容不重复写入；
+/// ID 冲突或非法时换发新 ID，避免覆盖本地快照。
+pub fn import(data_dir: &Path, src: &Path) -> Result<ImportOutcome, String> {
+    let raw = fs::read_to_string(native_path(src)).map_err(|e| format!("无法读取文件：{e}"))?;
+    let mut snap: Snapshot =
+        serde_json::from_str(&raw).map_err(|e| format!("不是有效的快照文件：{e}"))?;
+    if snap.schema != SCHEMA {
+        return Err(format!(
+            "快照格式版本不符：{}（当前支持 {SCHEMA}）",
+            snap.schema
+        ));
+    }
+    if snap.entries.is_empty() {
+        return Err("快照里没有条目".into());
+    }
+    if snap.entries.len() > IMPORT_MAX_ENTRIES {
+        return Err(format!(
+            "条目过多：{} 条（上限 {IMPORT_MAX_ENTRIES} 条）",
+            snap.entries.len()
+        ));
+    }
+    if let Some(bad) = snap
+        .entries
+        .iter()
+        .find(|e| e.from.trim().is_empty() || e.to.trim().is_empty())
+    {
+        return Err(format!("条目路径为空：{}", bad.from));
+    }
+
+    if let Some(existing) = find_duplicate(data_dir, &snap) {
+        return Ok(ImportOutcome {
+            snapshot: existing,
+            duplicate: true,
+            remapped_id: false,
+        });
+    }
+
+    // 统计以实际条目为准，不信任文件里的计数
+    snap.entry_count = snap.entries.len();
+    snap.hashed = snap.entries.iter().filter(|e| e.sha256.is_some()).count();
+    let mut remapped_id = false;
+    let occupied = snapshots_dir(data_dir)
+        .join(format!("{}.json", snap.id))
+        .exists();
+    if occupied || !valid_id(&snap.id) {
+        snap.id = format!("snap-{}", new_batch_id());
+        remapped_id = true;
+    }
+    save_snapshot(&snapshots_dir(data_dir), &snap)?;
+    Ok(ImportOutcome {
+        snapshot: summary_of(&snap),
+        duplicate: false,
+        remapped_id,
     })
 }

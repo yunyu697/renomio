@@ -214,6 +214,16 @@ impl Core {
         )
     }
 
+    /// 导出快照到独立 JSON 文件（留证/交接）。
+    pub fn snapshot_export(&self, id: &str, dest: &Path) -> Result<usize, String> {
+        snapshot::export(self.store.data_dir(), id, dest)
+    }
+
+    /// 从独立 JSON 文件导入快照；同内容不重复写入。
+    pub fn snapshot_import(&self, src: &Path) -> Result<snapshot::ImportOutcome, String> {
+        snapshot::import(self.store.data_dir(), src)
+    }
+
     pub fn undo(&self, batch_id: &str) -> Result<UndoOutcome, String> {
         let ops_batch = match self.store.load(batch_id) {
             Ok(Some(batch)) => {

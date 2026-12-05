@@ -226,6 +226,60 @@ export async function deleteSnapshot(id: string): Promise<void> {
   await invoke('delete_snapshot', { id });
 }
 
+export interface SnapshotImportResultDto {
+  snapshot: SnapshotSummaryDto;
+  duplicate: boolean;
+  remappedId: boolean;
+}
+
+const SNAPSHOT_FILTER: TextFileFilter[] = [{ name: 'Renomio Snapshot', extensions: ['json'] }];
+
+/** 导出快照到用户选定位置（另存为独立 JSON，用于留证与交接）。 */
+export async function exportSnapshotToFile(
+  id: string,
+  defaultName: string,
+): Promise<{ ok: boolean; canceled?: boolean; path?: string; bytes?: number; error?: string }> {
+  if (!isDesktop) return { ok: false, error: 'demo' };
+  const { save } = await import('@tauri-apps/plugin-dialog');
+  const target = await save({
+    title: t('snapshot.export'),
+    defaultPath: defaultName,
+    filters: SNAPSHOT_FILTER,
+  });
+  if (!target) return { ok: false, canceled: true };
+  try {
+    const bytes = await invoke<number>('export_snapshot', { id, path: target });
+    return { ok: true, path: target, bytes };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** 导入独立 JSON 快照；同内容不会重复写入，ID 冲突自动换发。 */
+export async function importSnapshotFromFile(): Promise<{
+  ok: boolean;
+  canceled?: boolean;
+  result?: SnapshotImportResultDto;
+  error?: string;
+}> {
+  if (!isDesktop) return { ok: false, error: 'demo' };
+  const { open } = await import('@tauri-apps/plugin-dialog');
+  const picked = await open({
+    multiple: false,
+    directory: false,
+    title: t('snapshot.import'),
+    filters: SNAPSHOT_FILTER,
+  });
+  if (!picked) return { ok: false, canceled: true };
+  const path = Array.isArray(picked) ? picked[0] : picked;
+  try {
+    const result = await invoke<SnapshotImportResultDto>('import_snapshot', { path });
+    return { ok: true, result };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 /** 启动分段计时上报：写 startup.log；`reveal` 时同时显示主窗口。 */
 export async function startupReport(
   marks: StartupMark[],

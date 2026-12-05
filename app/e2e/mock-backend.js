@@ -593,6 +593,36 @@
       return null;
     },
 
+    export_snapshot: (args) => {
+      const snap = state.snapshots.find((s) => s.id === args.id);
+      if (!snap) throw new Error('快照不存在或已损坏');
+      state.snapshotExports = state.snapshotExports || [];
+      state.snapshotExports.push({ id: args.id, path: args.path, bytes: JSON.stringify(snap).length });
+      return JSON.stringify(snap).length;
+    },
+
+    import_snapshot: (args) => {
+      state.snapshotImports = state.snapshotImports || [];
+      state.snapshotImports.push({ path: args.path });
+      // 模拟导入一份与本地不同内容的历史快照
+      const imported = {
+        schema: 'renomio-snapshot/v1',
+        id: `mock-snap-imported-${state.snapshotImports.length}`,
+        createdAt: 1700000000000,
+        roots: ['D:\\e2e\\旅行'],
+        entryCount: 2,
+        hashed: 0,
+        skipped: 0,
+        entries: [
+          { from: 'D:\\e2e\\旅行\\旧照片 002.jpg', to: 'D:\\e2e\\旅行\\照片_002.jpg', size: 2048, mtimeMs: 1750000000000, isDir: false },
+          { from: 'D:\\e2e\\旅行\\旧照片 003.jpg', to: 'D:\\e2e\\旅行\\照片_003.jpg', size: 4096, mtimeMs: 1750000000000, isDir: false },
+        ],
+      };
+      state.snapshots.unshift(imported);
+      const { entries, ...summary } = imported;
+      return { snapshot: summary, duplicate: false, remappedId: false };
+    },
+
     undo_batch: (args) => {
       const batch = state.batches.find((b) => b.id === args.id);
       if (!batch) throw new Error(`批次不存在：${args.id}`);

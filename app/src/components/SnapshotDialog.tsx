@@ -38,6 +38,8 @@ export function SnapshotDialog() {
   const confirmRestore = useApp((s) => s.confirmSnapshotRestore);
   const cancelPlan = useApp((s) => s.cancelSnapshotPlan);
   const removeItem = useApp((s) => s.deleteSnapshotItem);
+  const exportItem = useApp((s) => s.exportSnapshotItem);
+  const importFile = useApp((s) => s.importSnapshotFile);
 
   if (!open) return null;
 
@@ -131,6 +133,16 @@ export function SnapshotDialog() {
                     </span>
                   </div>
                   <div className="snapshot-item-actions">
+                    <button
+                      className="btn btn-ghost"
+                      type="button"
+                      data-testid={`snapshot-export-${item.id}`}
+                      disabled={busy}
+                      onClick={() => void exportItem(item.id)}
+                    >
+                      <Icon name="save" size={13} />
+                      {t('snapshot.export')}
+                    </button>
                     <button
                       className="btn btn-outline"
                       type="button"
@@ -237,6 +249,16 @@ export function SnapshotDialog() {
         <div className="dialog-foot">
           <span className="snapshot-hint">{planFor ? t('snapshot.previewFoot') : t('snapshot.foot')}</span>
           <div className="right">
+            <button
+              className="btn btn-outline"
+              type="button"
+              data-testid="snapshot-import"
+              disabled={busy}
+              onClick={() => void importFile()}
+            >
+              <Icon name="import" size={13} />
+              {t('snapshot.import')}
+            </button>
             <button className="btn btn-outline" type="button" data-testid="snapshot-close" onClick={close}>
               {t('common.close')}
             </button>

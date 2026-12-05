@@ -7572,6 +7572,43 @@ async function main() {
     check('UI', '快照列表显示「仅映射」', snapHashText.includes('仅映射'), snapHashText.slice(0, 80));
     await shot('27-snapshot-created.png');
 
+    // 导出 / 导入：快照可另存为独立 JSON 并回读（留证、交接、跨机核对）
+    const hasExportEntry = await evaluate(`!!document.querySelector('[data-testid="snapshot-export-mock-snap-1"]')`);
+    check('UI', '快照条目提供「导出」入口', hasExportEntry === true, String(hasExportEntry));
+    await click('[data-testid="snapshot-export-mock-snap-1"]');
+    await waitFor(`window.__E2E__.snapshotExports?.length === 1`, '快照导出完成');
+    const exportedSnap = await evaluate(`window.__E2E__.snapshotExports[0]`);
+    check(
+      'UI',
+      '导出快照 → 经保存对话框写出独立 JSON',
+      exportedSnap?.id === 'mock-snap-1' && /\.json$/i.test(exportedSnap?.path || '') && exportedSnap?.bytes > 0,
+      JSON.stringify(exportedSnap),
+    );
+    await waitFor(
+      `[...document.querySelectorAll('[data-testid="toast"]')].some((n) => n.textContent.includes('已导出快照'))`,
+      '导出提示',
+      3000,
+    );
+    const beforeImport = await evaluate(`document.querySelectorAll('[data-testid^="snapshot-item-"]').length`);
+    await click('[data-testid="snapshot-import"]');
+    await waitFor(`window.__E2E__.snapshotImports?.length === 1`, '快照导入调用');
+    await waitFor(
+      `document.querySelectorAll('[data-testid^="snapshot-item-"]').length === ${beforeImport + 1}`,
+      '导入后列表新增一条',
+      5000,
+    );
+    const snapImportToast = await evaluate(
+      `[...document.querySelectorAll('[data-testid="toast"]')].map((n) => n.textContent).join(' | ')`,
+    );
+    check('UI', '导入快照 → 列表新增并按条数提示', snapImportToast.includes('已导入快照'), snapImportToast.slice(0, 100));
+    await shot('27b-snapshot-io.png');
+    const importedSnapVisible = await evaluate(
+      `!!document.querySelector('[data-testid="snapshot-item-mock-snap-imported-1"]')`,
+    );
+    check('UI', '导入的快照可继续预览还原', importedSnapVisible === true, String(importedSnapVisible));
+    await click('[data-testid="snapshot-delete-mock-snap-imported-1"]');
+    await waitFor(`window.__E2E__.snapshots.length === 1`, '清理导入的演示快照');
+
     // 勾选哈希：重新生成一条带 SHA-256 的快照
     await click('[data-testid="snapshot-hash"]');
     const hashOn = await evaluate(`document.querySelector('[data-testid="snapshot-hash"]')?.checked`);

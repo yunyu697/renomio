@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import {
   cancelApply as cancelApplyRequest, cancelFileHashes, cancelSnapshot, createSnapshot, deleteSnapshot,
-  demoEntries, demoEnv, demoExistingPaths, fileHashes,
+  demoEntries, demoEnv, demoExistingPaths, exportSnapshotToFile, fileHashes,
   findDuplicates, getEnvInfo,
-  getMigrationInfo, getPrivilegeInfo, importLegacyData, isDesktop, listBatches, listSnapshots, loadRuleHistory,
+  getMigrationInfo, getPrivilegeInfo, importLegacyData, importSnapshotFromFile, isDesktop, listBatches, listSnapshots, loadRuleHistory,
   onApplyProgress, onSnapshotProgress, pathsExist, pickFiles, pickFolders, previewSnapshot, renameFields,
   restoreSnapshot, saveRuleHistory, scanPaths, sniffExtensions, startupReport,
 } from './lib/bridge';
@@ -11,7 +11,7 @@ import {
   applyHistoryLimit, clampHistoryLimit, emptyHistory, pushHistoryEntry,
   removeHistoryEntry, type RuleHistory,
 } from './lib/history';
-import { baseName, parentPath } from './lib/format';
+import { baseName, formatSize, parentPath } from './lib/format';
 import { splitPatterns } from './lib/glob';
 import { applyPatternFilter } from './lib/patternFilter';
 import { isPermissionRelated } from './lib/permission';
@@ -393,6 +393,8 @@ interface AppState {
   confirmSnapshotRestore: () => Promise<void>;
   cancelSnapshotPlan: () => void;
   deleteSnapshotItem: (id: string) => Promise<void>;
+  exportSnapshotItem: (id: string) => Promise<void>;
+  importSnapshotFile: () => Promise<void>;
 }
 
 export function resolveTheme(theme: ThemeSetting): 'light' | 'dark' {
@@ -2342,6 +2344,62 @@ export const useApp = create<AppState>((set, get) => ({
     } catch (err) {
       get().showToast('error', translate('snapshot.deleteFailed', { message: err instanceof Error ? err.message : String(err) }));
     }
+  },
+
+  exportSnapshotItem: async (id) => {
+    const s = get();
+    if (s.isDemo) {
+      get().showToast('info', translate('snapshot.demoOnly'));
+      return;
+    }
+    const summary = s.snapshots.find((item) => item.id === id);
+    const d = new Date(summary?.createdAt ?? Date.now());
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+    const defaultName = `renomio-snapshot-${stamp}-${summary?.entryCount ?? 0}.json`;
+    const result = await exportSnapshotToFile(id, defaultName);
+    if (result.canceled) return;
+    if (!result.ok) {
+      get().showToast('error', translate('snapshot.exportFailed', { message: result.error ?? '' }));
+      return;
+    }
+    const fileName = (result.path ?? '').split(/[\\/]/).pop() ?? '';
+    get().showToast('success', translate('snapshot.exported', {
+      name: fileName,
+      size: formatSize(result.bytes ?? 0),
+    }));
+    logger.info('snapshot.export.done', '导出快照', { id, path: result.path, bytes: result.bytes });
+  },
+
+  importSnapshotFile: async () => {
+    const s = get();
+    if (s.isDemo) {
+      get().showToast('info', translate('snapshot.demoOnly'));
+      return;
+    }
+    if (s.snapshotBusy) return;
+    const picked = await importSnapshotFromFile();
+    if (picked.canceled) return;
+    if (!picked.ok || !picked.result) {
+      get().showToast('error', translate('snapshot.importFailed', { message: picked.error ?? '' }));
+      return;
+    }
+    const { snapshot, duplicate, remappedId } = picked.result;
+    set({ snapshots: await listSnapshots() });
+    if (duplicate) {
+      get().showToast('info', translate('snapshot.importDuplicate', { count: snapshot.entryCount }));
+    } else {
+      get().showToast('success', translate('snapshot.imported', {
+        count: snapshot.entryCount,
+        remapped: remappedId ? translate('snapshot.importRemapped') : '',
+      }));
+    }
+    logger.info('snapshot.import.done', '导入快照', {
+      id: snapshot.id,
+      entries: snapshot.entryCount,
+      duplicate,
+      remappedId,
+    });
   },
 }));
 

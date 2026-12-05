@@ -804,6 +804,25 @@ fn delete_snapshot(core: tauri::State<'_, Core>, id: String) -> Result<(), Strin
     renomio_core::snapshot::remove(std::path::Path::new(&core.env(true).data_dir), &id)
 }
 
+/// 导出快照到用户选定的 JSON 文件；返回写入字节数。
+#[tauri::command]
+fn export_snapshot(
+    core: tauri::State<'_, Core>,
+    id: String,
+    path: String,
+) -> Result<usize, String> {
+    core.snapshot_export(&id, std::path::Path::new(&path))
+}
+
+/// 从 JSON 文件导入快照；同内容不重复写入，ID 冲突自动换发。
+#[tauri::command]
+fn import_snapshot(
+    core: tauri::State<'_, Core>,
+    path: String,
+) -> Result<renomio_core::snapshot::ImportOutcome, String> {
+    core.snapshot_import(std::path::Path::new(&path))
+}
+
 #[tauri::command]
 fn undo_batch(core: tauri::State<'_, Core>, id: String) -> Result<UndoOutcome, String> {
     core.undo(&id)
@@ -1717,6 +1736,8 @@ pub fn run() {
             preview_snapshot,
             restore_snapshot,
             delete_snapshot,
+            export_snapshot,
+            import_snapshot,
             undo_batch,
             list_batches,
             get_batch,
