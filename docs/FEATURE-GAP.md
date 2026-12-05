@@ -1,7 +1,7 @@
 # FEATURE-GAP：六域功能对账（对标商业批量改名软件）
 
-- 对账日期：2026-11-06
-- 我方产品：Renomio（Tauri v2 + React 19 + Rust core `renomio-core`），当前工作树版本 `1.1.0-alpha7`（公开最新为 `1.1.0-alpha7`）
+- 对账日期：2026-11-06；**2026-12-05 局部复核**：只逐条核实了 4.2、4.9 两行的差距描述，其余行仍是 11-06 的结论。本表「差距」列写「未做」时，先按代码复核再开工（11-06 之后 iter 多次，已发现多处过期）。
+- 我方产品：Renomio（Tauri v2 + React 19 + Rust core `renomio-core`），当前工作树版本 `1.5.3`（最新 tag `v1.5.3`，`main` HEAD 见 `git log -1`）
 - 参照产品：某商业批量改名软件（Windows 原版；证据见 `docs/reference/商业改名软件-实证分析与跨平台重构方案.md` 第 1.5 节，37 项功能清单）
 - 状态口径（验证层级，不用「已实现」掩盖未验证）：
   - **A 已实现·有实测**：真实文件 / 端到端跑过，有可复核断言
@@ -65,7 +65,7 @@
 | # | 功能 | 状态 | 验证证据 | 与商业标杆的差距 |
 | --- | --- | --- | --- | --- |
 | 4.1 | 两阶段临时名执行（交换 / 环形 / 仅大小写） | A | `swap_*`、`case_only_*` 集成测试 | 原版同名能力；持平 |
-| 4.2 | 只读文件策略（可跳过） | A | `readonly_file_skip_or_rename` | 原版有只读/系统/隐藏策略；我们只读已覆盖，系统/隐藏策略未做 |
+| 4.2 | 只读文件策略（可跳过） | A | `readonly_file_skip_or_rename`；三路策略齐：`readonlySkip`（执行时跳过，`store.ts:1484` 传 `skipReadonly`，预览给 `v.readonlySkip` 提示）、`skipSystemHidden`（设置 → 系统/隐藏跳过，`Drawer.tsx:1071` → `usePreview` → `preview.ts:390` 标跳过）；e2e `policy.mjs` 断言默认 false + 隐藏文件在开启时不计入执行（2 条）、`test-preview-finalize` 2 例 | 原版有只读/系统/隐藏三路策略；我们三路都有（2026-12-05 复核，原文「系统/隐藏策略未做」已过期作废），差异只在入口位置（设置在抽屉里，原版位置未实证） |
 | 4.3 | 超长路径 >260 | A | `long_path_over_260_rename_and_undo` | 原版靠警告与截断；我们默认长路径，领先 |
 | 4.4 | 锁定 / 权限失败逐条回传 | A | e2e `17-permission-failures`；`FailureCode` | 原版有消息栏；我们逐条回传 + 可撤销，领先 |
 | 4.5 | 非法字符 / Windows 保留名拦截 | A | `invalid_and_reserved_names_are_rejected` | 一致 |

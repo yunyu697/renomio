@@ -79,6 +79,7 @@ export const enUS: Dict = {
   'snapshot.subtitle': 'Capture the original → new name mapping of the current plan; restore original names later, item by item',
   'snapshot.hash': 'Compute verification hash (SHA-256)',
   'snapshot.hashHint': 'By default only size and modified time are stored; enable to hash every item — slower on large files, but detects replaced files with the same name',
+  'snapshot.hashHintShort': 'Size & time only; hash when on',
   'snapshot.create': 'Create snapshot',
   'snapshot.creating': 'Creating snapshot',
   'snapshot.nothing': 'Nothing to snapshot (select items whose new names differ from the originals)',

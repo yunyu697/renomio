@@ -79,6 +79,7 @@ export const zhTW: Dict = {
   'snapshot.subtitle': '記錄目前改名的「原名 → 新名」對應；之後可依原名逐條還原',
   'snapshot.hash': '產生校驗雜湊（SHA-256）',
   'snapshot.hashHint': '預設只記大小與修改時間；勾選後逐條計算 SHA-256，大檔案較慢但能識別「同名不同內容」',
+  'snapshot.hashHintShort': '僅記大小與時間；勾選後算 SHA-256',
   'snapshot.create': '產生快照',
   'snapshot.creating': '產生快照',
   'snapshot.nothing': '沒有可快照的改名（請先勾選項目並讓新名稱產生變化）',

@@ -79,6 +79,7 @@ export const esES: Dict = {
   'snapshot.subtitle': 'Registra la correspondencia original → nuevo del plan actual; restaura los nombres originales después, uno a uno',
   'snapshot.hash': 'Calcular hash de verificación (SHA-256)',
   'snapshot.hashHint': 'Por defecto solo se guardan tamaño y fecha de modificación; al activarlo se calcula SHA-256 de cada elemento (más lento en archivos grandes, pero detecta archivos reemplazados con el mismo nombre)',
+  'snapshot.hashHintShort': 'Solo tamaño y fecha; hash al activar',
   'snapshot.create': 'Crear instantánea',
   'snapshot.creating': 'Creando instantánea',
   'snapshot.nothing': 'No hay nada que instantanear (selecciona elementos cuyos nombres nuevos difieran)',

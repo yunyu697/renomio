@@ -7559,6 +7559,17 @@ async function main() {
     await waitFor(`document.querySelector('[data-testid="snapshot-dialog"]')`, '快照窗打开');
     const hashDefault = await evaluate(`document.querySelector('[data-testid="snapshot-hash"]')?.checked`);
     check('UI', '快照：入口真实可用且哈希复选框默认关闭', hashDefault === false, String(hashDefault));
+    const hintBox = await evaluate(`(() => {
+      const n = document.querySelector('[data-testid="snapshot-hint"]');
+      if (!n) return null;
+      return { text: n.textContent.trim(), title: n.getAttribute('title') || '', cw: n.clientWidth, sw: n.scrollWidth };
+    })()`);
+    check(
+      'UI',
+      '快照哈希说明：短文案不截断，悬停 title 给全文',
+      !!hintBox && hintBox.cw > 0 && hintBox.sw - hintBox.cw <= 1 && hintBox.title.length > hintBox.text.length,
+      JSON.stringify(hintBox),
+    );
     await click('[data-testid="snapshot-create"]');
     await waitFor(`document.querySelector('[data-testid^="snapshot-item-"]')`, '快照生成完成', 15000);
     const snap1 = await evaluate(`window.__E2E__.snapshots[0]`);
@@ -8500,6 +8511,7 @@ async function main() {
   const failed = results.length - passed;
   const summary = {
     generatedAt: new Date().toISOString(),
+    generatedAtLocal: localStamp(),
     browser: browser,
     viewport: '1440×900（默认） / 1100×640@1.5x（最小尺寸）',
     mode: `无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）${MATRIX_MODE ? `；独立皮肤会话：${TARGET_UI}` : ''}`,
@@ -8515,6 +8527,15 @@ async function main() {
   if (failed) process.exitCode = 1;
 }
 
+// 报告头统一用本地时间并带显式偏移（ISO UTC 要读者自己换算，和设计报告对不上）。
+function localStamp(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  const off = -d.getTimezoneOffset();
+  const abs = Math.abs(off);
+  const tz = `UTC${off >= 0 ? '+' : '-'}${p(Math.floor(abs / 60))}:${p(abs % 60)}`;
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}（${tz}）`;
+}
+
 function renderMarkdown(report) {
   const ui = report.results.filter((r) => r.layer === 'UI');
   const real = report.results.filter((r) => r.layer === 'REAL-FS');
@@ -8524,7 +8545,7 @@ function renderMarkdown(report) {
   const line = (r) => `| ${r.ok ? '✅ 通过' : '❌ 失败'} | ${r.name}${r.detail ? `（${String(r.detail).replace(/\|/g, '\\|')}）` : ''} |`;
   return `# 无头浏览器 E2E 报告
 
-- 生成时间：${report.generatedAt}
+- 生成时间：${report.generatedAtLocal ?? report.generatedAt}
 - 触发：\`${TARGET_UI ? `E2E_UI=${TARGET_UI} npm run test:e2e` : 'npm run test:e2e'}\`（脚本产物；未重跑即过期）
 - 运行方式：${report.mode}
 - 浏览器：\`${report.browser}\`
@@ -8585,6 +8606,7 @@ main().catch((err) => {
   console.error('E2E 启动失败：', err);
   const failure = {
     generatedAt: new Date().toISOString(),
+    generatedAtLocal: localStamp(),
     passed: results.filter((r) => r.ok).length,
     failed: results.length - results.filter((r) => r.ok).length + 1,
     results,
@@ -8593,7 +8615,7 @@ main().catch((err) => {
   fs.writeFileSync(REPORT_JSON, JSON.stringify(failure, null, 2), 'utf8');
   fs.writeFileSync(
     REPORT_MD,
-    `# 无头浏览器 E2E 报告（启动失败）\n\n- 时间：${failure.generatedAt}\n- 致命错误：${failure.fatal}\n\n已执行断言：\n${results
+    `# 无头浏览器 E2E 报告（启动失败）\n\n- 时间：${failure.generatedAtLocal ?? failure.generatedAt}\n- 致命错误：${failure.fatal}\n\n已执行断言：\n${results
       .map((r) => `- ${r.ok ? '✅' : '❌'} ${r.name}${r.detail ? `（${r.detail}）` : ''}`)
       .join('\n')}\n`,
     'utf8',

@@ -81,7 +81,7 @@ export function SnapshotDialog() {
               />
               <span>{t('snapshot.hash')}</span>
             </label>
-            <span className="snapshot-hint">{t('snapshot.hashHint')}</span>
+            <span className="snapshot-hint" data-testid="snapshot-hint" title={t('snapshot.hashHint')}>{t('snapshot.hashHintShort')}</span>
             <button
               className="btn btn-primary"
               type="button"

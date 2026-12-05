@@ -79,6 +79,7 @@ export const jaJP: Dict = {
   'snapshot.subtitle': '現在の改名計画の「元の名前 → 新しい名前」を記録し、後から 1 件ずつ元の名前へ復元します',
   'snapshot.hash': '検証ハッシュ（SHA-256）を計算',
   'snapshot.hashHint': '既定ではサイズと更新日時のみ記録します。有効にすると全件を SHA-256 で計算します（大ファイルは遅いが、同名で中身が変わったファイルを検出できます）',
+  'snapshot.hashHintShort': '既定はサイズと日時のみ。有効でハッシュ',
   'snapshot.create': 'スナップショットを作成',
   'snapshot.creating': 'スナップショットを作成中',
   'snapshot.nothing': 'スナップショット対象がありません（項目を選択し、新しい名前が変わるようにしてください）',

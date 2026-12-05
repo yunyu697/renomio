@@ -84,6 +84,7 @@ export const zhCN: Dict = {
   'snapshot.subtitle': '记录当前改名的「原名 → 新名」映射；之后可按原名逐条还原',
   'snapshot.hash': '生成校验哈希（SHA-256）',
   'snapshot.hashHint': '默认只记大小与修改时间；勾选后逐条算 SHA-256，大文件更慢但能识别「同名不同内容」',
+  'snapshot.hashHintShort': '仅记大小与时间；勾选后算 SHA-256',
   'snapshot.create': '生成快照',
   'snapshot.creating': '生成快照',
   'snapshot.nothing': '没有可快照的改名（请先勾选条目并让新名称发生变化）',
