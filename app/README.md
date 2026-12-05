@@ -408,11 +408,13 @@ app/
 | NSIS | `Renomio_1.5.5_x64-setup.exe` | 3,421,361 字节（3.26 MiB） | `553E7F9A04B57126EC03D44C833B1ECD3E19C75E2E6650019B7B4D2F7989F159` |
 | MSI | `Renomio_1.5.5_x64_en-US.msi` | 4,308,992 字节（4.11 MiB） | `D146203118BEAF45CC226BD3BD9DD7418C4A4FAB4676BBDA661CAC69D94382F9` |
 
-本轮在主力 Windows 机器（MS-7B18）上完成了 1.5.5 签名预检构建（私钥 `renomio-signing/renomio.key`，在仓库目录内且已被 `.gitignore` 忽略）：本地 NSIS 3,403,797 字节 / 436 B `.sig`，本地 MSI 4,284,416 字节 / 436 B `.sig`，`npm run test:bundle` 全过；**上表与 Release 用的是 tag `v1.5.5` 的 CI 产物**（tag CI run `47483120652`，10 个 job 全 success；CI 与本地构建字节不同属正常，两者各自带自己的 `.sig`）。两包均未做 Authenticode 代码签名（首次运行 SmartScreen 会提示未知发布者）。
+上表与 Release 用的是 tag `v1.5.5` 的 CI 产物（run `47483120652`，10 个 job 全 success）。本机 MS-7B18 另做过一次签名预检构建（NSIS 3,403,797 / MSI 4,284,416，`npm run test:bundle` 全过）；CI 与本地字节不同属正常，两者各自带自己的 `.sig`。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
-更新用 `.sig` 由 CI 以 `TAURI_SIGNING_PRIVATE_KEY`（仅路径注入、空口令）生成，6 个签名包（NSIS / MSI / dmg / AppImage / deb / `Renomio_1.5.5_aarch64.app.tar.gz`）的 trusted comment 都指向对应文件名与 `version:1.5.5`，keyid `a1d8edb60bbc50fd`；六个签名已用 `tauri.conf.json` 的公钥离线复核，**文件签名与全局签名 6/6 通过**。macOS 的更新归档 CI 仍产出固定名 `Renomio.app.tar.gz`，上传前改名为带版本号的 `Renomio_1.5.5_aarch64.app.tar.gz`（字节不变）并用同一私钥以 `--app-version 1.5.5` 重签（当前 CLI 参数已换成 `--private-key-path` / `--password=`，空口令要写成 `--password=`）。`updates` 的 `latest.json` 已按本版重写并覆盖到 GitHub（回读 version=1.5.5，windows 3,421,361 / linux 87,861,752 / mac 4,598,962；2,064 B，SHA-256 `989facb3833b69d9ca24b774a77c02fe8e0c356714043e1ac5185b11de4c64ed`，与本地文件逐字节相同）。三平台 CI 产物：dmg 4,598,962 字节 / `23B2262F1A53B9361ABAD4745D81860DB0132C9D55718015EBA2B0E545340565`，`arm64.app.zip` 4,024,335 字节 / `E2AD6A85160184BD1CCFD8E978E0DC6E13A6DF6D6E47070D8F48799D679D7F92`，`Renomio_1.5.5_aarch64.app.tar.gz` 4,153,384 字节 / `641709D2C3239BAEC4046D1CF5F88EDE0B6F1ED63935F2D87E9C5EC2BA8074E9`，AppImage 87,861,752 字节 / `40B740C2F73446E810341A510669B6330AE9C20AAA32E559B9E199F519F0C427`，deb 4,405,988 字节 / `A591B07AC44815A78C2B01DC171655BDFEEDAB85B314BA34FD785A2761143B5F`；全部与 `SHA256SUMS` 逐条相符，GitHub 侧 15 个资产摘要与本地逐一相同。Release 资产 15 个（7 包 + 6 签名 + `latest.json` + `SHA256SUMS`，说明以 Release body 形式发布），**已标记 latest**；`latest.json` 单独覆盖到 `updates` release。**该轮变更**（提交 `6c1567b`）：文本文件正文批量查找替换（core `textedit.rs` 的 `replace()`，预演不落盘、保持原编码、`.bak` + 回读校验、未确认 GB18030 拒改正文），检查器拆「编码 / 内容」两页，五语种 22 键。验收：三皮肤 E2E 各 **554 通过 / 0 失败**，core **458 / 0**，`test:i18n` 25 / 0，`test:css` 0 孤儿，35 项 node 守卫全 exit=0。
+- **Release**：15 个资产（7 包 + 6 签名 + `latest.json` + `SHA256SUMS`），已标记 latest；六个 `.sig` 用 `tauri.conf.json` 公钥离线复核 6/6 通过（keyid `a1d8edb60bbc50fd`，comment 绑定 `1.5.5`），GitHub 侧资产摘要与本地逐一相同。
+- **滚动清单**：`updates/latest.json` 2,064 B / SHA-256 `989facb3…c64ed`，windows 3,421,361 / linux 87,861,752 / mac 4,598,962，覆盖后回读与本地逐字节一致。
+- **本版变更**：文本文件正文批量查找替换（提交 `6c1567b`），检查器拆「编码 / 内容」两页；验收三皮肤 E2E 各 554/0、core 458/0、35 项 node 守卫全 exit=0。
 
-**1.1.0-alpha1 时的真实升级实测**：匿名下载公开 `v1.0.0` NSIS 包并静默安装（`/S`，5.3 s，落到 `C:\Program Files\Renomio`，ARP 显示 `1.0.0`），再用 `1.1.0-alpha1` NSIS 包静默覆盖（6.5 s，ARP 与 `renomio.exe --version` 均变为 `1.1.0-alpha1`，安装路径不变；`uninstall.exe` 重写时间为升级时刻）。卸载、快捷方式落点、两范围交叉安装、旧版并存拦截仍未验证。
+逐版的完整产物表（含 dmg / AppImage / deb 与历史版本）、签名口径与真机升级实测，见 [`docs/releases`](../docs/releases/README.md)；本文件不再逐版累积。
 
 ## 权限体验（Windows）
 

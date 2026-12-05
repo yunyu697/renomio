@@ -40,7 +40,7 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新发布是正式版 `v1.5.5`（2026-12-05，文本文件正文批量查找替换：预演先行、保持原编码、写入留 `.bak` 可逐条还原）**：Windows / macOS / Linux 三平台产物由 tag CI `47483120652` 构建并带 updater `.sig`，统一上传到同一 Release（15 资产、已标记 latest）；滚动更新清单 `latest.json` 已指向本版（三平台键齐全，version / size / 文件名 / 签名四项与实际包对齐，mac 键使用带版本号的 `Renomio_1.5.5_aarch64.dmg`）。下表为 Release 中的两个 Windows 包：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.5.5`（2026-12-05，文本文件正文批量查找替换：预演先行、保持原编码、写入留 `.bak` 可逐条还原）**：三平台产物由 tag CI `47483120652` 构建、带 updater `.sig`，同一 Release 共 15 资产并已标记 latest；滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
 | 包 | 文件 | 大小 | SHA-256（1.5.5） |
 | --- | --- | --- | --- |
