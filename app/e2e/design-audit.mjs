@@ -289,7 +289,8 @@ async function main() {
     if (failures.length) {
       console.log(`合同未回写：本次 ${failures.length} 项未达标，合同保持原值（design-contract.json）`);
     } else if (fs.existsSync(contractPath)) {
-      const contract = JSON.parse(fs.readFileSync(contractPath, 'utf8'));
+      const before = fs.readFileSync(contractPath, 'utf8');
+      const contract = JSON.parse(before);
       const map = {
         title: '--titlebar-h', command: '--command-h', scope: '--scope-h',
         listHead: '--list-head-h', thead: '--thead-h', row: '--row-h',
@@ -310,8 +311,11 @@ async function main() {
         contract.render[skin] = d;
       }
       contract.renderSource = 'e2e/design-audit.mjs（设计 HTML 同视口渲染实测）';
-      fs.writeFileSync(contractPath, `${JSON.stringify(contract, null, 2)}\n`, 'utf8');
-      console.log('合同已按设计稿实测值回写：design-contract.json');
+      const serialized = `${JSON.stringify(contract, null, 2)}\n`;
+      fs.writeFileSync(contractPath, serialized, 'utf8');
+      console.log(serialized === before
+        ? '合同已校验：实测值与 design-contract.json 一致，无需回写'
+        : '合同已按设计稿实测值回写：design-contract.json（有变更）');
     }
     const verdict = failures.length ? `失败 ${failures.length} 项` : '通过（几何 ≤2px，行卡宽度按可视区，规则卡高度随规则数）';
     const md = ['# Renomio 设计渲染核对', '', `- 结果：**${verdict}**`, '- 基准：设计 HTML 在同一浏览器、同一视口渲染后的实际矩形与底色', '', '| 皮肤 | 元素 | 应用（x,y w×h 底色 圆角） | 设计稿 |', '|---|---|---|---|', ...rows.map((r) => `| ${r.skin} | ${r.key} | ${r.app} | ${r.design} |`), '', '## 未达标项', '', ...(failures.length ? failures.map((f) => `- ${f}`) : ['- 无'])].join('\n');
