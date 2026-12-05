@@ -1410,6 +1410,49 @@ async function main() {
       await sleep(50);
       skins[id] = await readSkin();
     }
+    // 弹窗角色令牌：换肤必须换弹窗的圆角/阴影/头部底色（DPP-1.0 §7.1 原则二），三套不许同值。
+    // 取值出处见 design/kit-registry.md；这里只量渲染结果，数值对不对由 npm run design:parity 对合同。
+    await click('[data-testid="nav-snapshot"]');
+    await waitFor(`document.querySelector('[data-testid="snapshot-dialog"]')`, '快照窗（弹窗令牌量测）');
+    const readDialog = () => evaluate(`(() => {
+      const el = document.querySelector('[data-testid="snapshot-dialog"]');
+      const head = el ? el.querySelector('.dialog-head') : null;
+      if (!el || !head) return null;
+      const ds = getComputedStyle(el);
+      return {
+        radius: ds.borderTopLeftRadius,
+        shadow: ds.boxShadow,
+        bg: ds.backgroundColor,
+        headBg: getComputedStyle(head).backgroundColor,
+      };
+    })()`);
+    const dialogBySkin = {};
+    for (const id of ['hig', 'fluent', 'material']) {
+      await click(`[data-testid="ui-${id}"]`);
+      await sleep(120);
+      dialogBySkin[id] = await readDialog();
+    }
+    await click(`[data-testid="ui-${TARGET_UI}"]`);
+    await sleep(80);
+    await click('[data-testid="snapshot-close"]');
+    await waitFor(`!document.querySelector('[data-testid="snapshot-dialog"]')`, '弹窗令牌量测后关闭');
+    for (const id of Object.keys(dialogBySkin)) {
+      const d = dialogBySkin[id] || {};
+      Object.assign(skins[id], {
+        dialogRadius: d.radius,
+        dialogShadow: d.shadow,
+        dialogBg: d.bg,
+        dialogHeadBg: d.headBg,
+      });
+    }
+    const dialogTriple = ['hig', 'fluent', 'material'].map((id) =>
+      `${skins[id].dialogRadius}|${skins[id].dialogShadow}|${skins[id].dialogHeadBg}`);
+    check(
+      'UI',
+      '弹窗角色令牌：三套皮肤的圆角/阴影/头部底色各不相同',
+      dialogTriple.every((v) => v && v !== 'undefined') && new Set(dialogTriple).size === 3,
+      JSON.stringify(dialogBySkin),
+    );
     fs.writeFileSync(SKINS_JSON, `${JSON.stringify(skins, null, 2)}\n`, 'utf8');
     if (MATRIX_MODE) {
       await click(`[data-testid="ui-${TARGET_UI}"]`);

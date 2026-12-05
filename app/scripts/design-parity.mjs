@@ -3,7 +3,9 @@
  * 期望值全部来自设计稿，不再手写。
  *
  * 用法：node scripts/design-parity.mjs
- * 输入：design/design-contract.json、e2e/skins.json
+ * 输入：design/design-contract.json、e2e/skins-<皮肤>.json（缺该文件时回退 e2e/skins.json）
+ *       E2E 按皮肤跑时会写各自的 skins-<皮肤>.json；旧的三皮肤合并文件 skins.json 只作兜底，
+ *       否则新采集的字段（如弹窗令牌）会被旧合并文件盖掉，门禁永远读到过期值。
  * 输出：design/design-parity.md；有差异时进程退出码 1。
  */
 import fs from 'node:fs';
@@ -13,7 +15,25 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '..');
 const CONTRACT = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'design-contract.json'), 'utf8'));
-const SKINS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'e2e', 'skins.json'), 'utf8'));
+const LEGACY_SKINS = path.join(APP_ROOT, 'e2e', 'skins.json');
+const LEGACY = fs.existsSync(LEGACY_SKINS) ? JSON.parse(fs.readFileSync(LEGACY_SKINS, 'utf8')) : {};
+const SKIN_SOURCES = {};
+function readSkin(id) {
+  const own = path.join(APP_ROOT, 'e2e', `skins-${id}.json`);
+  if (fs.existsSync(own)) {
+    const data = JSON.parse(fs.readFileSync(own, 'utf8'));
+    if (data[id]) {
+      SKIN_SOURCES[id] = `e2e/skins-${id}.json`;
+      return data[id];
+    }
+  }
+  if (LEGACY[id]) {
+    SKIN_SOURCES[id] = 'e2e/skins.json（兜底：该皮肤没跑过独立 E2E）';
+    return LEGACY[id];
+  }
+  return null;
+}
+const SKINS = { hig: readSkin('hig'), fluent: readSkin('fluent'), material: readSkin('material') };
 const OUT = path.join(APP_ROOT, 'design', 'design-parity.md');
 
 const px = (v) => Math.round(Number.parseFloat(v));
@@ -65,6 +85,74 @@ for (const id of ['hig', 'fluent', 'material']) {
   });
 }
 
+// 弹窗角色令牌：圆角 / 底色 / 头部底色 / 阴影。DPP-1.0 §7.1 原则二要求三套皮肤各一组 kit 值，
+// 不许被共用层抹平成同一组数；§7.2 要求每个值都能追到官方 kit 节点（出处见 design/kit-registry.md）。
+const normColor = (v) => {
+  const s = String(v ?? '').trim();
+  const hex = s.match(/^#([0-9a-f]{6})$/i);
+  if (hex) {
+    const n = hex[1];
+    return `rgb(${Number.parseInt(n.slice(0, 2), 16)}, ${Number.parseInt(n.slice(2, 4), 16)}, ${Number.parseInt(n.slice(4, 6), 16)})`;
+  }
+  const rgb = s.match(/^rgba?\(([^)]+)\)$/i);
+  if (rgb) {
+    const p = rgb[1].split(',').map((x) => Number.parseFloat(x));
+    return p.length === 4 && p[3] < 1
+      ? `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${p[3]})`
+      : `rgb(${p[0]}, ${p[1]}, ${p[2]})`;
+  }
+  return s;
+};
+const shadowLayers = (v) => String(v ?? '')
+  .split(/,(?![^(]*\))/)
+  .map((part) => part.trim())
+  .filter(Boolean)
+  .map((part) => {
+    const cm = part.match(/rgba?\(([^)]+)\)/i);
+    const color = cm ? cm[1].split(',').map(Number) : [];
+    const nums = (part.replace(/rgba?\([^)]*\)/i, ' ').match(/-?\d*\.?\d+/g) || []).map(Number);
+    return {
+      x: nums[0] ?? 0,
+      y: nums[1] ?? 0,
+      blur: nums[2] ?? 0,
+      spread: nums[3] ?? 0,
+      a: Number((color[3] ?? 1).toFixed(2)),
+      rgb: color.slice(0, 3).join(','),
+    };
+  })
+  .sort((p, q) => p.y - q.y || p.blur - q.blur || p.a - q.a);
+const sameShadow = (a, b) => {
+  const x = shadowLayers(a);
+  const y = shadowLayers(b);
+  if (!x.length || x.length !== y.length) return false;
+  return x.every((l, i) => Math.abs(l.x - y[i].x) <= 0.5
+    && Math.abs(l.y - y[i].y) <= 0.5
+    && Math.abs(l.blur - y[i].blur) <= 0.5
+    && Math.abs(l.spread - y[i].spread) <= 0.5
+    && Math.abs(l.a - y[i].a) <= 0.01
+    && l.rgb === y[i].rgb);
+};
+
+const DIALOG_CHECKS = [
+  ['弹窗圆角', '--dialog-r', 'dialogRadius', (a, b) => String(a).trim() === String(b).trim()],
+  ['弹窗底色', '--dialog-bg', 'dialogBg', (a, b) => normColor(a) === normColor(b)],
+  ['弹窗头部底色', '--dialog-head-bg', 'dialogHeadBg', (a, b) => normColor(a) === normColor(b)],
+  ['弹窗阴影', '--dialog-shadow', 'dialogShadow', sameShadow],
+];
+
+for (const id of ['hig', 'fluent', 'material']) {
+  const tokens = CONTRACT.themes[id].light;
+  const actual = SKINS[id];
+  if (!actual) continue;
+  for (const [label, token, field, equal] of DIALOG_CHECKS) {
+    const expected = tokens[token];
+    const got = actual[field];
+    const pass = expected != null && got != null && equal(expected, got);
+    if (!pass) failed += 1;
+    rows.push({ theme: id, metric: label, token, expected, actual: got ?? '缺失', pass });
+  }
+}
+
 // M3 的面板层级：工作区 #fef7ff，文件列表与规则链各是一张白卡，列表外框透明。
 const m3 = SKINS.material;
 const m3ColorChecks = [
@@ -85,7 +173,7 @@ const lines = [
   '# 设计契约一致性报告',
   '',
   `- 设计契约：\`design/design-contract.json\`（由三份设计 HTML 自动解析）`,
-  `- 应用实测：\`e2e/skins.json\`（E2E 无头浏览器 computed style）`,
+  `- 应用实测：${Object.entries(SKIN_SOURCES).map(([id, src]) => `${id} ← \`${src}\``).join('；')}（E2E 无头浏览器 computed style）`,
   `- 结果：**${rows.filter((r) => r.pass).length} 项通过 / ${failed} 项不一致**`,
   `- 生成：\`npm run design:parity\` · ${stamp()}（本地时间，脚本产物；未重跑即过期）`,
   '',

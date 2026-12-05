@@ -34,7 +34,11 @@
       30,
       30
     ],
-    "planGroup": "none"
+    "planGroup": "none",
+    "dialogRadius": "10px",
+    "dialogShadow": "rgba(0, 0, 0, 0.25) 0px 38px 90px 0px, rgba(0, 0, 0, 0.05) 0px 0px 2px 0px, rgba(0, 0, 0, 0.6) 0px 0px 1px 0px",
+    "dialogBg": "rgb(246, 246, 246)",
+    "dialogHeadBg": "rgb(246, 246, 246)"
   },
   "fluent": {
     "attr": "fluent",
@@ -71,7 +75,11 @@
       28,
       28
     ],
-    "planGroup": "none"
+    "planGroup": "none",
+    "dialogRadius": "8px",
+    "dialogShadow": "rgba(0, 0, 0, 0.24) 0px 32px 64px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px",
+    "dialogBg": "rgb(255, 255, 255)",
+    "dialogHeadBg": "rgb(255, 255, 255)"
   },
   "material": {
     "attr": "material",
@@ -108,6 +116,10 @@
       34,
       34
     ],
-    "planGroup": "none"
+    "planGroup": "none",
+    "dialogRadius": "28px",
+    "dialogShadow": "rgba(0, 0, 0, 0.15) 0px 4px 8px 3px, rgba(0, 0, 0, 0.3) 0px 1px 3px 0px",
+    "dialogBg": "rgb(236, 230, 240)",
+    "dialogHeadBg": "rgb(236, 230, 240)"
   }
 }

@@ -19,6 +19,12 @@ html[data-ui="material"][data-theme="light"] {
   --ds-color-surface-3: #f3edf7;
   --ds-color-line: #e7e0ec;
   --ds-color-line-strong: #cac4d0;
+  /* 弹窗角色：kit = Material 3 Design Kit，组件 Basic dialog（SYMBOL「Icon=False」312×240）
+     与 Elevation 3（浅色）：圆角 28；elevation 3 双投影；容器 surface-container-high #ece6f0。 */
+  --ds-radius-role-dialog: 28px;
+  --ds-shadow-role-dialog: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.30);
+  --ds-color-role-dialog: #ece6f0;
+  --ds-color-role-dialog-head: #ece6f0;
 }
 
 html[data-ui="material"][data-theme="dark"] {
@@ -28,6 +34,11 @@ html[data-ui="material"][data-theme="dark"] {
   --ds-color-surface-3: #36343b;
   --ds-color-line: #49454f;
   --ds-color-line-strong: #79747e;
+  /* 深色弹窗：kit 的 Elevation 3 深色档（#2b2930，投影同浅色），见 design/kit-registry.md。 */
+  --ds-radius-role-dialog: 28px;
+  --ds-shadow-role-dialog: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.30);
+  --ds-color-role-dialog: #2b2930;
+  --ds-color-role-dialog-head: #2b2930;
 }
 
 html[data-ui="material"] body {

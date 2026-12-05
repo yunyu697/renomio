@@ -1,7 +1,7 @@
 # Renomio 已批准的设计偏离
 
-当前：**3 条已批准偏离**（2026-12-05），全部是 `DESIGN-PARITY-STANDARD.md` §7.2 的「kit 未覆盖」，
-不是测量例外。kit 取值见 `meta-batch.tokens.json` 的 `source.kit.*.node`。
+当前：**5 条已批准偏离**（2026-12-05），全部是 `DESIGN-PARITY-STANDARD.md` §7.2 的「kit 未覆盖」，
+不是测量例外。kit 取值见 `kit-registry.md`，弹窗角色取值另见 `meta-batch.tokens.json` 的 `source.kit.*.node`。
 
 以下为合同内明确允许的测量例外，不是新的设计决定：
 
@@ -23,6 +23,8 @@ M3 `Chip/Assistive`（53923:28256，85×32，r=8，label 14/20）与字阶 label
 | D-HIG-01 | 2026-12-05 | `meta-support` / `meta-pending`（HIG） | kit 未覆盖（无带底色文字标签组件） | 16 高 / 4 圆角 / 10 字 / surface-2 底 | HIG 用文本层级表达次要状态，kit 里不存在可挂 1/2 计数的标签容器；16 与 4 分别取自相邻的最小号文本框 120×16 与焦点环，**只作为本偏离的参考，不声称是 kit 值**；字号 10 是 kit 实测（Caption1），有出处 | 用户 2026-12-05 |
 | D-HIG-02 | 2026-12-05 | `.inspector .meta-support`（HIG 检查器内） | kit 未覆盖 | 12 高 / 9 字 / 3 内距 | 检查器行高受限，同一徽标的紧凑变体；kit 无此密度，9px 无 kit 出处，随本偏离一并登记 | 用户 2026-12-05 |
 | D-M3-01 | 2026-12-05 | `meta-support` / `meta-pending`（M3） | chip 32dp 高 / 圆角 8 / 无独立内距变量 | 18dp 高 / 圆角 8 / 水平内距 8 / 11 字 | M3 chip 只有 32dp 一档，按触屏目标设定；属性行需要行内徽标，32dp 会把单行撑高，因此保留 18dp 并登记；圆角已改 chip 实测 8，字号 11 等于 label/small 11/16 有出处，内距无 kit 变量 | 用户 2026-12-05 |
+| D-HIG-03 | 2026-12-05 | 深色弹窗底色与阴影（HIG） | kit 未覆盖 | 沿用项目 `--ds-color-surface`；阴影用 kit 浅色三道投影 | Apple macOS 27 kit 的 Alerts / Sheets 两节只有浅色 `Alert/*` 与 `Sheet/True`，无深色变体；按 §7.2 不得从相邻组件类推，深色底色不拟新值，直接跟随项目深色表面 | 用户 2026-12-05 |
+| D-FLUENT-01 | 2026-12-05 | 深色弹窗底色（Fluent） | kit 未覆盖 | 沿用项目 `--ds-color-surface` | Fluent 2 Design Toolkit 的 Dialog 页只有浅色实例（9 个 `Dialog` 实例全部 `#ffffff`），无深色 Dialog；同 D-HIG-03 的处理方式 | 用户 2026-12-05 |
 
 新增偏离必须记录：元素、合同值、实际值、原因、日期、批准人；并同步更新设计稿与合同，否则下一轮门禁会重新失败。
 

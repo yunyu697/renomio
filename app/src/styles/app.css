@@ -3118,10 +3118,10 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .dialog {
-  background: var(--ds-color-surface);
+  background: var(--ds-color-role-dialog, var(--ds-color-surface));
   border: 1px solid var(--ds-color-line-strong);
-  border-radius: var(--ds-radius-role-panel);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--ds-radius-role-dialog, var(--ds-radius-role-panel));
+  box-shadow: var(--ds-shadow-role-dialog, var(--shadow-md));
   overflow: hidden;
   max-width: 100%;
 }
@@ -3129,6 +3129,7 @@ html[data-theme="dark"] .brand-mark {
 .dialog-head {
   padding: var(--ds-space-5) var(--ds-space-6) var(--ds-space-4);
   border-bottom: 1px solid var(--ds-color-line);
+  background: var(--ds-color-role-dialog-head, transparent);
 }
 
 .dialog-head h4 {

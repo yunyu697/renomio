@@ -10,6 +10,14 @@ html[data-ui="hig"] {
   --hig-chrome-rules: #f8f8fa;
   --hig-chrome-inspector: #fbfbfd;
   --hig-chrome-actionbar: rgba(248, 248, 250, 0.93);
+  /* 弹窗角色：取值见 design/kit-registry.md。
+     kit = Apple Design Resources「macOS 27 (Community)」，组件 Alert/3 Options（SYMBOL 260×316）、Sheet/True（700×400）：
+     圆角 10；三道投影 0/38/90 .25 + 0/0/2 .05 + 0/0/1 .60；单一材质底色 #f6f6f6（头部无独立底色）。 */
+  --ds-radius-role-dialog: 10px;
+  --ds-shadow-role-dialog: 0 38px 90px rgba(0,0,0,.25), 0 0 2px rgba(0,0,0,.05), 0 0 1px rgba(0,0,0,.60);
+  --ds-color-role-dialog: #f6f6f6;
+  --ds-color-role-dialog-head: #f6f6f6;
+
   /* 窄档取 HIG 设计稿里的规则链栏宽 312；宽档沿用根上的两列阈值 */
   --rules-w-narrow: 312px;
 }
@@ -21,6 +29,9 @@ html[data-ui="hig"][data-theme="dark"] {
   --hig-chrome-rules: var(--ds-color-surface-2);
   --hig-chrome-inspector: var(--ds-color-surface);
   --hig-chrome-actionbar: color-mix(in srgb, var(--ds-color-surface) 93%, transparent);
+  /* 深色弹窗：macOS kit 未覆盖深色变体（见 design/DEVIATIONS.md），沿用项目深色表面，不自拟新值。 */
+  --ds-color-role-dialog: var(--ds-color-surface);
+  --ds-color-role-dialog-head: var(--ds-color-surface);
 }
 
 html[data-ui="hig"] .titlebar {

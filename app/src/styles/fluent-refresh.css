@@ -12,6 +12,12 @@ html[data-ui="fluent"] {
   --fluent-chrome-actionbar: #f3f3f3;
   /* 窄档取 Fluent 2 规则栏默认 320（4/8 栅格上的一步）；宽档沿用根上的两列阈值 */
   --rules-w-narrow: 320px;
+  /* 弹窗角色：kit = Fluent 2 Design Toolkit，组件 Dialog（SYMBOL「Size=600px, Layout=Text」600×148）：
+     圆角 8；投影 0/32/64 .24 + 0/0/8 .20；表面 #ffffff（Header 层无填充，头部与容器同色）。 */
+  --ds-radius-role-dialog: 8px;
+  --ds-shadow-role-dialog: 0 32px 64px rgba(0,0,0,.24), 0 0 8px rgba(0,0,0,.20);
+  --ds-color-role-dialog: #ffffff;
+  --ds-color-role-dialog-head: #ffffff;
 }
 
 /* 深色主题沿用同一套 --ds-* 色板，不能把浅灰常量继续套上去 */
@@ -21,6 +27,9 @@ html[data-ui="fluent"][data-theme="dark"] {
   --fluent-chrome-pathbar: var(--ds-color-surface-2);
   --fluent-chrome-rules: var(--ds-color-surface);
   --fluent-chrome-actionbar: var(--ds-color-surface-2);
+  /* 深色弹窗：Fluent 2 kit 的 Dialog 页只有浅色变体（见 design/DEVIATIONS.md），沿用项目深色表面。 */
+  --ds-color-role-dialog: var(--ds-color-surface);
+  --ds-color-role-dialog-head: var(--ds-color-surface);
 }
 
 html[data-ui="fluent"] body {
