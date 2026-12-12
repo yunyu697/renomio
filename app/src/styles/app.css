@@ -733,6 +733,27 @@ html[data-theme="dark"] .brand-mark {
   font-weight: var(--ds-font-weight-600);
 }
 
+/* 剪枝要用户自己按下：命中数旁边一颗小字按钮，说明「按当前条件会剔掉几行」 */
+.filter-remove {
+  display: inline-flex;
+  align-items: center;
+  height: var(--ds-control-h-sm);
+  padding: 0 var(--ds-space-3);
+  border: 1px solid var(--ds-color-warn-weak);
+  border-radius: var(--ds-radius-role-tag);
+  background: var(--ds-color-warn-weak);
+  color: var(--ds-color-warn);
+  font: inherit;
+  font-size: var(--ds-font-size-11);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .12s ease;
+}
+
+.filter-remove:hover {
+  background: var(--ds-color-surface-3);
+}
+
 .switch {
   /* 尺寸由 --sw-h/--sw-w 决定，滑块大小与两个端点位置全部由它们算出，
   不再写死 top/left，避免改尺寸时某一边对不上（规则行曾因此偏下 0.5px、偏左 1px） */

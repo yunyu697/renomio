@@ -35,12 +35,10 @@ export function PathBar() {
   const pendingRemoval = outcome.status === 'applied' ? outcome.removed : 0;
 
   /**
-   * 离开输入框即重算：有条件、且确实会剔掉一些行时才动手。
-   * 一条都不命中（no-match）不自动落地——那种情况只把命中数标红，说明「你这条件筛不出东西」。
+   * 剪枝只在用户明确要求时发生：回车，或点命中数旁边的「移除 N 项」。
+   * 以前是「离开输入框就剪」——打完字随手点一下列表，几行文件就静默消失，看着像文件丢了；
+   * 现在失焦只留着命中数与标红，剪枝这一步得自己按下（所以两个输入框都不再挂 onBlur）。
    */
-  const applyOnLeave = () => {
-    if (pendingRemoval > 0) applyCurrentFilter();
-  };
 
   const rootLabel = useMemo(() => {
     if (!entries.length) return t('path.none');
@@ -83,7 +81,6 @@ export function PathBar() {
             autoComplete="off"
             spellCheck={false}
             onChange={(e) => setIncludePattern(e.target.value)}
-            onBlur={applyOnLeave}
             onKeyDown={(e) => keyInFilter(e, () => setIncludePattern(''))}
           />
           {includePattern && (
@@ -101,7 +98,6 @@ export function PathBar() {
             autoComplete="off"
             spellCheck={false}
             onChange={(e) => setExcludePattern(e.target.value)}
-            onBlur={applyOnLeave}
             onKeyDown={(e) => keyInFilter(e, () => setExcludePattern(''))}
           />
           {excludePattern && (
@@ -129,6 +125,17 @@ export function PathBar() {
           >
             {t('path.filterCount', { kept: matchCount, total: entries.length })}
           </span>
+        )}
+        {pendingRemoval > 0 && (
+          <button
+            type="button"
+            className="filter-remove"
+            data-testid="filter-pending"
+            title={t('path.filterRemoveHint')}
+            onClick={applyCurrentFilter}
+          >
+            {t('path.filterRemove', { count: pendingRemoval })}
+          </button>
         )}
       </div>
       <div className="right">

@@ -867,6 +867,68 @@ async function main() {
     check('UI', '输入筛选条件即显示命中数（无需失焦或回车）', /0\s*\/\s*\d+/.test(liveCount.text) && liveCount.bad, JSON.stringify(liveCount));
     check('UI', '零命中不擅自清空列表（先给数字，再让用户决定）', liveCount.rows === rowsBeforeFilter, `${liveCount.rows} vs ${rowsBeforeFilter}`);
     await shot('02c-filter-count.png');
+
+    // ---- 剪枝只在用户按下时发生：失焦不动列表，回车/「移除 N 项」才收窄 ----
+    await setInput('[data-testid="include-pattern"]', '', 0);
+    await setInput('[data-testid="exclude-pattern"]', '*.png', 0);
+    await sleep(200);
+    const pendingBefore = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="filter-pending"]');
+      const el = document.querySelector('[data-testid="filter-count"]');
+      return {
+        exists: !!btn,
+        text: (btn?.textContent || '').replace(/\\s+/g, ' ').trim(),
+        title: btn?.getAttribute('title') || '',
+        pending: el?.classList.contains('pending') || false,
+        rows: document.querySelectorAll('.trow').length,
+        count: (el?.textContent || '').replace(/\\s+/g, ' ').trim(),
+      };
+    })()`);
+    check(
+      'UI',
+      '会剔除条目时给出「移除 N 项」显式入口，并标出会被剔掉的数量',
+      pendingBefore.exists && /\d/.test(pendingBefore.text) && pendingBefore.title.length > 0 && pendingBefore.pending,
+      JSON.stringify(pendingBefore),
+    );
+    await evaluate(`document.activeElement?.blur()`);
+    await sleep(220);
+    const afterBlur = await evaluate(`(() => ({
+      rows: document.querySelectorAll('.trow').length,
+      btn: !!document.querySelector('[data-testid="filter-pending"]'),
+      count: (document.querySelector('[data-testid="filter-count"]')?.textContent || '').replace(/\\s+/g, ' ').trim(),
+      active: document.activeElement?.tagName || '',
+    }))()`);
+    check(
+      'UI',
+      '失焦不再静默移除条目（行数、命中数原样留着）',
+      afterBlur.rows === pendingBefore.rows && afterBlur.btn && afterBlur.count === pendingBefore.count,
+      JSON.stringify({ afterBlur, rowsBefore: pendingBefore.rows, countBefore: pendingBefore.count }),
+    );
+    await shot('02e-filter-pending.png');
+    await click('[data-testid="filter-pending"]');
+    await sleep(320);
+    const afterPrune = await evaluate(`(() => ({
+      rows: document.querySelectorAll('.trow').length,
+      btn: !!document.querySelector('[data-testid="filter-pending"]'),
+      pending: document.querySelector('[data-testid="filter-count"]')?.classList.contains('pending') || false,
+    }))()`);
+    check(
+      'UI',
+      '点「移除 N 项」才真的按条件收窄列表，入口随即消失',
+      afterPrune.rows < pendingBefore.rows && !afterPrune.btn && !afterPrune.pending,
+      JSON.stringify({ afterPrune, rowsBefore: pendingBefore.rows }),
+    );
+    await setInput('[data-testid="include-pattern"]', includeBefore, 0);
+    await setInput('[data-testid="exclude-pattern"]', '', 0);
+    await sleep(120);
+    await click('[data-testid="add-files"]');
+    await sleep(320);
+    check(
+      'UI',
+      '筛选只是收窄列表：重新添加即恢复全部条目（磁盘文件没动）',
+      (await countOf('.trow')) === rowsBeforeFilter,
+      `${await countOf('.trow')} vs ${rowsBeforeFilter}`,
+    );
     await setInput('[data-testid="include-pattern"]', includeBefore, 0);
     await sleep(120);
 
