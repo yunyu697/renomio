@@ -508,6 +508,40 @@ async function main() {
     })(), JSON.stringify(bootTheme));
     check('UI', '首屏加载（桌面模式 + mock 后端）', (await countOf('.win')) === 1);
     check('UI', '初始列表为空', (await countOf('.trow')) === 0);
+
+    // ---- 第二批②：空列表不只说「拖进来」，按顺序给出三步上手 ----
+    const onboard = await evaluate(`(() => {
+      const ol = document.querySelector('[data-testid="onboard-steps"]');
+      return {
+        steps: ol ? ol.querySelectorAll('li').length : 0,
+        nums: ol ? [...ol.querySelectorAll('.step-n')].map((n) => n.textContent.trim()) : [],
+        dismiss: !!document.querySelector('[data-testid="onboard-dismiss"]'),
+        text: ol ? ol.textContent.replace(/\\s+/g, ' ').trim().slice(0, 90) : '',
+      };
+    })()`);
+    check(
+      'UI',
+      '首次上手：空列表按 1→2→3 给三步（添加 → 加规则 → 两次应用），并带「不再提示」',
+      onboard.steps === 3 && onboard.nums.join('') === '123' && onboard.dismiss,
+      JSON.stringify(onboard),
+    );
+    await shot('00a-onboard.png');
+    // ---- 第二批③：「下一步」先说该干什么，而不是一句「就绪」 ----
+    const nextEmpty = await textOf('[data-testid="next-step"]');
+    check('UI', '底栏「下一步」在空列表时指向添加文件', nextEmpty.includes('添加'), nextEmpty);
+    await click('[data-testid="onboard-dismiss"]');
+    await sleep(250);
+    const onboardOff = await evaluate(`(() => ({
+      steps: !!document.querySelector('[data-testid="onboard-steps"]'),
+      dismiss: !!document.querySelector('[data-testid="onboard-dismiss"]'),
+      saved: (JSON.parse(localStorage.getItem('rename-studio.settings') || '{}').data || {}).onboardDismissed === true,
+    }))()`);
+    check(
+      'UI',
+      '「不再提示」即时收起并持久化（关掉后不再打扰）',
+      !onboardOff.steps && !onboardOff.dismiss && onboardOff.saved,
+      JSON.stringify(onboardOff),
+    );
     const hiddenDefault = await evaluate(`document.querySelector('[data-testid="switch-hidden"]')?.getAttribute('aria-checked')`);
     check('UI', '「含隐藏文件」开关默认开启', hiddenDefault === 'true', String(hiddenDefault));
 
@@ -556,6 +590,8 @@ async function main() {
     await click('[data-testid="add-files"]');
     await waitFor(`document.querySelectorAll('.trow').length === 4`, '添加 4 个文件');
     check('UI', '添加文件 → 列表出现 4 行', (await countOf('.trow')) === 4);
+    const nextRules = await textOf('[data-testid="next-step"]');
+    check('UI', '「下一步」在有文件但没规则时指向加规则', nextRules.includes('规则'), nextRules);
     const clearBtnLabel = await evaluate(`(() => {
       const btn = document.querySelector('[data-testid="clear-all"]');
       const rect = btn.getBoundingClientRect();
@@ -608,7 +644,7 @@ async function main() {
       const ths = [...head.querySelectorAll('.th')];
       const cells = [...row.children].filter((c) => c.classList.contains('cell'));
       if (ths.length !== cells.length) return { count: [ths.length, cells.length], ths: ths.length, cells: cells.length };
-      const COL = ['checkbox', 'name', 'location', 'size', 'modified', 'newName', 'status'];
+      const COL = ths.map((th) => th.dataset.col || '?');
       const r = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, w: b.width, r: b.right, h: b.height }; };
       return {
         cols: ths.map((th, i) => ({
@@ -620,7 +656,7 @@ async function main() {
         // 状态列：表头文字左缘 vs 行内徽标左缘（历史偏差就出在这里）
         statusChip: (() => {
           const chip = row.querySelector('.status');
-          const th = ths[6];
+          const th = ths.find((el) => el.dataset.col === 'status');
           if (!chip || !th) return null;
           const range = document.createRange();
           range.selectNodeContents(th);
@@ -651,6 +687,14 @@ async function main() {
         chip && Math.abs(chip.textL - chip.chipL) <= 1,
         chip ? `textL=${chip.textL.toFixed(2)} chipL=${chip.chipL.toFixed(2)} Δ=${(chip.textL - chip.chipL).toFixed(2)}` : '取不到状态徽标',
       );
+      // 首行对照：只看「原名 → 新名 → 执行状态」三段，别让用户横向跳来跳去找因果
+      const headOrder = colGeom.cols.map((c) => c.col).filter((c) => c !== '?');
+      check(
+        'UI',
+        '默认列序：原名 → 新名 → 执行状态 相邻（首屏三段因果连读）',
+        headOrder.slice(0, 3).join(',') === 'name,newName,status',
+        headOrder.join(','),
+      );
     }
 
     // 规则链：替换 + 大小写，并测试排序（先固定成常驻分栏）
@@ -675,6 +719,8 @@ async function main() {
     );
     await waitFor(`document.querySelector('.trow')?.textContent.includes('旅行_001')`, '替换规则即时预览');
     check('UI', '规则编辑 → 原名/新名实时预览', (await textOf('.trow')).includes('旅行_001'));
+    const nextApply = await textOf('[data-testid="next-step"]');
+    check('UI', '「下一步」在出现可执行行时指向「应用更名」', nextApply.includes('应用更名'), nextApply);
     const hlGuard = await evaluate(`(() => {
       const adds = [...document.querySelectorAll('.trow .new-name .add')];
       if (!adds.length) return { ok: false, reason: 'no diff row' };
@@ -752,6 +798,191 @@ async function main() {
     await sleep(250);
     const sortedFirst = await evaluate(`document.querySelector('.trow')?.textContent || ''`);
     check('UI', '列头排序只改变显示顺序（首行变为 logo.png）', sortedFirst.includes('logo.png'), sortedFirst.slice(0, 60));
+
+    // ---- 行内报错可点：规则写错时把用户直接送到那条规则 ----
+    await click('[data-testid="add-rule"]');
+    await waitFor(`document.querySelector('[data-testid="rule-type-number"]')`, '规则菜单（编号）');
+    await click('[data-testid="rule-type-number"]');
+    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 3`, '编号规则卡');
+    await sleep(250);
+    // 清掉默认表达式 <#>：规则不合法，行内应给出可点的报错而不是一段死文字
+    await setInput('[data-testid="number-expression"]', '', 0);
+    await waitFor(`document.querySelector('[data-testid="row-fix-rule"]')`, '行内「去修规则」按钮');
+    const fixInfo = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="row-fix-rule"]');
+      return {
+        text: btn?.textContent || '',
+        tag: btn?.tagName || '',
+        go: btn?.querySelector('.row-sub-go')?.textContent || '',
+      };
+    })()`);
+    check('UI', '规则报错带「去修规则」入口（不是一段死文字）', fixInfo.tag === 'BUTTON' && !!fixInfo.go, JSON.stringify(fixInfo));
+    await shot('02b-row-fix-rule.png');
+    await click('[data-testid="row-fix-rule"]');
+    await sleep(350);
+    const fixJump = await evaluate(`(() => {
+      const card = document.querySelector('[data-rule-type="number"]');
+      const active = document.activeElement;
+      return {
+        expanded: card?.classList.contains('open') || false,
+        inRule: !!card && !!active && card.contains(active),
+        flash: card?.classList.contains('flash') || false,
+      };
+    })()`);
+    check('UI', '点「去修规则」→ 展开并聚焦出问题的那条规则', fixJump.expanded && fixJump.inRule, JSON.stringify(fixJump));
+    // 删掉这条临时规则，后续预览回到两条规则的状态
+    await evaluate(`(() => {
+      const card = document.querySelector('[data-rule-type="number"]');
+      card?.querySelector('[data-testid="rule-delete"]')?.click();
+      return true;
+    })()`);
+    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 2`, '删掉临时编号规则');
+
+    // ---- 第二批①：折叠态直接写明这条规则在干什么 ----
+    const ruleSums = await evaluate(`[...document.querySelectorAll('[data-testid="rule-summary"]')].map((s) => ({
+      text: (s.textContent || '').trim(),
+      title: s.getAttribute('title') || '',
+      visible: s.getBoundingClientRect().width > 0,
+    }))`);
+    check(
+      'UI',
+      '规则卡折叠态就写明配置摘要（不必逐张展开才对得上号）',
+      ruleSums.length === 2 && ruleSums.every((s) => s.text.length > 0 && s.visible && s.title === s.text),
+      JSON.stringify(ruleSums),
+    );
+
+    // ---- 筛选命中数：边输边算，不再等失焦/回车才告诉你筛掉多少 ----
+    const rowsBeforeFilter = await countOf('.trow');
+    const includeBefore = await evaluate(`document.querySelector('[data-testid="include-pattern"]')?.value || ''`);
+    await setInput('[data-testid="include-pattern"]', '*.no-such-extension', 0);
+    await sleep(180);
+    const liveCount = await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="filter-count"]');
+      return {
+        text: (el?.textContent || '').replace(/\\s+/g, ' ').trim(),
+        bad: el?.classList.contains('bad') || false,
+        rows: document.querySelectorAll('.trow').length,
+      };
+    })()`);
+    check('UI', '输入筛选条件即显示命中数（无需失焦或回车）', /0\s*\/\s*\d+/.test(liveCount.text) && liveCount.bad, JSON.stringify(liveCount));
+    check('UI', '零命中不擅自清空列表（先给数字，再让用户决定）', liveCount.rows === rowsBeforeFilter, `${liveCount.rows} vs ${rowsBeforeFilter}`);
+    await shot('02c-filter-count.png');
+    await setInput('[data-testid="include-pattern"]', includeBefore, 0);
+    await sleep(120);
+
+    // ---- 位置列：截断的目录要靠悬停找回全文，并在原地给出「在资源管理器中显示」 ----
+    const locIdle = await evaluate(`(() => {
+      const cell = document.querySelector('.trow .location-cell');
+      const btn = cell?.querySelector('[data-testid="reveal-path"]');
+      const r = cell?.getBoundingClientRect();
+      const cs = btn ? getComputedStyle(btn) : null;
+      return {
+        full: cell?.getAttribute('data-full-path') || '',
+        title: cell?.getAttribute('title') || '',
+        hasBtn: !!btn,
+        aria: btn?.getAttribute('aria-label') || '',
+        opacity: cs?.opacity ?? '',
+        x: r ? Math.round(r.left + r.width / 2) : -1,
+        y: r ? Math.round(r.top + r.height / 2) : -1,
+      };
+    })()`);
+    check(
+      'UI',
+      '位置列悬停标题即完整路径（含文件名，不是截断的目录）',
+      /[\\/]/.test(locIdle.full) && locIdle.full === locIdle.title && locIdle.full.includes('.'),
+      JSON.stringify(locIdle),
+    );
+    check(
+      'UI',
+      '位置列带「在资源管理器中显示」入口，静止时不占视线',
+      locIdle.hasBtn && locIdle.aria.trim().length > 0 && locIdle.opacity === '0',
+      JSON.stringify(locIdle),
+    );
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: locIdle.x, y: locIdle.y, button: 'none', buttons: 0 });
+    await sleep(220);
+    const locHover = await evaluate(`(() => {
+      const b = document.querySelector('.trow .location-cell [data-testid="reveal-path"]');
+      const cs = b ? getComputedStyle(b) : null;
+      return { opacity: cs?.opacity ?? '', pe: cs?.pointerEvents ?? '', w: b ? Math.round(b.getBoundingClientRect().width) : -1 };
+    })()`);
+    check(
+      'UI',
+      '悬停那一行，位置入口浮出且可点',
+      locHover.opacity === '1' && locHover.pe === 'auto' && locHover.w > 0,
+      JSON.stringify(locHover),
+    );
+    await shot('02d-location-hover.png');
+    const revealCallsBefore = await evaluate(`(window.__E2E__.calls || []).filter((c) => c.cmd === 'reveal_path').length`);
+    await click('[data-testid="reveal-path"]');
+    await sleep(200);
+    const revealCallsAfter = await evaluate(`(window.__E2E__.calls || []).filter((c) => c.cmd === 'reveal_path').length`);
+    check('UI', '点位置入口确实调后端打开所在目录', revealCallsAfter === revealCallsBefore + 1, `${revealCallsBefore}→${revealCallsAfter}`);
+
+    // ---- 底栏「应用更名」两次点击即执行：不再借预览弹窗当确认 ----
+    await click('[data-testid="action-apply"]');
+    await waitFor(`document.querySelector('[data-testid="action-apply-confirm"]')`, '应用更名进入确认态');
+    const armedState = await evaluate(`(() => {
+      const confirm = document.querySelector('[data-testid="action-apply-confirm"]');
+      const commit = [...document.querySelectorAll('.actionbar .btns .btn-group')].pop();
+      return {
+        hint: document.querySelector('[data-testid="apply-arm-hint"]')?.textContent || '',
+        cancel: !!document.querySelector('[data-testid="action-apply-cancel"]'),
+        dialog: !!document.querySelector('[data-testid="preview-dialog"]'),
+        label: confirm?.textContent || '',
+        preview: !!document.querySelector('[data-testid="action-preview"]'),
+        commitIds: [...commit.querySelectorAll('button')].map((b) => b.dataset.testid || ''),
+        total: document.querySelectorAll('.actionbar .btns button').length,
+      };
+    })()`);
+    check(
+      'UI',
+      '应用更名第一次点击只上膛（出现确认按钮与提示，且不弹预览）',
+      !!armedState.hint.trim() && armedState.cancel && !armedState.dialog,
+      JSON.stringify(armedState),
+    );
+    check(
+      'UI',
+      '上膛时「取消」顶替「预览」槽位，底栏仍是 3 个按钮不左右跳',
+      armedState.preview === false
+        && armedState.commitIds.join(',') === 'action-apply-cancel,action-apply-confirm'
+        && armedState.total === 3,
+      JSON.stringify(armedState),
+    );
+    check('UI', '确认按钮写明将改名的数量', /\d/.test(armedState.label), armedState.label);
+    const nextArmed = await textOf('[data-testid="next-step"]');
+    check('UI', '「下一步」在上膛态不再复读「再点一次」，改讲 6 秒自动退回', /6/.test(nextArmed) && !nextArmed.includes('再点一次'), nextArmed);
+    await shot('03a-apply-armed.png');
+    await evaluate(`(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return true;
+    })()`);
+    await waitFor(`!document.querySelector('[data-testid="action-apply-confirm"]')`, 'Esc 退出确认态');
+    check(
+      'UI',
+      'Esc 撤销确认态，回到普通「应用更名」',
+      await evaluate(`!!document.querySelector('[data-testid="action-apply"]')`),
+    );
+
+    // ---- 底栏聚簇：历史一组、提交一组，中间分隔线；上膛时「预览」槽位换「取消」，按钮数不变 ----
+    const cluster = await evaluate(`(() => {
+      const btns = document.querySelector('.actionbar .btns');
+      const groups = [...btns.querySelectorAll('.btn-group')].map((g) => ({
+        label: g.getAttribute('aria-label') || '',
+        ids: [...g.querySelectorAll('button')].map((b) => b.dataset.testid || ''),
+      }));
+      return { groups, sep: !!btns.querySelector('.btn-sep'), total: btns.querySelectorAll('button').length };
+    })()`);
+    check(
+      'UI',
+      '底栏按「历史 / 提交」聚簇，两组之间有分隔线',
+      cluster.groups.length === 2
+        && cluster.groups[0].ids.join(',') === 'action-undo'
+        && cluster.groups[1].ids.join(',') === 'action-preview,action-apply'
+        && cluster.groups.every((g) => g.label.trim().length > 0)
+        && cluster.sep,
+      JSON.stringify(cluster),
+    );
+    check('UI', '底栏按钮总数收敛为 3（撤销 / 预览 / 应用）', cluster.total === 3, String(cluster.total));
 
     // 预览与策略
     await click('[data-testid="action-preview"]');
@@ -2019,7 +2250,7 @@ async function main() {
     const nameDraggable = await evaluate(`document.querySelector('.thead .th[data-col="name"]')?.getAttribute('draggable')`);
     check('UI', '名称列固定第一列且不可拖动', orderBefore.startsWith('name,') && nameDraggable === 'false', `${orderBefore}, draggable=${nameDraggable}`);
     await evaluate(`(() => {
-      const from = document.querySelector('.thead .th[data-col="status"]');
+      const from = document.querySelector('.thead .th[data-col="modified"]');
       const to = document.querySelector('.thead .th[data-col="location"]');
       const dt = new DataTransfer();
       from.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
@@ -2031,17 +2262,26 @@ async function main() {
     await sleep(250);
     const orderDragged = await evaluate(`[...document.querySelectorAll('.thead .th[data-col]')].map((el) => el.dataset.col).join(',')`);
     const storedOrder = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.columnOrder?.join(',')`);
-    check('UI', '拖动表头改变列顺序并持久化', orderDragged === 'name,status,location,size,modified,newName' && storedOrder === orderDragged, `${orderBefore} → ${orderDragged}`);
-    // 用列菜单的下移按钮把 status 逐位移回最后
-    await click('[data-testid="col-settings"]');
-    await waitFor(`document.querySelector('[data-testid="col-menu"]')`, '列菜单（恢复顺序）');
-    for (let i = 0; i < 4; i += 1) {
-      await evaluate(`document.querySelector('[data-testid="col-down-status"]')?.click()`);
-      await sleep(120);
-    }
+    check(
+      'UI',
+      '拖动表头改变列顺序并持久化',
+      orderDragged === 'name,newName,status,modified,location,size' && storedOrder === orderDragged,
+      `${orderBefore} → ${orderDragged}`,
+    );
+    // 再拖回原位：把「修改时间」拖到「大小」列的位置，顺序应与拖动前完全一致
+    await evaluate(`(() => {
+      const from = document.querySelector('.thead .th[data-col="modified"]');
+      const to = document.querySelector('.thead .th[data-col="size"]');
+      const dt = new DataTransfer();
+      from.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+      to.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      to.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      from.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
+      return true;
+    })()`);
+    await sleep(250);
     const orderRestored = await evaluate(`[...document.querySelectorAll('.thead .th[data-col]')].map((el) => el.dataset.col).join(',')`);
-    check('UI', '列菜单下移按钮可把列顺序还原', orderRestored === orderBefore, `${orderRestored}`);
-    await click('[data-testid="col-settings"]');
+    check('UI', '再次拖动可把列顺序还原（顺序与拖动前一致）', orderRestored === orderBefore, `${orderRestored}`);
 
     // ---- P1 第二梯队：时间属性（UI 层，mock 后端） ----
     // 入口已收进检查器，目标就是列表勾选：先确保 4 个文件都被勾选

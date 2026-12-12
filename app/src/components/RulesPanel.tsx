@@ -71,6 +71,36 @@ export function RulesPanel() {
   const [menuPos, setMenuPos] = useState<MenuPos | null>(null);
   const [activeItem, setActiveItem] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
+  const ruleFocus = useApp((s) => s.ruleFocus);
+  /** 外部定位请求的落地效果：卡片闪一下，告诉眼睛「就是这条」 */
+  const [flashId, setFlashId] = useState<string | null>(null);
+
+  /**
+   * 行内报错 / 检查器点了「去修规则」：滚到那条规则、把焦点送进它的输入框，并闪一下卡片。
+   * 面板可能刚被叫出来（浮层还在播入场），先等两帧再量位置。
+   */
+  useEffect(() => {
+    if (!ruleFocus) return undefined;
+    const id = useApp.getState().openRuleId;
+    if (!id) return undefined;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>(`[data-rule-id="${id}"]`);
+        if (!el) return;
+        el.scrollIntoView({ block: 'nearest' });
+        setFlashId(id);
+        const field = el.querySelector<HTMLElement>('input:not([type="checkbox"]), textarea, select');
+        field?.focus({ preventScroll: true });
+      });
+    });
+    const timer = window.setTimeout(() => setFlashId(null), 1400);
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+      window.clearTimeout(timer);
+    };
+  }, [ruleFocus]);
 
   const conflicts = useMemo(
     () => analyzeConflicts(rules, includePattern, excludePattern),
@@ -293,7 +323,7 @@ export function RulesPanel() {
       <div
         key={rule.id}
         ref={(el) => { rowRefs.current[index] = el; }}
-        className={`rule-card ${rule.enabled ? 'on' : ''} ${active ? 'active' : ''} ${open ? 'open' : ''}`}
+        className={`rule-card ${rule.enabled ? 'on' : ''} ${active ? 'active' : ''} ${open ? 'open' : ''}${flashId === rule.id ? ' flash' : ''}`}
         data-testid="rule-card"
         data-rule-id={rule.id}
         data-rule-type={rule.type}
@@ -348,6 +378,8 @@ export function RulesPanel() {
           <span className="rule-num">{index + 1}</span>
           <span className="rule-name">
             <b>{t(`ruleType.${rule.type}`)}</b>
+            {/* 折叠态也要能看出这条规则在干什么：以前只有类型名，必须逐张展开才对得上号 */}
+            <span className="rule-sum" data-testid="rule-summary" title={ruleSummary(rule)}>{ruleSummary(rule)}</span>
           </span>
           {hits.length > 0 && (
             <span

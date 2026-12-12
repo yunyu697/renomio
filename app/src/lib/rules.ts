@@ -177,6 +177,15 @@ export function ruleError(rule: Rule): string | null {
   }
 }
 
+/** 第一条「启用了但配置不合法」的规则。
+ * 行内报错要能落到具体一条上，只给文案不给归属，用户就只能自己在规则链里逐条翻。 */
+export function firstBrokenRule(rules: Rule[]): Rule | null {
+  for (const rule of rules) {
+    if (rule.enabled && ruleError(rule)) return rule;
+  }
+  return null;
+}
+
 function applyAdd(stem: string, rule: AddRule, vars: VarContext): string {
   if (rule.mode === 'pad') {
     const chars = toChars(stem);

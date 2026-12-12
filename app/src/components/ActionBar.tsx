@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { usePreview } from '../hooks/usePreview';
 import { displayBinding } from '../lib/shortcuts';
+import { firstBrokenRule } from '../lib/rules';
 import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import { Icon } from './Icon';
@@ -56,14 +57,23 @@ export function ActionBar() {
   const batches = useApp((s) => s.batches);
   const readonlySkip = useApp((s) => s.settings.readonlySkip);
   const shortcuts = useApp((s) => s.settings.shortcuts);
+  const applyPolicy = useApp((s) => s.applyPolicy);
+  const applyRows = useApp((s) => s.applyRows);
+  const cancelApply = useApp((s) => s.cancelApply);
   const preview = usePreview();
+  /**
+   * 「应用更名」两次点击即执行：第一次把按钮切换成确认态，第二次真正落盘。
+   * 不再借用预览弹窗当确认，避免「点了执行却弹出一个预览框」的落差。
+   */
+  const [armed, setArmed] = useState(false);
 
   const selected = entries.filter((e) => e.selected).length;
+  const rules = useApp((s) => s.rules);
+  const brokenRule = firstBrokenRule(rules);
   const canUndo = batches.some((b) => b.state === 'completed' || b.state === 'partial' || b.state === 'pending');
   const skippedReadonly = readonlySkip
     ? preview.rows.filter((r) => r.entry.selected && r.entry.readonly).length
     : 0;
-  const actionable = preview.counts.ready + preview.counts.warn + preview.counts.conflict;
 
   const statusText = scanning
     ? t('status.scanning')
@@ -73,12 +83,67 @@ export function ActionBar() {
         : t('status.executing')
       : t('status.ready');
 
+  /** 与 applyRows 内部同一套筛选口径：这里报的数量必须就是执行的数量 */
+  const candidates = preview.rows.filter(
+    (r) => r.entry.selected && r.newName !== r.entry.name && r.status !== 'invalid' && r.status !== 'off',
+  );
+  const candidateConflicts = candidates.filter((r) => r.status === 'conflict').length;
+  const armable = candidates.length > 0 && !applying;
+
+  /**
+   * 底栏不再只说一句「就绪」：按眼前状态直接告诉用户下一步做什么。
+   * 顺序就是优先级——先灭掉挡住执行的事（坏规则、冲突），再提示怎么往前走。
+   */
+  const nextStep = scanning || applying
+    ? null
+    : !entries.length
+      ? { tone: '', text: t('next.empty') }
+      : brokenRule
+        ? { tone: 'warn', text: t('next.brokenRule', { name: t(`ruleType.${brokenRule.type}`) }) }
+        : armed && candidates.length > 0
+          ? { tone: 'accent', text: t('next.armed') }
+          : candidateConflicts > 0
+            ? { tone: 'warn', text: t('next.conflict', { count: candidateConflicts }) }
+            : candidates.length > 0
+              ? { tone: 'accent', text: t('next.apply', { count: candidates.length }) }
+              : selected === 0
+                ? { tone: '', text: t('next.select') }
+                : !rules.length
+                  ? { tone: '', text: t('next.rules') }
+                  : { tone: '', text: t('next.noChange') };
+
+  // 确认态只活 6 秒：摆着不点就退回普通态，避免一次误点被记成已确认
+  useEffect(() => {
+    if (!armed) return undefined;
+    const timer = window.setTimeout(() => setArmed(false), 6000);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setArmed(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [armed]);
+
+  // 列表或结果变了（重扫、撤销、改名完成）就退出确认态：确认的必须是眼前这份计划
+  useEffect(() => {
+    setArmed(false);
+  }, [candidates.length, applying]);
+
   return (
     <div className="actionbar">
       <div className="selection">
         <span data-testid="status-selected">{t('status.selected', { count: selected })}</span>
         <span className="sep" />
-        <span className="state">{statusText}</span>
+        {nextStep ? (
+          <span className={`next-step${nextStep.tone ? ` ${nextStep.tone}` : ''}`} data-testid="next-step">
+            <Icon name={nextStep.tone === 'warn' ? 'alert' : 'info'} size={12} />
+            {nextStep.text}
+          </span>
+        ) : (
+          <span className="state">{statusText}</span>
+        )}
         <EdgeHint />
       </div>
       {preview.counts.conflict > 0 ? (
@@ -95,25 +160,64 @@ export function ActionBar() {
         <span style={{ fontSize: 11.5, color: 'var(--ds-color-text-2)' }}>{t('action.readonlySkip', { count: skippedReadonly })}</span>
       )}
       <div className="spacer" />
+      {/* 主操作区按「能做什么」聚簇：历史回退单独一组，提交（预览 → 应用）一组，中间一条分隔线。
+          上膛时提交组左边那格从「预览变更」换成「取消」——按钮数量不变，底栏不左右跳。 */}
       <div className="btns">
-        <button className="btn btn-soft" type="button" data-testid="action-undo" onClick={() => void undoLast()} disabled={!canUndo || undoBusy || applying}>
-          <Icon name="undo" />{t('action.undo')}
-          {shortcuts.undo && <span className="kbd">{displayBinding(shortcuts.undo)}</span>}
-        </button>
-        <button className="btn btn-outline" type="button" data-testid="action-preview" onClick={openPreview} disabled={!entries.length}>
-          <Icon name="eye" />{t('action.preview')}
-          {shortcuts.preview && <span className="kbd">{displayBinding(shortcuts.preview)}</span>}
-        </button>
-        <button
-          className="btn btn-primary"
-          type="button"
-          data-testid="action-apply"
-          onClick={openPreview}
-          disabled={!entries.length || !actionable || applying}
-          title={actionable ? t('action.applyHint') : t('action.applyDisabled')}
-        >
-          <Icon name="play" />{t('action.apply')}
-        </button>
+        {armed && !applying && (
+          <span className={`arm-hint${candidateConflicts > 0 ? ' warn' : ''}`} data-testid="apply-arm-hint">
+            <Icon name="info" size={12} />
+            {candidateConflicts > 0
+              ? t('action.armHintConflict', { count: candidates.length, conflict: candidateConflicts })
+              : t('action.armHint', { count: candidates.length })}
+          </span>
+        )}
+        <div className="btn-group" role="group" aria-label={t('action.groupHistory')}>
+          <button className="btn btn-soft" type="button" data-testid="action-undo" onClick={() => void undoLast()} disabled={!canUndo || undoBusy || applying}>
+            <Icon name="undo" />{t('action.undo')}
+            {shortcuts.undo && <span className="kbd">{displayBinding(shortcuts.undo)}</span>}
+          </button>
+        </div>
+        <span className="btn-sep" aria-hidden="true" />
+        <div className="btn-group" role="group" aria-label={t('action.groupCommit')}>
+          {armed && !applying ? (
+            <button className="btn btn-ghost" type="button" data-testid="action-apply-cancel" onClick={() => setArmed(false)}>
+              {t('action.armCancel')}
+            </button>
+          ) : (
+            <button className="btn btn-ghost" type="button" data-testid="action-preview" onClick={openPreview} disabled={!entries.length || applying}>
+              <Icon name="eye" />{t('action.preview')}
+              {shortcuts.preview && <span className="kbd">{displayBinding(shortcuts.preview)}</span>}
+            </button>
+          )}
+          {applying ? (
+            <button className="btn btn-ghost" type="button" data-testid="action-cancel-apply" onClick={() => void cancelApply()}>
+              <Icon name="ban" />{t('action.cancelApply')}
+            </button>
+          ) : armed ? (
+            <button
+              className={`btn btn-primary armed${candidateConflicts > 0 ? ' danger' : ''}`}
+              type="button"
+              data-testid="action-apply-confirm"
+              onClick={() => {
+                setArmed(false);
+                void applyRows(preview.rows, applyPolicy);
+              }}
+            >
+              <Icon name="play" />{t('action.applyConfirm', { count: candidates.length })}
+            </button>
+          ) : (
+            <button
+              className="btn btn-primary"
+              type="button"
+              data-testid="action-apply"
+              onClick={() => setArmed(true)}
+              disabled={!armable}
+              title={armable ? t('action.applyHint') : t('action.applyDisabled')}
+            >
+              <Icon name="play" />{t('action.apply')}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

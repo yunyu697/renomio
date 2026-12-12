@@ -164,6 +164,8 @@ interface AppState {
   entries: Entry[];
   rules: Rule[];
   openRuleId: string | null;
+  /** 递增计数：外部要求把规则面板定位到某条规则时 +1，面板据此滚过去并聚焦 */
+  ruleFocus: number;
   search: string;
   statusFilter: StatusFilter;
   includePattern: string;
@@ -304,12 +306,16 @@ interface AppState {
   toggleRule: (id: string) => void;
   clearRules: () => void;
   setOpenRule: (id: string | null) => void;
+  /** 选中并展开某条规则，同时通知规则面板滚动过去、聚焦输入框 */
+  focusRule: (id: string) => void;
   /** 展开/收起某条规则的编辑器，状态随设置持久化 */
   setRuleExpanded: (id: string, expanded: boolean) => void;
   /** 固定展开：钉住后规则链常驻分栏；取消固定则回到右缘浮层（离开后自动折叠） */
   setRulesPinned: (pinned: boolean) => void;
   /** 右缘入口的一次性提示已读 */
   dismissRulesEdgeHint: () => void;
+  /** 空列表三步上手卡关闭（持久化，不再出现） */
+  dismissOnboard: () => void;
   setLayoutNarrow: (narrow: boolean) => void;
   setLayout: (patch: Partial<LayoutState>) => void;
   /** 记住某个输入框填过的内容（空值忽略，重复提到最前，超限淘汰最旧） */
@@ -621,6 +627,7 @@ function normalizeSettings(raw: AppSettings): AppSettings {
       pinned: raw.ruleUi?.pinned ?? false,
     },
     rulesEdgeHintSeen: raw.rulesEdgeHintSeen ?? false,
+    onboardDismissed: raw.onboardDismissed ?? false,
   };
 }
 
@@ -633,6 +640,7 @@ export const useApp = create<AppState>((set, get) => ({
   entries: [],
   rules: [],
   openRuleId: null,
+  ruleFocus: 0,
   search: '',
   statusFilter: 'all',
   includePattern: '',
@@ -1373,6 +1381,19 @@ export const useApp = create<AppState>((set, get) => ({
     get().updateSettings({ ruleUi: get().settings.ruleUi });
   },
 
+  /**
+   * 从外部（行内报错、检查器）直接定位到某条规则：选中、展开，并递增 ruleFocus 通知
+   * 规则面板滚过去、把焦点送进这条规则的输入框。面板是否已挂载由调用方负责唤起。
+   */
+  focusRule: (id) => {
+    set((s) => ({
+      openRuleId: id,
+      ruleFocus: s.ruleFocus + 1,
+      settings: { ...s.settings, ruleUi: { ...s.settings.ruleUi, expanded: [id], openId: id } },
+    }));
+    get().updateSettings({ ruleUi: get().settings.ruleUi });
+  },
+
   setRuleExpanded: (id, expanded) => {
     set((s) => {
       const current = s.settings.ruleUi.expanded;
@@ -1396,6 +1417,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   dismissRulesEdgeHint: () => get().updateSettings({ rulesEdgeHintSeen: true }),
+  dismissOnboard: () => get().updateSettings({ onboardDismissed: true }),
 
   setLayoutNarrow: (narrow) => {
     set({ layoutNarrow: narrow });

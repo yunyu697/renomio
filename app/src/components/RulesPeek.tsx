@@ -26,8 +26,14 @@ const OPEN_DELAY_MS = 200;
 const CLOSE_DELAY_MS = 420;
 
 /** 供外部（全局快捷键）驱动的浮层控制：浮层没挂载时是空操作。 */
-export const rulesPeekControl: { toggle: (focus?: boolean) => void; close: () => void; isOpen: () => boolean } = {
+export const rulesPeekControl: {
+  toggle: (focus?: boolean) => void;
+  open: (focus?: boolean) => void;
+  close: () => void;
+  isOpen: () => boolean;
+} = {
   toggle: () => undefined,
+  open: () => undefined,
   close: () => undefined,
   isOpen: () => false,
 };
@@ -50,6 +56,22 @@ export function toggleRulesEntry(): void {
     return;
   }
   rulesPeekControl.toggle(true);
+}
+
+/**
+ * 从行内报错直接跳到出问题的那条规则：先把规则链叫出来，再交给面板滚过去、聚焦输入框。
+ * 三种挂载形态（常驻分栏 / 紧凑底部面板 / 右缘浮层）各走各的入口，避免只改一处。
+ */
+export function revealRule(id: string): void {
+  const s = useApp.getState();
+  s.focusRule(id);
+  if (s.settings.layout.view === 'compact' && !s.layoutNarrow) {
+    if (!s.settings.layout.compactOpen) s.setLayout({ compactOpen: true });
+    return;
+  }
+  // 钉住且不是窄窗时规则链是常驻分栏，本来就看得见
+  if (s.settings.ruleUi.pinned && !s.layoutNarrow) return;
+  rulesPeekControl.open();
 }
 
 /**
@@ -365,10 +387,14 @@ export function RulesPeek() {
       if (openRef.current) collapse();
       else expand(focus);
     };
+    rulesPeekControl.open = (focus = false) => {
+      if (!openRef.current) expand(focus);
+    };
     rulesPeekControl.close = collapse;
     rulesPeekControl.isOpen = () => openRef.current;
     return () => {
       rulesPeekControl.toggle = () => undefined;
+      rulesPeekControl.open = () => undefined;
       rulesPeekControl.close = () => undefined;
       rulesPeekControl.isOpen = () => false;
     };

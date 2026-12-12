@@ -156,6 +156,80 @@ body {
   display: flex; gap: var(--ds-space-role-control); margin-top: var(--ds-space-role-inline);
 }
 
+/* 首次上手三步：空列表不是「什么也没有」，而是把该做的三件事按顺序摆出来。
+   关掉后不再出现（settings.onboardDismissed 持久化）。 */
+
+.onboard-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-role-control);
+  margin: var(--ds-space-role-inline) 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 54ch;
+}
+
+.onboard-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-role-control);
+}
+
+.onboard-steps .step-n {
+  flex: 0 0 auto;
+  width: var(--ds-icon-lg);
+  height: var(--ds-icon-lg);
+  display: grid;
+  place-items: center;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+  font-size: var(--ds-font-size-11);
+  font-weight: var(--ds-font-weight-600);
+  line-height: 1;
+}
+
+.onboard-steps .step-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+  min-width: 0;
+}
+
+.onboard-steps .step-body b {
+  font-size: var(--ds-type-role-body);
+  font-weight: var(--ds-font-weight-600);
+  color: var(--ds-color-text);
+}
+
+.onboard-steps .step-body i {
+  font-style: normal;
+  font-size: var(--ds-type-role-caption);
+  color: var(--ds-color-text-2);
+}
+
+.empty-dismiss {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-top: var(--ds-space-role-inline);
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-type-role-caption);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.empty-dismiss:hover {
+  color: var(--ds-color-text-2);
+}
+
+.empty-dismiss:focus-visible {
+  outline: 2px solid var(--ds-color-accent);
+  outline-offset: 2px;
+  border-radius: var(--ds-radius-role-tag);
+}
+
 .no-rows {
   padding: var(--ds-space-role-region) var(--ds-space-role-block);
   text-align: left;

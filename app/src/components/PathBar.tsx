@@ -1,5 +1,6 @@
 import { useMemo, type KeyboardEvent } from 'react';
 import { parentPath } from '../lib/format';
+import { applyPatternFilter } from '../lib/patternFilter';
 import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import { Icon } from './Icon';
@@ -18,7 +19,28 @@ export function PathBar() {
   const includeHidden = useApp((s) => s.includeHidden);
   const setIncludeHidden = useApp((s) => s.setIncludeHidden);
   const applyCurrentFilter = useApp((s) => s.applyCurrentFilter);
+  const caseSensitive = useApp((s) => s.env.caseSensitive);
   const hasPattern = Boolean(includePattern.trim() || excludePattern.trim());
+
+  /**
+   * 通配符的命中数实时算给用户看：以前改完「保留/排除」看不出有没有生效，
+   * 列表里不符条件的文件还在，只能怪界面骗人。这里只做纯计算，不写回列表。
+   */
+  const outcome = useMemo(
+    () => applyPatternFilter(entries, includePattern, excludePattern, !caseSensitive, (e) => e.path),
+    [entries, includePattern, excludePattern, caseSensitive],
+  );
+  const noMatch = outcome.status === 'no-match';
+  const matchCount = outcome.status === 'applied' ? outcome.kept.length : noMatch ? 0 : entries.length;
+  const pendingRemoval = outcome.status === 'applied' ? outcome.removed : 0;
+
+  /**
+   * 离开输入框即重算：有条件、且确实会剔掉一些行时才动手。
+   * 一条都不命中（no-match）不自动落地——那种情况只把命中数标红，说明「你这条件筛不出东西」。
+   */
+  const applyOnLeave = () => {
+    if (pendingRemoval > 0) applyCurrentFilter();
+  };
 
   const rootLabel = useMemo(() => {
     if (!entries.length) return t('path.none');
@@ -61,6 +83,7 @@ export function PathBar() {
             autoComplete="off"
             spellCheck={false}
             onChange={(e) => setIncludePattern(e.target.value)}
+            onBlur={applyOnLeave}
             onKeyDown={(e) => keyInFilter(e, () => setIncludePattern(''))}
           />
           {includePattern && (
@@ -78,6 +101,7 @@ export function PathBar() {
             autoComplete="off"
             spellCheck={false}
             onChange={(e) => setExcludePattern(e.target.value)}
+            onBlur={applyOnLeave}
             onKeyDown={(e) => keyInFilter(e, () => setExcludePattern(''))}
           />
           {excludePattern && (
@@ -97,6 +121,15 @@ export function PathBar() {
           <Icon name="filter" size={12} />
           {t('path.applyFilter')}
         </button>
+        {hasPattern && (
+          <span
+            className={`filter-count${matchCount === 0 ? ' bad' : ''}${pendingRemoval > 0 ? ' pending' : ''}`}
+            data-testid="filter-count"
+            title={t('path.filterCountHint')}
+          >
+            {t('path.filterCount', { kept: matchCount, total: entries.length })}
+          </span>
+        )}
       </div>
       <div className="right">
         <span className="switch-row" title={t('path.recursiveHint')}>

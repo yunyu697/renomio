@@ -138,6 +138,8 @@ export interface AppSettings {
   migrationNoticeDismissed: boolean;
   /** 规则链入口移到右缘后的一次性提示已读（默认 false，只提示一次） */
   rulesEdgeHintSeen: boolean;
+  /** 空列表里的三步上手卡已关闭（默认 false；关掉后不再出现） */
+  onboardDismissed: boolean;
   /** 当前规则链（含执行顺序；随设置持久化，重启后顺序不变） */
   rules: Rule[];
   /** 规则栏折叠/展开状态 */

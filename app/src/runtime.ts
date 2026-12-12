@@ -37,11 +37,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
     newName: true,
     status: true,
   },
-  columnOrder: ['name', 'location', 'size', 'modified', 'newName', 'status'],
+  /** 默认按「判断一次改名要看什么」排：原名 → 新名 → 能否执行，位置/大小/时间排在后面 */
+  columnOrder: ['name', 'newName', 'status', 'location', 'size', 'modified'],
   columnWidths: {},
   listDensity: 'comfortable',
   migrationNoticeDismissed: false,
   rulesEdgeHintSeen: false,
+  onboardDismissed: false,
   rules: [],
   ruleUi: { expanded: [], openId: null, collapsed: false, pinned: false },
   layout: {

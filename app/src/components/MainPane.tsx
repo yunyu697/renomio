@@ -6,7 +6,7 @@ import { useRowDrag } from '../hooks/useRowDrag';
 import { useMarquee } from '../hooks/useMarquee';
 import { useListKeys } from '../hooks/useListKeys';
 import { formatSize, formatTime, baseName } from '../lib/format';
-import { fileKind } from '../lib/rules';
+import { fileKind, firstBrokenRule, ruleError } from '../lib/rules';
 import { fitColumnWidth, type FitSpec } from '../lib/columnFit';
 import { useTranslation } from '../i18n';
 import type { ColumnKey, Entry, PreviewRow, RowStatus } from '../lib/types';
@@ -18,6 +18,7 @@ import { Icon } from './Icon';
 import { Inspector } from './Inspector';
 import { ContextMenu } from './ContextMenu';
 import { LayoutSwitch } from './LayoutSwitch';
+import { revealRule } from './RulesPeek';
 
 interface ColumnDef {
   key: ColumnKey;
@@ -47,7 +48,14 @@ const COLUMN_DEFS: ColumnDef[] = [
 ];
 
 /** 窄窗时的列收敛：列顺序由用户决定，name 固定第一列；空间不足时从后往前收起。 */
-const COLUMN_ORDER_DEFAULT: ColumnKey[] = ['name', 'location', 'size', 'modified', 'newName', 'status'];
+/**
+ * 默认列顺序按「判断一次改名要看什么」排：原名 → 新名 → 能不能执行。
+ * 位置/大小/时间隔在中间会让眼睛横跨整屏对照，这三列放在判断链之后。
+ * 已经自己拖过列序的用户不受影响（savedColumnOrder 优先）。
+ */
+const COLUMN_ORDER_DEFAULT: ColumnKey[] = ['name', 'newName', 'status', 'location', 'size', 'modified'];
+/** 旧版的默认列序：与它完全一致说明用户从没拖过，直接按新默认排；动过的一律尊重原顺序。 */
+const COLUMN_ORDER_LEGACY: ColumnKey[] = ['name', 'location', 'size', 'modified', 'newName', 'status'];
 const COLUMN_MIN: Record<ColumnKey, number> = { name: 160, location: 120, size: 62, modified: 92, newName: 140, status: 90 };
 /** 未设置自定义宽度时的弹性模板：文本列走 fr，数值/时间列定宽。 */
 const COLUMN_FLEX: Record<ColumnKey, string> = {
@@ -139,6 +147,8 @@ export function MainPane() {
   const setSort = useApp((s) => s.setSort);
   const resetSort = useApp((s) => s.resetSort);
   const density = useApp((s) => s.settings.listDensity ?? 'comfortable');
+  const onboardDismissed = useApp((s) => s.settings.onboardDismissed ?? false);
+  const dismissOnboard = useApp((s) => s.dismissOnboard);
   const duplicates = useApp((s) => s.duplicates);
   const dupBusy = useApp((s) => s.dupBusy);
   const scanDuplicates = useApp((s) => s.scanDuplicates);
@@ -149,6 +159,13 @@ export function MainPane() {
   const closeInspector = useApp((s) => s.closeInspector);
   const preview = usePreview();
   const rows = useVisibleRows();
+  const rules = useApp((s) => s.rules);
+  /**
+   * 行内报错要能落到具体一条规则上：文案来自哪条规则，就点它跳到哪条。
+   * 这里只认「第一条启用了但配置不合法的规则」，与预览里 badTemplate 的来源是同一个判断。
+   */
+  const brokenRule = useMemo(() => firstBrokenRule(rules), [rules]);
+  const brokenRuleError = brokenRule ? ruleError(brokenRule) : null;
   const rowH = density === 'compact' ? ROW_H_COMPACT : ROW_H_COMFORTABLE;
   /** 列表行第二行：文件夹给类型，文件给大小 + 所在目录末级（设计稿的两行信息密度）。 */
   const rowSubline = (entry: Entry) => {
@@ -173,7 +190,11 @@ export function MainPane() {
   /** 补齐旧设置里没有列顺序的情况；name 永远第一列，列表才有可用语义。 */
   const columnOrder = useMemo(() => {
     const valid = new Set(COLUMN_DEFS.map((c) => c.key));
-    const incoming = (savedColumnOrder ?? COLUMN_ORDER_DEFAULT).filter((k) => valid.has(k));
+    // 与旧版默认完全一致 = 用户没动过列序，按新默认显示；变动过的一律保留用户自己的顺序
+    const untouched = !savedColumnOrder
+      || (savedColumnOrder.length === COLUMN_ORDER_LEGACY.length
+        && savedColumnOrder.every((k, i) => k === COLUMN_ORDER_LEGACY[i]));
+    const incoming = (untouched ? COLUMN_ORDER_DEFAULT : savedColumnOrder).filter((k) => valid.has(k));
     const rest = COLUMN_DEFS.map((c) => c.key).filter((k) => k !== 'name' && !incoming.includes(k));
     return ['name', ...incoming.filter((k) => k !== 'name'), ...rest] as ColumnKey[];
   }, [savedColumnOrder]);
@@ -880,8 +901,9 @@ export function MainPane() {
             <Icon name="layers" size={13} />
             <strong>{t('dup.title')}</strong>
             <span className="dup-sub">{t('dup.subtitle')}</span>
+            {/* 去重只从列表移除、不动磁盘，图标沿用「移除选中」的减号，不用垃圾桶 */}
             <button className="mini" type="button" data-testid="dup-dedupe" onClick={dedupeDuplicates}>
-              <Icon name="trash" size={12} />{t('dup.keepFirst')}
+              <Icon name="minus" size={12} />{t('dup.keepFirst')}
             </button>
             <button className="mini" type="button" data-testid="dup-close" onClick={clearDuplicates}>
               {t('dup.close')}
@@ -1019,6 +1041,31 @@ export function MainPane() {
             <div className="empty-state table-empty" data-testid="table-empty">
               <div className="empty-mark"><Icon name="folder-plus" size={30} /></div>
               <h3>{t('main.emptyTitle')}</h3>
+              {!onboardDismissed && (
+                <ol className="onboard-steps" data-testid="onboard-steps">
+                  <li>
+                    <span className="step-n">1</span>
+                    <span className="step-body">
+                      <b>{t('onboard.step1')}</b>
+                      <i>{t('onboard.step1Desc')}</i>
+                    </span>
+                  </li>
+                  <li>
+                    <span className="step-n">2</span>
+                    <span className="step-body">
+                      <b>{t('onboard.step2')}</b>
+                      <i>{t('onboard.step2Desc')}</i>
+                    </span>
+                  </li>
+                  <li>
+                    <span className="step-n">3</span>
+                    <span className="step-body">
+                      <b>{t('onboard.step3')}</b>
+                      <i>{t('onboard.step3Desc')}</i>
+                    </span>
+                  </li>
+                </ol>
+              )}
               <div className="empty-actions">
                 <button className="btn btn-primary" type="button" onClick={() => void chooseFiles()}>
                   <Icon name="file-plus" />{t('toolbar.addFiles')}
@@ -1032,6 +1079,11 @@ export function MainPane() {
                   </button>
                 )}
               </div>
+              {!onboardDismissed && (
+                <button className="empty-dismiss" type="button" data-testid="onboard-dismiss" onClick={dismissOnboard}>
+                  {t('onboard.dismiss')}
+                </button>
+              )}
             </div>
           )}
           {padTop > 0 && <div className="row-pad" style={{ height: padTop }} aria-hidden="true" />}
@@ -1139,9 +1191,24 @@ export function MainPane() {
                     );
                   }
                   if (key === 'location') {
+                    /* 目录列只放得下半截路径，鼠标停一下给全文；行悬停时右侧浮出「在资源管理器中显示」，
+                       不用再靠双击行去猜文件到底在哪。 */
                     return (
-                      <div className="cell mono location-cell" key={key}>
+                      <div className="cell mono location-cell" key={key} title={row.entry.path} data-full-path={row.entry.path}>
                         <span className="txt" style={{ color: 'var(--ds-color-text-2)' }}>{row.entry.parent}</span>
+                        <button
+                          className="loc-reveal"
+                          type="button"
+                          data-testid="reveal-path"
+                          title={t('row.revealInExplorer')}
+                          aria-label={t('row.revealInExplorer')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void reveal(row.entry.path);
+                          }}
+                        >
+                          <Icon name="folder" size={12} />
+                        </button>
                       </div>
                     );
                   }
@@ -1171,7 +1238,24 @@ export function MainPane() {
                         )}
                         {row.reasons.length > 0 &&
                           (row.status === 'conflict' || row.status === 'warn' || row.status === 'invalid') && (
-                          <span className={`row-sub ${row.status === 'warn' ? 'warn' : ''}`}>{row.reasons[0]}</span>
+                          brokenRule && brokenRuleError === row.reasons[0] ? (
+                            /* 规则写错了：光说「表达式必须包含 <#>」没用，直接把用户送到那条规则上 */
+                            <button
+                              className="row-sub row-sub-fix"
+                              type="button"
+                              data-testid="row-fix-rule"
+                              title={t('row.fixRuleHint')}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                revealRule(brokenRule.id);
+                              }}
+                            >
+                              <span className="row-sub-text">{row.reasons[0]}</span>
+                              <span className="row-sub-go">{t('row.fixRule')}</span>
+                            </button>
+                          ) : (
+                            <span className={`row-sub ${row.status === 'warn' ? 'warn' : ''}`}>{row.reasons[0]}</span>
+                          )
                         )}
                       </div>
                     );
