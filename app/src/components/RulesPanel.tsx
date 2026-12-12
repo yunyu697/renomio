@@ -63,8 +63,6 @@ export function RulesPanel() {
   const dragOver = useRef<number | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
   const panelRef = useRef<HTMLElement | null>(null);
-  /** 规则卡片列数：侧栏拉到阈值宽度后改排两列，阅读顺序仍是「从上到下、先左后右」 */
-  const [cols, setCols] = useState(1);
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -138,23 +136,8 @@ export function RulesPanel() {
     if (selectedIndex < 0) setOpenRule(rules[0].id);
   }, [rules, selectedIndex, setOpenRule]);
 
-  // 列数只看面板自身的真实宽度：阈值来自样式令牌 --rules-cols-min（数值源 design/rules-cols.tokens.json），
-  // 组件里不写死像素。上下分栏/紧凑视图本来就是横向平铺（卡片自动换行），不参与两列判定。
-  useLayoutEffect(() => {
-    const el = panelRef.current;
-    if (!el) return;
-    const sideDocked = layoutView === 'files-left' || layoutView === 'rules-left';
-    const measure = () => {
-      const min = parseFloat(getComputedStyle(el).getPropertyValue('--rules-cols-min')) || 560;
-      const width = el.getBoundingClientRect().width;
-      setCols(sideDocked && width >= min - 0.5 ? 2 : 1);
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [layoutView]);
+  // 规则链侧栏的宽度固定（皮肤默认 306～320），卡片就是一条纵向流；
+  // 上下分栏 / 紧凑视图里由 CSS 让卡片横向平铺换行，组件不再判断列数。
 
   const toggleOpen = (id: string) => {
     if (expandedId === id) {
@@ -303,15 +286,6 @@ export function RulesPanel() {
   };
 
   const indexById = useMemo(() => new Map(rules.map((rule, i) => [rule.id, i])), [rules]);
-  /**
-   * 两列把同一条链按「先上后下、再左后右」切成两段（第一列放前一半），序号仍取全局下标，
-   * 拖拽/Alt+方向键/方向键换焦点都还是数组下标语义，布局不参与排序。
-   */
-  const columnCount = cols === 2 && rules.length > 1 ? 2 : 1;
-  const perColumn = columnCount === 2 ? Math.ceil(rules.length / 2) : rules.length;
-  const columnLists = columnCount === 2
-    ? [rules.slice(0, perColumn), rules.slice(perColumn)]
-    : [rules];
 
   const renderCard = (rule: Rule, index: number) => {
     const active = openRuleId === rule.id;
@@ -451,7 +425,6 @@ export function RulesPanel() {
       className={`rules${dockedPin ? ' pinned' : ''}`}
       data-testid="rules-module"
       data-pinned={dockedPin ? 'true' : 'false'}
-      data-cols={String(columnCount)}
     >
       <div className="panel-head">
         <div className="panel-title">{t('rules.title')} <span className="n">{rules.length}</span></div>
@@ -556,7 +529,7 @@ export function RulesPanel() {
           </div>
         )}
 
-        <div className="rule-list" data-testid="rule-list" data-cols={String(columnCount)}>
+        <div className="rule-list" data-testid="rule-list">
           {rules.length === 0 && (
             <div className="rules-empty">
               <Icon name="bolt" size={22} />
@@ -564,13 +537,7 @@ export function RulesPanel() {
             </div>
           )}
 
-          {columnCount === 2
-            ? columnLists.map((list, ci) => (
-              <div className="rule-col" data-testid="rule-col" key={`rule-col-${ci}`}>
-                {list.map((rule) => renderCard(rule, indexById.get(rule.id) ?? 0))}
-              </div>
-            ))
-            : rules.map((rule) => renderCard(rule, indexById.get(rule.id) ?? 0))}
+          {rules.map((rule) => renderCard(rule, indexById.get(rule.id) ?? 0))}
         </div>
       </div>
 

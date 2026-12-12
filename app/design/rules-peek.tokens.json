@@ -89,7 +89,7 @@
       "展开态 ::before：宽 global.lineWidth、left −lineOffsetX（0 = 与面板左缘齐平，压住面板自己的 1px 描边；不得为负值，否则描边露成白边）、实色强调、竖向 mask 取 lineMaskStops",
       "展开态 ::after：宽 global.fadeWidth、left −fadeOffsetX、右端必须接在竖线上（fadeOffsetX = fadeWidth，−fadeOffsetX + fadeWidth = −lineOffsetX，中间不留背景缝）、横向取 fadeStops/fadeStopPositions、竖向取 fadeMaskStops",
       "光带不进入面板内侧：::after 的 left 必须为负值，且 ::before/::after 竖向 top/bottom 都等于面板圆角半径",
-      "窄窗（<1280）与紧凑视图里面板不得出现「固定展开」按钮；宽窗未固定时必须出现"
+      "窄窗（<1150）与紧凑视图里面板不得出现「固定展开」按钮；宽窗未固定时必须出现"
     ]
   }
 }

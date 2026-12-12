@@ -938,8 +938,8 @@ html[data-theme="dark"] .brand-mark {
 
 .panes[data-view="files-left"] > .rules,
 .panes[data-view="rules-left"] > .rules {
-  flex-basis: var(--rules-side, 320px);
-  width: var(--rules-side, 320px);
+  flex-basis: var(--rules-w, 312px);
+  width: var(--rules-w, 312px);
 }
 
 .panes[data-view="rules-left"] > .rules {
@@ -990,6 +990,25 @@ html[data-theme="dark"] .brand-mark {
   width: auto;
   height: 40px;
   border: 0;
+}
+
+/* 左右分栏的分界线：宽度不可调，所以只是一条静态 1px 线（7px 槽里居中），不响应指针也不可聚焦。 */
+
+.pane-divider {
+  flex: 0 0 7px;
+  align-self: stretch;
+  position: relative;
+}
+
+.pane-divider::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--ds-color-line);
 }
 
 /* 分隔条：布局的基础能力，非紧凑视图始终可拖动；视觉上始终是 1px 线，不占布局宽度 */
@@ -1998,9 +2017,6 @@ html[data-theme="dark"] .brand-mark {
   /* flex 项默认 min-width:auto 会按内容最小宽把分栏顶宽（Material 306px 档被顶到 307），
      分隔条设的宽度就成了建议值。这里交回声明宽度，内容超出的 1px 由 overflow 裁掉。 */
   min-width: 0;
-  /* 两列阈值与列间距：数值源 design/rules-cols.tokens.json，组件与 E2E 都读这里，不写死像素 */
-  --rules-cols-min: 560px;
-  --rules-cols-gap: 12px;
 }
 
 
@@ -2294,24 +2310,8 @@ html[data-theme="dark"] .brand-mark {
   background: transparent;
 }
 
-/* 侧栏拉宽到阈值后：同一条链排成两列，先自上而下、再自左向右。
-   两列是两个独立的纵向流（不是 multicol），展开的卡片只在自己那一列里长高，
-   不会把另一列挤歪，也不会在同一列中间被分页切断。
-   选择器带 .rules 前缀：三皮肤的 .rule-list 覆盖层会给 gap 垫卡片间距，两列时必须以栏间距为准。 */
-
-.rules .rule-list[data-cols="2"] {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: var(--rules-cols-gap);
-}
-
-.rule-col {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ds-space-3);
-}
+/* 侧栏是固定窄宽（306～320），规则卡片只有一条纵向流；宽而矮的上下分栏里
+   由下面的规则让卡片横向平铺换行。 */
 
 /* 上下分栏 / 底部面板：规则链改为横向平铺——冲突汇总立左栏，规则卡片沿宽度铺开；
    之前这类宽而矮的区域把规则压成一列，可视条目太少 */
@@ -4672,11 +4672,9 @@ body.marquee-active * {
 
 :root {
   --actionbar: 52px;
-  /* 规则链侧栏只有两档宽度：窄档=各皮肤规范的默认宽度（三皮肤各自覆盖 --rules-w-narrow），
-     宽档与两列阈值同值。放在根上让布局层也能读，拖动不产生中间值，位移越过 --rules-switch 整块换档。 */
-  --rules-w-narrow: 312px;
-  --rules-w-wide: 560px;
-  --rules-switch: 24px;
+  /* 规则链侧栏的宽度是固定的，就是各皮肤规范给的默认宽度（三皮肤各自覆盖 --rules-w）；
+     左右分栏不再有拖动与两档，只有上下分栏的高度可调。 */
+  --rules-w: 312px;
 }
 
 .toolbar .tb-group {

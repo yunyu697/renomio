@@ -10,8 +10,8 @@ html[data-ui="fluent"] {
   --fluent-chrome-pathbar: #f7f7f7;
   --fluent-chrome-rules: #fafafa;
   --fluent-chrome-actionbar: #f3f3f3;
-  /* 窄档取 Fluent 2 规则栏默认 320（4/8 栅格上的一步）；宽档沿用根上的两列阈值 */
-  --rules-w-narrow: 320px;
+  /* 规则链栏宽取 Fluent 2 默认 320（4/8 栅格上的一步），左右分栏固定用这个值（不可拖） */
+  --rules-w: 320px;
   /* 弹窗角色：kit = Fluent 2 Design Toolkit，组件 Dialog（SYMBOL「Size=600px, Layout=Text」600×148）：
      圆角 8；投影 0/32/64 .24 + 0/0/8 .20；表面 #ffffff（Header 层无填充，头部与容器同色）。 */
   --ds-radius-role-dialog: 8px;
@@ -207,11 +207,11 @@ html[data-ui="fluent"] .panes[data-view="files-left"] {
   gap: 0;
 }
 
-html[data-ui="fluent"] .panes[data-view="files-left"] > .splitter {
+html[data-ui="fluent"] .panes[data-view="files-left"] > .pane-divider {
   z-index: 3;
 }
 
-html[data-ui="fluent"] .panes[data-view="files-left"] > .splitter::before {
+html[data-ui="fluent"] .panes[data-view="files-left"] > .pane-divider::before {
   left: 0;
   transform: none;
 }
@@ -236,7 +236,6 @@ html[data-ui="fluent"] .rules {
   align-self: start;
   max-height: 100%;
   /* Fluent 2：4/8/12/16 栅格上取 8 —— 与卡片间距同为 1 个栅格步，栏与栏靠描边分隔，不加宽沟 */
-  --rules-cols-gap: 8px;
 }
 
 html[data-ui="fluent"] .rules.collapsed {

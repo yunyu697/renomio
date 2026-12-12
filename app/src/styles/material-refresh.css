@@ -5,8 +5,8 @@
 html[data-ui="material"] {
   --font: "Roboto", "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC",
     "Microsoft YaHei UI", "PingFang SC", sans-serif;
-  /* 窄档取 M3 规则栏默认 306（4dp 栅格上的一步）；宽档沿用根上的两列阈值 */
-  --rules-w-narrow: 306px;
+  /* 规则链栏宽取 M3 默认 306（4dp 栅格上的一步），左右分栏固定用这个值（不可拖） */
+  --rules-w: 306px;
 }
 
 /* M3 中性色固定为设计稿的 tonal surface：
@@ -242,8 +242,9 @@ html[data-ui="material"] .list-head {
   border-radius: 20px 20px 0 0;
 }
 
-html[data-ui="material"] .splitter {
-  background: transparent;
+html[data-ui="material"] .pane-divider {
+  flex: 0 0 32px;
+  margin: 16px 0;
 }
 
 /* 列表与规则链共用 32px 分隔槽：线两侧各 16px（M3 4dp 网格），且线顶底与两张卡片对齐。
@@ -254,7 +255,7 @@ html[data-ui="material"] .panes[data-view="files-left"]:has(> .rules) > .main {
   padding-right: 0;
 }
 
-html[data-ui="material"] .panes[data-view="files-left"] > .splitter {
+html[data-ui="material"] .panes[data-view="files-left"] > .pane-divider {
   flex: 0 0 32px;
   margin: 16px 0;
 }
@@ -267,7 +268,6 @@ html[data-ui="material"] .rules {
   overflow: hidden;
   box-shadow: 0 2px 10px color-mix(in srgb, var(--ds-color-text) 10%, transparent);
   /* M3：栏间距与窗口内衬同为 16，两列读作两张等宽的 surface，而非一张卡里的一堆行 */
-  --rules-cols-gap: 16px;
 }
 
 @media (min-width: 1221px) {
@@ -642,7 +642,7 @@ html[data-ui="material"] .toolbar .tb-io {
   display: none;
 }
 
-/* 规则链宽度由布局分隔条统一控制，三套规范共用 --rules-side / --rules-stack，不再写死设计稿宽度。 */
+/* 左右分栏的规则链宽度固定取皮肤默认值（--rules-w），不再由分隔条控制；上下分栏仍用 --rules-stack。 */
 
 /* 收起时不保留 320px 空列 */
 html[data-ui="material"] .panes[data-view="files-left"] > .rules.collapsed {

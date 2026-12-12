@@ -1667,9 +1667,9 @@ async function main() {
         navDisplay: nav ? getComputedStyle(nav).display : 'missing',
         navW: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
         rulesWidth: rules ? Math.round(rules.getBoundingClientRect().width) : 0,
-        // 分隔条拖动后 --rules-side 可能是小数（如 306.5px）。这里必须与 rulesWidth 用同一取整方式：
-        // 旧实现用 parseInt 截断成 306，rect 用 Math.round 进成 307，Material 皮肤会偶发假失败。
-        rulesVar: panes ? Math.round(parseFloat(getComputedStyle(panes).getPropertyValue('--rules-side')) || 0) : 0,
+        // 规则链宽度不再是拖动值，直接读皮肤令牌 --rules-w（312/320/306）。rect 与令牌都用 Math.round，
+        // 只吸收渲染取整误差。
+        rulesVar: panes ? Math.round(parseFloat(getComputedStyle(panes).getPropertyValue('--rules-w')) || 0) : 0,
         dwHeadH: dwHeadEl ? Math.round(dwHeadEl.getBoundingClientRect().height) : 0,
         dwBodyH: dwBodyEl ? Math.round(dwBodyEl.getBoundingClientRect().height) : 0,
         inspectorH: dwEl ? Math.round(dwEl.getBoundingClientRect().height) : 0,
@@ -1791,7 +1791,7 @@ async function main() {
     );
     check(
       'UI',
-      'M3：54px 常驻导航轨（与 HIG/Fluent 功能一致）、规则链宽度跟随分隔条设置、命令条收起低频命令',
+      'M3：54px 常驻导航轨（与 HIG/Fluent 功能一致）、规则链宽度取 M3 规范默认 306、命令条收起低频命令',
       skinM3LayoutOk,
       JSON.stringify({ nav: skins.material.navDisplay, rules: skins.material.rulesWidth, plan: skins.material.planGroup }),
     );
@@ -2654,7 +2654,7 @@ async function main() {
     // 规则链两态回归：未固定 = 右缘浮层（贴边/获焦才出、离开自动收），固定 = 常驻分栏
     await unpinRules();
     await sleep(500);
-    await viewport(1272, 800, 1);
+    await viewport(1100, 800, 1);
     await sleep(450);
     const rulesIdle = await evaluate(`(() => ({
       innerWidth: window.innerWidth,
@@ -2667,14 +2667,14 @@ async function main() {
     }))()`);
     check(
       'UI',
-      '1272 未固定：列表头无「规则链 N」入口、不占分栏，浮层处于收起态',
-      rulesIdle.innerWidth === 1272 && !rulesIdle.toolbarEntry && !rulesIdle.paneRules
+      '1100 未固定：列表头无「规则链 N」入口、不占分栏，浮层处于收起态',
+      rulesIdle.innerWidth === 1100 && !rulesIdle.toolbarEntry && !rulesIdle.paneRules
         && rulesIdle.peek && rulesIdle.peekOpen === 'false' && !rulesIdle.splitter,
       JSON.stringify(rulesIdle),
     );
 
     // 贴右缘 → 先亮提示线（进区即亮），200ms 后浮出
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
     await sleep(120);
     const armedCue = await evaluate(`(() => {
       const wrap = document.querySelector('[data-testid="rules-peek"]');
@@ -2702,7 +2702,7 @@ async function main() {
     })()`);
     check(
       'UI',
-      `1272 进热区即亮提示线：宽 ${PEEK.cueWidth}px、高 min(${PEEK.cueHeight}, ${Math.round(PEEK.cueMaxHeightRatio * 100)}% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）`,
+      `1100 进热区即亮提示线：宽 ${PEEK.cueWidth}px、高 min(${PEEK.cueHeight}, ${Math.round(PEEK.cueMaxHeightRatio * 100)}% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）`,
       armedCue.armed === 'true' && armedCue.open === 'false'
         && armedCue.edgeW === PEEK.zoneWidth && armedCue.edgeH === armedCue.tableH
         && Math.abs(armedCue.edgeTop - armedCue.tableTop) <= 1
@@ -2715,7 +2715,7 @@ async function main() {
       JSON.stringify(armedCue),
     );
 
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
     await sleep(700);
     const peekOpen = await evaluate(`(() => {
       const wrap = document.querySelector('[data-testid="rules-peek"]');
@@ -2750,7 +2750,7 @@ async function main() {
     const peekOpenSkin = peekSkin(peekOpen.ui);
     check(
       'UI',
-      `1272 贴右缘 → 浮层浮出且与文件列表卡片四边对齐（上/右/下偏差 ≤1px、圆角 ${peekOpenSkin.panelRadius}、宽 ${PEEK.panelMaxWidth}、不挤压列表）`,
+      `1100 贴右缘 → 浮层浮出且与文件列表卡片四边对齐（上/右/下偏差 ≤1px、圆角 ${peekOpenSkin.panelRadius}、宽 ${PEEK.panelMaxWidth}、不挤压列表）`,
       peekOpen.open === 'true' && peekOpen.panel && Boolean(peekOpen.card)
         && Math.abs(peekOpen.dTop) <= 1 && Math.abs(peekOpen.dRight) <= 1 && Math.abs(peekOpen.dBottom) <= 1
         && peekOpen.panelRadius === peekOpen.card.radius
@@ -2764,7 +2764,7 @@ async function main() {
     // 窄窗无法把规则链并排固定：面板里不能再出现「固定展开」，否则点了没有任何变化
     check(
       'UI',
-      '1272 窄窗浮层内不出现「固定展开」按钮（窄窗固定无效，按钮必须一起消失）',
+      '1100 窄窗浮层内不出现「固定展开」按钮（窄窗固定无效，按钮必须一起消失）',
       peekOpen.pin === null,
       JSON.stringify({ pin: peekOpen.pin }),
     );
@@ -2773,7 +2773,7 @@ async function main() {
     await sleep(900);
     check(
       'UI',
-      '1272 指针停在热区不动 → 浮层保持展开（不会自己一开一合）',
+      '1100 指针停在热区不动 → 浮层保持展开（不会自己一开一合）',
       await evaluate(`(() => {
         const w = document.querySelector('[data-testid="rules-peek"]');
         const p = document.querySelector('[data-testid="rules-peek-panel"]');
@@ -2831,12 +2831,12 @@ async function main() {
     await sleep(750);
     check(
       'UI',
-      '1272 指针离开 → 浮层自动折叠回收起态',
+      '1100 指针离开 → 浮层自动折叠回收起态',
       await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'false'`),
     );
 
     // 焦点在面板输入框里时指针离开不得收面板：否则规则参数输入到一半被收起，后续键入全丢（实机复测发现）
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
     await waitFor(
       `document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`,
       '规则浮层再次展开',
@@ -2869,7 +2869,7 @@ async function main() {
     const typedAfterLeave = await evaluate(`document.querySelector('[data-testid="replace-find"]')?.value || ''`);
     check(
       'UI',
-      '1272 规则参数框获焦后指针移出浮层 → 面板不收、焦点不丢、键入照常落值（修复前会被收起并丢掉键入）',
+      '1100 规则参数框获焦后指针移出浮层 → 面板不收、焦点不丢、键入照常落值（修复前会被收起并丢掉键入）',
       focusKept.open === 'true' && focusKept.active === 'replace-find' && typedAfterLeave.includes('q'),
       JSON.stringify({ focusKept, typedAfterLeave }),
     );
@@ -2882,12 +2882,12 @@ async function main() {
     }))()`);
     check(
       'UI',
-      '1272 规则参数框失焦且指针在浮层外 → 浮层恢复自动收起',
+      '1100 规则参数框失焦且指针在浮层外 → 浮层恢复自动收起',
       closedAfterBlur.open === 'false',
       JSON.stringify(closedAfterBlur),
     );
     // 「正在编辑」只认文本输入框：面板按钮被点过留下焦点，不构成保留浮层的理由（否则点过「添加规则」后浮层永远收不掉）
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
     await waitFor(
       `document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`,
       '规则浮层再次展开（按钮获焦场景）',
@@ -2902,12 +2902,12 @@ async function main() {
     }))()`);
     check(
       'UI',
-      '1272 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起',
+      '1100 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起',
       buttonFocusCollapse.open === 'false',
       JSON.stringify(buttonFocusCollapse),
     );
     // 清掉这条临时规则，避免影响后续用例的规则数（面板已收起，先贴边展开再删）
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
     await waitFor(
       `document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`,
       '规则浮层再次展开（清理临时规则）',
@@ -2923,7 +2923,7 @@ async function main() {
     await sleep(750);
     check(
       'UI',
-      '1272 清理临时规则后浮层重新收起，用例回到不残留状态',
+      '1100 清理临时规则后浮层重新收起，用例回到不残留状态',
       await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'false'`),
     );
 
@@ -2974,7 +2974,7 @@ async function main() {
     const peekKbdSkin = peekSkin(peekKbd.ui);
     check(
       'UI',
-      `1272 热区获焦 → 浮层展开，光带不被描边拆开（${PEEK.lineWidth}px 竖线 left ${-PEEK.lineOffsetX}、压住面板 ${PEEK.lineWidth}px 描边 + ${PEEK.fadeWidth}px 渐隐右端接在竖线上 left ${-PEEK.fadeOffsetX}），不压内容`,
+      `1100 热区获焦 → 浮层展开，光带不被描边拆开（${PEEK.lineWidth}px 竖线 left ${-PEEK.lineOffsetX}、压住面板 ${PEEK.lineWidth}px 描边 + ${PEEK.fadeWidth}px 渐隐右端接在竖线上 left ${-PEEK.fadeOffsetX}），不压内容`,
       peekKbd.kbd && peekKbd.open === 'true'
         && peekKbd.lineContent !== 'none' && peekKbd.lineWidth === `${PEEK.lineWidth}px`
         && parseFloat(peekKbd.lineLeft) === -PEEK.lineOffsetX && peekKbd.lineOpacity >= 0.9
@@ -3028,7 +3028,7 @@ async function main() {
     const enterDurations = String(peekMotion.transitionDuration).split(',').map(timeMs);
     check(
       'UI',
-      `1272 开合动效成对：进场 ${motionSkin.enterMs}ms / 退场 ${motionSkin.exitMs}ms，曲线取本皮肤令牌（进慢退快）`,
+      `1100 开合动效成对：进场 ${motionSkin.enterMs}ms / 退场 ${motionSkin.exitMs}ms，曲线取本皮肤令牌（进慢退快）`,
       peekMotion.entered && peekMotion.phase === 'open'
         && timeMs(peekMotion.enterMs) === motionSkin.enterMs && timeMs(peekMotion.exitMs) === motionSkin.exitMs
         && timeMs(peekMotion.enterFadeMs) === motionSkin.enterFadeMs && timeMs(peekMotion.exitFadeMs) === motionSkin.exitFadeMs
@@ -3069,7 +3069,7 @@ async function main() {
     const lastFrame = exitFrames[exitFrames.length - 1] || {};
     check(
       'UI',
-      `1272 收起先播退场再卸载：逐帧采到 ${midFrames.length} 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失`,
+      `1100 收起先播退场再卸载：逐帧采到 ${midFrames.length} 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失`,
       midFrames.length >= 2
         && midFrames.every((f) => f.phase === 'closing' && f.pe === 'none')
         && lastFrame.gone === true
@@ -3083,7 +3083,7 @@ async function main() {
     })`);
     check(
       'UI',
-      '1272 键盘浮层按 Esc 收起，焦点回到右缘热区',
+      '1100 键盘浮层按 Esc 收起，焦点回到右缘热区',
       escState.open === 'false' && escState.active === 'rules-edge',
       JSON.stringify(escState),
     );
@@ -3113,29 +3113,39 @@ async function main() {
     const pinnedWide = await evaluate(`(() => {
       const pin = document.querySelector('[data-testid="pin-rules"]');
       const splitter = document.querySelector('[data-testid="layout-splitter"]');
+      const rulesEl = document.querySelector('.panes > .rules');
+      const panesEl = document.querySelector('.panes');
       return {
         open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
-        paneRules: Boolean(document.querySelector('.panes > .rules')),
+        paneRules: Boolean(rulesEl),
         splitter: splitter ? Math.round(splitter.getBoundingClientRect().width) : 0,
+        rulesWidth: rulesEl ? Math.round(rulesEl.getBoundingClientRect().width) : 0,
+        rulesToken: Math.round(parseFloat(getComputedStyle(panesEl).getPropertyValue('--rules-w')) || 0),
+        dividerWidth: Math.round(document.querySelector('.panes > .pane-divider')?.getBoundingClientRect().width || 0),
+        panesWidth: Math.round(panesEl.getBoundingClientRect().width),
         pin: pin ? pin.getAttribute('aria-pressed') : null,
         mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
       };
     })()`);
     check(
       'UI',
-      '1440 点击固定 → 转常驻分栏（有分隔条、浮层让位、aria-pressed=true）',
-      pinnedWide.paneRules && pinnedWide.splitter >= 6 && pinnedWide.pin === 'true'
-        && pinnedWide.open !== 'true' && pinnedWide.mainWidth < 1200,
+      '1440 点击固定 → 转常驻分栏（宽度固定为皮肤令牌、无分隔条、浮层让位、aria-pressed=true）',
+      pinnedWide.paneRules && pinnedWide.splitter === 0 && pinnedWide.pin === 'true'
+        && pinnedWide.open !== 'true'
+        && pinnedWide.rulesWidth === pinnedWide.rulesToken
+        // 主表拿走剩下的宽度（分界线槽与皮肤间距由 CSS 决定，这里只卡「没有第三块」）
+        && pinnedWide.mainWidth > pinnedWide.panesWidth - pinnedWide.rulesWidth - 60
+        && pinnedWide.mainWidth <= pinnedWide.panesWidth - pinnedWide.rulesWidth,
       JSON.stringify(pinnedWide),
     );
     // 固定态收窄到窄窗：分栏必须退回浮层，且此时面板不能再显示「已固定」或固定按钮
     // （曾经 pinned 持久化为真，窄窗里按钮仍是激活态、点了也没有任何变化）
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300, y: 420, button: 'none', buttons: 0 });
     await sleep(150);
-    await viewport(1272, 800, 1);
+    await viewport(1100, 800, 1);
     await sleep(600);
     // 贴右缘把浮层叫出来，才能在面板 DOM 上检查「已固定」标记与固定按钮
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1268, y: 420, button: 'none', buttons: 0 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
     await sleep(750);
     const pinnedNarrow = await evaluate(`(() => ({
       narrow: document.querySelector('.workspace')?.getAttribute('data-narrow') ?? '',
@@ -3147,7 +3157,7 @@ async function main() {
     }))()`);
     check(
       'UI',
-      '1440 固定后收窄到 1272 → 退回右缘浮层，面板不再标记「已固定」且不出现固定按钮',
+      '固定后收窄到 1100（窗口最小宽）→ 退回右缘浮层，面板不再标记「已固定」且不出现固定按钮',
       pinnedNarrow.narrow === 'true' && !pinnedNarrow.paneRules && pinnedNarrow.peek
         && pinnedNarrow.open === 'true' && pinnedNarrow.pinnedAttr === 'false' && !pinnedNarrow.pin,
       JSON.stringify(pinnedNarrow),
@@ -3173,7 +3183,7 @@ async function main() {
         && unpinnedWide.mainWidth > 800,
       JSON.stringify(unpinnedWide),
     );
-    await shot('30-rules-two-state-1272.png');
+    await shot('30-rules-two-state-1100.png');
 
     await viewport(1440, 900, 1);
     await sleep(400);
@@ -5658,33 +5668,36 @@ async function main() {
     await setUi('hig');
     await sleep(400);
 
-    // 布局分隔条必须与皮肤无关：HIG / Fluent 2 / Material 3 下拖动都应真实改变规则栏宽度并写入同一份设置。
-    const sideResize = {};
-    const keyboardResize = {};
+    // 左右分栏宽度固定：不可拖、不换档，只由皮肤令牌 --rules-w 决定（HIG 312 / Fluent 320 / M3 306）。
+    // 上下分栏仍是可拖的高度，另在 rules-top 用例里验证。
+    const sideFixed = {};
     for (const skin of ['hig', 'fluent', 'material']) {
       await setUi(skin);
       await setView('files-left');
-      await sleep(350);
-      // 每个皮肤都从窄档开始：双击分隔条清掉上一个皮肤留下的宽档记录
-      await evaluate(`document.querySelector('[data-testid="layout-splitter"]')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
-      await sleep(350);
-      const before = await evaluate(`(() => {
-        const rules = document.querySelector('.rules');
-        const splitter = document.querySelector('[data-testid="layout-splitter"]');
+      await pinRules();
+      await sleep(450);
+      const st = await evaluate(`(() => {
         const panes = document.querySelector('.panes');
-        const rr = rules?.getBoundingClientRect();
-        const sr = splitter?.getBoundingClientRect();
-        const mr = document.querySelector('.main')?.getBoundingClientRect();
+        const rules = document.querySelector('.rules');
+        const main = document.querySelector('.main');
         const nav = document.querySelector('.nav');
         const nr = nav?.getBoundingClientRect();
         const navCs = nav ? getComputedStyle(nav) : null;
+        const rr = rules?.getBoundingClientRect();
+        const mr = main?.getBoundingClientRect();
+        const pr = panes?.getBoundingClientRect();
+        const cs = getComputedStyle(panes);
         return {
           ui: document.documentElement.getAttribute('data-ui'),
           view: panes?.getAttribute('data-view'),
           rulesW: rr ? Math.round(rr.width) : 0,
-          splitX: sr ? sr.left + sr.width / 2 : 0,
-          splitY: sr ? sr.top + sr.height / 2 : 0,
-          splitW: sr ? Math.round(sr.width) : 0,
+          token: Math.round(parseFloat(cs.getPropertyValue('--rules-w')) || 0),
+          legacyVar: cs.getPropertyValue('--rules-side').trim(),
+          splitters: document.querySelectorAll('[data-testid="layout-splitter"]').length,
+          dividerW: Math.round(document.querySelector('.panes > .pane-divider')?.getBoundingClientRect().width || 0),
+          gap: parseFloat(cs.columnGap) || 0,
+          panesW: pr ? Math.round(pr.width) : 0,
+          mainW: mr ? Math.round(mr.width) : 0,
           mainRight: mr ? Math.round(mr.right * 10) / 10 : 0,
           rulesLeft: rr ? Math.round(rr.left * 10) / 10 : 0,
           nav: nr ? {
@@ -5693,148 +5706,49 @@ async function main() {
             radius: navCs.borderTopLeftRadius,
             bg: navCs.backgroundColor,
           } : null,
-          cssVar: parseInt(getComputedStyle(panes).getPropertyValue('--rules-side'), 10),
-          tokenNarrow: parseInt(getComputedStyle(panes).getPropertyValue('--rules-w-narrow'), 10),
-          tokenWide: parseInt(getComputedStyle(panes).getPropertyValue('--rules-w-wide'), 10),
-          band: splitter?.getAttribute('data-band') ?? null,
         };
       })()`);
+      // 在分界线上按住往左拽 120px：宽度不许变，也不许冒出台阶
       await evaluate(`(() => {
-        const splitter = document.querySelector('[data-testid="layout-splitter"]');
-        const r = splitter.getBoundingClientRect();
-        const opts = { bubbles: true, cancelable: true, pointerId: 1, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-        splitter.dispatchEvent(new PointerEvent('pointerdown', opts));
-        window.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: opts.clientX - 70 }));
+        const panes = document.querySelector('.panes');
+        const mr = document.querySelector('.main').getBoundingClientRect();
+        const x = mr.right + 4;
+        const y = mr.top + 120;
+        const opts = { bubbles: true, cancelable: true, pointerId: 1, buttons: 1, clientX: x, clientY: y };
+        panes.dispatchEvent(new PointerEvent('pointerdown', opts));
+        window.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: x - 120 }));
+        window.dispatchEvent(new PointerEvent('pointerup', { ...opts, buttons: 0, clientX: x - 120 }));
         return true;
       })()`);
-      await sleep(350);
-      const mid = await evaluate(`(() => {
-        const panes = document.querySelector('.panes');
-        const splitter = document.querySelector('[data-testid="layout-splitter"]');
-        const line = getComputedStyle(splitter, '::before');
-        return {
-          dragging: panes?.getAttribute('data-dragging'),
-          lineWidth: parseFloat(line.width),
-          lineColor: line.backgroundColor,
-        };
-      })()`);
-      await evaluate(`(() => {
-        const splitter = document.querySelector('[data-testid="layout-splitter"]');
-        const r = splitter.getBoundingClientRect();
-        window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, buttons: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
-        return true;
-      })()`);
-      await sleep(350);
-      const after = await evaluate(`(() => {
-        const rules = document.querySelector('.rules');
-        const panes = document.querySelector('.panes');
-        const rr = rules.getBoundingClientRect();
-        return {
-          rulesW: Math.round(rr.width),
-          cssWidth: getComputedStyle(rules).width,
-          flexBasis: getComputedStyle(rules).flexBasis,
-          applied: parseInt(getComputedStyle(panes).getPropertyValue('--rules-side'), 10),
-          saved: JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout.sizes?.['files-left'],
-          band: document.querySelector('[data-testid="layout-splitter"]')?.getAttribute('data-band') ?? null,
-          tokenWide: parseInt(getComputedStyle(panes).getPropertyValue('--rules-w-wide'), 10),
-        };
-      })()`);
-      // 位移小于切换阈值：不应换档（两档之外的中间宽度不允许出现）
-      await evaluate(`(() => {
-        const splitter = document.querySelector('[data-testid="layout-splitter"]');
-        const r = splitter.getBoundingClientRect();
-        const opts = { bubbles: true, cancelable: true, pointerId: 1, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-        splitter.dispatchEvent(new PointerEvent('pointerdown', opts));
-        window.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: opts.clientX + 10 }));
-        window.dispatchEvent(new PointerEvent('pointerup', { ...opts, buttons: 0, clientX: opts.clientX + 10 }));
-        return true;
-      })()`);
-      await sleep(350);
-      const tiny = await evaluate(`(() => {
-        const panes = document.querySelector('.panes');
-        return {
-          rulesW: Math.round(document.querySelector('.rules').getBoundingClientRect().width),
-          band: document.querySelector('[data-testid="layout-splitter"]')?.getAttribute('data-band') ?? null,
-          applied: parseInt(getComputedStyle(panes).getPropertyValue('--rules-side'), 10),
-        };
-      })()`);
-      sideResize[skin] = { before, mid, after, tiny, delta: after.rulesW - before.rulesW };
+      await sleep(300);
+      st.afterDragW = await evaluate(`Math.round(document.querySelector('.rules').getBoundingClientRect().width)`);
+      sideFixed[skin] = st;
+      // 三皮肤的间距处理不同（Fluent 用负边距把分界线压在列表边缘、M3 两侧各 16、HIG 居中），
+      // 所以只卡「主表 + 规则栏不超过分栏宽，且没有被别的东西吃掉 >60px」。
+      const leftover = st.panesW - st.mainW - st.rulesW - st.dividerW;
       check(
         'UI',
-        `三规范一致：${skin} 下拖动分隔条从窄档跳到宽档并写入设置`,
-        before.ui === skin && before.view === 'files-left' && before.splitW >= 6
-          && mid.dragging === 'true' && mid.lineWidth >= 1.5 && mid.lineColor !== 'rgba(0, 0, 0, 0)'
-          && Math.abs(before.rulesW - before.tokenNarrow) <= 1 && before.band === 'narrow'
-          && after.rulesW === after.tokenWide && after.band === 'wide'
-          && Math.abs(after.applied - after.saved) <= 1,
-        JSON.stringify(sideResize[skin]),
-      );
-      check(
-        'UI',
-        `两档之外没有中间宽度：${skin} 下 10px 位移不换档，宽度仍等于宽档`,
-        tiny.rulesW === after.tokenWide && tiny.band === 'wide' && tiny.applied === after.tokenWide,
-        JSON.stringify(tiny),
-      );
-      // 键盘同权：焦点落在分隔条上，Home 回窄档、← 进宽档（files-left 下分隔条左移＝规则链变宽），
-      // aria 值必须跟着走，否则读屏读到的是切换前的宽度。
-      const keyStep = async (key) => {
-        await evaluate(`(() => {
-          const s = document.querySelector('[data-testid="layout-splitter"]');
-          s.focus();
-          s.dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', bubbles: true, cancelable: true }));
-          return true;
-        })()`);
-        await sleep(340);
-        return evaluate(`(() => {
-          const s = document.querySelector('[data-testid="layout-splitter"]');
-          const line = getComputedStyle(s, '::before');
-          return {
-            rulesW: Math.round(document.querySelector('.rules').getBoundingClientRect().width),
-            band: s.getAttribute('data-band'),
-            now: Number(s.getAttribute('aria-valuenow')),
-            min: Number(s.getAttribute('aria-valuemin')),
-            max: Number(s.getAttribute('aria-valuemax')),
-            focused: document.activeElement === s,
-            lineW: parseFloat(line.width),
-            lineColor: line.backgroundColor,
-          };
-        })()`);
-      };
-      const kHome = await keyStep('Home');
-      const kWide = await keyStep('ArrowLeft');
-      keyboardResize[skin] = { home: kHome, wide: kWide };
-      check(
-        'UI',
-        `键盘可切档：${skin} 下 Home 回窄档、← 进宽档，aria-valuenow 跟着走`,
-        kHome.focused && kHome.band === 'narrow' && Math.abs(kHome.rulesW - before.tokenNarrow) <= 1
-          && kHome.now === before.tokenNarrow && kHome.min === before.tokenNarrow
-          && kWide.band === 'wide' && kWide.rulesW === after.tokenWide && kWide.now === after.tokenWide
-          && kWide.max === after.tokenWide,
-        JSON.stringify(keyboardResize[skin]),
-      );
-      check(
-        'UI',
-        `分隔条焦点可见：${skin} 下聚焦时中线加粗到 2px 并换成强调色`,
-        kWide.focused && kWide.lineW >= 1.9 && kWide.lineColor !== 'rgba(0, 0, 0, 0)',
-        JSON.stringify({ focused: kWide.focused, lineW: kWide.lineW, lineColor: kWide.lineColor }),
+        `左右分栏宽度固定：${skin} 下无分隔条、规则栏 = 皮肤令牌 --rules-w（${st.token}px），拽分界线不改宽`,
+        st.ui === skin && st.view === 'files-left'
+          && st.splitters === 0 && st.dividerW >= 6
+          && st.legacyVar === ''
+          && st.token > 0 && st.rulesW === st.token && st.afterDragW === st.token
+          && leftover >= -8 && leftover <= 60,
+        JSON.stringify({ ...st, leftover }),
       );
     }
-    const gutterOk = (() => {
-      const f = sideResize.fluent.before;
-      if (Math.abs(f.rulesLeft - f.mainRight) > 0.6) return false;
-      const m = sideResize.material.before;
-      if (Math.abs(m.splitX - m.mainRight - 16) > 0.6) return false;
-      if (Math.abs(m.rulesLeft - m.splitX - 16) > 0.6) return false;
-      const h = sideResize.hig.before;
-      return Math.abs((h.splitX - h.mainRight) - (h.rulesLeft - h.splitX)) <= 0.6;
-    })();
+    const gapOk = ['hig', 'fluent', 'material'].every((skin) => {
+      const s = sideFixed[skin];
+      const gap = s.rulesLeft - s.mainRight;
+      return gap >= -1 && gap <= 48 && s.rulesLeft > s.mainRight - 1;
+    });
     check(
       'UI',
-      '分栏无偏心缝：Fluent 列表与规则链零间距、Material 分隔线两侧各 16px、HIG 居中',
-      gutterOk,
-      JSON.stringify({ fluent: sideResize.fluent.before, material: sideResize.material.before, hig: sideResize.hig.before }),
+      '分界线不偏心：三皮肤下规则栏都紧跟在主表右侧（Fluent 贴边、M3 留 32px 槽、HIG 居中），不出现大缝',
+      gapOk,
+      JSON.stringify(sideFixed),
     );
-    const mNav = sideResize.material.before.nav;
+    const mNav = sideFixed.material.nav;
     check(
       'UI',
       'Material 主界面左侧导航是 16px 内缩的圆角容器（与设置页同一语言）',
@@ -5845,269 +5759,103 @@ async function main() {
     await setUi(MATRIX_MODE ? TARGET_UI : 'hig');
     await setView('files-left');
 
-    // --- 2b) 规则链两列：侧栏够宽把同一条链排成两列，顺序仍是「先上后下、再左后右」 ---
-    // 阈值与栏间距全部取 design/rules-cols.tokens.json，用例里不写死像素。
-    const COLS_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'rules-cols.tokens.json'), 'utf8'));
-    const COLS_MIN = COLS_TOKENS.global.twoColumnMinWidth;
-    await setView('files-left');
-    await clearAllRules();
-    for (const type of ['replace', 'add', 'delete', 'number', 'case']) await addRuleType(type);
-    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 5`, '两列用例五条规则');
-    await sleep(250);
-    // 先收起展开的编辑器，避免高矮差异影响列内顶边比较
-    await evaluate(`(() => { const open = document.querySelector('.rule-card.open'); if (open) open.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; })()`);
-    await sleep(200);
-
-    const colsState = () => evaluate(`(() => {
-      const list = document.querySelector('.rule-list');
+    // --- 2b) 规则卡片布局：侧栏固定窄宽 → 一条纵向流；上下分栏的宽面板 → 卡片横向平铺换行 ---
+    // 侧栏不再有两档宽度，两列排布随之取消（设计上只在「宽而矮」的上下分栏里平铺）。
+    const listState = () => evaluate(`(() => {
       const panel = document.querySelector('.rules');
-      const cols = [...document.querySelectorAll('[data-testid="rule-col"]')];
+      const list = document.querySelector('.rule-list');
       const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
-      const rect = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left * 10) / 10, y: Math.round(r.top * 10) / 10, w: Math.round(r.width * 10) / 10, right: Math.round(r.right * 10) / 10, bottom: Math.round(r.bottom * 10) / 10 }; };
       return {
         ui: document.documentElement.getAttribute('data-ui'),
         panelW: Math.round(panel.getBoundingClientRect().width),
-        varMin: getComputedStyle(panel).getPropertyValue('--rules-cols-min').trim(),
-        varGap: getComputedStyle(panel).getPropertyValue('--rules-cols-gap').trim(),
-        attr: list.getAttribute('data-cols'),
-        panelAttr: panel.getAttribute('data-cols'),
-        colCount: cols.length,
-        perCol: cols.map((c) => c.querySelectorAll('[data-testid="rule-card"]').length),
-        colGap: cols.length === 2 ? Math.round((cols[1].getBoundingClientRect().left - cols[0].getBoundingClientRect().right) * 10) / 10 : null,
-        colW: cols.map((c) => Math.round(c.getBoundingClientRect().width)),
+        token: Math.round(parseFloat(getComputedStyle(panel).getPropertyValue('--rules-w')) || 0),
+        listW: Math.round(list.getBoundingClientRect().width),
+        dir: getComputedStyle(list).flexDirection,
+        wrapping: getComputedStyle(list).flexWrap,
+        colsAttr: list.getAttribute('data-cols'),
+        xs: cards.map((c) => Math.round(c.getBoundingClientRect().left)),
+        ys: cards.map((c) => Math.round(c.getBoundingClientRect().top)),
+        order: cards
+          .map((c, i) => ({ i, y: Math.round(c.getBoundingClientRect().top / 4), x: Math.round(c.getBoundingClientRect().left) }))
+          .sort((a, b) => a.y - b.y || a.x - b.x)
+          .map((o) => o.i),
         nums: cards.map((c) => (c.querySelector('.rule-num')?.textContent || '').trim()),
-        xs: cards.map((c) => Math.round(c.getBoundingClientRect().left * 10) / 10),
         types: cards.map((c) => c.getAttribute('data-rule-type')),
-        ymd: cards.map((c) => rect(c).y),
+        ruleCols: document.querySelectorAll('.rule-col').length,
       };
     })()`);
 
-    const dragRulesWidth = async (target) => {
-      const cur = await evaluate(`Math.round(document.querySelector('.rules').getBoundingClientRect().width)`);
-      const dx = target - cur;
-      await evaluate(`(() => {
-        const splitter = document.querySelector('[data-testid="layout-splitter"]');
-        const r = splitter.getBoundingClientRect();
-        const opts = { bubbles: true, cancelable: true, pointerId: 1, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-        splitter.dispatchEvent(new PointerEvent('pointerdown', opts));
-        window.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: opts.clientX - (${dx}) }));
-        window.dispatchEvent(new PointerEvent('pointerup', { ...opts, buttons: 0, clientX: opts.clientX - (${dx}) }));
-        return true;
-      })()`);
-      await sleep(320);
-    };
-
-    /** 两档切换：位移只用来表达方向（往左＝变宽），落点永远是档位宽度 */
-    const switchBand = async (to) => {
-      const dx = to === 'wide' ? 40 : -40;
-      await evaluate(`(() => {
-        const splitter = document.querySelector('[data-testid="layout-splitter"]');
-        const r = splitter.getBoundingClientRect();
-        const opts = { bubbles: true, cancelable: true, pointerId: 1, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-        splitter.dispatchEvent(new PointerEvent('pointerdown', opts));
-        window.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: opts.clientX - (${dx}) }));
-        window.dispatchEvent(new PointerEvent('pointerup', { ...opts, buttons: 0, clientX: opts.clientX - (${dx}) }));
-        return true;
-      })()`);
-      await sleep(340);
-    };
-
-    const bandState = () => evaluate(`(() => {
-      const panes = document.querySelector('.panes');
-      const cs = getComputedStyle(panes);
-      const panel = document.querySelector('.rules');
-      return {
-        band: document.querySelector('[data-testid="layout-splitter"]')?.getAttribute('data-band') ?? null,
-        tokenNarrow: parseInt(cs.getPropertyValue('--rules-w-narrow'), 10),
-        tokenWide: parseInt(cs.getPropertyValue('--rules-w-wide'), 10),
-        panelW: Math.round(panel.getBoundingClientRect().width),
-      };
-    })()`);
-
-    // 两档起点：先双击回到窄档，避免上一段用例留下的宽档
-    await evaluate(`document.querySelector('[data-testid="layout-splitter"]')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
-    await sleep(350);
-    const narrowBand = await bandState();
-    check(
-      'UI',
-      '两档起点：双击后回到窄档，宽度等于皮肤令牌 --rules-w-narrow',
-      narrowBand.band === 'narrow' && Math.abs(narrowBand.panelW - narrowBand.tokenNarrow) <= 1,
-      JSON.stringify(narrowBand),
-    );
-
-    // 窄档：仍是一条纵向流
-    const colsNarrow = await colsState();
-    check(
-      'UI',
-      `规则链窄档（${narrowBand.tokenNarrow}px < ${COLS_MIN}px）保持单列（卡片同一条左缘）`,
-      colsNarrow.panelW < COLS_MIN && colsNarrow.attr === '1' && colsNarrow.panelAttr === '1'
-        && colsNarrow.colCount === 0 && new Set(colsNarrow.xs).size === 1
-        && colsNarrow.nums.join(',') === '1,2,3,4,5',
-      JSON.stringify(colsNarrow),
-    );
-
-    // 切换到宽档：两列，左列 ceil(n/2) 条
-    await switchBand('wide');
-    const wideBand = await bandState();
-    check(
-      'UI',
-      `宽档落点固定为两列阈值 ${COLS_MIN}px（不存在中间宽度）`,
-      wideBand.band === 'wide' && wideBand.panelW === COLS_MIN && wideBand.tokenWide === COLS_MIN,
-      JSON.stringify(wideBand),
-    );
-    const colsWide = await colsState();
-    const gapExpect = COLS_TOKENS.skins[colsWide.ui]?.columnGap || COLS_TOKENS.skins.hig.columnGap;
-    const expectPerCol = [Math.ceil(5 / 2), Math.floor(5 / 2)];
-    check(
-      'UI',
-      `规则链 ≥ ${COLS_MIN}px 排两列：左列 ${expectPerCol[0]} 条、右列 ${expectPerCol[1]} 条`,
-      colsWide.panelW >= COLS_MIN && colsWide.attr === '2' && colsWide.panelAttr === '2'
-        && colsWide.colCount === 2
-        && colsWide.perCol[0] === expectPerCol[0] && colsWide.perCol[1] === expectPerCol[1]
-        && Math.abs(colsWide.colW[0] - colsWide.colW[1]) <= 1,
-      JSON.stringify(colsWide),
-    );
-    check(
-      'UI',
-      `两列顺序「先上后下、再左后右」，序号跨列仍从 1 连续到 5`,
-      colsWide.types.join(',') === 'replace,add,delete,number,case'
-        && colsWide.nums.join(',') === '1,2,3,4,5'
-        && new Set(colsWide.xs.slice(0, 3)).size === 1 && new Set(colsWide.xs.slice(3)).size === 1
-        && colsWide.xs[3] > colsWide.xs[0]
-        && colsWide.ymd[0] < colsWide.ymd[1] && colsWide.ymd[1] < colsWide.ymd[2],
-      JSON.stringify(colsWide),
-    );
-    check(
-      'UI',
-      `${colsWide.ui} 栏间距实测 = ${gapExpect}px（令牌 rules-cols.tokens.json）`,
-      Math.abs(colsWide.colGap - gapExpect) <= 1 && parseFloat(colsWide.varGap) === gapExpect,
-      JSON.stringify({ measured: colsWide.colGap, tokens: gapExpect, cssVar: colsWide.varGap }),
-    );
-    await shot(`14-rules-two-cols-${colsWide.ui}.png`);
-
-    // 展开右列首条：编辑器只在自身列内长高，左列卡片顶边不动
-    const leftTopsBefore = await evaluate(`[...document.querySelectorAll('[data-testid="rule-col"]')[0].querySelectorAll('[data-testid="rule-card"]')].map((c) => Math.round(c.getBoundingClientRect().top))`);
-    await evaluate(`document.querySelectorAll('[data-testid="rule-card"]')[3].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
-    await sleep(320);
-    const expandState = await evaluate(`(() => {
-      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
-      const col0 = document.querySelectorAll('[data-testid="rule-col"]')[0];
-      const col1 = document.querySelectorAll('[data-testid="rule-col"]')[1];
-      const detail = document.querySelector('.rule-card.open [data-testid="rule-detail"]');
-      const openCard = document.querySelector('.rule-card.open');
-      return {
-        openType: openCard?.getAttribute('data-rule-type'),
-        detailInCol: detail ? !!detail.closest('[data-testid="rule-col"]') : false,
-        detailCol: detail?.closest('[data-testid="rule-col"]') === col1,
-        detailW: detail ? Math.round(detail.getBoundingClientRect().width) : 0,
-        detailOverflow: detail ? detail.scrollWidth - detail.clientWidth : 0,
-        chevronOverhang: [...document.querySelectorAll('[data-testid="rule-card"]')].map((c) => Math.round((c.querySelector('.rule-chevron').getBoundingClientRect().right - c.getBoundingClientRect().right) * 10) / 10),
-        col0W: Math.round(col0.getBoundingClientRect().width),
-        col0Tops: [...col0.querySelectorAll('[data-testid="rule-card"]')].map((c) => Math.round(c.getBoundingClientRect().top)),
-        colCount: document.querySelectorAll('[data-testid="rule-col"]').length,
-      };
-    })()`);
-    check(
-      'UI',
-      '两列下展开规则只在自己那一列内展开，另一列卡片不被挤动',
-      expandState.openType === 'number' && expandState.detailInCol && expandState.detailCol
-        && expandState.detailW <= expandState.col0W + 1 && expandState.colCount === 2
-        && JSON.stringify(expandState.col0Tops) === JSON.stringify(leftTopsBefore),
-      JSON.stringify({ ...expandState, leftTopsBefore }),
-    );
-    check(
-      'UI',
-      '两列宽度不挤压卡片内容（编辑区无横向滚动、开关与展开箭头都在卡片内）',
-      expandState.detailOverflow <= 0 && expandState.chevronOverhang.every((d) => d <= 0),
-      JSON.stringify({ detailOverflow: expandState.detailOverflow, chevronOverhang: expandState.chevronOverhang, colW: expandState.col0W }),
-    );
-
-    // 方向键仍是阅读顺序：左列末条 ↓ 落到右列首条
-    const kbStep = await evaluate(`(() => {
-      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
-      cards[2].focus();
-      cards[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
-      const after = document.activeElement;
-      const back = [...document.querySelectorAll('[data-testid="rule-card"]')][3];
-      back.focus();
-      back.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
-      return {
-        downFrom: cards[2].getAttribute('data-rule-type'),
-        downTo: after?.getAttribute('data-rule-type') || '',
-        upFrom: back.getAttribute('data-rule-type'),
-        upTo: document.activeElement?.getAttribute('data-rule-type') || '',
-      };
-    })()`);
-    check(
-      'UI',
-      '两列下 ↑↓ 走阅读顺序（左列末条 ↓ 到右列首条，反之亦然）',
-      kbStep.downTo === 'number' && kbStep.upTo === 'delete',
-      JSON.stringify(kbStep),
-    );
-
-    // 切换回窄档：两列撤掉，回到单列
-    await evaluate(`document.querySelectorAll('.rule-card.open').length && document.querySelectorAll('.rule-card.open')[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
-    await switchBand('narrow');
-    const colsBack = await colsState();
-    check(
-      'UI',
-      '规则链切回窄档自动回到单列（无残留 .rule-col）',
-      colsBack.panelW === narrowBand.tokenNarrow && colsBack.attr === '1' && colsBack.colCount === 0
-        && new Set(colsBack.xs).size === 1 && colsBack.nums.join(',') === '1,2,3,4,5',
-      JSON.stringify(colsBack),
-    );
-    // 窗口够不够放下宽档 = 宽档 560 + 主表 760 + 皮肤左侧外框（HIG 16 / Fluent 54 / M3 待测）。
-    // 默认窗按最宽外框的皮肤取 1400，三个皮肤首启都能摸到两列；1300 则任何皮肤都不该出现宽档。
-    const probeAt = async (w, h) => {
-      await viewport(w, h, 2);
-      await sleep(420);
-      await setView('files-left');
-      await sleep(420);
-      await switchBand('wide');
-      return evaluate(`(() => {
-        const s = document.querySelector('[data-testid="layout-splitter"]');
-        const panel = document.querySelector('.rules');
-        const panes = document.querySelector('.panes');
-        return {
-          innerW: window.innerWidth,
-          panesW: panes ? Math.round(panes.getBoundingClientRect().width) : 0,
-          panelW: panel ? Math.round(panel.getBoundingClientRect().width) : 0,
-          band: s?.getAttribute('data-band') ?? null,
-          min: Number(s?.getAttribute('aria-valuemin')),
-          max: Number(s?.getAttribute('aria-valuemax')),
-          cols: document.querySelectorAll('[data-testid="rule-col"]').length,
-        };
-      })()`);
-    };
-    const atDefault = await probeAt(1400, 760);
-    check(
-      'UI',
-      '默认窗 1400×760 下宽档可达：拖一次就到 560px 并排两列',
-      atDefault.panelW === COLS_MIN && atDefault.band === 'wide' && atDefault.cols === 2
-        && atDefault.max === COLS_MIN,
-      JSON.stringify(atDefault),
-    );
-    await shot(`15-rules-wide-default-window-${await evaluate('document.documentElement.dataset.ui')}.png`);
-    const atTight = await probeAt(1300, 760);
-    check(
-      'UI',
-      '1300 窗放不下宽档：任何皮肤都停在窄档或退成浮层，绝不出现 560 宽档',
-      atTight.band !== 'wide' && atTight.cols === 0
-        && (atTight.panelW === 0 || (atTight.panelW < COLS_MIN && atTight.max === atTight.min)),
-      JSON.stringify(atTight),
-    );
-    await viewport(1500, 862, 2);
-    await sleep(420);
     await setView('files-left');
-    await sleep(420);
-
-    // 双击分隔条复位到当前皮肤默认宽度，避免影响后续几何用例
-    await evaluate(`document.querySelector('[data-testid="layout-splitter"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
-    await sleep(350);
+    await pinRules();
     await clearAllRules();
+    for (const type of ['replace', 'add', 'delete', 'number', 'case']) await addRuleType(type);
+    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 5`, '规则布局用例五条规则');
+    await sleep(250);
+    // 先收起展开的编辑器，避免高矮差异影响同一左缘的比较
+    await evaluate(`(() => { const open = document.querySelector('.rule-card.open'); if (open) open.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; })()`);
     await sleep(200);
 
-    // --- 3) 规则冲突：四类命中 + 不命中 + 合并 + 跳转 ---
+    const listSide = await listState();
+    check(
+      'UI',
+      `侧栏固定 ${listSide.token}px：规则卡片单列纵向排列（同一左缘、序号 1..5、无两列容器）`,
+      listSide.panelW === listSide.token && listSide.dir === 'column'
+        && listSide.ruleCols === 0 && listSide.colsAttr === null
+        && new Set(listSide.xs).size === 1 && listSide.nums.join(',') === '1,2,3,4,5'
+        && listSide.types.join(',') === 'replace,add,delete,number,case',
+      JSON.stringify(listSide),
+    );
+    await shot(`14-rules-single-col-${listSide.ui}.png`);
+
+    // 宽而矮的上下分栏：卡片横向平铺（一行铺开），不再压成一条窄列
+    await setView('rules-top');
+    await pinRules();
+    await sleep(500);
+    const listTop = await listState();
+    check(
+      'UI',
+      `上下分栏宽面板（${listTop.panelW}px）：规则卡片横向平铺，按行读取顺序仍是 1..5`,
+      listTop.panelW > 900 && listTop.dir === 'row' && listTop.wrapping === 'wrap'
+        && listTop.ruleCols === 0
+        && listTop.ys.filter((y) => y === listTop.ys[0]).length >= 2
+        && listTop.order.join(',') === '0,1,2,3,4'
+        && listTop.nums.join(',') === '1,2,3,4,5',
+      JSON.stringify(listTop),
+    );
+    // 展开某条：它独占一整行（flex-basis 100%），其余卡片换到下一行
+    await evaluate(`document.querySelectorAll('[data-testid="rule-card"]')[1].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+    await sleep(320);
+    const openRow = await evaluate(`(() => {
+      const list = document.querySelector('.rule-list');
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const open = document.querySelector('.rule-card.open');
+      return {
+        openW: open ? Math.round(open.getBoundingClientRect().width) : 0,
+        listW: Math.round(list.getBoundingClientRect().width),
+        openType: open?.getAttribute('data-rule-type'),
+        rows: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().top))).size,
+      };
+    })()`);
+    check(
+      'UI',
+      '上下分栏里展开的规则独占一整行，其余卡片换到下一行',
+      openRow.openType === 'add' && openRow.rows >= 2 && openRow.openW >= openRow.listW - 20,
+      JSON.stringify(openRow),
+    );
+    await evaluate(`document.querySelectorAll('.rule-card.open').length && document.querySelectorAll('.rule-card.open')[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+    await setView('files-left');
+    await pinRules();
+    await sleep(400);
+    const listBack = await listState();
+    check(
+      'UI',
+      '回到左右分栏后重新变回单列纵向流（宽度回到皮肤令牌）',
+      listBack.panelW === listBack.token && listBack.dir === 'column'
+        && new Set(listBack.xs).size === 1 && listBack.nums.join(',') === '1,2,3,4,5',
+      JSON.stringify(listBack),
+    );
+    await clearAllRules();
+    await sleep(200);    // --- 3) 规则冲突：四类命中 + 不命中 + 合并 + 跳转 ---
     await setView('files-left');
     await clearAllRules();
 

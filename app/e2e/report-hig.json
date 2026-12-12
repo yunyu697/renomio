@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-12T06:37:01.529Z",
-  "generatedAtLocal": "2026-12-12 14:37（UTC+08:00）",
+  "generatedAt": "2026-12-12T20:23:58.301Z",
+  "generatedAtLocal": "2026-12-13 04:23（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：hig",
-  "passed": 580,
+  "passed": 563,
   "failed": 0,
   "results": [
     {
@@ -371,13 +371,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-12-12 14:32 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-12-13 04:20 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-12 14:32 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-13 04:20 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -501,7 +501,7 @@
     },
     {
       "layer": "UI",
-      "name": "M3：54px 常驻导航轨（与 HIG/Fluent 功能一致）、规则链宽度跟随分隔条设置、命令条收起低频命令",
+      "name": "M3：54px 常驻导航轨（与 HIG/Fluent 功能一致）、规则链宽度取 M3 规范默认 306、命令条收起低频命令",
       "ok": true,
       "detail": "{\"nav\":\"flex\",\"rules\":306,\"plan\":\"none\"}"
     },
@@ -897,31 +897,31 @@
     },
     {
       "layer": "UI",
-      "name": "1272 未固定：列表头无「规则链 N」入口、不占分栏，浮层处于收起态",
+      "name": "1100 未固定：列表头无「规则链 N」入口、不占分栏，浮层处于收起态",
       "ok": true,
-      "detail": "{\"innerWidth\":1272,\"toolbarEntry\":false,\"paneRules\":false,\"peek\":true,\"peekOpen\":\"false\",\"splitter\":false,\"mainWidth\":1200}"
+      "detail": "{\"innerWidth\":1100,\"toolbarEntry\":false,\"paneRules\":false,\"peek\":true,\"peekOpen\":\"false\",\"splitter\":false,\"mainWidth\":1028}"
     },
     {
       "layer": "UI",
-      "name": "1272 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
+      "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":195,\"edgeH\":380,\"edgeW\":32,\"tableTop\":195,\"tableH\":380,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851034,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":195,\"edgeH\":380,\"edgeW\":32,\"tableTop\":195,\"tableH\":380,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851097,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
-      "name": "1272 贴右缘 → 浮层浮出且与文件列表卡片四边对齐（上/右/下偏差 ≤1px、圆角 14、宽 320、不挤压列表）",
+      "name": "1100 贴右缘 → 浮层浮出且与文件列表卡片四边对齐（上/右/下偏差 ≤1px、圆角 14、宽 320、不挤压列表）",
       "ok": true,
-      "detail": "{\"open\":\"true\",\"panel\":true,\"rightGap\":8,\"topGap\":8,\"bottomGap\":8,\"panelWidth\":320,\"panelRadius\":\"14px\",\"card\":{\"top\":150,\"right\":1264,\"bottom\":740,\"radius\":\"14px\"},\"dTop\":0,\"dRight\":0,\"dBottom\":0,\"pin\":null,\"paneRules\":false,\"splitter\":false,\"mainWidth\":1200,\"ui\":\"hig\",\"cardRightGap\":9,\"expectCardGap\":9}"
+      "detail": "{\"open\":\"true\",\"panel\":true,\"rightGap\":8,\"topGap\":8,\"bottomGap\":8,\"panelWidth\":320,\"panelRadius\":\"14px\",\"card\":{\"top\":150,\"right\":1092,\"bottom\":740,\"radius\":\"14px\"},\"dTop\":0,\"dRight\":0,\"dBottom\":0,\"pin\":null,\"paneRules\":false,\"splitter\":false,\"mainWidth\":1028,\"ui\":\"hig\",\"cardRightGap\":9,\"expectCardGap\":9}"
     },
     {
       "layer": "UI",
-      "name": "1272 窄窗浮层内不出现「固定展开」按钮（窄窗固定无效，按钮必须一起消失）",
+      "name": "1100 窄窗浮层内不出现「固定展开」按钮（窄窗固定无效，按钮必须一起消失）",
       "ok": true,
       "detail": "{\"pin\":null}"
     },
     {
       "layer": "UI",
-      "name": "1272 指针停在热区不动 → 浮层保持展开（不会自己一开一合）",
+      "name": "1100 指针停在热区不动 → 浮层保持展开（不会自己一开一合）",
       "ok": true,
       "detail": ""
     },
@@ -939,55 +939,55 @@
     },
     {
       "layer": "UI",
-      "name": "1272 指针离开 → 浮层自动折叠回收起态",
+      "name": "1100 指针离开 → 浮层自动折叠回收起态",
       "ok": true,
       "detail": ""
     },
     {
       "layer": "UI",
-      "name": "1272 规则参数框获焦后指针移出浮层 → 面板不收、焦点不丢、键入照常落值（修复前会被收起并丢掉键入）",
+      "name": "1100 规则参数框获焦后指针移出浮层 → 面板不收、焦点不丢、键入照常落值（修复前会被收起并丢掉键入）",
       "ok": true,
       "detail": "{\"focusKept\":{\"open\":\"true\",\"active\":\"replace-find\"},\"typedAfterLeave\":\"q\"}"
     },
     {
       "layer": "UI",
-      "name": "1272 规则参数框失焦且指针在浮层外 → 浮层恢复自动收起",
+      "name": "1100 规则参数框失焦且指针在浮层外 → 浮层恢复自动收起",
       "ok": true,
       "detail": "{\"open\":\"false\",\"active\":\"BODY\"}"
     },
     {
       "layer": "UI",
-      "name": "1272 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起",
+      "name": "1100 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起",
       "ok": true,
       "detail": "{\"open\":\"false\",\"active\":\"BODY\"}"
     },
     {
       "layer": "UI",
-      "name": "1272 清理临时规则后浮层重新收起，用例回到不残留状态",
+      "name": "1100 清理临时规则后浮层重新收起，用例回到不残留状态",
       "ok": true,
       "detail": ""
     },
     {
       "layer": "UI",
-      "name": "1272 热区获焦 → 浮层展开，光带不被描边拆开（1px 竖线 left 0、压住面板 1px 描边 + 44px 渐隐右端接在竖线上 left -44），不压内容",
+      "name": "1100 热区获焦 → 浮层展开，光带不被描边拆开（1px 竖线 left 0、压住面板 1px 描边 + 44px 渐隐右端接在竖线上 left -44），不压内容",
       "ok": true,
-      "detail": "{\"kbd\":true,\"open\":\"true\",\"innerBorderLeft\":\"rgb(36, 44, 58)\",\"innerBorderLeftWidth\":\"1px\",\"lineContent\":\"\\\"\\\"\",\"lineWidth\":\"1px\",\"lineLeft\":\"0px\",\"lineOpacity\":1,\"lineMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 22%, rgb(0, 0, 0) 78%, rgba(0, 0, 0, 0) 100%)\",\"cueContent\":\"\\\"\\\"\",\"cueWidth\":\"44px\",\"cueLeft\":\"-44px\",\"cueOpacity\":1,\"cueTop\":\"14px\",\"cueBottom\":\"14px\",\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 26%, rgb(0, 0, 0) 74%, rgba(0, 0, 0, 0) 100%)\",\"panelRadius\":\"14px\",\"panelH\":590,\"shifted\":952,\"ui\":\"hig\",\"accentRgb\":\"rgb(130, 155, 255)\",\"expectRadius\":14}"
+      "detail": "{\"kbd\":true,\"open\":\"true\",\"innerBorderLeft\":\"rgb(36, 44, 58)\",\"innerBorderLeftWidth\":\"1px\",\"lineContent\":\"\\\"\\\"\",\"lineWidth\":\"1px\",\"lineLeft\":\"0px\",\"lineOpacity\":1,\"lineMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 22%, rgb(0, 0, 0) 78%, rgba(0, 0, 0, 0) 100%)\",\"cueContent\":\"\\\"\\\"\",\"cueWidth\":\"44px\",\"cueLeft\":\"-44px\",\"cueOpacity\":1,\"cueTop\":\"14px\",\"cueBottom\":\"14px\",\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 26%, rgb(0, 0, 0) 74%, rgba(0, 0, 0, 0) 100%)\",\"panelRadius\":\"14px\",\"panelH\":590,\"shifted\":780,\"ui\":\"hig\",\"accentRgb\":\"rgb(130, 155, 255)\",\"expectRadius\":14}"
     },
     {
       "layer": "UI",
-      "name": "1272 开合动效成对：进场 260ms / 退场 180ms，曲线取本皮肤令牌（进慢退快）",
+      "name": "1100 开合动效成对：进场 260ms / 退场 180ms，曲线取本皮肤令牌（进慢退快）",
       "ok": true,
       "detail": "{\"ui\":\"hig\",\"enterMs\":\".26s\",\"enterEase\":\"cubic-bezier(.22, 1, .36, 1)\",\"enterFadeMs\":\".16s\",\"exitMs\":\".18s\",\"exitEase\":\"cubic-bezier(.4, 0, 1, 1)\",\"exitFadeMs\":\".12s\",\"entered\":true,\"phase\":\"open\",\"transitionProperty\":\"transform, opacity, box-shadow\",\"transitionDuration\":\"0.26s, 0.16s, 0.12s\",\"transitionTiming\":\"cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1), ease\",\"enterDurations\":[260,160,120]}"
     },
     {
       "layer": "UI",
-      "name": "1272 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
+      "name": "1100 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":7,\"last\":{\"t\":172,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":30,\"pe\":\"none\"},\"frames\":12}"
+      "detail": "{\"midFrames\":7,\"last\":{\"t\":171,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":30,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
-      "name": "1272 键盘浮层按 Esc 收起，焦点回到右缘热区",
+      "name": "1100 键盘浮层按 Esc 收起，焦点回到右缘热区",
       "ok": true,
       "detail": "{\"open\":\"false\",\"active\":\"rules-edge\"}"
     },
@@ -999,13 +999,13 @@
     },
     {
       "layer": "UI",
-      "name": "1440 点击固定 → 转常驻分栏（有分隔条、浮层让位、aria-pressed=true）",
+      "name": "1440 点击固定 → 转常驻分栏（宽度固定为皮肤令牌、无分隔条、浮层让位、aria-pressed=true）",
       "ok": true,
-      "detail": "{\"open\":\"none\",\"paneRules\":true,\"splitter\":7,\"pin\":\"true\",\"mainWidth\":1085}"
+      "detail": "{\"open\":\"none\",\"paneRules\":true,\"splitter\":0,\"rulesWidth\":312,\"rulesToken\":312,\"dividerWidth\":7,\"panesWidth\":1424,\"pin\":\"true\",\"mainWidth\":1085}"
     },
     {
       "layer": "UI",
-      "name": "1440 固定后收窄到 1272 → 退回右缘浮层，面板不再标记「已固定」且不出现固定按钮",
+      "name": "固定后收窄到 1100（窗口最小宽）→ 退回右缘浮层，面板不再标记「已固定」且不出现固定按钮",
       "ok": true,
       "detail": "{\"narrow\":\"true\",\"paneRules\":false,\"peek\":true,\"open\":\"true\",\"pinnedAttr\":\"false\",\"pin\":false}"
     },
@@ -2027,7 +2027,7 @@
       "layer": "UI",
       "name": "所有开关滑块居中（上下等间隙、开态贴右关态贴左、滑块为正圆）",
       "ok": true,
-      "detail": "{\"seen\":111,\"bad\":0,\"samples\":[]}"
+      "detail": "{\"seen\":123,\"bad\":0,\"samples\":[]}"
     },
     {
       "layer": "UI",
@@ -2039,7 +2039,7 @@
       "layer": "UI",
       "name": "五种预设视图、五种窗口规模：控件文字截断 = 0",
       "ok": true,
-      "detail": "{\"clipped\":0,\"horizontal\":0,\"truncated\":0,\"combos\":25,\"pageOverflow\":0,\"switchBad\":0,\"switchSeen\":111,\"samples\":[]}"
+      "detail": "{\"clipped\":0,\"horizontal\":0,\"truncated\":0,\"combos\":25,\"pageOverflow\":0,\"switchBad\":0,\"switchSeen\":123,\"samples\":[]}"
     },
     {
       "layer": "UI",
@@ -2181,81 +2181,27 @@
     },
     {
       "layer": "UI",
-      "name": "三规范一致：hig 下拖动分隔条从窄档跳到宽档并写入设置",
+      "name": "左右分栏宽度固定：hig 下无分隔条、规则栏 = 皮肤令牌 --rules-w（312px），拽分界线不改宽",
       "ok": true,
-      "detail": "{\"before\":{\"ui\":\"hig\",\"view\":\"files-left\",\"rulesW\":312,\"splitX\":1106.5,\"splitY\":495,\"splitW\":7,\"mainRight\":1093,\"rulesLeft\":1120,\"nav\":{\"left\":0,\"width\":0,\"radius\":\"0px\",\"bg\":\"rgb(29, 35, 49)\"},\"cssVar\":312,\"tokenNarrow\":312,\"tokenWide\":560,\"band\":\"narrow\"},\"mid\":{\"dragging\":\"true\",\"lineWidth\":2,\"lineColor\":\"rgb(130, 155, 255)\"},\"after\":{\"rulesW\":560,\"cssWidth\":\"560px\",\"flexBasis\":\"560px\",\"applied\":560,\"saved\":560,\"band\":\"wide\",\"tokenWide\":560},\"tiny\":{\"rulesW\":560,\"band\":\"wide\",\"applied\":560},\"delta\":248}"
+      "detail": "{\"ui\":\"hig\",\"view\":\"files-left\",\"rulesW\":312,\"token\":312,\"legacyVar\":\"\",\"splitters\":0,\"dividerW\":7,\"gap\":10,\"panesW\":1424,\"mainW\":1085,\"mainRight\":1093,\"rulesLeft\":1120,\"nav\":{\"left\":0,\"width\":0,\"radius\":\"0px\",\"bg\":\"rgb(29, 35, 49)\"},\"afterDragW\":312,\"leftover\":20}"
     },
     {
       "layer": "UI",
-      "name": "两档之外没有中间宽度：hig 下 10px 位移不换档，宽度仍等于宽档",
+      "name": "左右分栏宽度固定：fluent 下无分隔条、规则栏 = 皮肤令牌 --rules-w（320px），拽分界线不改宽",
       "ok": true,
-      "detail": "{\"rulesW\":560,\"band\":\"wide\",\"applied\":560}"
+      "detail": "{\"ui\":\"fluent\",\"view\":\"files-left\",\"rulesW\":320,\"token\":320,\"legacyVar\":\"\",\"splitters\":0,\"dividerW\":7,\"gap\":0,\"panesW\":1386,\"mainW\":1066,\"mainRight\":1120,\"rulesLeft\":1120,\"nav\":{\"left\":0,\"width\":54,\"radius\":\"0px\",\"bg\":\"rgb(29, 35, 49)\"},\"afterDragW\":320,\"leftover\":-7}"
     },
     {
       "layer": "UI",
-      "name": "键盘可切档：hig 下 Home 回窄档、← 进宽档，aria-valuenow 跟着走",
+      "name": "左右分栏宽度固定：material 下无分隔条、规则栏 = 皮肤令牌 --rules-w（306px），拽分界线不改宽",
       "ok": true,
-      "detail": "{\"home\":{\"rulesW\":312,\"band\":\"narrow\",\"now\":312,\"min\":312,\"max\":560,\"focused\":true,\"lineW\":2,\"lineColor\":\"rgb(130, 155, 255)\"},\"wide\":{\"rulesW\":560,\"band\":\"wide\",\"now\":560,\"min\":312,\"max\":560,\"focused\":true,\"lineW\":2,\"lineColor\":\"rgb(130, 155, 255)\"}}"
+      "detail": "{\"ui\":\"material\",\"view\":\"files-left\",\"rulesW\":306,\"token\":306,\"legacyVar\":\"\",\"splitters\":0,\"dividerW\":32,\"gap\":0,\"panesW\":1370,\"mainW\":1016,\"mainRight\":1086,\"rulesLeft\":1118,\"nav\":{\"left\":16,\"width\":54,\"radius\":\"16px\",\"bg\":\"rgb(33, 31, 38)\"},\"afterDragW\":306,\"leftover\":16}"
     },
     {
       "layer": "UI",
-      "name": "分隔条焦点可见：hig 下聚焦时中线加粗到 2px 并换成强调色",
+      "name": "分界线不偏心：三皮肤下规则栏都紧跟在主表右侧（Fluent 贴边、M3 留 32px 槽、HIG 居中），不出现大缝",
       "ok": true,
-      "detail": "{\"focused\":true,\"lineW\":2,\"lineColor\":\"rgb(130, 155, 255)\"}"
-    },
-    {
-      "layer": "UI",
-      "name": "三规范一致：fluent 下拖动分隔条从窄档跳到宽档并写入设置",
-      "ok": true,
-      "detail": "{\"before\":{\"ui\":\"fluent\",\"view\":\"files-left\",\"rulesW\":320,\"splitX\":1123.5,\"splitY\":489,\"splitW\":7,\"mainRight\":1120,\"rulesLeft\":1120,\"nav\":{\"left\":0,\"width\":54,\"radius\":\"0px\",\"bg\":\"rgb(29, 35, 49)\"},\"cssVar\":320,\"tokenNarrow\":320,\"tokenWide\":560,\"band\":\"narrow\"},\"mid\":{\"dragging\":\"true\",\"lineWidth\":2,\"lineColor\":\"rgb(130, 155, 255)\"},\"after\":{\"rulesW\":560,\"cssWidth\":\"560px\",\"flexBasis\":\"560px\",\"applied\":560,\"saved\":560,\"band\":\"wide\",\"tokenWide\":560},\"tiny\":{\"rulesW\":560,\"band\":\"wide\",\"applied\":560},\"delta\":240}"
-    },
-    {
-      "layer": "UI",
-      "name": "两档之外没有中间宽度：fluent 下 10px 位移不换档，宽度仍等于宽档",
-      "ok": true,
-      "detail": "{\"rulesW\":560,\"band\":\"wide\",\"applied\":560}"
-    },
-    {
-      "layer": "UI",
-      "name": "键盘可切档：fluent 下 Home 回窄档、← 进宽档，aria-valuenow 跟着走",
-      "ok": true,
-      "detail": "{\"home\":{\"rulesW\":320,\"band\":\"narrow\",\"now\":320,\"min\":320,\"max\":560,\"focused\":true,\"lineW\":2,\"lineColor\":\"rgb(130, 155, 255)\"},\"wide\":{\"rulesW\":560,\"band\":\"wide\",\"now\":560,\"min\":320,\"max\":560,\"focused\":true,\"lineW\":2,\"lineColor\":\"rgb(130, 155, 255)\"}}"
-    },
-    {
-      "layer": "UI",
-      "name": "分隔条焦点可见：fluent 下聚焦时中线加粗到 2px 并换成强调色",
-      "ok": true,
-      "detail": "{\"focused\":true,\"lineW\":2,\"lineColor\":\"rgb(130, 155, 255)\"}"
-    },
-    {
-      "layer": "UI",
-      "name": "三规范一致：material 下拖动分隔条从窄档跳到宽档并写入设置",
-      "ok": true,
-      "detail": "{\"before\":{\"ui\":\"material\",\"view\":\"files-left\",\"rulesW\":306,\"splitX\":1102,\"splitY\":500,\"splitW\":32,\"mainRight\":1086,\"rulesLeft\":1118,\"nav\":{\"left\":16,\"width\":54,\"radius\":\"16px\",\"bg\":\"rgb(33, 31, 38)\"},\"cssVar\":306,\"tokenNarrow\":306,\"tokenWide\":560,\"band\":\"narrow\"},\"mid\":{\"dragging\":\"true\",\"lineWidth\":2,\"lineColor\":\"rgb(130, 155, 255)\"},\"after\":{\"rulesW\":560,\"cssWidth\":\"560px\",\"flexBasis\":\"560px\",\"applied\":560,\"saved\":560,\"band\":\"wide\",\"tokenWide\":560},\"tiny\":{\"rulesW\":560,\"band\":\"wide\",\"applied\":560},\"delta\":254}"
-    },
-    {
-      "layer": "UI",
-      "name": "两档之外没有中间宽度：material 下 10px 位移不换档，宽度仍等于宽档",
-      "ok": true,
-      "detail": "{\"rulesW\":560,\"band\":\"wide\",\"applied\":560}"
-    },
-    {
-      "layer": "UI",
-      "name": "键盘可切档：material 下 Home 回窄档、← 进宽档，aria-valuenow 跟着走",
-      "ok": true,
-      "detail": "{\"home\":{\"rulesW\":306,\"band\":\"narrow\",\"now\":306,\"min\":306,\"max\":560,\"focused\":true,\"lineW\":2,\"lineColor\":\"rgb(130, 155, 255)\"},\"wide\":{\"rulesW\":560,\"band\":\"wide\",\"now\":560,\"min\":306,\"max\":560,\"focused\":true,\"lineW\":2,\"lineColor\":\"rgb(130, 155, 255)\"}}"
-    },
-    {
-      "layer": "UI",
-      "name": "分隔条焦点可见：material 下聚焦时中线加粗到 2px 并换成强调色",
-      "ok": true,
-      "detail": "{\"focused\":true,\"lineW\":2,\"lineColor\":\"rgb(130, 155, 255)\"}"
-    },
-    {
-      "layer": "UI",
-      "name": "分栏无偏心缝：Fluent 列表与规则链零间距、Material 分隔线两侧各 16px、HIG 居中",
-      "ok": true,
-      "detail": "{\"fluent\":{\"ui\":\"fluent\",\"view\":\"files-left\",\"rulesW\":320,\"splitX\":1123.5,\"splitY\":489,\"splitW\":7,\"mainRight\":1120,\"rulesLeft\":1120,\"nav\":{\"left\":0,\"width\":54,\"radius\":\"0px\",\"bg\":\"rgb(29, 35, 49)\"},\"cssVar\":320,\"tokenNarrow\":320,\"tokenWide\":560,\"band\":\"narrow\"},\"material\":{\"ui\":\"material\",\"view\":\"files-left\",\"rulesW\":306,\"splitX\":1102,\"splitY\":500,\"splitW\":32,\"mainRight\":1086,\"rulesLeft\":1118,\"nav\":{\"left\":16,\"width\":54,\"radius\":\"16px\",\"bg\":\"rgb(33, 31, 38)\"},\"cssVar\":306,\"tokenNarrow\":306,\"tokenWide\":560,\"band\":\"narrow\"},\"hig\":{\"ui\":\"hig\",\"view\":\"files-left\",\"rulesW\":312,\"splitX\":1106.5,\"splitY\":495,\"splitW\":7,\"mainRight\":1093,\"rulesLeft\":1120,\"nav\":{\"left\":0,\"width\":0,\"radius\":\"0px\",\"bg\":\"rgb(29, 35, 49)\"},\"cssVar\":312,\"tokenNarrow\":312,\"tokenWide\":560,\"band\":\"narrow\"}}"
+      "detail": "{\"hig\":{\"ui\":\"hig\",\"view\":\"files-left\",\"rulesW\":312,\"token\":312,\"legacyVar\":\"\",\"splitters\":0,\"dividerW\":7,\"gap\":10,\"panesW\":1424,\"mainW\":1085,\"mainRight\":1093,\"rulesLeft\":1120,\"nav\":{\"left\":0,\"width\":0,\"radius\":\"0px\",\"bg\":\"rgb(29, 35, 49)\"},\"afterDragW\":312},\"fluent\":{\"ui\":\"fluent\",\"view\":\"files-left\",\"rulesW\":320,\"token\":320,\"legacyVar\":\"\",\"splitters\":0,\"dividerW\":7,\"gap\":0,\"panesW\":1386,\"mainW\":1066,\"mainRight\":1120,\"rulesLeft\":1120,\"nav\":{\"left\":0,\"width\":54,\"radius\":\"0px\",\"bg\":\"rgb(29, 35, 49)\"},\"afterDragW\":320},\"material\":{\"ui\":\"material\",\"view\":\"files-left\",\"rulesW\":306,\"token\":306,\"legacyVar\":\"\",\"splitters\":0,\"dividerW\":32,\"gap\":0,\"panesW\":1370,\"mainW\":1016,\"mainRight\":1086,\"rulesLeft\":1118,\"nav\":{\"left\":16,\"width\":54,\"radius\":\"16px\",\"bg\":\"rgb(33, 31, 38)\"},\"afterDragW\":306}}"
     },
     {
       "layer": "UI",
@@ -2265,75 +2211,27 @@
     },
     {
       "layer": "UI",
-      "name": "两档起点：双击后回到窄档，宽度等于皮肤令牌 --rules-w-narrow",
+      "name": "侧栏固定 312px：规则卡片单列纵向排列（同一左缘、序号 1..5、无两列容器）",
       "ok": true,
-      "detail": "{\"band\":\"narrow\",\"tokenNarrow\":312,\"tokenWide\":560,\"panelW\":312}"
+      "detail": "{\"ui\":\"hig\",\"panelW\":312,\"token\":312,\"listW\":310,\"dir\":\"column\",\"wrapping\":\"nowrap\",\"colsAttr\":null,\"xs\":[1135,1135,1135,1135,1135],\"ys\":[207,252,296,341,385],\"order\":[0,1,2,3,4],\"nums\":[\"1\",\"2\",\"3\",\"4\",\"5\"],\"types\":[\"replace\",\"add\",\"delete\",\"number\",\"case\"],\"ruleCols\":0}"
     },
     {
       "layer": "UI",
-      "name": "规则链窄档（312px < 560px）保持单列（卡片同一条左缘）",
+      "name": "上下分栏宽面板（1115px）：规则卡片横向平铺，按行读取顺序仍是 1..5",
       "ok": true,
-      "detail": "{\"ui\":\"hig\",\"panelW\":312,\"varMin\":\"560px\",\"varGap\":\"12px\",\"attr\":\"1\",\"panelAttr\":\"1\",\"colCount\":0,\"perCol\":[],\"colGap\":null,\"colW\":[],\"nums\":[\"1\",\"2\",\"3\",\"4\",\"5\"],\"xs\":[1135,1135,1135,1135,1135],\"types\":[\"replace\",\"add\",\"delete\",\"number\",\"case\"],\"ymd\":[207,251.5,296,340.5,385]}"
+      "detail": "{\"ui\":\"hig\",\"panelW\":1115,\"token\":312,\"listW\":1098,\"dir\":\"row\",\"wrapping\":\"wrap\",\"colsAttr\":null,\"xs\":[16,292,568,844,16],\"ys\":[202,202,202,202,247],\"order\":[0,1,2,3,4],\"nums\":[\"1\",\"2\",\"3\",\"4\",\"5\"],\"types\":[\"replace\",\"add\",\"delete\",\"number\",\"case\"],\"ruleCols\":0}"
     },
     {
       "layer": "UI",
-      "name": "宽档落点固定为两列阈值 560px（不存在中间宽度）",
+      "name": "上下分栏里展开的规则独占一整行，其余卡片换到下一行",
       "ok": true,
-      "detail": "{\"band\":\"wide\",\"tokenNarrow\":312,\"tokenWide\":560,\"panelW\":560}"
+      "detail": "{\"openW\":1188,\"listW\":1198,\"openType\":\"add\",\"rows\":3}"
     },
     {
       "layer": "UI",
-      "name": "规则链 ≥ 560px 排两列：左列 3 条、右列 2 条",
+      "name": "回到左右分栏后重新变回单列纵向流（宽度回到皮肤令牌）",
       "ok": true,
-      "detail": "{\"ui\":\"hig\",\"panelW\":560,\"varMin\":\"560px\",\"varGap\":\"12px\",\"attr\":\"2\",\"panelAttr\":\"2\",\"colCount\":2,\"perCol\":[3,2],\"colGap\":12,\"colW\":[259,259],\"nums\":[\"1\",\"2\",\"3\",\"4\",\"5\"],\"xs\":[887,887,887,1158,1158],\"types\":[\"replace\",\"add\",\"delete\",\"number\",\"case\"],\"ymd\":[207,251.5,296,207,251.5]}"
-    },
-    {
-      "layer": "UI",
-      "name": "两列顺序「先上后下、再左后右」，序号跨列仍从 1 连续到 5",
-      "ok": true,
-      "detail": "{\"ui\":\"hig\",\"panelW\":560,\"varMin\":\"560px\",\"varGap\":\"12px\",\"attr\":\"2\",\"panelAttr\":\"2\",\"colCount\":2,\"perCol\":[3,2],\"colGap\":12,\"colW\":[259,259],\"nums\":[\"1\",\"2\",\"3\",\"4\",\"5\"],\"xs\":[887,887,887,1158,1158],\"types\":[\"replace\",\"add\",\"delete\",\"number\",\"case\"],\"ymd\":[207,251.5,296,207,251.5]}"
-    },
-    {
-      "layer": "UI",
-      "name": "hig 栏间距实测 = 12px（令牌 rules-cols.tokens.json）",
-      "ok": true,
-      "detail": "{\"measured\":12,\"tokens\":12,\"cssVar\":\"12px\"}"
-    },
-    {
-      "layer": "UI",
-      "name": "两列下展开规则只在自己那一列内展开，另一列卡片不被挤动",
-      "ok": true,
-      "detail": "{\"openType\":\"number\",\"detailInCol\":true,\"detailCol\":true,\"detailW\":252,\"detailOverflow\":0,\"chevronOverhang\":[-7,-7,-7,-7,-7],\"col0W\":254,\"col0Tops\":[207,252,296],\"colCount\":2,\"leftTopsBefore\":[207,252,296]}"
-    },
-    {
-      "layer": "UI",
-      "name": "两列宽度不挤压卡片内容（编辑区无横向滚动、开关与展开箭头都在卡片内）",
-      "ok": true,
-      "detail": "{\"detailOverflow\":0,\"chevronOverhang\":[-7,-7,-7,-7,-7],\"colW\":254}"
-    },
-    {
-      "layer": "UI",
-      "name": "两列下 ↑↓ 走阅读顺序（左列末条 ↓ 到右列首条，反之亦然）",
-      "ok": true,
-      "detail": "{\"downFrom\":\"delete\",\"downTo\":\"number\",\"upFrom\":\"number\",\"upTo\":\"delete\"}"
-    },
-    {
-      "layer": "UI",
-      "name": "规则链切回窄档自动回到单列（无残留 .rule-col）",
-      "ok": true,
-      "detail": "{\"ui\":\"hig\",\"panelW\":312,\"varMin\":\"560px\",\"varGap\":\"12px\",\"attr\":\"1\",\"panelAttr\":\"1\",\"colCount\":0,\"perCol\":[],\"colGap\":null,\"colW\":[],\"nums\":[\"1\",\"2\",\"3\",\"4\",\"5\"],\"xs\":[1135,1135,1135,1135,1135],\"types\":[\"replace\",\"add\",\"delete\",\"number\",\"case\"],\"ymd\":[207,251.5,296,340.5,385]}"
-    },
-    {
-      "layer": "UI",
-      "name": "默认窗 1400×760 下宽档可达：拖一次就到 560px 并排两列",
-      "ok": true,
-      "detail": "{\"innerW\":1400,\"panesW\":1384,\"panelW\":560,\"band\":\"wide\",\"min\":312,\"max\":560,\"cols\":2}"
-    },
-    {
-      "layer": "UI",
-      "name": "1300 窗放不下宽档：任何皮肤都停在窄档或退成浮层，绝不出现 560 宽档",
-      "ok": true,
-      "detail": "{\"innerW\":1300,\"panesW\":1284,\"panelW\":312,\"band\":\"narrow\",\"min\":312,\"max\":312,\"cols\":0}"
+      "detail": "{\"ui\":\"hig\",\"panelW\":312,\"token\":312,\"listW\":310,\"dir\":\"column\",\"wrapping\":\"nowrap\",\"colsAttr\":null,\"xs\":[1135,1135,1135,1135,1135],\"ys\":[207,252,296,341,385],\"order\":[0,1,2,3,4],\"nums\":[\"1\",\"2\",\"3\",\"4\",\"5\"],\"types\":[\"replace\",\"add\",\"delete\",\"number\",\"case\"],\"ruleCols\":0}"
     },
     {
       "layer": "UI",
@@ -2357,7 +2255,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmxk1iyrp6\",\"jumpState\":{\"openId\":\"rmxk1iyrp6\",\"detail\":1,\"focused\":\"rmxk1iyrp6\"}}"
+      "detail": "{\"firstRuleId\":\"rmxkv2iya6\",\"jumpState\":{\"openId\":\"rmxkv2iya6\",\"detail\":1,\"focused\":\"rmxkv2iya6\"}}"
     },
     {
       "layer": "UI",
@@ -2837,7 +2735,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/12, 02:35 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/13, 04:22 AM\"}"
     },
     {
       "layer": "UI",
@@ -2915,7 +2813,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797057366670.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797106986682.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3155,7 +3053,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/12 14:36:203 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/13 04:23:193 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3239,7 +3137,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-12 14:36 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-12-13 04:23 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",
@@ -3449,19 +3347,19 @@
       "layer": "UI",
       "name": "三规范一致：hig 下拖拽插入线可见且贴合真实行边界",
       "ok": true,
-      "detail": "{\"line\":{\"ui\":\"hig\",\"line\":true,\"lineTop\":352,\"visualDelta\":0,\"targetTop\":352,\"height\":2,\"width\":1143,\"display\":\"block\",\"visibility\":\"visible\",\"opacity\":\"1\",\"background\":\"rgb(143, 212, 127)\"},\"beforeSelection\":{\"ids\":[0,1,2,3],\"count\":4},\"pressedSelection\":{\"ids\":[2],\"count\":1}}"
+      "detail": "{\"line\":{\"ui\":\"hig\",\"line\":true,\"lineTop\":352,\"visualDelta\":0,\"targetTop\":352,\"height\":2,\"width\":1083,\"display\":\"block\",\"visibility\":\"visible\",\"opacity\":\"1\",\"background\":\"rgb(143, 212, 127)\"},\"beforeSelection\":{\"ids\":[0,1,2,3],\"count\":4},\"pressedSelection\":{\"ids\":[2],\"count\":1}}"
     },
     {
       "layer": "UI",
       "name": "三规范一致：fluent 下拖拽插入线可见且贴合真实行边界",
       "ok": true,
-      "detail": "{\"line\":{\"ui\":\"fluent\",\"line\":true,\"lineTop\":322,\"visualDelta\":0,\"targetTop\":322,\"height\":2,\"width\":1126,\"display\":\"block\",\"visibility\":\"visible\",\"opacity\":\"1\",\"background\":\"rgb(143, 212, 127)\"},\"beforeSelection\":{\"ids\":[0,1,2,3],\"count\":4},\"pressedSelection\":{\"ids\":[2],\"count\":1}}"
+      "detail": "{\"line\":{\"ui\":\"fluent\",\"line\":true,\"lineTop\":322,\"visualDelta\":0,\"targetTop\":322,\"height\":2,\"width\":1066,\"display\":\"block\",\"visibility\":\"visible\",\"opacity\":\"1\",\"background\":\"rgb(143, 212, 127)\"},\"beforeSelection\":{\"ids\":[0,1,2,3],\"count\":4},\"pressedSelection\":{\"ids\":[2],\"count\":1}}"
     },
     {
       "layer": "UI",
       "name": "三规范一致：material 下拖拽插入线可见且贴合真实行边界",
       "ok": true,
-      "detail": "{\"line\":{\"ui\":\"material\",\"line\":true,\"lineTop\":393,\"visualDelta\":0,\"targetTop\":393,\"height\":2,\"width\":1060,\"display\":\"block\",\"visibility\":\"visible\",\"opacity\":\"1\",\"background\":\"rgb(143, 212, 127)\"},\"beforeSelection\":{\"ids\":[0,1,2,3],\"count\":4},\"pressedSelection\":{\"ids\":[2],\"count\":1}}"
+      "detail": "{\"line\":{\"ui\":\"material\",\"line\":true,\"lineTop\":393,\"visualDelta\":0,\"targetTop\":393,\"height\":2,\"width\":1000,\"display\":\"block\",\"visibility\":\"visible\",\"opacity\":\"1\",\"background\":\"rgb(143, 212, 127)\"},\"beforeSelection\":{\"ids\":[0,1,2,3],\"count\":4},\"pressedSelection\":{\"ids\":[2],\"count\":1}}"
     },
     {
       "layer": "UI",
@@ -3473,7 +3371,7 @@
       "layer": "UI",
       "name": "超过 200 行进入虚拟滚动后，End/Home 仍把焦点行滚进视口（不是停在已渲染窗口里）",
       "ok": true,
-      "detail": "{\"bulk\":{\"total\":304,\"virtual\":\"1\",\"rows\":22},\"afterEnd\":{\"total\":304,\"scrollTop\":12755,\"lastVisible\":true,\"focusedIdx\":\"303\"},\"afterHome\":{\"scrollTop\":0,\"firstVisible\":true}}"
+      "detail": "{\"bulk\":{\"total\":304,\"virtual\":\"1\",\"rows\":22},\"afterEnd\":{\"total\":304,\"scrollTop\":12715,\"lastVisible\":true,\"focusedIdx\":\"303\"},\"afterHome\":{\"scrollTop\":0,\"firstVisible\":true}}"
     },
     {
       "layer": "UI",
@@ -3520,10 +3418,9 @@
     "14-min-1100x640-150dpi.png",
     "14-min-settings-1100x640-150dpi.png",
     "14-ops-time-preview.png",
-    "14-rules-two-cols-hig.png",
+    "14-rules-single-col-hig.png",
     "15-min-tabs-1100x640-150dpi.png",
     "15-ops-time-result.png",
-    "15-rules-wide-default-window-hig.png",
     "15b-inspector.png",
     "15c-inspector-light.png",
     "15d-inspector-attrs.png",
@@ -3562,7 +3459,7 @@
     "28-snapshot-preview-before.png",
     "29-snapshot-preview.png",
     "29b-snapshot-restored.png",
-    "30-rules-two-state-1272.png",
+    "30-rules-two-state-1100.png",
     "30-settings-dialog-hig.png",
     "30-snapshot-undo.png",
     "drag-line-fluent.png",

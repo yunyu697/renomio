@@ -18,8 +18,8 @@ html[data-ui="hig"] {
   --ds-color-role-dialog: #f6f6f6;
   --ds-color-role-dialog-head: #f6f6f6;
 
-  /* 窄档取 HIG 设计稿里的规则链栏宽 312；宽档沿用根上的两列阈值 */
-  --rules-w-narrow: 312px;
+  /* 规则链栏宽取 HIG 设计稿里的 312，左右分栏固定用这个值（不可拖） */
+  --rules-w: 312px;
 }
 
 html[data-ui="hig"][data-theme="dark"] {
@@ -124,7 +124,6 @@ html[data-ui="hig"] .rules {
   align-self: start;
   max-height: calc(100% - 16px);
   /* HIG：两列之间留 12px（卡片间距 6px 的两倍，读作真正的栏间沟），与 8pt 栅格一致 */
-  --rules-cols-gap: 12px;
 }
 
 html[data-ui="hig"] .rules.collapsed {

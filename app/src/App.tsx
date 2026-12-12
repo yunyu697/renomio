@@ -78,42 +78,12 @@ export function App() {
   const sideView = layout.view === 'files-left' || layout.view === 'rules-left';
   const rulesFirst = layout.view === 'rules-left' || layout.view === 'rules-top';
   const compact = layout.view === 'compact';
-  // 规则链侧栏只有两档宽度，数值全取样式令牌（--rules-w-narrow / --rules-w-wide / --rules-switch），
-  // 组件里不写死像素；上下分栏改的是高度，仍是连续拖动。
-  const [bands, setBands] = useState({ narrow: 312, wide: 560, switchPx: 24 });
-  useLayoutEffect(() => {
-    const el = panesRef.current;
-    if (!el) return;
-    const cs = getComputedStyle(el);
-    const read = (name: string, fallback: number) => parseFloat(cs.getPropertyValue(name)) || fallback;
-    const next = {
-      narrow: read('--rules-w-narrow', 312),
-      wide: read('--rules-w-wide', 560),
-      switchPx: read('--rules-switch', 24),
-    };
-    setBands((prev) => (prev.narrow === next.narrow && prev.wide === next.wide && prev.switchPx === next.switchPx ? prev : next));
-  }, [settings.uiStyle, ready]);
-
-  // 分栏能给出的最大宽度决定宽档还成不成立：窗口 <1320 时只剩窄档，
-  // 分隔条的 aria 上限与键盘切档都按这个值说话，不谎报一个拖不到的位置。
-  const [panesW, setPanesW] = useState(0);
-  useLayoutEffect(() => {
-    const el = panesRef.current;
-    if (!el) return;
-    const sync = () => setPanesW(el.getBoundingClientRect().width);
-    sync();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(sync);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ready, narrow, compact]);
-  const wideFits = compact || panesW <= 0 ? true : bands.wide <= panesW - MIN_MAIN_PANE + 0.5;
-
-  const storedSize = layout.sizes?.[layout.view] ?? (sideView ? layout.side : layout.stack);
-  // 旧版本存的是连续像素（312 / 320 / 600…），读的时候吸附到最近的一档，不迁移数据也不会出现中间宽度。
-  const presetSize = sideView
-    ? (storedSize ? snapBand(storedSize, bands) : bands.narrow)
-    : clamp(storedSize || 320, 160, 720);
+  // 规则链左右分栏的宽度是固定的，数值由各皮肤给到样式令牌 --rules-w（契约里的「规则链宽」），
+  // 界面上不再提供拖动或两档切换；只有上下分栏的高度可调，仍是连续拖动。
+  const storedSize = layout.sizes?.[layout.view] ?? layout.stack;
+  // 旧版本给左右分栏存过连续像素（312 / 320 / 600 / 560…），那些记录在这里不再生效：
+  // 宽度由 CSS 令牌决定，读设置时不需要迁移，也不会把旧宽度带回来。
+  const presetSize = clamp(storedSize || 320, 160, 720);
 
   /** 窄窗自动收敛为单列（按工作区真实宽度判断，宽窗恢复后回落到用户选择的视图）。 */
   useEffect(() => {
@@ -122,13 +92,14 @@ export function App() {
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width;
       setNarrow((prev) => {
-        // 回滞：收窄 <1280、放宽 >1360 才切回，避免在阈值附近抖动
-        if (prev) return width < 1360;
-        return width < 1280;
+        // 回滞：收窄 <1150、放宽 ≥1230 才切回，避免在阈值附近抖动。
+        // 侧栏宽度固定成皮肤默认宽度（306～320）后，并排所需的最小窗口比两档时代小了 230px。
+        if (prev) return width < NARROW_EXIT;
+        return width < NARROW_ENTER;
       });
     });
     observer.observe(el);
-    setNarrow(el.getBoundingClientRect().width < 1280);
+    setNarrow(el.getBoundingClientRect().width < NARROW_ENTER);
     return () => observer.disconnect();
   }, [ready]);
 
@@ -142,30 +113,18 @@ export function App() {
     setLayoutNarrow(narrow);
   }, [narrow, setLayoutNarrow]);
 
-  /** 拖动分隔条在窄/宽两档之间切换；松手写进设置，重启后保留。上下分栏仍是连续调高度。 */
+  /** 拖动分隔条只调上下分栏的高度；左右分栏的规则栏宽度固定，界面上没有可拖的分隔条。 */
   const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
     const panes = panesRef.current;
     if (!panes) return;
     const handle = event.currentTarget;
     const pointerId = event.pointerId;
     const rect = panes.getBoundingClientRect();
-    const horizontal = sideView;
-    const startX = event.clientX;
     const startY = event.clientY;
     let last = presetSize;
     const move = (e: PointerEvent) => {
-      if (horizontal) {
-        // 两档：看指针位移的方向与距离，越过切换位移就整块换档，不存在中间宽度。
-        // 按增量而不是绝对坐标：分隔槽宽度、外边距随皮肤变化，绝对坐标会把「抓住分隔条」本身算成一次换档。
-        const delta = rulesFirst ? e.clientX - startX : startX - e.clientX;
-        const wideFits = bands.wide <= rect.width - MIN_MAIN_PANE + 0.5;
-        const fromWide = last >= bands.wide - 0.5;
-        const towardWide = fromWide ? delta > -bands.switchPx : delta >= bands.switchPx;
-        last = towardWide && wideFits ? bands.wide : bands.narrow;
-      } else {
-        const delta = rulesFirst ? e.clientY - startY : startY - e.clientY;
-        last = clamp(presetSize + delta, 180, Math.max(180, Math.min(rect.height - 240, rect.height * 0.7)));
-      }
+      const delta = rulesFirst ? e.clientY - startY : startY - e.clientY;
+      last = clamp(presetSize + delta, 180, Math.max(180, Math.min(rect.height - 240, rect.height * 0.7)));
       setDragSize(last);
     };
     const up = () => {
@@ -184,69 +143,52 @@ export function App() {
     window.addEventListener('pointercancel', up);
   };
 
-  /** 双击分隔条回到窄档（当前视图的尺寸记录清掉，等价于「按皮肤默认宽度重新开始」）。 */
+  /** 双击分隔条恢复默认高度（当前视图的尺寸记录清掉）。 */
   const resetCurrentSize = () => {
     const sizes = { ...(layout.sizes ?? {}) };
     delete sizes[layout.view];
     setDragSize(null);
-    // 旧版全局 side/stack 默认是 320；不清掉的话，升级用户点重置仍回连续像素，
-    // 拿不到当前皮肤的窄档（HIG 312 / Fluent 320 / M3 306）。
+    // 旧版全局 side/stack 默认是 320；一并清掉，免得升级用户还带着旧记录。
     setLayout({ sizes, side: 0, stack: 0 });
   };
 
-  /** 把某一档写进当前视图的尺寸记录：拖动松手、键盘切档都走这一条。 */
+  /** 把高度写进当前视图的尺寸记录：拖动松手、键盘微调都走这一条。 */
   const commitSize = (value: number) => {
     setDragSize(null);
     setLayout({ sizes: { ...layout.sizes, [layout.view]: Math.round(value) } });
   };
 
-  /**
-   * 键盘与拖动同权：左右分栏按方向键在窄/宽两档间切（Home 窄档、End 宽档），
-   * 上下分栏按 ↑↓ 每次 8px 连续挪。方向键语义跟着分隔条走——
-   * 文件列表在左时按 ← 才是「把分隔条往左推」，也就是规则链变宽。
-   */
+  /** 上下分栏的键盘微调：↑↓ 每次 8px。左右分栏宽度固定，没有键盘切档。 */
   const keyResize = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const panes = panesRef.current;
     if (!panes) return;
     const rect = panes.getBoundingClientRect();
-    if (!sideView) {
-      const dir = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
-      if (!dir) return;
-      event.preventDefault();
-      const maxH = Math.max(180, Math.min(rect.height - 240, rect.height * 0.7));
-      commitSize(clamp(Math.round(presetSize) + dir * 8, 180, maxH));
-      return;
-    }
-    const canWide = bands.wide <= rect.width - MIN_MAIN_PANE + 0.5;
-    const towardWide =
-      event.key === 'End' ? true
-        : event.key === 'Home' ? false
-          : event.key === 'ArrowLeft' ? !rulesFirst
-            : event.key === 'ArrowRight' ? rulesFirst
-              : null;
-    if (towardWide === null) return;
+    const dir = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    if (!dir) return;
     event.preventDefault();
-    commitSize(towardWide && canWide ? bands.wide : bands.narrow);
+    const maxH = Math.max(180, Math.min(rect.height - 240, rect.height * 0.7));
+    commitSize(clamp(Math.round(presetSize) + dir * 8, 180, maxH));
   };
 
+  // 上下分栏才有分隔条（高度可拖）；左右分栏宽度固定，只留一条静态分界线，不响应指针。
   const splitter = (
     <div
       className="splitter"
       role="separator"
       tabIndex={0}
-      aria-orientation={sideView ? 'vertical' : 'horizontal'}
-      aria-label={sideView ? t('layout.resize') : t('layout.resizeHeight')}
+      aria-orientation="horizontal"
+      aria-label={t('layout.resizeHeight')}
       aria-valuenow={Math.round(presetSize)}
-      aria-valuemin={sideView ? Math.round(bands.narrow) : 180}
-      aria-valuemax={sideView ? Math.round(wideFits ? bands.wide : bands.narrow) : 720}
-      title={sideView ? t('layout.resizeHint') : t('layout.resizeHeightHint')}
+      aria-valuemin={180}
+      aria-valuemax={720}
+      title={t('layout.resizeHeightHint')}
       data-testid="layout-splitter"
-      data-band={sideView ? (presetSize >= bands.wide - 0.5 ? 'wide' : 'narrow') : undefined}
       onPointerDown={startResize}
       onKeyDown={keyResize}
       onDoubleClick={resetCurrentSize}
     />
   );
+  const divider = sideView ? <div className="pane-divider" aria-hidden="true" /> : splitter;
 
   const compactBar = (
     <div className="compact-bar">
@@ -264,10 +206,10 @@ export function App() {
     </div>
   );
 
-  // 规则链只有两态：固定（钉住）→ 常驻分栏、可拖宽；不固定 → 右缘浮层，
+  // 规则链只有两态：固定（钉住）→ 常驻分栏、宽度固定；不固定 → 右缘浮层，
   // 指针贴边或键盘快捷键展开，离开面板后延迟自动折叠。列表头不再提供入口按钮。
   const pinnedRules = !!settings.ruleUi.pinned;
-  // 窄窗（<1280）不并排：即使钉住也退成右缘浮层，避免把列表挤到截断
+  // 窄窗（<1150）不并排：即使钉住也退成右缘浮层，避免把列表挤到截断
   const dockedRules = pinnedRules && !compact && !narrow;
 
   const rulesLayer = dockedRules ? <RulesPanel /> : null;
@@ -285,13 +227,13 @@ export function App() {
   ) : rulesFirst ? (
     <>
       {rulesLayer}
-      {dockedRules && splitter}
+      {dockedRules && divider}
       <MainPane />
     </>
   ) : (
     <>
       <MainPane />
-      {dockedRules && splitter}
+      {dockedRules && divider}
       {rulesLayer}
     </>
   );
@@ -606,10 +548,7 @@ export function App() {
             ref={panesRef}
             data-view={settings.layout.view}
             data-dragging={dragSize !== null ? 'true' : 'false'}
-            style={{
-              '--rules-side': `${dragSize ?? presetSize}px`,
-              '--rules-stack': `${dragSize ?? presetSize}px`,
-            } as CSSProperties}
+            style={{ '--rules-stack': `${dragSize ?? presetSize}px` } as CSSProperties}
           >
             {panes}
           </div>
@@ -655,14 +594,8 @@ function clamp(value: number, min: number, max: number): number {
 
 /**
  * 主表在分栏时至少要留出的宽度：名称/位置/大小/时间/新名称/状态六列在 120px 位置列下约 706px，
- * 留出分隔条与滚动条余量后取 760px。规则链宽档（560）因此需要窗口 ≥1320 才放得下，
- * 放不下时两档退化成只有窄档，绝不让主表横向溢出（P1-17 的约束）。
+ * 留出滚动条余量后取 760px。规则链宽度固定为皮肤默认值（306～320），加上最宽的皮肤外框（M3 70）
+ * 与这条 760，并排所需窗口约 1136px；阈值取 1150 进入、1230 恢复，留出回滞余量。
  */
-const MIN_MAIN_PANE = 760;
-
-/** 把历史存下的连续像素宽度吸附到最近的一档（窄/宽），读旧数据也不用迁移。 */
-function snapBand(value: number, bands: { narrow: number; wide: number }): number {
-  const gapToNarrow = Math.abs(value - bands.narrow);
-  const gapToWide = Math.abs(value - bands.wide);
-  return gapToWide < gapToNarrow ? bands.wide : bands.narrow;
-}
+const NARROW_ENTER = 1150;
+const NARROW_EXIT = 1230;

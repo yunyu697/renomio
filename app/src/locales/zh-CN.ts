@@ -1118,8 +1118,6 @@ export const zhCN: Dict = {
   'conflict.shadowed': '被遮蔽',
   'conflict.regex': '正则等价',
   'layout.title': '布局',
-  'layout.resize': '切换规则链宽度（窄 / 宽两档）',
-  'layout.resizeHint': '规则链只有窄、宽两档：拖动分隔条直接跳到另一档，双击回到窄档。宽档把规则排成两列，需要窗口够宽。',
   'layout.resizeHeight': '拖动调整规则链高度',
   'layout.resizeHeightHint': '拖动分隔条调整规则链高度；双击恢复默认高度。',
   'layout.filesLeft': '并排 · 文件在左，规则常驻在右',
