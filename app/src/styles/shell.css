@@ -287,12 +287,15 @@ body {
   margin-top: var(--ds-space-2);
 }
 
+/* 说明块：整块浅底承载「这段是解释」，不用左边一条竖线（DPP §7.9 ED1/ED2） */
+
 .hint-line {
   color: var(--ds-color-text-2);
   font-size: var(--ds-font-size-12);
   line-height: var(--ds-leading-base);
-  border-left: 2px solid var(--ds-color-line-strong);
-  padding-left: var(--ds-space-4);
+  background: var(--ds-color-surface-2);
+  border-radius: var(--ds-radius-role-tag);
+  padding: var(--ds-space-2) var(--ds-space-3);
 }
 
 /* 对照表输入：多行文本域，按内容撑高（.input 默认是单行高度） */
@@ -306,7 +309,7 @@ body {
 
 .hint-line.map-error {
   color: var(--ds-color-danger);
-  border-left-color: var(--ds-color-danger);
+  background: color-mix(in srgb, var(--ds-color-danger) 10%, transparent);
 }
 
 /* 添加规则菜单：portal 到 body + fixed 定位，不受侧栏/滚动容器裁剪，窄窗口也完整可见 */
@@ -936,12 +939,11 @@ body {
   border-bottom: 1px solid var(--ds-color-line);
 }
 
+/* 标题靠字号/字重与下方发丝线分组；HIG 与 Fluent 一律不加左侧短竖条（DPP §7.9 ED1）。
+   M3 皮肤在自己那份样式里把 ::before 换成圆点，并在那边重新启用 content。 */
+
 .settings-section h4::before {
-  content: '';
-  width: 3px;
-  height: 13px;
-  border-radius: var(--ds-radius-hairline);
-  background: var(--ds-color-accent);
+  content: none;
 }
 
 .settings-row {
@@ -1466,8 +1468,13 @@ body {
   color: var(--ds-color-text-muted);
 }
 
+/* 被清除的项：整行浅底 + 文字色，不贴左缘画色条（DPP §7.9 ED2） */
+
 .exif-remove-line {
-  border-left: 2px solid var(--ds-color-danger); padding-left: var(--ds-space-3); color: var(--ds-color-danger);
+  padding: 2px var(--ds-space-3);
+  border-radius: var(--ds-radius-hairline);
+  background: color-mix(in srgb, var(--ds-color-danger) 10%, transparent);
+  color: var(--ds-color-danger);
 }
 
 .exif-result {

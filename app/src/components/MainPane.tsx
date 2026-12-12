@@ -1098,7 +1098,7 @@ export function MainPane() {
             const isDragged = !!dragApi.drag && dragApi.drag.ids.includes(row.entry.id);
             return (
               <div
-                className={`trow ${row.entry.selected ? 'selected' : ''} ${selection.focusId === row.entry.id ? 'focused' : ''} ${row.status === 'conflict' || row.status === 'invalid' ? 'conflict' : ''} ${row.status === 'warn' ? 'warnrow' : ''} ${row.status === 'unchanged' ? 'unchanged' : ''} ${isDragged ? 'dragging-row' : ''}`}
+                className={`trow ${row.entry.selected ? 'selected' : ''} ${selection.focusId === row.entry.id ? 'focused' : ''} ${row.status === 'unchanged' ? 'unchanged' : ''} ${isDragged ? 'dragging-row' : ''}`}
                 key={row.entry.id}
                 role="row"
                 tabIndex={selection.focusId === row.entry.id ? 0 : -1}

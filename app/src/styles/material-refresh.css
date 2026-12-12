@@ -383,11 +383,6 @@ html[data-ui="material"] .trow.selected {
   background: var(--ds-color-accent-weak);
 }
 
-html[data-ui="material"] .trow.conflict,
-html[data-ui="material"] .trow.warnrow {
-  box-shadow: none;
-}
-
 /* 规则链：18px 圆角、无描边、浅色容器；选中态只换底色 */
 
 html[data-ui="material"] .panel-head {
@@ -840,7 +835,10 @@ html[data-ui="material"] .settings-dialog .settings-section {
   box-shadow: none;
 }
 
+/* M3 的标题标记用圆点，不用竖条（DPP §7.9 ED1 允许圆点/图标，禁止侧边色条） */
+
 html[data-ui="material"] .settings-dialog .settings-section h4::before {
+  content: '';
   width: 8px;
   height: 8px;
   border-radius: 999px;

@@ -336,16 +336,16 @@ html[data-ui="fluent"] .rule-list {
 
 html[data-ui="fluent"] .rule-card {
   border: 1px solid var(--ds-color-line);
-  border-left: 3px solid var(--ds-color-accent);
   border-radius: 6px;
   background: var(--ds-color-surface);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-color-text) 5%, transparent);
 }
 
+/* 展开/选中只加整卡描边与投影，不靠左缘色条（DPP §7.9 ED3） */
+
 html[data-ui="fluent"] .rule-card.active,
 html[data-ui="fluent"] .rule-card.open {
-  border-color: var(--ds-color-line-strong);
-  border-left-color: var(--ds-color-accent);
+  border-color: var(--ds-color-accent);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--ds-color-text) 9%, transparent);
 }
 
@@ -395,7 +395,7 @@ html[data-ui="fluent"] .nav-item {
 html[data-ui="fluent"] .nav-item.active {
   background: var(--ds-color-surface-3);
   color: var(--ds-color-text);
-  box-shadow: inset 3px 0 0 var(--ds-color-accent);
+  font-weight: 600;
 }
 
 html[data-ui="fluent"] .nav-item.active svg {
@@ -544,7 +544,8 @@ html[data-ui="fluent"] .settings-nav-item {
 html[data-ui="fluent"] .settings-nav-item.on {
   background: var(--ds-color-surface);
   color: var(--ds-color-text);
-  box-shadow: inset 3px 0 0 var(--ds-color-accent), 0 0 0 1px var(--ds-color-line);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--ds-color-line);
 }
 
 html[data-ui="fluent"] .settings-nav-item.on svg {
@@ -559,11 +560,7 @@ html[data-ui="fluent"] .settings-dialog .settings-section {
   box-shadow: none;
 }
 
-html[data-ui="fluent"] .settings-dialog .settings-section h4::before {
-  width: 2px;
-  height: 12px;
-  background: var(--ds-color-accent);
-}
+/* 标题前不再加 2px 竖条，分组交给字号与底色（DPP §7.9 ED1） */
 
 /* 导航栏的最终收口：54px 图标列必须装下 40px 触控项（左右各 7px），
    否则 .nav-items-inner 的 overflow:hidden 会把 40px 项裁掉 3px。
@@ -651,7 +648,6 @@ html[data-ui="fluent"] .insp-trace-step {
 }
 html[data-ui="fluent"] .insp-trace-step[data-changed='true'] {
   background: var(--ds-color-surface-2);
-  box-shadow: inset 2px 0 0 var(--ds-color-accent);
 }
 html[data-ui="fluent"] .insp-trace-no {
   width: 20px; height: 20px; border-radius: 4px;

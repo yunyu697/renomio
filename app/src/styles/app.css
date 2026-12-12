@@ -1698,24 +1698,14 @@ html[data-theme="dark"] .brand-mark {
   cursor: grabbing;
 }
 
+/* 列拖放落点：整格高亮，不在格边画色条（DPP §7.9 ED1） */
+
 .thead .th.col-drop {
-  box-shadow: inset 3px 0 0 var(--ds-color-accent);
+  background: var(--ds-color-surface-selected);
 }
 
-/* 冲突/警告不再用渐变铺底，改左侧 2px 色条 + 文字色，避免整行变色抢注意力 */
-
-.trow.conflict {
-  box-shadow: inset 2px 0 0 var(--ds-color-danger);
-}
-
-.trow.warnrow {
-  box-shadow: inset 2px 0 0 var(--ds-color-warn);
-}
-
-.trow.conflict:hover,
-.trow.warnrow:hover {
-  background: var(--ds-color-surface-hover);
-}
+/* 冲突/警告只由「执行状态」列的圆点与文字表达，行容器不带任何侧边色条（DPP §7.9 ED2）；
+   悬停、选中的底色由 .trow:hover / .trow.selected 统一负责，状态不再另开一条通道。 */
 
 .trow.unchanged {
   color: var(--ds-color-text-2);
