@@ -44,14 +44,19 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.5.6_x64-setup.exe` | 3,407,168 | `CD5CB5D2E5EB3622BBA834352B4632C4E48DE5D9BC34E956FD5396333321A83C` |
-| Windows | `Renomio_1.5.6_x64_en-US.msi` | 4,284,416 | `20DE1E83D1A8179665E017C609FDDB36F73C7B415EB777878D6FEA2A18E04C47` |
-| macOS | `Renomio_1.5.6_aarch64.dmg` | 待 CI | 待 CI |
-| macOS | `Renomio_1.5.6_aarch64.app.tar.gz` | 待 CI | 待 CI |
-| macOS | `Renomio_1.5.6_arm64.app.zip` | 待 CI | 待 CI |
-| Linux | `Renomio_1.5.6_amd64.AppImage` | 待 CI | 待 CI |
-| Linux | `Renomio_1.5.6_amd64.deb` | 待 CI | 待 CI |
-| 更新清单 | `latest.json` | 待 CI | 待 CI |
+| Windows | `Renomio_1.5.6_x64-setup.exe` | 3,424,393 | `0D4F4FDA311999889C05B9F985A8A7696C7C99E8D849A989FAD53595086B0369` |
+| Windows | `Renomio_1.5.6_x64_en-US.msi` | 4,313,088 | `A3E2039A97BA8200DDDBAFC75F6722DB7A5B7B298CF2323FC7F39E039468B23E` |
+| macOS | `Renomio_1.5.6_aarch64.dmg` | 4,605,121 | `831EC1C794921E8E86D27446FDF2FAFB90C405BA6D7F010110439B2225175700` |
+| macOS | `Renomio_1.5.6_aarch64.app.tar.gz` | 4,157,997 | `BD3DC081C4024639DFDB99FBD8083C90B4E37030DF50EB22F73D6F701EDBD5F4` |
+| macOS | `Renomio_1.5.6_arm64.app.zip` | 4,028,684 | `5A4039B346186BAE196C421570B39EA8ABABCD3CC8FB8CEB4698F9121870384E` |
+| Linux | `Renomio_1.5.6_amd64.AppImage` | 87,865,848 | `0D934CD6A8C4F6AD03C9223237F00D94FF073B1638DEFE4E520AA54B9E17AA3C` |
+| Linux | `Renomio_1.5.6_amd64.deb` | 4,409,404 | `60870325DC6B45FB12A92304FE4265CA4F9B5F2FEEA23C2A6BD7C061083B80C6` |
+| 更新清单 | `latest.json` | 2,169 | `164D1D88C1367FFDCD3481363DDADF122D9BBA29A9E82BF7901AC843E945230F` |
+
+- 全部由 tag CI `48943656818` 构建（10 个 job 全 success，耗时 4 分 31 秒），`SHA256SUMS` 14 行逐条核对一致，GitHub 侧 15 个资产摘要与本地逐一相同。
+- 六个 `.sig` 用 `tauri.conf.json` 里的公钥离线复核，**文件签名与全局签名 6/6 通过**，keyid `a1d8edb60bbc50fd`，trusted comment 绑定 `1.5.6` 与实际文件名；macOS 更新归档由 `Renomio.app.tar.gz` 改名为 `Renomio_1.5.6_aarch64.app.tar.gz` 后以 `--app-version 1.5.6` 重签。
+- GitHub Release `v1.5.6` 共 **15 个资产**（7 包 + 6 签名 + `latest.json` + `SHA256SUMS`），已标记 latest；`latest.json` 同时覆盖到滚动 channel release `updates`，回读字节哈希与本地逐字节一致。
+- 本机（MS-7B18）签名预检构建：NSIS 3,407,168 / MSI 4,284,416，`test:bundle` 全过；与 CI 字节不同属正常，两者各带自己的 `.sig`。
 
 ## 边界
 
