@@ -28,7 +28,7 @@ export function createRuleDefaults(type: RuleType, id: string, addPrefix = 'ÂâçÁ
         id, type: 'delete', enabled: true,
         mode: 'trim', from: 1, fromEnd: false, count: 3,
         left: '[', right: ']', includeLeft: true, includeRight: true,
-        chars: '', keep: false, trimChars: '',
+        chars: '', keep: false, trimChars: '', text: '', caseSensitive: false,
       };
       return rule;
     }

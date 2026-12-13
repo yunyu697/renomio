@@ -121,6 +121,7 @@ export function ruleError(rule: Rule): string | null {
     case 'delete':
       if (rule.mode === 'range' && (rule.from < 1 || rule.count < 1)) return t('ruleErr.rangePositive');
       if (rule.mode === 'charset' && rule.chars === '') return t('ruleErr.emptyCharset');
+      if (rule.mode === 'text' && rule.text === '') return t('ruleErr.emptyDeleteText');
       // 两个标记都空会命中「整串」，属于误配置：就地报错，不静默把名字删空
       if (rule.mode === 'between' && !rule.left && !rule.right) return t('ruleErr.delMarkerRequired');
       return null;
@@ -417,6 +418,15 @@ function applyDelete(stem: string, rule: DeleteRule): string {
   if (rule.mode === 'charset') {
     const set = new Set(toChars(rule.chars));
     return fromChars(chars.filter((c) => (rule.keep ? set.has(c) : !set.has(c))));
+  }
+  // 字符串模式：整串精确匹配后整段剪掉（等价于「替换成空」），不拆字符。
+  // 与「字符集」是两种语义：charset 把输入当字符集合，每个命中字符都删；text 只认这一整串。
+  if (rule.mode === 'text') {
+    const needle = rule.text;
+    if (!needle) return stem;
+    const source = regexEscape(needle);
+    const re = new RegExp(source, rule.caseSensitive ? 'g' : 'gi');
+    return stem.replace(re, '');
   }
   if (rule.mode === 'between') {
     const left = rule.left;
@@ -910,8 +920,14 @@ export function normalizeRule(rule: Rule): Rule {
   }
   if (rule.type === 'delete') {
     // trimChars 是本轮新增字段：旧存档缺省为空串，等价于「只剪空白」，行为不变
-    const legacy = rule as DeleteRule & { trimChars?: string };
-    return { ...legacy, trimChars: typeof legacy.trimChars === 'string' ? legacy.trimChars : '' };
+    const legacy = rule as DeleteRule & { trimChars?: string; text?: string; caseSensitive?: boolean };
+    return {
+      ...legacy,
+      trimChars: typeof legacy.trimChars === 'string' ? legacy.trimChars : '',
+      // text 模式同样是新增字段：旧存档没有这两项时补空串 / 不区分大小写
+      text: typeof legacy.text === 'string' ? legacy.text : '',
+      caseSensitive: legacy.caseSensitive === true,
+    };
   }
   if (rule.type === 'encoding') {
     // 手改存档 / 旧计划文件可能缺 mode：非法值一律回落 NFC，避免求值期崩掉整条链
@@ -989,6 +1005,9 @@ export function ruleSummary(rule: Rule): string {
       if (rule.mode === 'between') return t('ruleSum.between', { left: rule.left, right: rule.right });
       if (rule.mode === 'charset') {
         return t(rule.keep ? 'ruleSum.charsetKeep' : 'ruleSum.charsetDrop', { chars: rule.chars });
+      }
+      if (rule.mode === 'text') {
+        return t(rule.caseSensitive ? 'ruleSum.textDelete' : 'ruleSum.textDeleteInsensitive', { text: rule.text ?? '' });
       }
       return t(rule.fromEnd ? 'ruleSum.rangeEnd' : 'ruleSum.range', {
         from: rule.from, count: rule.count, reverse: rule.fromEnd ? t('ruleSum.reverse') : '',

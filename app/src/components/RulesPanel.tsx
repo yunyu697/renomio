@@ -548,6 +548,8 @@ export function RulesPanel() {
           role="menu"
           aria-label={t('rules.add')}
           tabIndex={-1}
+          /* 菜单比悬浮面板宽，且传送到 body：挂上 data-peek-hold 告诉 RulesPeek「这是子浮层，母面板别收」 */
+          data-peek-hold="true"
           style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width }}
           onKeyDown={onMenuKeyDown}
         >

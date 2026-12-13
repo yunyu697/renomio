@@ -106,6 +106,21 @@ export function RulesPeek() {
   const closeTimer = useRef(0);
   /** 指针是否还停在面板里：焦点丢到 body 时靠它区分「点面板空白」与「点到面板外面」 */
   const pointerInPanelRef = useRef(false);
+  /**
+   * 「指针还在这一层里」的判定不能只看面板矩形。
+   * 一，面板里的子浮层（变量面板、历史列表、下拉）会溢出面板矩形；
+   * 二，「添加规则」菜单是 createPortal 到 body 的，压根不在面板 DOM 里，而且比悬浮面板更宽。
+   * 只按矩形判失焦，就会出现「点添加规则 → 菜单弹出 → 鼠标移到超出面板的那半边 → 面板动画收走、菜单一起卸载」的死结。
+   * 所以一律按 DOM 命中判：命中的元素在面板内，或落在挂了 data-peek-hold 的子浮层里，就算仍在场内。
+   */
+  const pointerInsideRegion = useCallback((x: number, y: number) => {
+    const hit = document.elementFromPoint(x, y) as Element | null;
+    if (!hit) return false;
+    if (panelRef.current?.contains(hit)) return true;
+    return Boolean(hit.closest('[data-peek-hold]'));
+  }, []);
+  /** 最近一次指针位置：收起计时器触发时据此复核，避免子浮层还开着就被收走 */
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
   /** Esc 收起后要把焦点送回热区，但热区获焦本身会触发展开——这一次获焦必须忽略 */
   const ignoreFocusRef = useRef(false);
 
@@ -341,9 +356,13 @@ export function RulesPeek() {
     closeTimer.current = window.setTimeout(() => {
       closeTimer.current = 0;
       if (focusEditingInPanel()) return;
+      // 子浮层（如 createPortal 出去的「添加规则」菜单）还压着指针：母面板必须保持展开，
+      // 否则菜单跟着母面板一起卸载，用户点不到任何一项
+      const pos = lastPointer.current;
+      if (pos && pointerInsideRegion(pos.x, pos.y)) return;
       collapse();
     }, CLOSE_DELAY_MS);
-  }, [collapse]);
+  }, [collapse, pointerInsideRegion]);
 
   /** 模态/抽屉一打开就立即收（不放退场动画：整层都让位了，动画没有观看价值） */
   const jumpClose = useCallback(() => {
@@ -421,19 +440,16 @@ export function RulesPeek() {
 
   /**
    * 指针兜底：面板是浮层，指针快速划过或拖拽时可能收不到 leave，
-   * 这里按真实矩形判定一次，离开就进入折叠倒计时。
+   * 这里按真实命中判定一次，彻底离开才进入折叠倒计时。
    */
   useEffect(() => {
     if (!open) return undefined;
     const onMove = (e: PointerEvent) => {
       if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       if (e.buttons !== 0) return;
-      const panel = panelRef.current;
-      if (!panel) return;
-      const rect = panel.getBoundingClientRect();
-      const inside = e.clientX >= rect.left && e.clientX <= rect.right
-        && e.clientY >= rect.top && e.clientY <= rect.bottom;
-      if (inside) {
+      lastPointer.current = { x: e.clientX, y: e.clientY };
+      if (!panelRef.current) return;
+      if (pointerInsideRegion(e.clientX, e.clientY)) {
         if (closeTimer.current) {
           window.clearTimeout(closeTimer.current);
           closeTimer.current = 0;
@@ -444,7 +460,7 @@ export function RulesPeek() {
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => window.removeEventListener('pointermove', onMove);
-  }, [open, scheduleCollapse]);
+  }, [open, scheduleCollapse, pointerInsideRegion]);
 
   return (
     <div
@@ -485,6 +501,7 @@ export function RulesPeek() {
         onBlur={(e) => {
           setArmed(false);
           const next = e.relatedTarget as Node | null;
+          if (next && (next as Element).closest?.('[data-peek-hold]')) return;
           if (next && panelRef.current?.contains(next)) return;
           scheduleCollapse();
         }}
@@ -519,6 +536,8 @@ export function RulesPeek() {
           }}
           onBlur={(e) => {
             const next = e.relatedTarget as Node | null;
+            // 焦点移进 createPortal 出去的子浮层（「添加规则」菜单）也算还在场内
+            if (next && (next as Element).closest?.('[data-peek-hold]')) return;
             if (panelRef.current?.contains(next) || edgeRef.current === next) return;
             if (!next && pointerInPanelRef.current) return;
             scheduleCollapse();

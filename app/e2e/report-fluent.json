@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-13T09:39:55.750Z",
-  "generatedAtLocal": "2026-12-13 17:39（UTC+08:00）",
+  "generatedAt": "2026-12-13T10:18:05.298Z",
+  "generatedAtLocal": "2026-12-13 18:18（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
-  "passed": 564,
+  "passed": 570,
   "failed": 0,
   "results": [
     {
@@ -377,13 +377,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-12-13 17:35 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-12-13 18:13 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-13 17:35 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-13 18:13 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -911,7 +911,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851071,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.892021,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -969,6 +969,18 @@
     },
     {
       "layer": "UI",
+      "name": "1100 添加规则菜单比浮层宽：指针停在面板矩形之外、菜单之内 → 母面板与菜单都保持显示（修复前会被判失焦一起收走）",
+      "ok": true,
+      "detail": "{\"menuGeom\":{\"x\":720,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
+    },
+    {
+      "layer": "UI",
+      "name": "1100 指针彻底离开后菜单关闭、浮层重新收起",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "layer": "UI",
       "name": "1100 清理临时规则后浮层重新收起，用例回到不残留状态",
       "ok": true,
       "detail": ""
@@ -989,7 +1001,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 4 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":4,\"last\":{\"t\":172,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":13,\"pe\":\"none\"},\"frames\":12}"
+      "detail": "{\"midFrames\":4,\"last\":{\"t\":182,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":13,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
@@ -2261,7 +2273,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmxlni1cz6\",\"jumpState\":{\"openId\":\"rmxlni1cz6\",\"detail\":1,\"focused\":\"rmxlni1cz6\"}}"
+      "detail": "{\"firstRuleId\":\"rmxlov0wl6\",\"jumpState\":{\"openId\":\"rmxlov0wl6\",\"detail\":1,\"focused\":\"rmxlov0wl6\"}}"
     },
     {
       "layer": "UI",
@@ -2601,9 +2613,9 @@
     },
     {
       "layer": "UI",
-      "name": "删除规则有四处分段且默认落在「修剪」：同时出现修剪字符输入与说明，按位置的输入不出现",
+      "name": "删除规则五个方式分两行且默认落在「修剪」：同时出现修剪字符输入与说明，按位置的输入不出现",
       "ok": true,
-      "detail": "{\"options\":[\"By position\",\"Between markers\",\"Character set\",\"Trim ends\"],\"active\":\"Trim ends\",\"trimChars\":true,\"trimHint\":\"Trims the ends only and leaves the middle alone: with no characters listed it trims whitespace (full-width spaces and tabs included), otherwise it strips the listed characters.\",\"rangeFrom\":false}"
+      "detail": "{\"options\":[\"By position\",\"Between markers\",\"String\",\"Character set\",\"Trim ends\"],\"activeIndex\":4,\"rows\":2,\"trimChars\":true,\"trimHint\":\"Trims the ends only and leaves the middle alone: with no characters listed it trims whitespace (full-width spaces and tabs included), otherwise it strips the listed characters.\",\"rangeFrom\":false}"
     },
     {
       "layer": "UI",
@@ -2664,6 +2676,30 @@
       "name": "两个标记都留空时规则卡就地报错，且不会把名字整串删空",
       "ok": true,
       "detail": "{\"delMarkerErr\":\"Between mode needs at least one of the two markers\",\"delMarkerRow\":{\"name\":\"旧照片 001.jpg\",\"unchanged\":false}}"
+    },
+    {
+      "layer": "UI",
+      "name": "字符串模式有输入框与大小写开关；整串 01 只删连写 → 旧照片 0.jpg（字符集会删成 旧照片 .jpg）",
+      "ok": true,
+      "detail": "{\"textReachable\":true,\"textDrop\":{\"name\":\"旧照片 0.jpg\",\"unchanged\":false}}"
+    },
+    {
+      "layer": "UI",
+      "name": "字符串输入框下有「整串匹配、不拆字符」的说明",
+      "ok": true,
+      "detail": "Matched as one whole string: 09 removes only the sequence “09”, not every 0 and 9."
+    },
+    {
+      "layer": "UI",
+      "name": "规则卡摘要写明要删的整串",
+      "ok": true,
+      "detail": "Delete text “01”"
+    },
+    {
+      "layer": "UI",
+      "name": "字符串留空就地报错，且不会把名字整串删空",
+      "ok": true,
+      "detail": "{\"textEmptyErr\":\"Enter the text to delete\",\"textEmptyRow\":{\"name\":\"旧照片 001.jpg\",\"unchanged\":false}}"
     },
     {
       "layer": "UI",
@@ -2741,7 +2777,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/13, 05:38 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/13, 06:16 PM\"}"
     },
     {
       "layer": "UI",
@@ -2819,7 +2855,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797154742328.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797157028828.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3059,7 +3095,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/13 17:39:153 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/13 18:17:223 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3143,7 +3179,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-13 17:39 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-12-13 18:17 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",
@@ -3463,6 +3499,7 @@
     "28-delete-modes.png",
     "28-ext-analyze.png",
     "28-snapshot-preview-before.png",
+    "29-delete-text.png",
     "29-snapshot-preview.png",
     "29b-snapshot-restored.png",
     "30-rules-two-state-1100.png",

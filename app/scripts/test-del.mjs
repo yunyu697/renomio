@@ -1,5 +1,5 @@
 /**
- * 删除规则自测：四种模式（按位置 / 首尾之间 / 字符集 / 修剪）+ 边界 + 校验 + 摘要 + 五语种 + 界面接线。
+ * 删除规则自测：五种模式（按位置 / 首尾之间 / 字符串 / 字符集 / 修剪）+ 边界 + 校验 + 摘要 + 五语种 + 界面接线。
  * 纯逻辑（esbuild 就地打包 src/lib/rules.ts 与 ruleDefaults.ts），不依赖窗口。
  */
 import path from 'node:path';
@@ -50,6 +50,7 @@ const run = (stem, patch, { isDir = false } = {}) => {
 const def = createRuleDefaults('delete', 'x');
 check('新增删除规则默认走「修剪首尾」', def.mode === 'trim', def.mode);
 check('默认 trimChars 为空串（等价只剪空白）', def.trimChars === '', JSON.stringify(def.trimChars));
+check('默认 text 为空串、不区分大小写', def.text === '' && def.caseSensitive === false, JSON.stringify([def.text, def.caseSensitive]));
 check('默认值与类型字段齐全', def.from === 1 && def.count === 3 && def.keep === false && def.left === '[' && def.right === ']');
 
 // 2. 按位置（非尾部）
@@ -95,7 +96,7 @@ check('同一标记成对出现：a|bc|d → ad', between('a|bc|d', { left: '|',
 check('多字标记：前缀_保留_文字 → 前缀文字', between('前缀_保留_文字', { left: '_', right: '_', includeLeft: true, includeRight: true }) === '前缀文字');
 check('标记之间为空 → 无变化', between('A[]B', { left: '[', right: ']', includeLeft: false, includeRight: false }) === 'A[]B');
 
-// 5. 字符集
+// 5. 字符集（按字符集合逐个删 —— 与「字符串」是两种语义）
 const charset = (stem, patch) => run(stem, { mode: 'charset', ...patch });
 check('删数字：abc123 → abc', charset('abc123', { chars: '0123456789', keep: false }) === 'abc');
 check('只保留数字：abc123 → 123', charset('abc123', { chars: '0123456789', keep: true }) === '123');
@@ -103,6 +104,25 @@ check('字符集含多字节字符：a😀b1 删 😀 → ab1', charset('a😀b1
 check('中文字符集：旧照片 001 删 旧 → 照片 001', charset('旧照片 001', { chars: '旧', keep: false }) === '照片 001');
 check('空字符集报错', ruleError(normalizeRule({ id: 'e4', type: 'delete', enabled: true, mode: 'charset', chars: '' })) !== null);
 check('全部字符被删 → 空名（交由空名策略处理）', charset('123', { chars: '0123456789', keep: false }) === '');
+
+// 5b. 字符串（整串精确匹配，等价「替换成空」）
+const text = (stem, patch) => run(stem, { mode: 'text', ...patch });
+// 用户报的真实输入：字符集填 _90 1 会把 0/9/1/空格/_ 逐个删掉；字符串模式只认这一整串
+check('字符串：ABC_90 1 → ABC（只删整串 _90 1）', text('ABC_90 1', { text: '_90 1' }) === 'ABC', text('ABC_90 1', { text: '_90 1' }));
+check('同一输入用字符集会逐个删（09a0b9 → ab，证明两种模式语义不同）', charset('09a0b9', { chars: '09', keep: false }) === 'ab', charset('09a0b9', { chars: '09', keep: false }));
+check('字符串：09 只删连写，不拆 0 和 9（09a0b9 → a0b9）', text('09a0b9', { text: '09' }) === 'a0b9', text('09a0b9', { text: '09' }));
+check('字符串：整串多处出现全部删除（09-09 → -）', text('09-09', { text: '09' }) === '-', text('09-09', { text: '09' }));
+check('字符串：找不到 → 原名不变', text('abc', { text: '09' }) === 'abc');
+check('字符串：默认不区分大小写（AbC 删 abc → 空名）', text('AbC', { text: 'abc' }) === '');
+check('字符串：区分大小写时不匹配 → 原名不变', text('AbC', { text: 'abc', caseSensitive: true }) === 'AbC');
+check('字符串：区分大小写且一致 → 正常删除', text('AbC', { text: 'AbC', caseSensitive: true }) === '');
+check('字符串：按字面匹配，点号不是通配符（a.b 删 . → ab）', text('a.b', { text: '.' }) === 'ab', text('a.b', { text: '.' }));
+check('字符串：点号不匹配任意字符（abc 删 a.c → 原名不变）', text('abc', { text: 'a.c' }) === 'abc', text('abc', { text: 'a.c' }));
+check('字符串：正则元字符按字面（a+b 删 + → ab）', text('a+b', { text: '+' }) === 'ab', text('a+b', { text: '+' }));
+check('字符串：可删中文整串（旧照片_广州 → 旧照片）', text('旧照片_广州', { text: '_广州' }) === '旧照片', text('旧照片_广州', { text: '_广州' }));
+check('字符串：可删前导空格（␠abc 删 ␠ → abc）', text(' abc', { text: ' ' }) === 'abc', JSON.stringify(text(' abc', { text: ' ' })));
+check('字符串：空输入报错（不静默删空）', ruleError(normalizeRule({ id: 'e6', type: 'delete', enabled: true, mode: 'text', text: '' })) !== null);
+check('字符串：有输入不报错', ruleError(normalizeRule({ id: 'e7', type: 'delete', enabled: true, mode: 'text', text: '09' })) === null);
 
 // 6. 修剪
 const trim = (stem, patch = {}) => run(stem, { mode: 'trim', ...patch });
@@ -120,6 +140,7 @@ check('trim 模式无值不报错', ruleError(normalizeRule({ id: 'e5', type: 'd
 // 7. 旧存档兼容
 const legacy = normalizeRule({ id: 'old', type: 'delete', enabled: true, mode: 'trim', from: 1, fromEnd: false, count: 3 });
 check('旧规则缺 trimChars → 补空串', legacy.trimChars === '', JSON.stringify(legacy.trimChars));
+check('旧规则缺 text / caseSensitive → 补空串与 false', legacy.text === '' && legacy.caseSensitive === false, JSON.stringify([legacy.text, legacy.caseSensitive]));
 check('旧规则其余字段不改动', legacy.mode === 'trim' && legacy.count === 3 && legacy.from === 1);
 check('旧规则求值等价旧行为（只剪空白）', run('  ab  ', { mode: 'trim' }) === 'ab');
 
@@ -139,10 +160,14 @@ const sumKeep = ruleSummary(normalizeRule({ id: 's5', type: 'delete', enabled: t
 check('摘要：字符集保留模式写明字符集', sumKeep.includes('0123'), sumKeep);
 const sumDrop = ruleSummary(normalizeRule({ id: 's6', type: 'delete', enabled: true, mode: 'charset', chars: '0123', keep: false }));
 check('摘要：保留与删除是两句不同文案', sumDrop !== sumKeep, sumDrop);
-check('所有摘要都不是裸键', [sumRange, sumEnd, sumTrim, sumTrimChars, sumKeep, sumDrop].every((s) => s && !s.includes('ruleSum.')));
+const sumText = ruleSummary(normalizeRule({ id: 's7', type: 'delete', enabled: true, mode: 'text', text: '_90 1' }));
+check('摘要：字符串模式写明要删的整串', sumText.includes('_90 1'), sumText);
+const sumTextCase = ruleSummary(normalizeRule({ id: 's8', type: 'delete', enabled: true, mode: 'text', text: '_90 1', caseSensitive: true }));
+check('摘要：区分大小写时另有说明', sumTextCase !== sumText && /区分|case|mayúscul|区別/i.test(sumTextCase), sumTextCase);
+check('所有摘要都不是裸键', [sumRange, sumEnd, sumTrim, sumTrimChars, sumKeep, sumDrop, sumText, sumTextCase].every((s) => s && !s.includes('ruleSum.')));
 
 // 10. 五语种文案齐全
-const keys = ['f.trimChars', 'ph.trimChars', 'ruleErr.delMarkerRequired', 'ruleSum.trimChars', 'ruleSum.rangeEnd'];
+const keys = ['f.trimChars', 'ph.trimChars', 'ruleErr.delMarkerRequired', 'ruleSum.trimChars', 'ruleSum.rangeEnd', 'o.text', 'f.deleteText', 'f.deleteTextHint', 'ph.deleteText', 'ruleErr.emptyDeleteText', 'ruleSum.textDelete', 'ruleSum.textDeleteInsensitive'];
 for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP', 'es-ES']) {
   const src = readFileSync(path.join(appRoot, 'src', 'locales', `${lang}.ts`), 'utf8');
   const missing = keys.filter((key) => !src.includes(`'${key}':`));
@@ -152,8 +177,10 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP', 'es-ES']) {
 // 11. 界面接线（防「引擎改了、界面没接」）
 const editorSrc = readFileSync(path.join(appRoot, 'src', 'components', 'RuleEditor.tsx'), 'utf8');
 const block = editorSrc.slice(editorSrc.indexOf('function DeleteEditor'), editorSrc.indexOf('function NumberEditor'));
-check('编辑器四种模式都有入口', ['o.range', 'o.between', 'o.charset', 'o.trim'].every((k) => block.includes(`t('${k}')`)), 'modes');
-check('模式分段带 testid', block.includes('testId="delete-mode"'));
+check('编辑器五种模式都有入口', ['o.range', 'o.between', 'o.text', 'o.charset', 'o.trim'].every((k) => block.includes(`t('${k}')`)), 'modes');
+check('五个方式按位置/内容分两行（各是一枚完整段控）', block.includes('data-testid="delete-mode"') && block.includes('testId="delete-mode-pos"') && block.includes('testId="delete-mode-content"'), 'seg-stack');
+check('字符串输入带 testid 与说明行', block.includes('testId="delete-text"') && block.includes('data-testid="delete-text-hint"') && block.includes("t('f.deleteTextHint')"), 'text input');
+check('字符串模式带大小写开关', block.includes('testId="delete-text-case"'), 'case toggle');
 check('按位置的起点/个数输入带 testid', block.includes('testId="delete-from"') && block.includes('testId="delete-count"'));
 check('「从尾部数」开关带 testid', block.includes('testId="delete-from-end"'), 'toggle');
 check('「从尾部数」打开时给出如何删末尾 N 个的说明', block.includes('data-testid="delete-from-end-hint"') && block.includes("t('f.fromEndHint')"), 'hint');

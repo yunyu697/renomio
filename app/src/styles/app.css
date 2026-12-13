@@ -3011,6 +3011,25 @@ html[data-theme="dark"] .brand-mark {
   background: var(--ds-color-surface); color: var(--ds-color-text); box-shadow: var(--shadow-sm); font-weight: var(--ds-font-weight-600);
 }
 
+/* 两行分组的段控：选项超过 4 个、单行放不下时按语义拆行（每行各是一枚完整段控） */
+.seg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+}
+
+.seg-stack .seg-ctrl {
+  display: flex;
+  width: 100%;
+}
+
+.seg-stack .seg-ctrl span {
+  flex: 1 1 auto;
+  text-align: center;
+  padding-left: var(--ds-space-2);
+  padding-right: var(--ds-space-2);
+}
+
 .mini-radio {
   display: flex; gap: var(--ds-space-4); font-size: var(--ds-font-size-12); color: var(--ds-color-text-2); flex-wrap: wrap;
 }

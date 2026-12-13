@@ -40,7 +40,7 @@ function Seg<T extends string>({
   return (
     <span className="seg-ctrl" data-testid={testId}>
       {options.map(([key, label]) => (
-        <span key={key} className={value === key ? 'on' : ''} onClick={() => onChange(key)}>{label}</span>
+        <span key={key} className={value === key ? 'on' : ''} data-mode={key} onClick={() => onChange(key)}>{label}</span>
       ))}
     </span>
   );
@@ -463,12 +463,22 @@ function DeleteEditor({ rule, patch }: { rule: DeleteRule; patch: Patch }) {
   return (
     <>
       <Field label={t('f.mode')}>
-        <Seg
-          testId="delete-mode"
-          value={rule.mode}
-          options={[['range', t('o.range')], ['between', t('o.between')], ['charset', t('o.charset')], ['trim', t('o.trim')]]}
-          onChange={(mode) => patch({ mode })}
-        />
+        {/* 5 个方式在 306–320px 侧栏放不下一行，按语义分两行：
+            上行「位置类」（按位置、首尾之间），下行「内容类」（字符串、字符集、修剪首尾）。 */}
+        <div className="seg-stack" data-testid="delete-mode">
+          <Seg
+            testId="delete-mode-pos"
+            value={rule.mode}
+            options={[['range', t('o.range')], ['between', t('o.between')]]}
+            onChange={(mode) => patch({ mode })}
+          />
+          <Seg
+            testId="delete-mode-content"
+            value={rule.mode}
+            options={[['text', t('o.text')], ['charset', t('o.charset')], ['trim', t('o.trim')]]}
+            onChange={(mode) => patch({ mode })}
+          />
+        </div>
       </Field>
       {rule.mode === 'range' && (
         <div className="field-row">
@@ -500,6 +510,27 @@ function DeleteEditor({ rule, patch }: { rule: DeleteRule; patch: Patch }) {
             <Toggle testId="delete-include-left" on={rule.includeLeft} label={t('f.includeStart')} onChange={(includeLeft) => patch({ includeLeft })} />
             <Toggle testId="delete-include-right" on={rule.includeRight} label={t('f.includeEnd')} onChange={(includeRight) => patch({ includeRight })} />
           </div>
+        </>
+      )}
+      {rule.mode === 'text' && (
+        <>
+          <Field label={t('f.deleteText')}>
+            <TextInput
+              testId="delete-text"
+              value={rule.text ?? ''}
+              mono
+              onChange={(text) => patch({ text })}
+              placeholder={t('ph.deleteText')}
+              historyKey="delete.text"
+            />
+          </Field>
+          <div className="hint-line" data-testid="delete-text-hint">{t('f.deleteTextHint')}</div>
+          <Toggle
+            testId="delete-text-case"
+            on={rule.caseSensitive ?? false}
+            label={t('f.caseSensitive')}
+            onChange={(caseSensitive) => patch({ caseSensitive })}
+          />
         </>
       )}
       {rule.mode === 'charset' && (

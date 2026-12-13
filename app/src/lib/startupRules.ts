@@ -14,7 +14,7 @@ import type { Rule } from './types';
 const SESSION_TEXT_FIELDS: Partial<Record<Rule['type'], readonly string[]>> = {
   add: ['text'],
   replace: ['find', 'replace'],
-  delete: ['left', 'right', 'chars', 'trimChars'],
+  delete: ['left', 'right', 'chars', 'trimChars', 'text'],
   number: ['expression', 'exclude'],
   move: ['left', 'right'],
   case: ['separators', 'protect'],

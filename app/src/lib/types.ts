@@ -237,7 +237,7 @@ export interface ReplaceRule extends RuleBase {
 
 export interface DeleteRule extends RuleBase {
   type: 'delete';
-  mode: 'range' | 'between' | 'charset' | 'trim';
+  mode: 'range' | 'between' | 'charset' | 'trim' | 'text';
   from: number;
   fromEnd: boolean;
   count: number;
@@ -252,6 +252,16 @@ export interface DeleteRule extends RuleBase {
    * 旧存档缺此字段时按空串处理，语义与「去首尾空格」一致。
    */
   trimChars?: string;
+  /**
+   * 字符串模式要整段剪掉的子串（整串精确匹配，等价于「替换成空」）。
+   * 与 chars 的区别是语义：charset 把输入当字符集合，逐个字符删；text 只认这一整串。
+   * 旧存档缺此字段时按空串处理，该模式直接报「请输入要删除的字符串」。
+   */
+  text?: string;
+  /**
+   * 字符串模式是否区分大小写（默认不区分，与「改写/替换」口径一致）。
+   */
+  caseSensitive?: boolean;
 }
 
 export interface NumberRule extends RuleBase {

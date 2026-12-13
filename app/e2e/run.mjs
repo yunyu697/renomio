@@ -2929,6 +2929,47 @@ async function main() {
       buttonFocusCollapse.open === 'false',
       JSON.stringify(buttonFocusCollapse),
     );
+    // 子浮层比母面板宽：点开「添加规则」菜单后，鼠标移到菜单里（面板矩形之外）不得收走母面板
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
+    await waitFor(
+      `document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`,
+      '规则浮层再次展开（子浮层保留用例）',
+      5000,
+    );
+    await click('[data-testid="add-rule"]');
+    await waitFor(`document.querySelector('.rule-menu-pop')`, '添加规则菜单弹出', 3000);
+    const menuGeom = await evaluate(`(() => {
+      const menu = document.querySelector('.rule-menu-pop');
+      const panel = document.querySelector('[data-testid="rules-peek-panel"]');
+      if (!menu || !panel) return null;
+      const m = menu.getBoundingClientRect();
+      const p = panel.getBoundingClientRect();
+      const y = Math.round(m.top + Math.min(m.height / 2, 120));
+      // 菜单比面板宽：优先取菜单左半边（面板矩形左侧之外）的一点
+      const x = Math.round(Math.max(m.left + 8, p.left - 60));
+      return { x, y, outsidePanel: x < p.left - 1, menuW: Math.round(m.width), panelW: Math.round(p.width) };
+    })()`);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: menuGeom.x, y: menuGeom.y, button: 'none', buttons: 0 });
+    await sleep(900);
+    const holdState = await evaluate(`(() => ({
+      open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
+      menu: Boolean(document.querySelector('.rule-menu-pop')),
+    }))()`);
+    check(
+      'UI',
+      '1100 添加规则菜单比浮层宽：指针停在面板矩形之外、菜单之内 → 母面板与菜单都保持显示（修复前会被判失焦一起收走）',
+      menuGeom?.outsidePanel === true && holdState.open === 'true' && holdState.menu === true,
+      JSON.stringify({ menuGeom, holdState }),
+    );
+    // 指针彻底离开（不点任何东西，避免误改列表勾选）→ 浮层收起，挂在上面的菜单一起卸载
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 320, y: 430, button: 'none', buttons: 0 });
+    await sleep(1200);
+    check(
+      'UI',
+      '1100 指针彻底离开后浮层收起，菜单随之卸载（不留孤儿浮层）',
+      await evaluate(`!document.querySelector('.rule-menu-pop') && document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'false'`),
+    );
+
     // 清掉这条临时规则，避免影响后续用例的规则数（面板已收起，先贴边展开再删）
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
     await waitFor(
@@ -6590,17 +6631,23 @@ async function main() {
     );
 
     // 界面语言随 locale 变化，分段按序点第 n 个；点完单独回读激活项（React 重渲染后旧节点失效）
+    // 分段控取值：带 data-mode 的才算选项（两行分组的容器 span 也匹配 span 选择器，必须过滤掉）
     const clickSeg = (testId, nth) => evaluate(`(() => {
       const seg = document.querySelector('[data-testid="${testId}"]');
       if (!seg) throw new Error('找不到分段 ${testId}');
-      const items = [...seg.querySelectorAll('span')];
+      const all = [...seg.querySelectorAll('span')];
+      const modeItems = all.filter((s) => s.hasAttribute('data-mode'));
+      const items = modeItems.length ? modeItems : all;
       if (!items[${nth}]) throw new Error('分段 ${testId} 只有 ' + items.length + ' 项');
       items[${nth}].click();
       return items.map((s) => s.textContent.trim());
     })()`);
     const segActive = (testId) => evaluate(`(() => {
       const seg = document.querySelector('[data-testid="${testId}"]');
-      return seg ? [...seg.querySelectorAll('span')].findIndex((s) => s.classList.contains('on')) : -1;
+      if (!seg) return -1;
+      const all = [...seg.querySelectorAll('span')];
+      const modeItems = all.filter((s) => s.hasAttribute('data-mode'));
+      return (modeItems.length ? modeItems : all).findIndex((s) => s.classList.contains('on'));
     })()`);
     const moveSum = () => evaluate(`document.querySelector('.rule-card.open [data-testid="rule-detail"]')?.dataset.summary?.trim() || ''`);
 
@@ -6705,14 +6752,16 @@ async function main() {
     await shot('27-move-markers.png');
     await clearAllRules();
 
-    // ---- 删除规则：四模式语义（按位置 / 首尾之间 / 字符集 / 修剪）+ 从尾部数朝向 + 空标记拦截 ----
+    // ---- 删除规则：五模式语义（按位置 / 首尾之间 / 字符串 / 字符集 / 修剪）+ 从尾部数朝向 + 空标记拦截 ----
     await addRuleType('delete');
     const delSum = () => evaluate(`document.querySelector('.rule-card.open [data-testid="rule-detail"]')?.dataset.summary?.trim() || ''`);
     const delUi = await evaluate(`(() => {
       const seg = document.querySelector('[data-testid="delete-mode"]');
+      const items = seg ? [...seg.querySelectorAll('span')].filter((s) => s.hasAttribute('data-mode')) : [];
       return {
-        options: seg ? [...seg.querySelectorAll('span')].map((s) => s.textContent.trim()) : null,
-        active: seg ? [...seg.querySelectorAll('span')].find((s) => s.classList.contains('on'))?.textContent.trim() : null,
+        options: items.map((s) => s.textContent.trim()),
+        activeIndex: items.findIndex((s) => s.classList.contains('on')),
+        rows: seg ? seg.querySelectorAll('.seg-ctrl').length : 0,
         trimChars: Boolean(document.querySelector('[data-testid="delete-trim-chars"]')),
         trimHint: document.querySelector('[data-testid="delete-trim-hint"]')?.textContent?.trim() || '',
         rangeFrom: Boolean(document.querySelector('[data-testid="delete-from"]')),
@@ -6720,9 +6769,10 @@ async function main() {
     })()`);
     check(
       'UI',
-      '删除规则有四处分段且默认落在「修剪」：同时出现修剪字符输入与说明，按位置的输入不出现',
-      delUi?.options?.length === 4
-        && delUi.active === delUi.options?.[3]
+      '删除规则五个方式分两行且默认落在「修剪」：同时出现修剪字符输入与说明，按位置的输入不出现',
+      delUi?.options?.length === 5
+        && delUi.rows === 2
+        && delUi.activeIndex === 4
         && delUi.trimChars === true
         && delUi.trimHint.length > 0
         && delUi.rangeFrom === false,
@@ -6862,8 +6912,37 @@ async function main() {
     );
     await shot('28-delete-modes.png');
 
-    // 字符集：删数字 / 只留数字
+    // 字符串：整串精确匹配（等价「替换成空」），与「字符集」逐字符删除是两种语义
     await clickSeg('delete-mode', 2);
+    await sleep(250);
+    const textReachable = await evaluate(`Boolean(document.querySelector('[data-testid="delete-text"]')) && Boolean(document.querySelector('[data-testid="delete-text-case"]'))`);
+    await setInput('[data-testid="delete-text"]', '01');
+    await sleep(700);
+    const textDrop = await evaluate(rowByName('旧照片 001.jpg'));
+    const textHint = await evaluate(`document.querySelector('[data-testid="delete-text-hint"]')?.textContent?.trim() || ''`);
+    const textSum = await delSum();
+    check(
+      'UI',
+      '字符串模式有输入框与大小写开关；整串 01 只删连写 → 旧照片 0.jpg（字符集会删成 旧照片 .jpg）',
+      textReachable && textDrop?.name === '旧照片 0.jpg',
+      JSON.stringify({ textReachable, textDrop }),
+    );
+    check('UI', '字符串输入框下有「整串匹配、不拆字符」的说明', /whole|string|整串|文字列|completa/i.test(textHint), textHint);
+    check('UI', '规则卡摘要写明要删的整串', textSum.includes('01'), textSum);
+    await setInput('[data-testid="delete-text"]', '');
+    await sleep(700);
+    const textEmptyErr = await evaluate(`document.querySelector('.rule-error')?.textContent?.trim() || ''`);
+    const textEmptyRow = await evaluate(rowByName('旧照片 001.jpg'));
+    check(
+      'UI',
+      '字符串留空就地报错，且不会把名字整串删空',
+      /enter|填写|入力|escribe/i.test(textEmptyErr) && textEmptyRow?.name === '旧照片 001.jpg',
+      JSON.stringify({ textEmptyErr, textEmptyRow }),
+    );
+    await shot('29-delete-text.png');
+
+    // 字符集：删数字 / 只留数字
+    await clickSeg('delete-mode', 3);
     await sleep(250);
     const charsetReachable = await evaluate(`Boolean(document.querySelector('[data-testid="delete-chars"]')) && Boolean(document.querySelector('[data-testid="delete-keep"]'))`);
     await setInput('[data-testid="delete-chars"]', '0123456789');
@@ -6881,7 +6960,7 @@ async function main() {
     check('UI', '打开「只保留」后 → 001.jpg', charsetKeep?.name === '001.jpg', JSON.stringify(charsetKeep));
 
     // 修剪：自定义修剪字符，只剪首尾、不动中间
-    await clickSeg('delete-mode', 3);
+    await clickSeg('delete-mode', 4);
     await sleep(250);
     await setInput('[data-testid="delete-trim-chars"]', '1');
     await sleep(700);
