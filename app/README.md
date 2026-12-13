@@ -403,12 +403,12 @@ app/
 
 ## 产物（1.5.7，三平台由 CI 构建）
 
-| 安装包 | 文件 | 大小 | SHA-256（本机签名预检构建） |
+| 安装包 | 文件 | 大小 | SHA-256（tag `v1.5.7` CI 产物） |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.5.7_x64-setup.exe` | 3,405,526 字节（3.25 MiB） | `5D2C35E2AB174AD9F8E6D0616F0629D6D17945C6934CE614831A42B0619C2910` |
-| MSI | `Renomio_1.5.7_x64_en-US.msi` | 4,284,416 字节（4.09 MiB） | `4558152DC6D8BCD469D44E7228D1DCDAF376A86D45150762CCB5D0F2398D7E84` |
+| NSIS | `Renomio_1.5.7_x64-setup.exe` | 3,423,251 字节（3.26 MiB） | `4b63846642ea001e8e0e0e611d10ea00aa51bce569c4781679da3a24ee78d75a` |
+| MSI | `Renomio_1.5.7_x64_en-US.msi` | 4,313,088 字节（4.11 MiB） | `12d29074b747a173740a70c21df4c9f53399df61b5d223e88a2075911f709d75` |
 
-上表是本机 MS-7B18 的签名预检构建（`npm run tauri:build` 带 updater key，`npm run test:bundle` 全过）；Release 用的是 tag `v1.5.7` 的 CI 产物，两者字节不同属正常，各自带自己的 `.sig`。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+上表是 tag `v1.5.7` 的 CI 构建产物（run 49087136809），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
 - **本版变更**：预览不再骗人（规则输入的前导 / 尾随空格在预览里照样占位；删除与移动规则「从尾部数」的区块改朝词首延伸，改个数预览立刻跟着变）、规则链侧栏宽度定死、八处贴边竖色条清除；验收三皮肤 E2E 各 564/0、`test:del` 77/0、`test:move` 45/0、`design:parity` 45/0。
 

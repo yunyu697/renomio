@@ -44,8 +44,8 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 | 包 | 文件 | 大小 | SHA-256（1.5.7） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.5.7_x64-setup.exe` | 3,405,526 字节（3.25 MiB） | `5D2C35E2AB174AD9F8E6D0616F0629D6D17945C6934CE614831A42B0619C2910` |
-| MSI（机器级单一包） | `Renomio_1.5.7_x64_en-US.msi` | 4,284,416 字节（4.09 MiB） | `4558152DC6D8BCD469D44E7228D1DCDAF376A86D45150762CCB5D0F2398D7E84` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.5.7_x64-setup.exe` | 3,423,251 字节（3.26 MiB） | `4b63846642ea001e8e0e0e611d10ea00aa51bce569c4781679da3a24ee78d75a` |
+| MSI（机器级单一包） | `Renomio_1.5.7_x64_en-US.msi` | 4,313,088 字节（4.11 MiB） | `12d29074b747a173740a70c21df4c9f53399df61b5d223e88a2075911f709d75` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 

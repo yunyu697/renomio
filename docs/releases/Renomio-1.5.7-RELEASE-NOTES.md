@@ -61,11 +61,14 @@
 
 ## 产物
 
-本机 MS-7B18 的签名预检构建（带 updater key，`npm run test:bundle` 全过）；Release 用的是 tag `v1.5.7` 的 CI 产物，两者字节不同属正常，各自带自己的 `.sig`。
+tag `v1.5.7` 的 CI 构建产物（run 49087136809，全部 job 绿），下列数字即 Release 上的实际字节；六个 `.sig` 已用配置里的 pubkey 逐个验签通过（`release/1.5.7/verify-sigs.mjs`，keyid `a1d8edb60bbc50fd`）。
 
 | 包 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.5.7_x64-setup.exe` | 3,405,526（3.25 MiB） | `5D2C35E2AB174AD9F8E6D0616F0629D6D17945C6934CE614831A42B0619C2910` |
-| MSI | `Renomio_1.5.7_x64_en-US.msi` | 4,284,416（4.09 MiB） | `4558152DC6D8BCD469D44E7228D1DCDAF376A86D45150762CCB5D0F2398D7E84` |
+| NSIS（Windows） | `Renomio_1.5.7_x64-setup.exe` | 3,423,251（3.26 MiB） | `4b63846642ea001e8e0e0e611d10ea00aa51bce569c4781679da3a24ee78d75a` |
+| MSI（Windows） | `Renomio_1.5.7_x64_en-US.msi` | 4,313,088（4.11 MiB） | `12d29074b747a173740a70c21df4c9f53399df61b5d223e88a2075911f709d75` |
+| DMG（macOS arm64） | `Renomio_1.5.7_aarch64.dmg` | 4,602,923（4.39 MiB） | `c67d290158cf094cb1a1c45bf23489a6f5c6c7cef1eb0315b43df16b373ea1c9` |
+| DEB（Linux amd64） | `Renomio_1.5.7_amd64.deb` | 4,408,376（4.20 MiB） | `74642a137b48a8f1173e76ceacd155b7a448b3c799e2cbb0f4d4464dd7d20e12` |
+| AppImage（Linux amd64） | `Renomio_1.5.7_amd64.AppImage` | 87,865,848（83.80 MiB） | `e40b242e8a776d5bb8916df264967ed63ecd427884efcb65d5087c3cc17972dc` |
 
 两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
