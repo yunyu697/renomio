@@ -6939,6 +6939,15 @@ async function main() {
       /enter|填写|入力|escribe/i.test(textEmptyErr) && textEmptyRow?.name === '旧照片 001.jpg',
       JSON.stringify({ textEmptyErr, textEmptyRow }),
     );
+    // 同一句规则错误只许出现一次（曾经编辑器上下各渲染一遍）
+    const errCount = await evaluate(`document.querySelectorAll('.rule-detail .rule-error, .rule-detail .hint-line.map-error:not([data-testid])').length`);
+    const errTexts = await evaluate(`Array.from(document.querySelectorAll('.rule-detail .rule-error, .rule-detail .hint-line.map-error:not([data-testid])')).map(n => n.textContent.trim()).filter(Boolean)`);
+    check(
+      'UI',
+      '规则错误只渲染一处（不重复上下各一条）',
+      errCount === 1 && new Set(errTexts).size === 1,
+      JSON.stringify({ errCount, errTexts }),
+    );
     await shot('29-delete-text.png');
 
     // 字符集：删数字 / 只留数字

@@ -394,7 +394,8 @@ export function RulesPanel() {
                   <span>{kinds.map((kind) => tryKindLabel(kind)).join(' / ')}</span>
                 </div>
               )}
-              {error && <div className="hint-line map-error">{error}</div>}
+              {/* 规则错误只由 RuleEditor 在自己的输入区下方渲染一次（.rule-error），
+                  这里不再重复一条，避免同一句红字上下各出现一遍 */}
               <RuleEditor rule={rule} patch={(patch) => updateRule(rule.id, patch)} />
             </div>
             <div className="rule-foot">
