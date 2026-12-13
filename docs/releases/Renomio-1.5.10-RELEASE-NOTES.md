@@ -44,4 +44,18 @@
 
 ## 产物
 
-（CI 出包后回填）
+tag `v1.5.10` 的 CI（run `49130143636`，十个 job 全绿）出包；Release 资产来自 CI，本机签名构建只作预检（字节不同属正常）。macOS 的 `Renomio.app.tar.gz` 发布前改名为 `Renomio_1.5.10_aarch64.app.tar.gz`，已按新文件名重签（签名里的 trusted comment 绑定「文件名 + 版本」）。
+
+| 平台 | 文件 | 字节 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows NSIS | `Renomio_1.5.10_x64-setup.exe` | 3,422,025（3.26 MiB） | `A26867FB7292391BC12F69F41D73B01200AABEE65CEF3F43A875B00D3F5FF608` |
+| Windows MSI | `Renomio_1.5.10_x64_en-US.msi` | 4,308,992（4.11 MiB） | `118F11925B932DA961A09B917D7520520E0EC11EDBB8D43E5B16C67320BA739D` |
+| macOS dmg | `Renomio_1.5.10_aarch64.dmg` | 4,601,781（4.39 MiB） | `0D27E4CAAF3480AD6AE80F18E8194140B5B3945425F009B36AC4CAFC8635E491` |
+| macOS app.tar.gz | `Renomio_1.5.10_aarch64.app.tar.gz` | 4,154,202（3.96 MiB） | `95B898BFBF0159C5ED888730A49B2448262884D99DAAB476D7488BD122695811` |
+| macOS app.zip | `Renomio_1.5.10_arm64.app.zip` | 4,025,058（3.84 MiB） | `AA1370682ED653C949670DB9F52A9E239D2CF1C9B8878AFE92FD4EBF4A336151` |
+| Linux AppImage | `Renomio_1.5.10_amd64.AppImage` | 87,865,848（83.80 MiB） | `E2E4DCEB941554C6F81C74C7FFA9280985F660A2995A9FBB6EE34C7A5743D1E3` |
+| Linux deb | `Renomio_1.5.10_amd64.deb` | 4,405,912（4.20 MiB） | `5FB8BE18C3DF4268449A11160E4A8503B4D799FE4A985D0F0AD5D81054F7D3D9` |
+
+六个平台的 `.sig` 全部按新文件名逐一验签通过（6 通过 / 0 失败，keyid `a1d8edb60bbc50fd`），签名里绑定的文件名与版本都和资产一致。滚动更新清单 `updates/latest.json` 已指向 1.5.10（2,129 字节，SHA-256 `85729F38BDC71B2FB45753F0E52DC911830817454D61CF9059693ED30760B513`），Windows / macOS / Linux 三条更新链读取的 size 与上表一致。Release 的 `SHA256SUMS` 共 14 行，与本地逐条核对 0 不符。
+
+Windows 两包未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者；macOS 包为 ad-hoc 签名、未公证。
