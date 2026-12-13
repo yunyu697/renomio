@@ -18,10 +18,8 @@ export function Toolbar() {
   const applying = useApp((s) => s.applying);
   const search = useApp((s) => s.search);
   const setSearch = useApp((s) => s.setSearch);
-  const openPlanExport = useApp((s) => s.openPlanExport);
-  const openPlanImport = useApp((s) => s.openPlanImport);
   const shortcuts = useApp((s) => s.settings.shortcuts);
-  const uiStyle = useApp((s) => s.settings.uiStyle);
+  const pinnedRules = useApp((s) => !!s.settings.ruleUi.pinned);
   const os = useApp((s) => s.env.os);
   const openDrawer = useApp((s) => s.openDrawer);
   const openPlans = useApp((s) => s.openPlans);
@@ -72,54 +70,36 @@ export function Toolbar() {
           <Icon name="folder-plus" /><span className="btn-label">{t('toolbar.addFolder')}</span>
         </button>
       </div>
-      {/* 组 2：规则链——「改名怎么做」的唯一常驻入口。空列表时它在，规则链没展开时它也在；
-          点它 = 与全局快捷键完全相同的开合（紧凑视图展开底部面板条，否则开合右缘浮层） */}
-      <div className="tb-group tb-rules">
+      {/* 组 2：记录类面板——从左栏搬过来的三个入口，顺序固定：快照 / 方案库 / 操作历史。
+          左栏已整体删除，这三项在每套皮肤里都只在这里出现一次。 */}
+      <div className="tb-group tb-records">
         <button
           className="btn btn-ghost"
           type="button"
-          title={t('toolbar.rulesHint')}
-          data-testid="open-rules"
-          onClick={() => toggleRulesEntry()}
+          title={t('nav.snapshotHint')}
+          data-testid="nav-snapshot"
+          onClick={() => void openSnapshots()}
         >
-          <Icon name="rules" /><span className="btn-label">{t('toolbar.rules')}</span>
-          {rules.length > 0 && <span className="count">{rules.length}</span>}
-          {shortcuts.toggleRules && <span className="kbd">{displayBinding(shortcuts.toggleRules)}</span>}
-        </button>
-      </div>
-      {uiStyle === 'hig' && (
-        <div className="tb-group tb-hig-quick">
-          <button className="btn btn-ghost" type="button" data-testid="hig-plans" onClick={openPlans}>
-            <Icon name="save" /><span className="btn-label">{t('nav.plan')}</span>
-          </button>
-          <button className="btn btn-ghost" type="button" data-testid="hig-history" onClick={() => openDrawer('history')}>
-            <Icon name="history" /><span className="btn-label">{t('nav.history')}</span>
-            {batches.length > 0 && <span className="count">{batches.length}</span>}
-          </button>
-          <button className="btn btn-ghost" type="button" data-testid="hig-snapshot" onClick={() => void openSnapshots()}>
-            <Icon name="layers" /><span className="btn-label">{t('nav.snapshot')}</span>
-          </button>
-        </div>
-      )}
-      {/* 组 2：方案（成对进出，低频但明确） */}
-      <div className="tb-group tb-plans">
-        <button
-          className="btn btn-ghost"
-          type="button"
-          title={t('toolbar.planImportHint')}
-          data-testid="plan-import"
-          onClick={() => void openPlanImport()}
-        >
-          <Icon name="import" /><span className="btn-label">{t('toolbar.planImport')}</span>
+          <Icon name="layers" /><span className="btn-label">{t('nav.snapshot')}</span>
         </button>
         <button
           className="btn btn-ghost"
           type="button"
-          title={t('toolbar.planExportHint')}
-          data-testid="plan-export"
-          onClick={openPlanExport}
+          title={t('nav.planHint')}
+          data-testid="nav-plan"
+          onClick={openPlans}
         >
-          <Icon name="save" /><span className="btn-label">{t('toolbar.planExport')}</span>
+          <Icon name="save" /><span className="btn-label">{t('nav.plan')}</span>
+        </button>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          title={t('nav.historyHint')}
+          data-testid="nav-history"
+          onClick={() => openDrawer('history')}
+        >
+          <Icon name="history" /><span className="btn-label">{t('nav.history')}</span>
+          {batches.length > 0 && <span className="count">{batches.length}</span>}
         </button>
       </div>
       {/* 组 3：批次历史 */}
@@ -159,6 +139,23 @@ export function Toolbar() {
         <ExportMenu />
       </div>
       <div className="toolbar-spacer" />
+      {/* 右簇第一项：规则链开关。面板常驻在窗口右侧，开关也放在右半区，方向一致；
+          点它 = 与全局快捷键完全相同的开合（固定时先解除固定再浮出），
+          aria-pressed 表达「当前是否固定成并排分栏」，用户不必去数面板在不在。 */}
+      <div className="tb-group tb-rules">
+        <button
+          className="btn btn-ghost"
+          type="button"
+          title={t('toolbar.rulesHint')}
+          data-testid="open-rules"
+          aria-pressed={pinnedRules}
+          onClick={() => toggleRulesEntry()}
+        >
+          <Icon name="rules" /><span className="btn-label">{t('toolbar.rules')}</span>
+          {rules.length > 0 && <span className="count">{rules.length}</span>}
+          {shortcuts.toggleRules && <span className="kbd">{displayBinding(shortcuts.toggleRules)}</span>}
+        </button>
+      </div>
       <label className="search">
         <Icon name="search" size={14} />
         <input

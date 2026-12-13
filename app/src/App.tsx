@@ -18,7 +18,6 @@ import { FailureDialog } from './components/FailureDialog';
 import { MainPane } from './components/MainPane';
 import { MetadataDialog } from './components/MetadataDialog';
 import { MetaEditDialog } from './components/MetaEditDialog';
-import { Nav } from './components/Nav';
 import { PlanDialog } from './components/PlanDialog';
 import { PlansDialog } from './components/PlansDialog';
 import { PathBar } from './components/PathBar';
@@ -46,8 +45,6 @@ export function App() {
   const setLayoutNarrow = useApp((s) => s.setLayoutNarrow);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const [narrow, setNarrow] = useState(false);
-  // 窄窗下侧栏默认收成一列图标；expanded 只是「在原位展开成完整侧栏」，回到宽窗即复位
-  const [navExpanded, setNavExpanded] = useState(false);
   // 检查器已改为列表下方的底部抽屉，由 MainPane 自行渲染，App 不再在右栏挂载
   const rules = useApp((s) => s.rules);
   const modalOpen = useApp((s) => !!(
@@ -88,11 +85,6 @@ export function App() {
     setNarrow(el.getBoundingClientRect().width < NARROW_ENTER);
     return () => observer.disconnect();
   }, [ready]);
-
-  /** 回到宽窗时把侧栏恢复成完整形态，避免下次收窄时带着上次的展开态。 */
-  useEffect(() => {
-    if (!narrow) setNavExpanded(false);
-  }, [narrow]);
 
   /** 窄窗判定同步给 store：规则栏据此自动折叠；宽度切换时关闭临时覆盖层。 */
   useEffect(() => {
@@ -410,14 +402,7 @@ export function App() {
         className="workspace"
         ref={workspaceRef}
         data-narrow={narrow ? 'true' : 'false'}
-        data-nav={narrow ? (navExpanded ? 'expanded' : 'rail') : 'full'}
       >
-        <Nav
-          narrow={narrow}
-          expanded={navExpanded}
-          onToggle={() => setNavExpanded((v) => !v)}
-          onNavigate={() => setNavExpanded(false)}
-        />
         <div className="workbench">
           <div className="panes">{panes}</div>
           {!dockedRules && <RulesPeek />}

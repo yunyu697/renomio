@@ -1196,8 +1196,6 @@ body {
   }
   .table,
   .panes > .rules,
-  .nav-items,
-  .nav-item,
   .tab {
     animation: none !important;
     transition: none !important;

@@ -20,6 +20,8 @@ export function PlansDialog() {
   const loadSavedPlan = useApp((s) => s.loadSavedPlan);
   const addPaths = useApp((s) => s.addPaths);
   const showToast = useApp((s) => s.showToast);
+  const openPlanImport = useApp((s) => s.openPlanImport);
+  const openPlanExport = useApp((s) => s.openPlanExport);
 
   const [plans, setPlans] = useState<SavedPlan[]>([]);
   const [recent, setRecent] = useState<RecentItem[]>([]);
@@ -193,6 +195,31 @@ export function PlansDialog() {
         <div className="dialog-foot">
           <span className="foot-note">{t('plans.footer')}</span>
           <div className="right">
+            {/* 方案文件的进出也归这里：先关方案库，再开各自的确认弹窗，避免两层模态叠在一起 */}
+            <button
+              className="btn btn-ghost"
+              type="button"
+              title={t('toolbar.planImportHint')}
+              data-testid="plan-import"
+              onClick={() => {
+                close();
+                void openPlanImport();
+              }}
+            >
+              <Icon name="import" size={13} />{t('toolbar.planImport')}
+            </button>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              title={t('toolbar.planExportHint')}
+              data-testid="plan-export"
+              onClick={() => {
+                close();
+                openPlanExport();
+              }}
+            >
+              <Icon name="save" size={13} />{t('toolbar.planExport')}
+            </button>
             <button className="btn btn-ghost" type="button" onClick={close}>{t('common.close')}</button>
           </div>
         </div>

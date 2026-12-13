@@ -361,13 +361,9 @@ async function main() {
       await click('[data-testid="settings-close"]');
       await waitFor(`!document.querySelector('.drawer.settings-dialog')`, '设置关闭');
     };
-    /** 三皮肤入口不同：Fluent 用左侧栏，HIG/M3 用命令条快捷按钮；统一从可见入口打开历史窗。 */
+    /** 左栏已删除：三皮肤的历史入口统一在命令条「添加文件夹」之后的记录组。 */
     const openHistoryDrawer = async () => {
-      const navVisible = await evaluate(`(() => {
-        const el = document.querySelector('[data-testid="nav-history"]');
-        return !!el && el.getBoundingClientRect().width > 0;
-      })()`);
-      await click(navVisible ? '[data-testid="nav-history"]' : '[data-testid="hig-history"]');
+      await click('[data-testid="nav-history"]');
       // 记录已与方案/快照统一为居中模态（历史名称沿用 drawer 状态字段，容器不再贴边）
       await waitFor(`document.querySelector('[data-testid="history-dialog"]')`, '历史窗', 4000);
     };
@@ -1742,7 +1738,6 @@ async function main() {
         settingsH: settingsEl ? h(settingsEl) : 0,
         winCenters: winEls.map(centerY),
         winHeights: winEls.map(h),
-        planGroup: getComputedStyle(document.querySelector('.tb-plans')).display,
       };
     })()`);
     const skins = {};
@@ -1837,11 +1832,12 @@ async function main() {
       // 量之前先等过渡结束；设计稿宽度断言留 ±1px，只用于吸收 rect 取整误差。
       && Math.abs(skins.hig.rulesWidth - 312) <= 1 && Math.abs(skins.fluent.rulesWidth - 320) <= 1
       && Math.abs(skins.material.rulesWidth - 306) <= 1
-      && skins.hig.navW === 0 && skins.fluent.navW === 54 && skins.material.navW === 54;
-    const skinM3LayoutOk = skins.material.navDisplay === 'flex'
-      && skins.material.navW === 54
-      && skins.material.rulesWidth === skins.material.rulesVar
-      && skins.material.planGroup === 'none';
+      // 左栏已整体删除：三套皮肤都不再有 .nav，记录类入口只在命令条
+      && skins.hig.navDisplay === 'missing' && skins.fluent.navDisplay === 'missing'
+      && skins.material.navDisplay === 'missing'
+      && skins.hig.navW === 0 && skins.fluent.navW === 0 && skins.material.navW === 0;
+    const skinM3LayoutOk = skins.material.navDisplay === 'missing'
+      && skins.material.rulesWidth === skins.material.rulesVar;
     const skinM3SurfaceOk = skins.material.mainBg === 'rgba(0, 0, 0, 0)'
       && skins.material.tableBg === 'rgb(255, 255, 255)'
       && skins.material.tableRadius === '20px'
@@ -1856,9 +1852,9 @@ async function main() {
     );
     check(
       'UI',
-      'M3：54px 常驻导航轨（与 HIG/Fluent 功能一致）、规则链宽度取 M3 规范默认 306、命令条收起低频命令',
+      'M3：左栏已删除（无 .nav）、规则链宽度取 M3 规范默认 306、命令条收起低频命令',
       skinM3LayoutOk,
-      JSON.stringify({ nav: skins.material.navDisplay, rules: skins.material.rulesWidth, plan: skins.material.planGroup }),
+      JSON.stringify({ nav: skins.material.navDisplay, rules: skins.material.rulesWidth }),
     );
     check(
       'UI',
@@ -2138,7 +2134,9 @@ async function main() {
     await shot('08-metadata-readonly.png');
     await clickText('[data-testid="metadata-dialog"] .btn-primary', '关闭');
 
-    // 方案导出
+    // 方案导出（入口已收进方案库：先开方案库，再点「保存方案」）
+    await click('[data-testid="nav-plan"]');
+    await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库（导出入口）');
     await click('[data-testid="plan-export"]');
     await waitFor(`document.querySelector('[data-testid="plan-dialog"]')`, '方案导出弹窗');
     await setInput('[data-testid="plan-name-input"]', 'E2E 方案');
@@ -2170,8 +2168,10 @@ async function main() {
       check('UI', '方案 JSON 可解析', false, String(err));
     }
 
-    // 方案导入（正常 + 版本不兼容）
+    // 方案导入（正常 + 版本不兼容）；入口同样在方案库
     if (planText) await evaluate(`window.__E2E__.planContent = ${JSON.stringify(planText)}`);
+    await click('[data-testid="nav-plan"]');
+    await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库（导入入口）');
     await click('[data-testid="plan-import"]');
     await waitFor(`document.querySelector('[data-testid="plan-dialog"]')`, '方案导入弹窗');
     await waitFor(`document.querySelector('[data-testid="plan-checksum"]')`, '校验徽标');
@@ -2185,6 +2185,8 @@ async function main() {
 
     const incompatible = JSON.stringify({ ...(plan || {}), version: 2 }, null, 2);
     await evaluate(`window.__E2E__.planContent = ${JSON.stringify(incompatible)}`);
+    await click('[data-testid="nav-plan"]');
+    await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库（不兼容用例入口）');
     await click('[data-testid="plan-import"]');
     await waitFor(`document.querySelector('[data-testid="plan-dialog"]')`, '不兼容弹窗');
     await waitFor(`document.querySelector('[data-testid="plan-error"]')`, '不兼容提示');
@@ -2520,33 +2522,37 @@ async function main() {
       JSON.stringify(mtimeRestored),
     );
 
-    // ---- 侧栏只剩「文件」一组：六类改文件的操作改由底部抽屉的分段承担 ----
+    // ---- 左栏已整体删除：记录类入口只剩命令条一组，顺序固定 快照 → 方案库 → 操作历史 ----
     // 分段只在抽屉展开时可见，先展开再读结构
     const drawerOpenFirst = await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`);
     if (!drawerOpenFirst) await click('[data-testid="inspector-toggle"]');
     await waitFor(`document.querySelector('[data-testid="inspector"]')`, '抽屉展开以便读取分段', 4000);
     const navStructure = await evaluate(`(() => ({
-      groups: [...document.querySelectorAll('.nav-group')].map((g) => ({
-        id: g.querySelector('[data-testid^="nav-group-"]')?.getAttribute('data-testid') || '',
-        label: g.querySelector('.nav-label')?.textContent?.trim() || '',
-        items: [...g.querySelectorAll('.nav-item')].map((n) => n.getAttribute('data-testid')),
-      })),
-      legacy: [...document.querySelectorAll('.nav-legacy')].map((n) => n.textContent.trim()),
+      navGone: !document.querySelector('.nav'),
+      navRemnants: [...document.querySelectorAll('.nav-item, .nav-group, [data-testid^="nav-group-"]')].length,
+      recordIds: [...document.querySelectorAll('.toolbar .tb-records [data-testid]')].map((n) => n.getAttribute('data-testid')),
+      recordAfterAddFolder: (() => {
+        const addFolder = document.querySelector('[data-testid="add-folder"]');
+        const snapshot = document.querySelector('[data-testid="nav-snapshot"]');
+        return Boolean(addFolder && snapshot && (addFolder.compareDocumentPosition(snapshot) & Node.DOCUMENT_POSITION_FOLLOWING));
+      })(),
       oldPages: ['nav-music', 'nav-image', 'nav-office', 'nav-text'].filter((id) => document.querySelector('[data-testid="' + id + '"]')),
       segments: [...document.querySelectorAll('.dw-seg-item')].map((n) => n.getAttribute('data-testid')),
       footSettings: !!document.querySelector('[data-testid="nav-settings"]'),
+      rulesOnRight: (() => {
+        const rules = document.querySelector('.toolbar .tb-rules');
+        const search = document.querySelector('.toolbar .search');
+        return Boolean(rules && search && (rules.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING));
+      })(),
     }))()`);
     check(
       'UI',
-      '左栏只剩「文件」一组（检查器六类操作迁到抽屉分段），侧栏底部不再压「设置」',
-      navStructure.groups.length === 1 &&
-        navStructure.groups[0].id === 'nav-group-files' &&
-        navStructure.groups[0].items.includes('nav-rename') &&
-        navStructure.groups[0].items.includes('nav-history') &&
-        navStructure.groups[0].items.includes('nav-snapshot') &&
-        navStructure.groups[0].items.includes('nav-plan') &&
-        ['nav-attrs', 'nav-meta', 'nav-times', 'nav-organize', 'nav-exif', 'nav-encoding'].every((id) => !navStructure.groups[0].items.includes(id)) &&
-        navStructure.legacy.length === 0 &&
+      '左栏整体删除：无 .nav/.nav-item 残留，命令条「添加文件夹」之后是快照 / 方案库 / 操作历史，规则链在搜索左侧',
+      navStructure.navGone &&
+        navStructure.navRemnants === 0 &&
+        navStructure.recordAfterAddFolder &&
+        navStructure.recordIds.join(',') === 'nav-snapshot,nav-plan,nav-history' &&
+        navStructure.rulesOnRight &&
         navStructure.oldPages.length === 0,
       JSON.stringify(navStructure),
     );
@@ -2585,23 +2591,19 @@ async function main() {
       await waitFor(`!document.querySelector('[data-testid="inspector"]')`, `关闭检查器 ${mode}`, 3000);
     }
 
-    // 「文件」组：切回工作台视图 / 打开历史、快照、方案，都不离开工作台
-    await click('[data-testid="nav-rename"]');
-    await sleep(250);
+    // 「文件」组的入口已并入命令条：切回工作台视图 / 打开历史、快照、方案，都不离开工作台
     const renameActive = await evaluate(`(() => {
       const main = document.querySelector('.panes > .main');
       const head = document.querySelector('.page-head h1')?.textContent?.trim() || '';
       const tabs = document.querySelectorAll('.list-tabs, [data-testid="list-tabs"]').length;
-      const nav = document.querySelector('[data-testid="nav-rename"]');
-      return { main: !!main, head, tabs, active: nav?.classList.contains('active') ?? false };
+      return { main: !!main, head, tabs, navRenameGone: !document.querySelector('[data-testid="nav-rename"]') };
     })()`);
     check(
       'UI',
-      '「文件 → 重命名」回到更名列表：页头标题为更名列表，页签条已彻底消失',
-      renameActive.main && renameActive.active && renameActive.tabs === 0 && renameActive.head.length > 0,
+      '更名列表即主视图（无独立「重命名」入口）：页头标题在、页签条已彻底消失',
+      renameActive.main && renameActive.navRenameGone && renameActive.tabs === 0 && renameActive.head.length > 0,
       JSON.stringify(renameActive),
     );
-    check('UI', '「文件 → 重命名」切回更名列表，不打开整页', renameActive, String(renameActive));
     await click('[data-testid="nav-history"]');
     await waitFor(`document.querySelector('[data-testid="history-dialog"]')`, '历史窗');
     // 记录/方案/快照统一容器：三者都必须是居中工具窗，记录不再贴左侧滑出
@@ -4742,7 +4744,6 @@ async function main() {
             scrollWidth: root.scrollWidth,
             buttons: truncated('.toolbar .btn'),
             headers: truncated('.thead .th'),
-            nav: truncated('.nav-item'),
             actions: truncated('.actionbar .btn'),
             rows: document.querySelectorAll('.trow').length,
           };
@@ -4750,9 +4751,9 @@ async function main() {
         const pct = Math.round(scale * 100);
         check(
           'UI',
-          `${lang} @${pct}%：页面无横向溢出，按钮/表头/侧栏/操作条无截断`,
+          `${lang} @${pct}%：页面无横向溢出，按钮/表头/操作条无截断`,
           m.scrollWidth <= m.innerWidth + 1 &&
-            m.buttons.length === 0 && m.headers.length === 0 && m.nav.length === 0 && m.actions.length === 0,
+            m.buttons.length === 0 && m.headers.length === 0 && m.actions.length === 0,
           JSON.stringify(m),
         );
       }
@@ -5420,61 +5421,38 @@ async function main() {
     check('UI', '单一布局、五种窗口规模：控件文字截断 = 0', layoutTotals.truncated === 0, JSON.stringify({ ...layoutTotals, samples: truncatedSamples.slice(0, 8) }));
     check('UI', '分栏方向恒为左右：文件列表在左、规则链在右', Object.values(orientationOk).every(Boolean), JSON.stringify(orientationOk));
 
-    // 窄窗：分区方向不变，侧栏折叠成一列常驻图标（不再有浮动汉堡按钮）
+    // 窄窗：分区方向不变；左栏已整体删除，窄窗与宽窗都不再有图标列/展开态
     await viewport(1100, 640, 1);
     const narrowState = await evaluate(`(() => {
       const ws = document.querySelector('.workspace');
-      return { narrow: ws.getAttribute('data-narrow'), nav: ws.getAttribute('data-nav'), dataView: ws.getAttribute('data-view'), dir: getComputedStyle(document.querySelector('.panes')).flexDirection };
+      return { narrow: ws.getAttribute('data-narrow'), navAttr: ws.getAttribute('data-nav'), dataView: ws.getAttribute('data-view'), dir: getComputedStyle(document.querySelector('.panes')).flexDirection };
     })()`);
-    check('UI', '1100 窄窗下不翻转分区方向（仍是左右分区）', narrowState.narrow === 'true' && narrowState.nav === 'rail' && narrowState.dataView === null && narrowState.dir === 'row', JSON.stringify(narrowState));
-    // 窄窗侧栏是常驻图标列：不是 display:none、不滑到屏幕外，也没有浮动呼出按钮
+    check('UI', '1100 窄窗下不翻转分区方向（仍是左右分区），且不再有 data-nav 三态', narrowState.narrow === 'true' && narrowState.navAttr === null && narrowState.dataView === null && narrowState.dir === 'row', JSON.stringify(narrowState));
+    // 窄窗：左栏不存在，记录类入口仍在命令条、可点开对应弹窗
     const narrowNav = await evaluate(`(() => {
-      const nav = document.querySelector('.nav');
-      const r = nav.getBoundingClientRect();
-      const label = document.querySelector('.nav-group .nav-label');
-      const active = document.querySelector('.nav-item.active');
+      const snap = document.querySelector('[data-testid="nav-snapshot"]');
+      const r = snap ? snap.getBoundingClientRect() : null;
       return {
-        display: getComputedStyle(nav).display,
-        left: Math.round(r.left),
-        width: Math.round(r.width),
-        labelShown: label ? getComputedStyle(label).display !== 'none' : false,
-        activeShown: active ? active.getBoundingClientRect().width > 0 : false,
+        navGone: !document.querySelector('.nav'),
+        railToggle: !!document.querySelector('[data-testid="nav-rail-toggle"]'),
         fab: !!document.querySelector('[data-testid="nav-fab"]'),
-        toggle: !!document.querySelector('[data-testid="nav-rail-toggle"]'),
+        snapshotVisible: !!r && r.width > 0 && r.right <= window.innerWidth,
         notice: !!document.querySelector('[data-testid="narrow-notice"]'),
       };
     })()`);
     check(
       'UI',
-      '1100 窄窗侧栏折叠为常驻图标列（宽 54–56、当前栏目可见、无浮动汉堡）',
-      narrowNav.display !== 'none' && narrowNav.left === (TARGET_UI === 'material' ? 16 : 0) && narrowNav.width >= 54 && narrowNav.width <= 56 && !narrowNav.labelShown && narrowNav.activeShown && !narrowNav.fab && narrowNav.toggle && !narrowNav.notice,
+      '1100 窄窗：无左栏、无图标列展开按钮，快照入口在命令条内可见',
+      narrowNav.navGone && !narrowNav.railToggle && !narrowNav.fab && narrowNav.snapshotVisible && !narrowNav.notice,
       JSON.stringify(narrowNav),
     );
-    await click('[data-testid="nav-rail-toggle"]');
-    await sleep(300);
-    const railExpanded = await evaluate(`(() => {
-      const ws = document.querySelector('.workspace');
-      const nav = document.querySelector('.nav');
-      const label = document.querySelector('.nav-group .nav-label');
-      return { nav: ws.getAttribute('data-nav'), width: Math.round(nav.getBoundingClientRect().width), labelShown: label ? getComputedStyle(label).display !== 'none' : false };
-    })()`);
-    check('UI', '窄窗点展开 → 图标列原位展开为完整侧栏（宽 200、分组标题可见）', railExpanded.nav === 'expanded' && railExpanded.width === 200 && railExpanded.labelShown, JSON.stringify(railExpanded));
-    await click('[data-testid="nav-rail-toggle"]');
-    await sleep(300);
-    const railCollapsed = await evaluate(`(() => {
-      const ws = document.querySelector('.workspace');
-      return { nav: ws.getAttribute('data-nav'), width: Math.round(document.querySelector('.nav').getBoundingClientRect().width) };
-    })()`);
-    check('UI', '窄窗展开后再点同一个按钮 → 收回到图标列（双向可逆）', railCollapsed.nav === 'rail' && railCollapsed.width >= 54 && railCollapsed.width <= 56, JSON.stringify(railCollapsed));
-    await click('[data-testid="nav-rail-toggle"]');
-    await sleep(300);
     await click('[data-testid="nav-history"]');
-    await waitFor(`document.querySelector('[data-testid="history-dialog"]')`, '窄窗点击侧栏入口打开记录窗', 4000);
+    await waitFor(`document.querySelector('[data-testid="history-dialog"]')`, '窄窗点击命令条入口打开记录窗', 4000);
     const navAfterNav = await evaluate(`(() => ({
-      nav: document.querySelector('.workspace').getAttribute('data-nav'),
+      navGone: !document.querySelector('.nav'),
       drawer: !!document.querySelector('[data-testid="history-dialog"]'),
     }))()`);
-    check('UI', '窄窗点侧栏入口 → 打开对应记录窗并自动收回图标列', navAfterNav.drawer && navAfterNav.nav === 'rail', JSON.stringify(navAfterNav));
+    check('UI', '窄窗点命令条记录入口 → 打开对应记录窗，左栏依旧不存在', navAfterNav.drawer && navAfterNav.navGone, JSON.stringify(navAfterNav));
     await evaluate(`document.querySelector('.drawer-mask')?.click()`);
     await waitFor(`!document.querySelector('[data-testid="history-dialog"]')`, '关闭窄窗记录窗');
     await sleep(300);
@@ -5652,10 +5630,9 @@ async function main() {
     const mNav = sideFixed.material.nav;
     check(
       'UI',
-      'Material 主界面左侧导航是 16px 内缩的圆角容器（与设置页同一语言）',
-      !!mNav && Math.abs(mNav.left - 16) <= 0.6 && Math.abs(mNav.width - 54) <= 0.6
-        && parseFloat(mNav.radius) >= 12 && mNav.bg !== 'rgba(0, 0, 0, 0)',
-      JSON.stringify(mNav),
+      '左栏已整体删除：Material 主界面不再有 16px 内缩的圆角导航容器',
+      mNav === null && sideFixed.hig.nav === null && sideFixed.fluent.nav === null,
+      JSON.stringify({ hig: sideFixed.hig.nav, fluent: sideFixed.fluent.nav, material: mNav }),
     );
     await setUi(MATRIX_MODE ? TARGET_UI : 'hig');
     // --- 2b) 规则卡片布局：规则链固定窄宽 → 卡片只有一条纵向流（没有分栏可换，两列排布已取消）---

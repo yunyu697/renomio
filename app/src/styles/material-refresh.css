@@ -182,40 +182,8 @@ html[data-ui="material"] .pathbar .chip-ghost {
    浮在异色底上，也不再各自套一张大圆角卡片。 */
 
 html[data-ui="material"] .workspace {
-  grid-template-columns: 54px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   background: var(--ds-color-bg);
-}
-
-/* M3 主稿是 54px 导航栏；图标居中，选中态用圆角胶囊。 */
-html[data-ui="material"] .nav {
-  align-items: center;
-  padding: 8px 0;
-  gap: 4px;
-}
-
-html[data-ui="material"] .nav-group {
-  width: 100%;
-}
-
-html[data-ui="material"] .nav-group .nav-label {
-  display: none;
-}
-
-html[data-ui="material"] .nav-items-inner {
-  align-items: center;
-  gap: 2px;
-}
-
-html[data-ui="material"] .nav-item {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  gap: 0;
-  justify-content: center;
-}
-
-html[data-ui="material"] .nav-item > span {
-  display: none;
 }
 
 html[data-ui="material"] .workbench {
@@ -463,31 +431,6 @@ html[data-ui="material"] .actionbar .btn-primary {
   height: 36px;
 }
 
-/* 左侧导航：M3 的导航项是胶囊，选中只换底色 */
-
-html[data-ui="material"] .nav {
-  background: var(--ds-color-surface);
-  border-right: 0;
-  padding: 12px 8px;
-}
-
-html[data-ui="material"] .nav-item {
-  height: 40px;
-  border-radius: 12px;
-  padding: 0 12px;
-}
-
-html[data-ui="material"] .nav-item.active {
-  background: var(--ds-color-accent-weak);
-  color: var(--ds-color-accent-hover);
-}
-
-html[data-ui="material"] .nav-group .nav-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-
 /* 设置抽屉里的分段控件也走胶囊 */
 
 html[data-ui="material"] .seg-ctrl {
@@ -574,63 +517,13 @@ html[data-ui="material"] .thead { height: 34px; }
 html[data-ui="material"] .trow { height: 47px; }
 html[data-ui="material"] .dw-body { height: 126px; }
 
-/* M3 导航是 54px 常驻图标轨。之前为了贴设计稿把整条导航隐藏，
-   导致窄窗下“检查器 / 历史 / 方案 / 集成”在 M3 里没有入口，功能与其他两套不一致。
-   设计稿的图形语言保留，但导航轨必须常驻。 */
-html[data-ui="material"] .workspace {
-  grid-template-columns: 70px minmax(0, 1fr);
-}
-
-html[data-ui="material"] .nav {
-  display: flex;
-  padding: 12px 7px;
-  margin: 16px 0 16px 16px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--ds-color-surface);
-  scrollbar-width: none;
-}
-
-/* 窄窗展开时保留左侧 16px 外边距，内容宽度回到完整侧栏的 200px。 */
-html[data-ui="material"] .workspace[data-narrow="true"][data-nav="expanded"] {
-  grid-template-columns: 216px minmax(0, 1fr);
-}
-
-html[data-ui="material"] .nav::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-}
-
-html[data-ui="material"] .nav-group,
-html[data-ui="material"] .nav-items {
-  flex-shrink: 0;
-}
-
-html[data-ui="material"] .nav-items-inner {
-  overflow: visible;
-}
-
-html[data-ui="material"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-group .nav-label {
-  display: flex;
-}
-
-html[data-ui="material"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-item {
-  width: 100%;
-  padding: 0 12px;
-  gap: 10px;
-  justify-content: flex-start;
-}
-
-html[data-ui="material"] .workspace[data-narrow="true"][data-nav="expanded"] .nav-item > span {
-  display: inline;
-}
+/* 左栏已整体删除：工作区始终单列，记录类入口统一在命令条「添加文件夹」之后 */
 
 html[data-ui="material"] .workbench {
   padding: 0;
 }
 
-/* 命令条与设计稿一致，只保留「添加文件 / 添加文件夹」与搜索 */
-html[data-ui="material"] .toolbar .tb-plans,
+/* 命令条与设计稿一致，只保留「添加文件 / 添加文件夹」、记录面板与搜索 */
 html[data-ui="material"] .toolbar .tb-history,
 html[data-ui="material"] .toolbar .tb-io {
   display: none;

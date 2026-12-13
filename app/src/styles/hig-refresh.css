@@ -86,19 +86,10 @@ html[data-ui="hig"] .workspace {
   background: var(--ds-color-bg);
 }
 
-/* HIG 主稿没有常驻文字侧栏：方案、记录回到命令条，列表成为唯一主视图。
-   窄窗仍保留可展开的图标列，否则没有入口。
-   判定必须跟 data-narrow 走而不是跟像素走：1181–1279 这段工作区已经进入窄窗（图标列），
-   此前这条 1181px 媒体查询在这里把图标列一并 display:none，与上面的意图正好相反——
-   宽度一旦落在 1181–1279 就没有任何导航入口。 */
-@media (min-width: 1181px) {
-  html[data-ui="hig"] .workspace[data-narrow="false"] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  html[data-ui="hig"] .workspace[data-narrow="false"] .nav {
-    display: none;
-  }
+/* HIG 主稿没有常驻文字侧栏：方案、快照、记录都在命令条，列表是唯一主视图。
+   左栏已整体删除，工作区恒为单列，不再需要按宽度切换。 */
+html[data-ui="hig"] .workspace {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 html[data-ui="hig"] .workbench {
@@ -928,12 +919,7 @@ html[data-ui="hig"] .dw-seg {
   margin-right: auto;
 }
 
-/* HIG 宽窗命令条只保留 添加文件 / 添加文件夹 / 方案 / 记录；低频命令收进「更多」 */
-html[data-ui="hig"] .toolbar .tb-io {
-  display: none;
-}
-
-html[data-ui="hig"] .toolbar .tb-plans,
+/* HIG 宽窗命令条只保留 添加文件 / 添加文件夹 / 快照 / 方案库 / 操作历史 / 规则链；低频命令收进「更多」 */
 html[data-ui="hig"] .toolbar .tb-history,
 html[data-ui="hig"] .toolbar .tb-io {
   display: none !important;
@@ -980,11 +966,6 @@ html[data-ui="hig"] .pathbar .chip-warn {
 /* 对齐 Apple HIG 设计稿：47 / 54 / 41 三段，表头 31、行 42 */
 html[data-ui="hig"] .titlebar { height: 47px; }
 html[data-ui="hig"] .toolbar { min-height: 54px; }
-/* HIG 宽窗隐藏左轨，方案/记录/快照必须在命令条有替代入口；窄窗左轨回来时隐藏，避免重复。 */
-html[data-ui="hig"] .toolbar .tb-hig-quick { display: none; }
-@media (min-width: 1181px) {
-  html[data-ui="hig"] .toolbar .tb-hig-quick { display: flex; }
-}
 html[data-ui="hig"] .pathbar { min-height: 41px; }
 html[data-ui="hig"] .list-head { height: 44px; min-height: 44px; }
 html[data-ui="hig"] .thead { height: 31px; }
