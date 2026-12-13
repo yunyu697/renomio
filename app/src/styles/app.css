@@ -1861,7 +1861,7 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .new-name .seg {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; white-space: pre;
 }
 
 .new-name .add {
@@ -1869,6 +1869,9 @@ html[data-theme="dark"] .brand-mark {
   /* 高亮的背景严格等于自身的文本框：不加左右 padding（否则文件名里看着多出空格），
      也不用 box-shadow 往左右补背景（伪内边距会盖住相邻字符，实测把前一位数字右边缘整块切掉）。
      相邻字符的呼吸感交给字符本身的侧边距，任何情况下高亮都碰不到别人的笔画。 */
+  /* 片段是 flex 项（块级盒），默认会把首尾空格当排版空白塌掉：规则里写的前置/尾随空格就看不见了，
+     而真正的文件名里它是存在的。pre 让每个片段按字面渲染，空格占位、也一起被高亮。 */
+  white-space: pre;
 }
 
 .new-name .del {

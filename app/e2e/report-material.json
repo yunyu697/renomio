@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-12T22:15:19.248Z",
-  "generatedAtLocal": "2026-12-13 06:15（UTC+08:00）",
+  "generatedAt": "2026-12-13T08:17:23.881Z",
+  "generatedAtLocal": "2026-12-13 16:17（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：material",
-  "passed": 563,
+  "passed": 564,
   "failed": 0,
   "results": [
     {
@@ -174,6 +174,12 @@
       "name": "预览高亮不外扩：不盖住相邻字符（背景 = 自身文本框，无 box-shadow 伪内边距）",
       "ok": true,
       "detail": "{\"ok\":true,\"count\":3,\"samples\":[{\"text\":\"旅行_\",\"shadow\":\"none\",\"inkInside\":true,\"leftGap\":null,\"rightGap\":0},{\"text\":\"旅行_\",\"shadow\":\"none\",\"inkInside\":true,\"leftGap\":null,\"rightGap\":0},{\"text\":\"旅行_\",\"shadow\":\"none\",\"inkInside\":true,\"leftGap\":null,\"rightGap\":0}]}"
+    },
+    {
+      "layer": "UI",
+      "name": "规则输入的前置空格在预览里照样占位（不塌成零宽）",
+      "ok": true,
+      "detail": "{\"ok\":true,\"spaceWidth\":3.31,\"whiteSpace\":\"pre\",\"text\":\" 旅行_\"}"
     },
     {
       "layer": "UI",
@@ -371,13 +377,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-12-13 06:11 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
+      "detail": "2026-12-13 16:13 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤"
     },
     {
       "layer": "UI",
       "name": "历史面板：已撤销批次显示「已撤销」并说明原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-13 06:11 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-13 16:13 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败已撤销 · 策略 skip · 不可撤销该批次已经撤销-batch-1已撤销\"}"
     },
     {
       "layer": "UI",
@@ -905,7 +911,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"2px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.851002,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"2px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.851027,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -983,7 +989,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":7,\"last\":{\"t\":186,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.96,\"tx\":38,\"pe\":\"none\"},\"frames\":13}"
+      "detail": "{\"midFrames\":7,\"last\":{\"t\":184,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.96,\"tx\":38,\"pe\":\"none\"},\"frames\":13}"
     },
     {
       "layer": "UI",
@@ -2255,7 +2261,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmxkz1q8a6\",\"jumpState\":{\"openId\":\"rmxkz1q8a6\",\"detail\":1,\"focused\":\"rmxkz1q8a6\"}}"
+      "detail": "{\"firstRuleId\":\"rmxlkjzf26\",\"jumpState\":{\"openId\":\"rmxlkjzf26\",\"detail\":1,\"focused\":\"rmxlkjzf26\"}}"
     },
     {
       "layer": "UI",
@@ -2619,21 +2625,21 @@
     },
     {
       "layer": "UI",
-      "name": "开启「从尾部数」后出现用法说明，且倒数第 3 个起删 2 个 → lo.png（起点朝词尾延伸）",
+      "name": "开启「从尾部数」后出现用法说明，且倒数第 3 位为末端删 2 个（lo）→ go.png",
       "ok": true,
-      "detail": "{\"fromEndOn\":\"true\",\"fromEndHint\":\"Counting from the end, the start is measured backwards from the last character: position 4 with 4 chars removes the last 4 characters.\",\"tailRow\":{\"name\":\"lo.png\",\"unchanged\":false}}"
+      "detail": "{\"fromEndOn\":\"true\",\"fromEndHint\":\"Counting from the end, the block ends at the Nth character from the last and grows towards the start: position 1 with 4 chars removes the last 4 characters.\",\"tailRow\":{\"name\":\"go.png\",\"unchanged\":false}}"
     },
     {
       "layer": "UI",
-      "name": "从尾部数不会退回旧行为（旧窗口朝词首会给 og.png）",
+      "name": "摘要写明「从尾部数」并点明区块末端落在倒数第几个",
       "ok": true,
-      "detail": "lo.png"
+      "detail": "Delete 2 chars ending at position 3 counted from the end"
     },
     {
       "layer": "UI",
-      "name": "摘要写明「从尾部数」并点明朝结尾方向",
+      "name": "只改「删除字符数」预览即随之变化：末尾删 1/2/3 个 → log / lo / l",
       "ok": true,
-      "detail": "Delete 2 chars from position 3 counted from the end (towards the end)"
+      "detail": "[\"log.png\",\"lo.png\",\"l.png\"]"
     },
     {
       "layer": "UI",
@@ -2735,7 +2741,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/13, 06:14 AM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/13, 04:16 PM\"}"
     },
     {
       "layer": "UI",
@@ -2813,7 +2819,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797113667823.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797149793221.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3053,7 +3059,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/13 06:14:403 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/13 16:16:463 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3137,7 +3143,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-13 06:14 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
+      "detail": "2026-12-13 16:16 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败部分完成 · 策略 skip · 撤销-batch-2撤销"
     },
     {
       "layer": "UI",

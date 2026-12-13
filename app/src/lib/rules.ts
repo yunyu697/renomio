@@ -384,6 +384,24 @@ function applyReplace(stem: string, rule: ReplaceRule, vars: VarContext): string
  * - trim：剪掉首尾内容，默认只剪空白，可指定自定义字符集合。
  * 所有位置都按**码点**计（emoji 算 1 个字符），标记查找也从码点换算，避免代理对被切成半个。
  */
+/**
+ * 「起始位置 + 个数」的区块定位，删除与移动共用一份。from 从 1 起算，fromEnd 时从尾部往前数。
+ *
+ * fromEnd 的区块朝**词首**延伸：起始位置 1 + 删除 4 个 = 末尾 4 个字符。
+ * 之前这里是 `start = len - from` 再 `+count` 朝词尾延伸，紧贴词尾时会被夹住 ——
+ * 起始位置 1、个数填 10 实际只删得掉 1 个字符，改个数预览却不动，
+ * 用户由此判断「预览坏了」。区块朝哪边延伸只该由方向决定，不能由边界决定。
+ */
+function rangeBlock(len: number, from: number, count: number, fromEnd: boolean): [number, number] {
+  const size = Math.max(0, count);
+  if (fromEnd) {
+    const end = clamp(len - from + 1, 0, len);
+    return [clamp(end - size, 0, len), end];
+  }
+  const start = clamp(from - 1, 0, len);
+  return [start, clamp(start + size, 0, len)];
+}
+
 function applyDelete(stem: string, rule: DeleteRule): string {
   const chars = toChars(stem);
   if (rule.mode === 'trim') {
@@ -421,16 +439,14 @@ function applyDelete(stem: string, rule: DeleteRule): string {
     if (start >= end) return stem;
     return fromChars([...chars.slice(0, start), ...chars.slice(end)]);
   }
-  // range：起点从尾部数时与「起始位置」标签同义（from=1 指最后一个字符），个数朝结尾延伸
-  let start = rule.fromEnd ? chars.length - rule.from : rule.from - 1;
-  start = clamp(start, 0, chars.length);
-  const end = clamp(start + rule.count, 0, chars.length);
+  const [start, end] = rangeBlock(chars.length, rule.from, rule.count, rule.fromEnd);
+  if (start >= end) return stem;
   return fromChars([...chars.slice(0, start), ...chars.slice(end)]);
 }
 
 /**
  * 移动子串：把一段内容搬到另一个位置。
- * - by=index：片段 = 第 from 个字符起、长 count（fromEnd 表示从尾部数）。
+ * - by=index：片段 = 起始位置 from 起、长 count（fromEnd 时区块贴在词尾一侧，朝词首延伸）。
  * - by=markers：片段 = left 与 right 之间的内容（left/right 为空即“不设边界”，
  *   任一非空标记找不到时**不改名**，与删除规则的“之间”保持一致）。
  * - 目标位置基于**移除片段之后**的字符串：to 默认表示“插到第 to 个字符之前”，
@@ -457,9 +473,7 @@ function applyMove(stem: string, rule: MoveRule): string {
       end = head + (rule.includeRight ? toChars(rule.right).length : 0);
     }
   } else {
-    start = rule.fromEnd ? chars.length - rule.from : rule.from - 1;
-    start = clamp(start, 0, chars.length);
-    end = clamp(start + rule.count, 0, chars.length);
+    [start, end] = rangeBlock(chars.length, rule.from, rule.count, rule.fromEnd);
   }
   if (end <= start) return stem;
   const block = chars.splice(start, end - start);

@@ -753,6 +753,29 @@ async function main() {
       !!hlGuard && hlGuard.ok === true,
       JSON.stringify(hlGuard),
     );
+    // 规则里写的前置空格必须原样落到预览里：预览的每个片段都是 flex 项（块级盒），
+    // 默认把首字空白当排版空白塌掉，于是「新名里到底有没有这个空格」肉眼无法判断，
+    // 而真实改名是带空格的 —— 这种看不见的差异属于会误导用户的预览失真。
+    await setInput('.rule-detail .input', ' 旅行_', 1);
+    await sleep(200);
+    const spacePaint = await evaluate(`(() => {
+      const add = [...document.querySelectorAll('.trow .new-name .add')].find((a) => a.textContent.startsWith(' ') && a.firstChild);
+      if (!add) return { ok: false, reason: 'no leading-space segment' };
+      const range = document.createRange();
+      range.setStart(add.firstChild, 0);
+      range.setEnd(add.firstChild, 1);
+      const width = range.getBoundingClientRect().width;
+      const cs = getComputedStyle(add);
+      return { ok: width > 0.5 && cs.whiteSpace === 'pre', spaceWidth: +width.toFixed(2), whiteSpace: cs.whiteSpace, text: add.textContent };
+    })()`);
+    check(
+      'UI',
+      '规则输入的前置空格在预览里照样占位（不塌成零宽）',
+      !!spacePaint && spacePaint.ok === true,
+      JSON.stringify(spacePaint),
+    );
+    await setInput('.rule-detail .input', '旅行_', 1);
+    await sleep(150);
     await waitFor(`[...document.querySelectorAll('.trow')].some((r) => r.textContent.includes('冲突'))`, '冲突检测', 15000);
     const conflictInfo = await evaluate(`(() => {
       const row = [...document.querySelectorAll('.trow')].find((r) => r.textContent.includes('冲突'));
@@ -6728,7 +6751,7 @@ async function main() {
       rangeSum,
     );
 
-    // 从尾部数：起点朝词尾。logo.png 倒数第 3 个起删 2 个 → lo.png（旧行为会给 og.png）
+    // 从尾部数：区块贴在词尾一侧、朝词首延伸。logo 里倒数第 3 位是 o，取 2 个 = lo → go.png
     await evaluate(`document.querySelector('[data-testid="delete-from-end"]').click()`);
     await sleep(300);
     const fromEndOn = await evaluate(`document.querySelector('[data-testid="delete-from-end"] .switch')?.getAttribute('aria-checked')`);
@@ -6738,23 +6761,34 @@ async function main() {
     const tailRow = await evaluate(rowByName('logo.png'));
     check(
       'UI',
-      '开启「从尾部数」后出现用法说明，且倒数第 3 个起删 2 个 → lo.png（起点朝词尾延伸）',
-      fromEndOn === 'true' && fromEndHint.length > 0 && tailRow?.name === 'lo.png',
+      '开启「从尾部数」后出现用法说明，且倒数第 3 位为末端删 2 个（lo）→ go.png',
+      fromEndOn === 'true' && fromEndHint.length > 0 && tailRow?.name === 'go.png',
       JSON.stringify({ fromEndOn, fromEndHint, tailRow }),
     );
-    check('UI', '从尾部数不会退回旧行为（旧窗口朝词首会给 og.png）', tailRow?.name !== 'og.png', String(tailRow?.name));
     const tailSum = await delSum();
     check(
       'UI',
-      '摘要写明「从尾部数」并点明朝结尾方向',
-      /counted from the end/i.test(tailSum) && /towards the end/i.test(tailSum),
+      '摘要写明「从尾部数」并点明区块末端落在倒数第几个',
+      /counted from the end/i.test(tailSum) && /ending at position 3/i.test(tailSum),
       tailSum,
     );
 
-    // 起点改回倒数第 1 个、个数 1：只删末尾那一个字符
-    await setInput('[data-testid="delete-from"]', '1');
+    // 用户报的那个：只改「删除字符数」预览必须跟着变（起点贴着词尾时也不许被夹成 1 个）
+    const tailSweep = [];
+    for (const count of ['1', '2', '3']) {
+      await setInput('[data-testid="delete-from"]', '1');
+      await setInput('[data-testid="delete-count"]', count);
+      await sleep(600);
+      tailSweep.push((await evaluate(rowByName('logo.png')))?.name || '');
+    }
+    check(
+      'UI',
+      '只改「删除字符数」预览即随之变化：末尾删 1/2/3 个 → log / lo / l',
+      tailSweep.join(',') === 'log.png,lo.png,l.png',
+      JSON.stringify(tailSweep),
+    );
     await setInput('[data-testid="delete-count"]', '1');
-    await sleep(700);
+    await sleep(500);
     const tailOne = await evaluate(rowByName('logo.png'));
     check('UI', '倒数第 1 个起删 1 个 → log.png（只动末尾）', tailOne?.name === 'log.png', JSON.stringify(tailOne));
 

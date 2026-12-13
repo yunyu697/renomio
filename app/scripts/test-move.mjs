@@ -56,7 +56,8 @@ check('未补字段的裸规则也能求值（undefined 当 index/before）', ru
 // 2. 按位置：基本搬运
 check('第 4 位起 2 个移到开头', run('abcdefg', { by: 'index', from: 4, count: 2, to: 1, toEnd: false, insert: 'before' }) === 'deabcfg.txt', run('abcdefg', { by: 'index', from: 4, count: 2, to: 1, toEnd: false, insert: 'before' }));
 check('第 1 位起 2 个移到末尾（toEnd, to=1 即末尾）', run('abcdefg', { by: 'index', from: 1, count: 2, to: 1, toEnd: true, insert: 'before' }) === 'cdefgab.txt', run('abcdefg', { by: 'index', from: 1, count: 2, to: 1, toEnd: true, insert: 'before' }));
-check('从尾部数：倒数第 3 位起 2 个移到开头', run('abcdefg', { by: 'index', from: 3, count: 2, fromEnd: true, to: 1, toEnd: false, insert: 'before' }) === 'efabcdg.txt', run('abcdefg', { by: 'index', from: 3, count: 2, fromEnd: true, to: 1, toEnd: false, insert: 'before' }));
+check('从尾部数：倒数第 3 位为区块末端、朝词首取 2 个（de）移到开头', run('abcdefg', { by: 'index', from: 3, count: 2, fromEnd: true, to: 1, toEnd: false, insert: 'before' }) === 'deabcfg.txt', run('abcdefg', { by: 'index', from: 3, count: 2, fromEnd: true, to: 1, toEnd: false, insert: 'before' }));
+check('从尾部数的区块一定能取满个数（起点贴着末尾也不会被夹成 1 个）', run('abcdefg', { by: 'index', from: 1, count: 2, fromEnd: true, to: 1, toEnd: false, insert: 'before' }) === 'fgabcde.txt', run('abcdefg', { by: 'index', from: 1, count: 2, fromEnd: true, to: 1, toEnd: false, insert: 'before' }));
 
 // 3. 目标之前 / 之后（同一 to 值相差一位）
 const beforeName = run('abcdefg', { by: 'index', from: 1, count: 2, to: 3, toEnd: false, insert: 'before' });

@@ -401,18 +401,16 @@ app/
 
 数据目录：默认每用户的 `%APPDATA%\app.renomio.desktop`（Tauri `app_data_dir`，随 identifier 变化），不随安装目录走；**切换安装范围不会迁移配置、日志与撤销历史**（同一用户的同一数据目录，两者共享）。**便携模式（alpha13 起）**：程序旁边放 `renomio.portable` 标记文件即改用 `<程序目录>\data`；另有 `--data-dir <路径>` 与 `RENOMIO_DATA_DIR` 环境变量的更高优先级覆盖，四级优先级与回落原因由 `renomio-core::datadir` 唯一解析并在「设置 › 运行环境」显示；覆盖生效时跳过跨目录自动迁移。**自动更新（alpha5 起）**：设置页「检查更新」读取源码仓库 `yunyu697/renomio` 滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；以 minisign 签名校验为准，支持镜像回退、仅下载与安装后重启。源码仓库已公开，安装包与更新清单与源码同仓发布；旧发行仓库 `renomio-releases` 已归档，仅保留历史下载。
 
-## 产物（1.5.6，三平台由 CI 构建）
+## 产物（1.5.7，三平台由 CI 构建）
 
-| 安装包 | 文件 | 大小 | SHA-256 |
+| 安装包 | 文件 | 大小 | SHA-256（本机签名预检构建） |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.5.6_x64-setup.exe` | 3,424,393 字节（3.27 MiB） | `0D4F4FDA311999889C05B9F985A8A7696C7C99E8D849A989FAD53595086B0369` |
-| MSI | `Renomio_1.5.6_x64_en-US.msi` | 4,313,088 字节（4.11 MiB） | `A3E2039A97BA8200DDDBAFC75F6722DB7A5B7B298CF2323FC7F39E039468B23E` |
+| NSIS | `Renomio_1.5.7_x64-setup.exe` | 3,405,526 字节（3.25 MiB） | `5D2C35E2AB174AD9F8E6D0616F0629D6D17945C6934CE614831A42B0619C2910` |
+| MSI | `Renomio_1.5.7_x64_en-US.msi` | 4,284,416 字节（4.09 MiB） | `4558152DC6D8BCD469D44E7228D1DCDAF376A86D45150762CCB5D0F2398D7E84` |
 
-上表与 Release 用的是 tag `v1.5.6` 的 CI 产物（run `48943656818`，10 个 job 全 success）。本机 MS-7B18 另做过一次签名预检构建（NSIS 3,407,168 / MSI 4,284,416，`npm run test:bundle` 全过）；CI 与本地字节不同属正常，两者各自带自己的 `.sig`。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+上表是本机 MS-7B18 的签名预检构建（`npm run tauri:build` 带 updater key，`npm run test:bundle` 全过）；Release 用的是 tag `v1.5.7` 的 CI 产物，两者字节不同属正常，各自带自己的 `.sig`。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
-- **Release**：15 个资产（7 包 + 6 签名 + `latest.json` + `SHA256SUMS`），已标记 latest；六个 `.sig` 用 `tauri.conf.json` 公钥离线复核 6/6 通过（keyid `a1d8edb60bbc50fd`，comment 绑定 `1.5.6`），GitHub 侧资产摘要与本地逐一相同。
-- **滚动清单**：`updates/latest.json` 2,169 B / SHA-256 `164d1d88…45230f`，windows 3,424,393 / linux 87,865,848 / mac 4,605,121，覆盖后回读与本地逐字节一致。
-- **本版变更**：界面可用性三批改造（提交 `1e36547`），上膛式更名、报错可点、命中数、默认列序、规则摘要、三步上手、下一步指引、底栏聚簇、路径悬停，筛选剪枝改为显式移除；验收三皮肤 E2E 各 580/0、core 25 个测试二进制全绿、36 项 node 守卫全 exit=0。
+- **本版变更**：预览不再骗人（规则输入的前导 / 尾随空格在预览里照样占位；删除与移动规则「从尾部数」的区块改朝词首延伸，改个数预览立刻跟着变）、规则链侧栏宽度定死、八处贴边竖色条清除；验收三皮肤 E2E 各 564/0、`test:del` 77/0、`test:move` 45/0、`design:parity` 45/0。
 
 逐版的完整产物表（含 dmg / AppImage / deb 与历史版本）、签名口径与真机升级实测，见 [`docs/releases`](../docs/releases/README.md)；本文件不再逐版累积。
 

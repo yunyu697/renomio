@@ -61,17 +61,19 @@ check('emoji 按码点计：a😀b 删第 2 个 → ab', run('a😀b', { mode: '
 check('count 为 0 时规则报错而不是删空', ruleError(normalizeRule({ id: 'e0', type: 'delete', enabled: true, mode: 'range', from: 1, count: 0 })) !== null);
 check('from 为 0 时规则报错', ruleError(normalizeRule({ id: 'e1', type: 'delete', enabled: true, mode: 'range', from: 0, count: 1 })) !== null);
 
-// 3. 从尾部数：起点朝向词尾（与「起始位置」标签一致，本轮修正旧行为）
-check('从尾部数 位置 3 + 删 2 个：abcdef → abcf（起点在 d、朝词尾删 de）', run('abcdef', { mode: 'range', from: 3, count: 2, fromEnd: true }) === 'abcf', run('abcdef', { mode: 'range', from: 3, count: 2, fromEnd: true }));
-check('旧行为（窗口朝词首删 cd → abef）已不再出现', run('abcdef', { mode: 'range', from: 3, count: 2, fromEnd: true }) !== 'abef');
-check('倒数第 1 个起删 2 个：abcdef → abcde（末尾只剩 1 个可删）', run('abcdef', { mode: 'range', from: 1, count: 2, fromEnd: true }) === 'abcde', run('abcdef', { mode: 'range', from: 1, count: 2, fromEnd: true }));
-check('删掉末尾 4 个字符：位置 4 + 删除 4 个：abcdef → ab', run('abcdef', { mode: 'range', from: 4, count: 4, fromEnd: true }) === 'ab', run('abcdef', { mode: 'range', from: 4, count: 4, fromEnd: true }));
+// 3. 从尾部数：区块贴在词尾一侧、朝词首延伸（起始位置 = 区块靠尾的那一端）
+check('从尾部数 位置 3 + 删 2 个：abcdef → abef（倒数第 3 位是 e，朝词首取 de）', run('abcdef', { mode: 'range', from: 3, count: 2, fromEnd: true }) === 'abef', run('abcdef', { mode: 'range', from: 3, count: 2, fromEnd: true }));
+check('旧行为（起点朝词尾延伸 → abcf）已不再出现', run('abcdef', { mode: 'range', from: 3, count: 2, fromEnd: true }) !== 'abcf');
+check('倒数第 1 个起删 2 个 = 删掉末尾 2 个：abcdef → abcd', run('abcdef', { mode: 'range', from: 1, count: 2, fromEnd: true }) === 'abcd', run('abcdef', { mode: 'range', from: 1, count: 2, fromEnd: true }));
+check('倒数第 1 个起删 4 个 = 删掉末尾 4 个：abcdef → ab', run('abcdef', { mode: 'range', from: 1, count: 4, fromEnd: true }) === 'ab', run('abcdef', { mode: 'range', from: 1, count: 4, fromEnd: true }));
+// 这一条是用户报的那个：个数变了预览必须跟着变，不能因为紧贴词尾被夹住
+const tailSweep = [1, 2, 3, 4].map((count) => run('abcdef', { mode: 'range', from: 1, count, fromEnd: true }));
+check('删末尾的个数逐个生效：1/2/3/4 → abcde/abcd/abc/ab', tailSweep.join(',') === 'abcde,abcd,abc,ab', tailSweep.join(','));
+check('个数超过词长 → 整串删空（交给空名策略）', run('abc', { mode: 'range', from: 1, count: 99, fromEnd: true }) === '');
 const tailFrom2 = run('abcdef', { mode: 'range', from: 2, count: 2, fromEnd: true });
-check('倒数第 2 个起删 2 个：abcdef → abcd（起点在 e，朝词尾删 ef）', tailFrom2 === 'abcd', tailFrom2);
-check('旧行为（窗口朝词首、删到 de → abcf）已不再出现', tailFrom2 !== 'abcf', tailFrom2);
+check('倒数第 2 个为末端、朝词首删 2 个（删 de）：abcdef → abcf', tailFrom2 === 'abcf', tailFrom2);
 check('倒数第 3 个起删 1 个：abcdef → abcef', run('abcdef', { mode: 'range', from: 3, count: 1, fromEnd: true }) === 'abcef', run('abcdef', { mode: 'range', from: 3, count: 1, fromEnd: true }));
-check('从尾部数且个数超出 → 删到词尾', run('abcdef', { mode: 'range', from: 2, count: 99, fromEnd: true }) === 'abcd');
-check('从尾部数且起点超出 → 从词首开始删', run('abc', { mode: 'range', from: 99, count: 2, fromEnd: true }) === 'c', run('abc', { mode: 'range', from: 99, count: 2, fromEnd: true }));
+check('从尾部数且起点超出词长 → 原名不变', run('abc', { mode: 'range', from: 99, count: 2, fromEnd: true }) === 'abc', run('abc', { mode: 'range', from: 99, count: 2, fromEnd: true }));
 check('emoji 从尾部数：a😀b 倒数第 1 个起删 1 个 → a😀', run('a😀b', { mode: 'range', from: 1, count: 1, fromEnd: true }) === 'a😀', run('a😀b', { mode: 'range', from: 1, count: 1, fromEnd: true }));
 
 // 4. 首尾之间
