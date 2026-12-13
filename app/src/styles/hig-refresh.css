@@ -105,7 +105,10 @@ html[data-ui="hig"] .workbench {
   padding: 8px;
 }
 
-html[data-ui="hig"] .panes {
+/* 只给上下堆叠的视图留 10px 沟；左右分栏的间隔交给 .pane-gutter，父级 gap 会把槽两侧各加一份。 */
+html[data-ui="hig"] .panes[data-view="files-top"],
+html[data-ui="hig"] .panes[data-view="rules-top"],
+html[data-ui="hig"] .panes[data-view="compact"] {
   gap: 10px;
 }
 

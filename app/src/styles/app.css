@@ -943,7 +943,7 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .panes[data-view="rules-left"] > .rules {
-  border-left: 0; border-right: 1px solid var(--ds-color-line);
+  border-left: 0;
 }
 
 .panes[data-view="files-top"],
@@ -980,7 +980,7 @@ html[data-theme="dark"] .brand-mark {
   flex-basis: 48px;
   width: 48px;
   height: auto;
-  border-left: 1px solid var(--ds-color-line);
+  border-left: 0;
 }
 
 .panes[data-view="files-top"] > .rules.collapsed,
@@ -992,23 +992,20 @@ html[data-theme="dark"] .brand-mark {
   border: 0;
 }
 
-/* 左右分栏的分界线：宽度不可调，所以只是一条静态 1px 线（7px 槽里居中），不响应指针也不可聚焦。 */
+/* 左右分栏的间隔槽：宽度不可调，也不再画分界线——两块面板各有自己的卡片描边与底色，
+   中间那条线是从前拖动时代留下的第三层。
+   间隔取原值的一半：原来 HIG 是「gap 10 + 槽 7 + gap 10」= 27，现在只留 12；
+   M3 原来 32px 槽取半成 16（仍在 4dp 网格）；Fluent 本来就是 0。 */
 
-.pane-divider {
-  flex: 0 0 7px;
-  align-self: stretch;
-  position: relative;
+.panes[data-view="files-left"],
+.panes[data-view="rules-left"] {
+  /* 侧栏分栏的间隔只由槽提供；父级 gap 会在槽两侧各加一份，把「一半」翻倍。 */
+  gap: 0;
 }
 
-.pane-divider::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-  transform: translateX(-50%);
-  background: var(--ds-color-line);
+.pane-gutter {
+  flex: 0 0 12px;
+  align-self: stretch;
 }
 
 /* 分隔条：布局的基础能力，非紧凑视图始终可拖动；视觉上始终是 1px 线，不占布局宽度 */
@@ -2002,7 +1999,8 @@ html[data-theme="dark"] .brand-mark {
 /* ---------------- 右侧规则栏 ---------------- */
 
 .rules {
-  border-left: 1px solid var(--ds-color-line);
+  /* 与文件列表之间不再画线：两侧各有面层底色（surface / surface-2），间隔由 .pane-gutter 提供。 */
+  border-left: 0;
   background: var(--ds-color-surface-2);
   display: flex;
   flex-direction: column;

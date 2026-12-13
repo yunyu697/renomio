@@ -3144,7 +3144,7 @@ async function main() {
         splitter: splitter ? Math.round(splitter.getBoundingClientRect().width) : 0,
         rulesWidth: rulesEl ? Math.round(rulesEl.getBoundingClientRect().width) : 0,
         rulesToken: Math.round(parseFloat(getComputedStyle(panesEl).getPropertyValue('--rules-w')) || 0),
-        dividerWidth: Math.round(document.querySelector('.panes > .pane-divider')?.getBoundingClientRect().width || 0),
+        dividerWidth: Math.round(document.querySelector('.panes > .pane-gutter')?.getBoundingClientRect().width || 0),
         panesWidth: Math.round(panesEl.getBoundingClientRect().width),
         pin: pin ? pin.getAttribute('aria-pressed') : null,
         mainWidth: Math.round(document.querySelector('.panes > .main').getBoundingClientRect().width),
@@ -5717,7 +5717,19 @@ async function main() {
           token: Math.round(parseFloat(cs.getPropertyValue('--rules-w')) || 0),
           legacyVar: cs.getPropertyValue('--rules-side').trim(),
           splitters: document.querySelectorAll('[data-testid="layout-splitter"]').length,
-          dividerW: Math.round(document.querySelector('.panes > .pane-divider')?.getBoundingClientRect().width || 0),
+          gutterW: Math.round(document.querySelector('.panes > .pane-gutter')?.getBoundingClientRect().width || 0),
+          // 分界线已经取消：间隔槽不许再画 ::before 线，规则栏自己也不许带左边框
+          gutterLine: (() => {
+            const g = document.querySelector('.panes > .pane-gutter');
+            if (!g) return 'missing';
+            const c = getComputedStyle(g, '::before').content;
+            return c === 'none' || c === 'normal' ? 'none' : 'line';
+          })(),
+          rulesBorder: Math.round(parseFloat(getComputedStyle(document.querySelector('.panes > .rules')).borderLeftWidth) || 0),
+          // 卡片自身的描边（四条边一致）是卡片语言，不算分界线；这里要求左边框与上边框同宽同色
+          rulesBorderTop: Math.round(parseFloat(getComputedStyle(document.querySelector('.panes > .rules')).borderTopWidth) || 0),
+          rulesBorderColor: getComputedStyle(document.querySelector('.panes > .rules')).borderLeftColor,
+          rulesBorderTopColor: getComputedStyle(document.querySelector('.panes > .rules')).borderTopColor,
           gap: parseFloat(cs.columnGap) || 0,
           panesW: pr ? Math.round(pr.width) : 0,
           mainW: mr ? Math.round(mr.width) : 0,
@@ -5748,12 +5760,18 @@ async function main() {
       sideFixed[skin] = st;
       // 三皮肤的间距处理不同（Fluent 用负边距把分界线压在列表边缘、M3 两侧各 16、HIG 居中），
       // 所以只卡「主表 + 规则栏不超过分栏宽，且没有被别的东西吃掉 >60px」。
-      const leftover = st.panesW - st.mainW - st.rulesW - st.dividerW;
+      // 三皮肤的间隔槽都是「原分隔槽取半」：HIG 7→4、M3 32→16、Fluent 本来就 0 且靠面层色差分栏。
+      // leftover 不再减线宽（线已取消），槽宽本身算进间隔。
+      const GUTTER = { hig: 12, fluent: 4, material: 16 };
+      const leftover = st.panesW - st.mainW - st.rulesW - st.gutterW;
       check(
         'UI',
-        `左右分栏宽度固定：${skin} 下无分隔条、规则栏 = 皮肤令牌 --rules-w（${st.token}px），拽分界线不改宽`,
+        `左右分栏宽度固定：${skin} 下无分隔条、无分界线（槽 ${GUTTER[skin]}px）、规则栏 = 皮肤令牌 --rules-w（${st.token}px），拽分界线不改宽`,
         st.ui === skin && st.view === 'files-left'
-          && st.splitters === 0 && st.dividerW >= 6
+          && st.splitters === 0 && st.gutterW === GUTTER[skin]
+          && st.gutterLine === 'none'
+          // 规则栏可以有自己的卡片描边（HIG 四边一致），但不许只有朝主表那一条：那就是分界线
+          && st.rulesBorder === st.rulesBorderTop && st.rulesBorderColor === st.rulesBorderTopColor
           && st.legacyVar === ''
           && st.token > 0 && st.rulesW === st.token && st.afterDragW === st.token
           && leftover >= -8 && leftover <= 60,

@@ -170,7 +170,7 @@ export function App() {
     commitSize(clamp(Math.round(presetSize) + dir * 8, 180, maxH));
   };
 
-  // 上下分栏才有分隔条（高度可拖）；左右分栏宽度固定，只留一条静态分界线，不响应指针。
+  // 上下分栏才有分隔条（高度可拖）；左右分栏宽度固定，两块面板之间只留一段间隔槽，不画线。
   const splitter = (
     <div
       className="splitter"
@@ -188,7 +188,7 @@ export function App() {
       onDoubleClick={resetCurrentSize}
     />
   );
-  const divider = sideView ? <div className="pane-divider" aria-hidden="true" /> : splitter;
+  const divider = sideView ? <div className="pane-gutter" aria-hidden="true" /> : splitter;
 
   const compactBar = (
     <div className="compact-bar">

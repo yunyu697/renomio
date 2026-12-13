@@ -242,12 +242,12 @@ html[data-ui="material"] .list-head {
   border-radius: 20px 20px 0 0;
 }
 
-html[data-ui="material"] .pane-divider {
-  flex: 0 0 32px;
-  margin: 16px 0;
+html[data-ui="material"] .pane-gutter {
+  flex: 0 0 16px;
 }
 
-/* 列表与规则链共用 32px 分隔槽：线两侧各 16px（M3 4dp 网格），且线顶底与两张卡片对齐。
+/* 列表与规则链共用 16px 间隔槽（原 32px 分隔槽取半，仍在 M3 4dp 网格上），不再画线：
+   两张卡片各有自己的 surface 底色与 22px 圆角，间隔本身就是分界。
    只在规则链真的停靠成侧栏（存在 .rules 分栏）时才让出右内边距；
    规则链走右缘浮层（peek）时没有分栏，主区的 16px 右边距必须保留，
    否则白卡会一路铺到窗口边缘、圆角被裁掉，看起来就是「右侧边距没了」。 */
@@ -255,9 +255,8 @@ html[data-ui="material"] .panes[data-view="files-left"]:has(> .rules) > .main {
   padding-right: 0;
 }
 
-html[data-ui="material"] .panes[data-view="files-left"] > .pane-divider {
-  flex: 0 0 32px;
-  margin: 16px 0;
+html[data-ui="material"] .panes[data-view="files-left"] > .pane-gutter {
+  flex: 0 0 16px;
 }
 
 html[data-ui="material"] .rules {
