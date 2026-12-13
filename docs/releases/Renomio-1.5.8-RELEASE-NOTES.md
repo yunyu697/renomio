@@ -75,6 +75,20 @@ Fluent 必须留 4 px——深色下两块面板直接相接会粘成一片，�
 - 三套皮肤完整 E2E 各 **571 / 0**（1.5.7 为 564，+7：字符串模式 6 条 + 错误只渲染一处 1 条），报告 `report-{hig,fluent,material}.md` 随版本提交。
 - 浮层保持用例的实测证据：菜单弹出时 `{outsidePanel: true, menuW: 600, panelW: 320}`，把指针移到「菜单内、面板矩形之外」，等 900 ms 后浮层仍为 `data-open="true"` 且菜单仍在；移开（不点击，避免误改列表勾选）后 1200 ms，菜单卸载、浮层收起。
 
-## 升级说明
+## 产物
 
-无破坏性变更。旧存档里的删除规则按原语义继续运行（「字符集」行为未动，只是多了一个可选模式）；规则链两档宽度、分隔线拖动这些旧交互已在 1.5.7 移除，本版不再涉及。
+tag `v1.5.8` 的 CI（run `49101231953`，十个 job 全绿）出包；本机未做签名预检构建，Release 资产全部来自 CI。macOS 的 `Renomio.app.tar.gz` 发布前改名为 `Renomio_1.5.8_aarch64.app.tar.gz`，已按新文件名重签（签名里的 trusted comment 绑定「文件名 + 版本」）。
+
+| 平台 | 文件 | 字节 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows NSIS | `Renomio_1.5.8_x64-setup.exe` | 3,423,924（3.27 MiB） | `0CC8A36F6682B94EF3013CCF462248B46C0B416DE6E8F3B4327190BC25DD2A40` |
+| Windows MSI | `Renomio_1.5.8_x64_en-US.msi` | 4,313,088（4.11 MiB） | `DFC845C39046C1B51DFDA07F91CF9887B9F68ED51271DF9081DEE0C7533D5248` |
+| macOS dmg | `Renomio_1.5.8_aarch64.dmg` | 4,603,822（4.39 MiB） | `359B2443B421A20BB25528BE0C68250F49914AF2558386262AEEB73ECDBAB6E9` |
+| macOS app.tar.gz | `Renomio_1.5.8_aarch64.app.tar.gz` | 4,157,953（3.97 MiB） | `447B99F36360623BEE74362E804A56113BAD25D356C2163A89136ACE2501CD93` |
+| macOS app.zip | `Renomio_1.5.8_arm64.app.zip` | 4,028,621（3.84 MiB） | `0556FB4DA074A06469C704FEF79A594805A4123B550AE05C5785B8964167360E` |
+| Linux AppImage | `Renomio_1.5.8_amd64.AppImage` | 87,865,848（83.80 MiB） | `2A076BB1915CF6C4B119D17D90501B1DDEA5078BB43DBC918D8422C1AF170B55` |
+| Linux deb | `Renomio_1.5.8_amd64.deb` | 4,409,074（4.20 MiB） | `C6AA38685495817B81AC7CE8188123B175C541C52C4FA99D9A4BBDDA693F0F63` |
+
+六个平台的 `.sig` 全部按新文件名逐一验签通过（6 通过 / 0 失败，keyid `a1d8edb60bbc50fd`），签名里绑定的文件名与版本都和资产一致。滚动更新清单 `updates/latest.json` 已指向 1.5.8（2,199 字节，SHA-256 `39E266E556AA72C23925623E0EB1BD5FAE83ACFD2304FBAF50BFE2B2414CB6A3`），Windows / macOS / Linux 三条更新链读取的 size 与上表一致。
+
+Windows 两包未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者；macOS 包为 ad-hoc 签名、未公证。
