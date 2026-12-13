@@ -49,15 +49,14 @@ export function RulesPanel() {
   const toggleRule = useApp((s) => s.toggleRule);
   const clearRules = useApp((s) => s.clearRules);
   const ruleMenuOpen = useApp((s) => s.ruleMenuOpen);
-  const layoutView = useApp((s) => s.settings.layout.view);
   const layoutNarrow = useApp((s) => s.layoutNarrow);
   const pinned = !!ruleUi.pinned;
   /**
-   * 「固定展开」只有侧栏并排时才有意义：窄窗与紧凑视图里规则链只能是右缘浮层 / 底部面板，
+   * 「固定展开」只有侧栏并排时才有意义：窄窗里规则链只能是右缘浮层，
    * 点了也不会转常驻分栏。此时按钮必须消失（而不是灰着或可点无效），否则用户会以为坏了；
    * 同理 data-pinned 与勾选态也只表达「确实固定在分栏上」，不能把持久化的 pinned 直接抛出去。
    */
-  const canPin = !layoutNarrow && layoutView !== 'compact';
+  const canPin = !layoutNarrow;
   const dockedPin = pinned && canPin;
   const dragIndex = useRef<number | null>(null);
   const dragOver = useRef<number | null>(null);

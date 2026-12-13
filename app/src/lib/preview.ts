@@ -122,6 +122,24 @@ export interface Diff {
   suffix: string;
 }
 
+/** 名字首尾各有多少个空白字符（按码点计，只用于渲染提示，不参与改名） */
+export interface EdgeSpace {
+  lead: number;
+  trail: number;
+}
+
+export function edgeSpace(text: string): EdgeSpace {
+  const chars = Array.from(text);
+  const isSpace = (ch: string) => /\s/.test(ch);
+  let lead = 0;
+  while (lead < chars.length && isSpace(chars[lead])) lead += 1;
+  // 整串都是空白时全部算开头，避免同一段被两端各计一次
+  if (lead === chars.length) return { lead, trail: 0 };
+  let trail = 0;
+  while (trail < chars.length - lead && isSpace(chars[chars.length - 1 - trail])) trail += 1;
+  return { lead, trail };
+}
+
 export function diffNames(before: string, after: string): Diff {
   if (before === after) return { prefix: before, added: '', removed: '', suffix: '' };
   const a = Array.from(before);

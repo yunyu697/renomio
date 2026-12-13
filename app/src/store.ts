@@ -28,7 +28,7 @@ import { normalizePath, targetPath } from './lib/validate';
 import { dropPathKeys } from './lib/pathCache';
 import type {
   AppSettings, ApplyItemDto, ApplyOutcome, ApplyProgress, Batch, BatchSummary, ConflictPolicy,
-  DuplicateReportDto, Entry, EntryFacts, EnvInfo, InspectorMode, LayoutState, MetadataInfo, MetaFields, MigrationInfo,
+  DuplicateReportDto, Entry, EntryFacts, EnvInfo, InspectorMode, MetadataInfo, MetaFields, MigrationInfo,
   OpsOutcome, PreviewRow, PrivilegeInfo, Rule, RuleType, ScanEntryDto, SessionDto, SkippedChange,
   SnapshotPlanItemDto, SnapshotProgress, SnapshotRestoreResult, SnapshotSummaryDto, StartupMark, ThemeSetting,
   PaletteId, UiStyle,
@@ -317,7 +317,6 @@ interface AppState {
   /** 空列表三步上手卡关闭（持久化，不再出现） */
   dismissOnboard: () => void;
   setLayoutNarrow: (narrow: boolean) => void;
-  setLayout: (patch: Partial<LayoutState>) => void;
   /** 记住某个输入框填过的内容（空值忽略，重复提到最前，超限淘汰最旧） */
   rememberRuleInput: (field: string, value: string) => void;
   deleteRuleHistoryEntry: (field: string, value: string) => void;
@@ -703,7 +702,10 @@ export const useApp = create<AppState>((set, get) => ({
     const forced = new URLSearchParams(window.location.search).get('theme');
     const themeOverride: 'light' | 'dark' | null = forced === 'dark' || forced === 'light' ? forced : null;
     const stored = settingsStore.value;
-    const settings = themeOverride ? { ...stored, theme: themeOverride } : stored;
+    // 布局预设已整体取消：旧存档里的分栏方向（rules-left / files-top / compact…）与各视图的
+    // 尺寸记录一律丢弃，只留唯一一种排法。不迁移、不保留，免得旧宽度在窄窗下把列表挤到截断。
+    const normalized = { ...stored, layout: { view: 'files-left' as const } };
+    const settings = themeOverride ? { ...normalized, theme: themeOverride } : normalized;
     const ruleHistory = (await loadRuleHistory()) ?? emptyHistory();
     const persistedRules = normalizeRules(settings.rules);
     // 启动不带上一次会话的输入内容：规则链结构与开关照旧，文本输入框一律空白。
@@ -1421,11 +1423,6 @@ export const useApp = create<AppState>((set, get) => ({
 
   setLayoutNarrow: (narrow) => {
     set({ layoutNarrow: narrow });
-  },
-
-  setLayout: (patch) => {
-    set((s) => ({ settings: { ...s.settings, layout: { ...s.settings.layout, ...patch } } }));
-    get().updateSettings({ layout: get().settings.layout });
   },
 
   rememberRuleInput: (field, value) => {

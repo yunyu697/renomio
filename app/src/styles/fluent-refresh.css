@@ -197,17 +197,10 @@ html[data-ui="fluent"] .workbench {
   padding: 0;
 }
 
-/* 只给上下堆叠的视图留 10px 沟；左右分栏的间隔交给 .pane-gutter。 */
-html[data-ui="fluent"] .panes[data-view="files-top"],
-html[data-ui="fluent"] .panes[data-view="rules-top"],
-html[data-ui="fluent"] .panes[data-view="compact"] {
-  gap: 10px;
-}
-
 /* Fluent 的左右分栏不分卡片：两栏原本只靠一条 1px 描边分隔、沟为 0。
    描边取消后必须留一道缝，否则两块同色面板会粘成一片（深色下 --fluent-chrome-rules 与 surface 同色）。
    取栅格上最小的一步 4px，是唯一的分界，也只占 4px。 */
-html[data-ui="fluent"] .panes[data-view="files-left"] {
+html[data-ui="fluent"] .panes {
   gap: 0;
 }
 
@@ -215,7 +208,7 @@ html[data-ui="fluent"] .pane-gutter {
   flex: 0 0 4px;
 }
 
-html[data-ui="fluent"] .panes[data-view="files-left"] > .rules {
+html[data-ui="fluent"] .panes > .rules {
   margin-left: 0;
   border-left: 0;
   align-self: stretch;

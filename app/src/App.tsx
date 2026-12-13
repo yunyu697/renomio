@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { useDiskSync, usePreview } from './hooks/usePreview';
 import { rulesRequireHashes } from './lib/vars';
 import { matchesShortcut, shortcutOf } from './lib/shortcuts';
@@ -44,11 +43,8 @@ export function App() {
   const preview = usePreview();
   const migration = useApp((s) => s.migration);
   const settings = useApp((s) => s.settings);
-  const setLayout = useApp((s) => s.setLayout);
   const setLayoutNarrow = useApp((s) => s.setLayoutNarrow);
-  const panesRef = useRef<HTMLDivElement | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
-  const [dragSize, setDragSize] = useState<number | null>(null);
   const [narrow, setNarrow] = useState(false);
   // 窄窗下侧栏默认收成一列图标；expanded 只是「在原位展开成完整侧栏」，回到宽窗即复位
   const [navExpanded, setNavExpanded] = useState(false);
@@ -74,18 +70,8 @@ export function App() {
     });
     return () => cancelAnimationFrame(id);
   }, [modalOpen]);
-  const layout = settings.layout;
-  const sideView = layout.view === 'files-left' || layout.view === 'rules-left';
-  const rulesFirst = layout.view === 'rules-left' || layout.view === 'rules-top';
-  const compact = layout.view === 'compact';
-  // 规则链左右分栏的宽度是固定的，数值由各皮肤给到样式令牌 --rules-w（契约里的「规则链宽」），
-  // 界面上不再提供拖动或两档切换；只有上下分栏的高度可调，仍是连续拖动。
-  const storedSize = layout.sizes?.[layout.view] ?? layout.stack;
-  // 旧版本给左右分栏存过连续像素（312 / 320 / 600 / 560…），那些记录在这里不再生效：
-  // 宽度由 CSS 令牌决定，读设置时不需要迁移，也不会把旧宽度带回来。
-  const presetSize = clamp(storedSize || 320, 160, 720);
 
-  /** 窄窗自动收敛为单列（按工作区真实宽度判断，宽窗恢复后回落到用户选择的视图）。 */
+  /** 窄窗自动收敛为单列（按工作区真实宽度判断，宽窗恢复）。 */
   useEffect(() => {
     const el = workspaceRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -113,128 +99,19 @@ export function App() {
     setLayoutNarrow(narrow);
   }, [narrow, setLayoutNarrow]);
 
-  /** 拖动分隔条只调上下分栏的高度；左右分栏的规则栏宽度固定，界面上没有可拖的分隔条。 */
-  const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const panes = panesRef.current;
-    if (!panes) return;
-    const handle = event.currentTarget;
-    const pointerId = event.pointerId;
-    const rect = panes.getBoundingClientRect();
-    const startY = event.clientY;
-    let last = presetSize;
-    const move = (e: PointerEvent) => {
-      const delta = rulesFirst ? e.clientY - startY : startY - e.clientY;
-      last = clamp(presetSize + delta, 180, Math.max(180, Math.min(rect.height - 240, rect.height * 0.7)));
-      setDragSize(last);
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      try { handle.releasePointerCapture(pointerId); } catch { /* 窗口失焦时已自动释放 */ }
-      setDragSize(null);
-      setLayout({ sizes: { ...layout.sizes, [layout.view]: Math.round(last) } });
-    };
-    event.preventDefault();
-    try { handle.setPointerCapture(pointerId); } catch { /* 合成事件或非活动指针 */ }
-    setDragSize(presetSize);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-  };
-
-  /** 双击分隔条恢复默认高度（当前视图的尺寸记录清掉）。 */
-  const resetCurrentSize = () => {
-    const sizes = { ...(layout.sizes ?? {}) };
-    delete sizes[layout.view];
-    setDragSize(null);
-    // 旧版全局 side/stack 默认是 320；一并清掉，免得升级用户还带着旧记录。
-    setLayout({ sizes, side: 0, stack: 0 });
-  };
-
-  /** 把高度写进当前视图的尺寸记录：拖动松手、键盘微调都走这一条。 */
-  const commitSize = (value: number) => {
-    setDragSize(null);
-    setLayout({ sizes: { ...layout.sizes, [layout.view]: Math.round(value) } });
-  };
-
-  /** 上下分栏的键盘微调：↑↓ 每次 8px。左右分栏宽度固定，没有键盘切档。 */
-  const keyResize = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const panes = panesRef.current;
-    if (!panes) return;
-    const rect = panes.getBoundingClientRect();
-    const dir = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
-    if (!dir) return;
-    event.preventDefault();
-    const maxH = Math.max(180, Math.min(rect.height - 240, rect.height * 0.7));
-    commitSize(clamp(Math.round(presetSize) + dir * 8, 180, maxH));
-  };
-
-  // 上下分栏才有分隔条（高度可拖）；左右分栏宽度固定，两块面板之间只留一段间隔槽，不画线。
-  const splitter = (
-    <div
-      className="splitter"
-      role="separator"
-      tabIndex={0}
-      aria-orientation="horizontal"
-      aria-label={t('layout.resizeHeight')}
-      aria-valuenow={Math.round(presetSize)}
-      aria-valuemin={180}
-      aria-valuemax={720}
-      title={t('layout.resizeHeightHint')}
-      data-testid="layout-splitter"
-      onPointerDown={startResize}
-      onKeyDown={keyResize}
-      onDoubleClick={resetCurrentSize}
-    />
-  );
-  const divider = sideView ? <div className="pane-gutter" aria-hidden="true" /> : splitter;
-
-  const compactBar = (
-    <div className="compact-bar">
-      <button
-        className={`compact-toggle${layout.compactOpen ? ' open' : ''}`}
-        type="button"
-        data-testid="compact-toggle"
-        aria-expanded={layout.compactOpen}
-        onClick={() => setLayout({ compactOpen: !layout.compactOpen })}
-      >
-        <Icon name="rules" size={13} />
-        {t('layout.compactToggle', { count: rules.length })}
-        <span className={`chev${layout.compactOpen ? '' : ' down'}`}>▾</span>
-      </button>
-    </div>
-  );
-
-  // 规则链只有两态：固定（钉住）→ 常驻分栏、宽度固定；不固定 → 右缘浮层，
+  // 规则链只有两态：固定（钉住）→ 常驻右栏、宽度固定；不固定 → 右缘浮层，
   // 指针贴边或键盘快捷键展开，离开面板后延迟自动折叠。列表头不再提供入口按钮。
   const pinnedRules = !!settings.ruleUi.pinned;
   // 窄窗（<1150）不并排：即使钉住也退成右缘浮层，避免把列表挤到截断
-  const dockedRules = pinnedRules && !compact && !narrow;
+  const dockedRules = pinnedRules && !narrow;
 
-  const rulesLayer = dockedRules ? <RulesPanel /> : null;
-
-  const panes = compact ? (
-    narrow ? (
-      <MainPane />
-    ) : (
-      <>
-        <MainPane />
-        {compactBar}
-        {layout.compactOpen && <RulesPanel />}
-      </>
-    )
-  ) : rulesFirst ? (
-    <>
-      {rulesLayer}
-      {dockedRules && divider}
-      <MainPane />
-    </>
-  ) : (
+  // 布局固定为「列表在左、规则链在右」：多种分栏方向换来的是成片错位，已整体取消，
+  // 没有预设、没有分隔条、没有可拖尺寸；两块面板之间只留一段间隔槽，不画线。
+  const panes = (
     <>
       <MainPane />
-      {dockedRules && divider}
-      {rulesLayer}
+      {dockedRules && <div className="pane-gutter" aria-hidden="true" />}
+      {dockedRules && <RulesPanel />}
     </>
   );
   const dismissMigrationNotice = useApp((s) => s.dismissMigrationNotice);
@@ -532,7 +409,6 @@ export function App() {
       <div
         className="workspace"
         ref={workspaceRef}
-        data-view={settings.layout.view}
         data-narrow={narrow ? 'true' : 'false'}
         data-nav={narrow ? (navExpanded ? 'expanded' : 'rail') : 'full'}
       >
@@ -543,16 +419,8 @@ export function App() {
           onNavigate={() => setNavExpanded(false)}
         />
         <div className="workbench">
-          <div
-            className="panes"
-            ref={panesRef}
-            data-view={settings.layout.view}
-            data-dragging={dragSize !== null ? 'true' : 'false'}
-            style={{ '--rules-stack': `${dragSize ?? presetSize}px` } as CSSProperties}
-          >
-            {panes}
-          </div>
-          {!dockedRules && (!compact || narrow) && <RulesPeek />}
+          <div className="panes">{panes}</div>
+          {!dockedRules && <RulesPeek />}
         </div>
       </div>
       <ActionBar />
@@ -586,10 +454,6 @@ export function App() {
       )}
     </div>
   );
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 /**

@@ -6,6 +6,7 @@ import type {
   NumberRule, ReplaceRule, Rule, ScriptRule,
 } from '../lib/types';
 import { ruleError } from '../lib/rules';
+import { edgeSpace } from '../lib/preview';
 import { applyCodepage, CODEPAGE_MODES, isCodepageMode, type CodepageMode } from '../lib/codepage';
 import { applyFilenameEncrypt, isEncryptMode } from '../lib/encrypt';
 import { applyEncoding, ENCODING_MODES } from '../lib/encoding';
@@ -138,7 +139,14 @@ function TextInput({
     });
   };
 
+  const ws = edgeSpace(value);
+  const wsText = [
+    ws.lead > 0 ? t('ws.leadOnly', { n: ws.lead }) : '',
+    ws.trail > 0 ? t('ws.trailOnly', { n: ws.trail }) : '',
+  ].filter(Boolean).join(' · ');
+
   return (
+    <>
     <div className="input-hist" ref={wrapRef}>
       <input
         ref={inputRef}
@@ -320,6 +328,13 @@ function TextInput({
         </div>
       )}
     </div>
+    {wsText && (
+      <div className="ws-hint" data-testid={testId ? `${testId}-ws` : undefined} title={t('ws.mark')}>
+        <span className="ws-swatch" aria-hidden="true">{' '}</span>
+        <span>{wsText}</span>
+      </div>
+    )}
+    </>
   );
 }
 

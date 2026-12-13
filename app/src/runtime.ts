@@ -47,11 +47,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   rules: [],
   ruleUi: { expanded: [], openId: null, collapsed: false, pinned: false },
   layout: {
+    // 布局只有一种：列表在左、规则链常驻在右。旧存档里的 view/sizes 在读取时被丢弃。
     view: 'files-left',
-    side: 0,
-    stack: 0,
-    sizes: {},
-    compactOpen: false,
   },
 };
 

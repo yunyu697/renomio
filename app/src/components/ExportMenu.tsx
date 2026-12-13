@@ -138,7 +138,7 @@ export function ExportMenu() {
         createPortal(
           <div
             ref={menuRef}
-            className="layout-pop"
+            className="export-pop"
             role="menu"
             aria-label={t('toolbar.export')}
             data-testid="export-pop"
@@ -149,7 +149,7 @@ export function ExportMenu() {
                 key={format}
                 type="button"
                 role="menuitem"
-                className="layout-item"
+                className="export-item"
                 data-testid={`export-${format}`}
                 onClick={() => void run(format)}
               >

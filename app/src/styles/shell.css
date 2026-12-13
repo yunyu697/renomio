@@ -1198,8 +1198,7 @@ body {
   .panes > .rules,
   .nav-items,
   .nav-item,
-  .tab,
-  .compact-toggle .chev {
+  .tab {
     animation: none !important;
     transition: none !important;
   }
@@ -1614,93 +1613,4 @@ body {
   color: var(--ds-color-warn);
 }
 
-/* ---------- 紧凑视图底部规则面板 ---------- */
-
-.compact-bar {
-  flex: 0 0 auto;
-  border-top: 1px solid var(--ds-color-line);
-  background: var(--ds-color-surface-2);
-  padding: var(--ds-space-1) var(--ds-space-4);
-}
-
-.compact-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3);
-  width: 100%;
-  padding: var(--ds-space-2) var(--ds-space-4);
-  border: 1px solid transparent;
-  border-radius: var(--ds-radius-role-control);
-  background: transparent;
-  color: var(--ds-color-text-2);
-  font-family: inherit;
-  font-size: var(--ds-font-size-12);
-  cursor: pointer;
-}
-
-.compact-toggle:hover {
-  background: var(--ds-color-surface-3); border-color: var(--ds-color-line);
-}
-
-.compact-toggle[aria-expanded="true"] {
-  color: var(--ds-color-accent-hover); background: var(--ds-color-accent-weak); border-color: var(--ds-color-accent-weak-2);
-}
-
-.compact-toggle .chev {
-  margin-left: auto; font-size: var(--ds-font-size-11); opacity: .7; transition: transform var(--ds-dur-3) ease;
-}
-
-.compact-toggle .chev.down {
-  transform: rotate(-90deg);
-}
-
-/* 布局 preset 缩略示意图 */
-
-.layout-thumb {
-  flex: 0 0 auto;
-  width: 26px;
-  height: 20px;
-  border: 1px solid var(--ds-color-line-strong);
-  border-radius: var(--ds-radius-role-tag);
-  background: var(--ds-color-surface-2);
-  display: grid;
-  gap: var(--ds-space-1);
-  padding: var(--ds-space-1);
-}
-
-.layout-thumb i {
-  display: block; background: var(--ds-color-line-strong); border-radius: var(--ds-radius-hairline);
-}
-
-.layout-thumb i.accent {
-  background: var(--ds-color-accent);
-}
-
-.layout-thumb[data-view="files-left"] {
-  grid-template-columns: 1.4fr 1fr;
-}
-
-.layout-thumb[data-view="rules-left"] {
-  grid-template-columns: 1fr 1.4fr;
-}
-
-.layout-thumb[data-view="files-top"] {
-  grid-template-rows: 1.4fr 1fr; grid-template-columns: 1fr;
-}
-
-.layout-thumb[data-view="rules-top"] {
-  grid-template-rows: 1fr 1.4fr; grid-template-columns: 1fr;
-}
-
-.layout-thumb[data-view="compact"] {
-  grid-template-rows: 1fr auto; grid-template-columns: 1fr;
-}
-
-.layout-thumb[data-view="files-left"] i:first-child,
-.layout-thumb[data-view="rules-left"] i:last-child,
-.layout-thumb[data-view="files-top"] i:first-child,
-.layout-thumb[data-view="rules-top"] i:last-child,
-.layout-thumb[data-view="compact"] i:last-child {
-  background: var(--ds-color-accent);
-}
 

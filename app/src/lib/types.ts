@@ -59,8 +59,8 @@ export type LocaleSetting = 'system' | 'zh-CN' | 'zh-TW' | 'en-US' | 'ja-JP' | '
 
 export type ColumnKey = 'name' | 'location' | 'size' | 'modified' | 'newName' | 'status';
 
-/** 规则链与文件列表的预设布局视图。 */
-export type LayoutView = 'files-left' | 'rules-left' | 'files-top' | 'rules-top' | 'compact';
+/** 界面只有一种布局：文件列表在左、规则链常驻在右。预设布局已整体取消。 */
+export type LayoutView = 'files-left';
 
 /** 规则链折叠/展开状态（随设置持久化，重启后保留）。 */
 export interface RuleUiState {
@@ -74,17 +74,13 @@ export interface RuleUiState {
   pinned: boolean;
 }
 
-/** 布局设置：预设视图 + 每种视图各自记住的拖动尺寸。 */
+/**
+ * 布局设置。
+ * 多方向预设已整体取消（两张表在四种分栏方向下各有各的错位，宽度/高度拖动又各记一份，没人用得上），
+ * 只剩这一种排法：文件列表在左、规则链固定常驻在右。字段保留只为兼容旧存档，读入时一律归一到唯一值。
+ */
 export interface LayoutState {
   view: LayoutView;
-  /** 并排视图下规则栏宽度（旧字段，保留作默认值） */
-  side: number;
-  /** 上下视图下规则栏高度（旧字段，保留作默认值） */
-  stack: number;
-  /** 每个视图各自记住的尺寸（并排=宽度，上下=高度），互不串用 */
-  sizes: Partial<Record<LayoutView, number>>;
-  /** 紧凑视图：规则区底部面板是否展开（持久化） */
-  compactOpen: boolean;
 }
 
 /** 主题选择：显式浅/深，或跟随系统（运行时随系统切换）。 */

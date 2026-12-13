@@ -40,15 +40,10 @@ export const rulesPeekControl: {
 
 /**
  * 「规则链」的唯一开合语义：工具栏按钮与全局快捷键都走这里，两处行为不允许有任何差别。
- * 紧凑视图的规则链收在底部面板条里（宽窗）→ 开合它；固定分栏 → 先解除固定再浮出；
- * 其余（含窄窗下 pinned 但已经退成浮层）→ 直接开合浮层。
+ * 固定分栏 → 先解除固定再浮出；其余（含窄窗下 pinned 但已经退成浮层）→ 直接开合浮层。
  */
 export function toggleRulesEntry(): void {
   const s = useApp.getState();
-  if (s.settings.layout.view === 'compact' && !s.layoutNarrow) {
-    s.setLayout({ compactOpen: !s.settings.layout.compactOpen });
-    return;
-  }
   if (s.settings.ruleUi.pinned && !s.layoutNarrow) {
     s.setRulesPinned(false);
     // 解除固定后浮层才挂载，等一帧再让新挂载的浮层接管展开
@@ -60,15 +55,11 @@ export function toggleRulesEntry(): void {
 
 /**
  * 从行内报错直接跳到出问题的那条规则：先把规则链叫出来，再交给面板滚过去、聚焦输入框。
- * 三种挂载形态（常驻分栏 / 紧凑底部面板 / 右缘浮层）各走各的入口，避免只改一处。
+ * 两种挂载形态（常驻分栏 / 右缘浮层）各走各的入口，避免只改一处。
  */
 export function revealRule(id: string): void {
   const s = useApp.getState();
   s.focusRule(id);
-  if (s.settings.layout.view === 'compact' && !s.layoutNarrow) {
-    if (!s.settings.layout.compactOpen) s.setLayout({ compactOpen: true });
-    return;
-  }
   // 钉住且不是窄窗时规则链是常驻分栏，本来就看得见
   if (s.settings.ruleUi.pinned && !s.layoutNarrow) return;
   rulesPeekControl.open();

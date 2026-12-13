@@ -418,11 +418,6 @@ async function main() {
         await viewport(1440, 900, 1);
         await sleep(400);
       }
-      if (await evaluate(`!!document.querySelector('[data-testid="compact-toggle"]')`)) {
-        await evaluate(`document.querySelector('[data-testid="compact-toggle"]')?.click()`);
-        await waitFor(`document.querySelector('.panes > .rules')`, '紧凑条展开规则链', 5000);
-        return;
-      }
       await send('Input.dispatchMouseEvent', {
         type: 'mouseMoved',
         x: (await evaluate('window.innerWidth')) - 4,
@@ -774,6 +769,53 @@ async function main() {
       !!spacePaint && spacePaint.ok === true,
       JSON.stringify(spacePaint),
     );
+    // 占位只是「没塌掉」，用户还是看不见那里有个空格。用底色块标出首尾空白：
+    // 不插任何字符（插小圆点会让人以为名字里真有个点），块宽度 = 那个空格本身。
+    const wsMark = await evaluate(`(() => {
+      const row = [...document.querySelectorAll('.trow')].find((r) => r.querySelector('.new-name .ws-mark'));
+      const marks = [...document.querySelectorAll('.trow .new-name .ws-mark')];
+      const first = marks[0];
+      if (!first) return { ok: false, reason: 'no ws-mark' };
+      const range = document.createRange();
+      range.selectNodeContents(first);
+      const spaceWidth = range.getBoundingClientRect().width;
+      const boxWidth = first.getBoundingClientRect().width;
+      const cs = getComputedStyle(first);
+      const hint = document.querySelector('.rule-detail .ws-hint');
+      return {
+        ok: true,
+        count: marks.length,
+        lead: marks.filter((m) => m.dataset.ws === 'lead').length,
+        trail: marks.filter((m) => m.dataset.ws === 'trail').length,
+        text: first.textContent,
+        spaceWidth: +spaceWidth.toFixed(2),
+        boxWidth: +boxWidth.toFixed(2),
+        background: cs.backgroundColor,
+        ring: cs.boxShadow,
+        hint: hint ? hint.textContent : null,
+        rowHasAttribute: row ? row.querySelector('.new-name').dataset.ws === '1' : false,
+      };
+    })()`);
+    check(
+      'UI',
+      '首尾空白用描边块标出：不插字符、块的宽度与那个空格一致',
+      !!wsMark &&
+        wsMark.ok === true &&
+        wsMark.text === ' ' &&
+        wsMark.lead >= 1 &&
+        Math.abs(wsMark.boxWidth - wsMark.spaceWidth) < 1 &&
+        typeof wsMark.ring === 'string' &&
+        wsMark.ring !== 'none' &&
+        wsMark.rowHasAttribute === true,
+      JSON.stringify(wsMark),
+    );
+    check(
+      'UI',
+      '规则输入框下方同时给出「开头有空格」的文字提示',
+      !!wsMark && typeof wsMark.hint === 'string' && wsMark.hint.trim().length > 0,
+      JSON.stringify(wsMark && wsMark.hint),
+    );
+    await shot('02b-ws-mark.png');
     await setInput('.rule-detail .input', '旅行_', 1);
     await sleep(150);
     await waitFor(`[...document.querySelectorAll('.trow')].some((r) => r.textContent.includes('冲突'))`, '冲突检测', 15000);
@@ -2174,7 +2216,7 @@ async function main() {
     }))`);
     await click('[data-testid="export-menu"]');
     await waitFor(`document.querySelector('[data-testid="export-pop"]')`, '导出菜单');
-    const exportItems = await evaluate(`document.querySelectorAll('[data-testid="export-pop"] .layout-item').length`);
+    const exportItems = await evaluate(`document.querySelectorAll('[data-testid="export-pop"] .export-item').length`);
     check('UI', '导出菜单提供 CSV / Excel / HTML / TSV 四种格式', exportItems === 4, String(exportItems));
     await click('[data-testid="export-csv"]');
     await waitFor(`window.__E2E__.writes['D:\\\\e2e\\\\out\\\\list.csv'] !== undefined`, 'CSV 写入');
@@ -5215,12 +5257,6 @@ async function main() {
     check('UI', '恢复默认后 Ctrl+K 重新聚焦搜索', resetFocus === 'global-search', resetFocus ?? 'none');
 
     // --- 2) 预设布局视图 + 窄窗收敛 + 高级拖动尺寸持久化 ---
-    const setView = async (view) => {
-      await click('[data-testid="layout-switch"]');
-      await waitFor(`document.querySelector('[data-testid="layout-option-${view}"]')`, `布局菜单 ${view}`, 6000);
-      await click(`[data-testid="layout-option-${view}"]`);
-      await sleep(500);
-    };
     /** 三套规范必须共用同一套交互；切换皮肤只改外观，不改功能。 */
     const setUi = async (skin) => {
       await openSettings();
@@ -5278,7 +5314,7 @@ async function main() {
         const style = getComputedStyle(el);
         return el.scrollWidth > el.clientWidth + 1 && (style.overflowX === 'auto' || style.overflowX === 'scroll');
       }).map((el) => (el.className || el.tagName) + ':' + el.clientWidth + '/' + el.scrollWidth);
-      const truncated = [...document.querySelectorAll('button, .tab, .nav-item, .rule-title, .conflict-kind, .layout-item > span, .side-hint')]
+      const truncated = [...document.querySelectorAll('button, .tab, .nav-item, .rule-title, .conflict-kind, .export-item > span, .side-hint')]
         .filter((el) => el.getClientRects().length > 0 && el.scrollWidth > el.clientWidth + 1)
         .map((el) => (el.textContent || '').trim().slice(0, 22));
       const ellipsis = [...document.querySelectorAll('*')]
@@ -5326,7 +5362,8 @@ async function main() {
       };
     })()`);
 
-    const LAYOUT_VIEWS = ['files-left', 'rules-left', 'files-top', 'rules-top', 'compact'];
+    // 布局只有一种排法（列表在左、规则链常驻在右）；预设切换已取消，这里留单个值让响应式扫描照旧跑
+    const LAYOUT_VIEWS = ['files-left'];
     const viewportPlans = [
       [1440, 900, 1],
       [1650, 960, 1.5],
@@ -5347,7 +5384,6 @@ async function main() {
       await viewport(w, h, scale);
       await sleep(350);
       for (const view of LAYOUT_VIEWS) {
-        await setView(view);
         const m = await measureLayout();
         layoutTotals.combos += 1;
         layoutTotals.clipped += m.clipped;
@@ -5365,46 +5401,32 @@ async function main() {
           main: m.main, rules: m.rules, clipped: m.clipped, scrollables: m.scrollables,
           truncated: m.truncated, ellipsis: m.ellipsis.length,
         });
-        let ok = true;
-        // 窄窗规则链自动折叠，不参与分栏；分区方向仍只由预设决定（SPEC §1.19）
-        if (m.narrow === 'true') {
-          const dir = view === 'files-left' || view === 'rules-left' ? 'row' : 'column';
-          ok = m.panesDir === dir && m.rules === null;
-        } else if (view === 'compact') {
-          ok = m.panesDir === 'column' && m.rules === null;
-        } else if (view === 'files-left') {
-          ok = m.panesDir === 'row' && (m.rules === null || (m.main.x < m.rules.x && Math.abs(m.main.y - m.rules.y) <= sideRowTol));
-        } else if (view === 'rules-left') {
-          ok = m.panesDir === 'row' && m.rules.x < m.main.x && Math.abs(m.main.y - m.rules.y) <= sideRowTol;
-        } else if (view === 'files-top') {
-          ok = m.panesDir === 'column' && m.main.y < m.rules.y;
-        } else if (view === 'rules-top') {
-          ok = m.panesDir === 'column' && m.rules.y < m.main.y;
-        } else {
-          ok = m.panesDir === 'column' && m.main.y < m.rules.y && Math.abs(m.main.w - m.rules.w) <= 2;
-        }
-        orientationOk[`${w}-${view}`] = ok;
+        // 只有一种排法：宽窗 = 列表在左、规则链在右；窄窗规则链自动折叠，只剩列表
+        const ok = m.panesDir === 'row'
+          && (m.narrow === 'true'
+            ? m.rules === null
+            : m.rules !== null && m.main.x < m.rules.x && Math.abs(m.main.y - m.rules.y) <= sideRowTol);
+        orientationOk[`${w}-row`] = ok;
       }
     }
-    check('UI', '五种预设视图、五种窗口规模：控件裁切 = 0', layoutTotals.clipped === 0, JSON.stringify({ combos: layoutTotals.combos, clipped: layoutTotals.clipped, samples: clippedSamples.slice(0, 8) }));
+    check('UI', '单一布局、五种窗口规模：控件裁切 = 0', layoutTotals.clipped === 0, JSON.stringify({ combos: layoutTotals.combos, clipped: layoutTotals.clipped, samples: clippedSamples.slice(0, 8) }));
     check(
       'UI',
       '所有开关滑块居中（上下等间隙、开态贴右关态贴左、滑块为正圆）',
       layoutTotals.switchBad === 0 && layoutTotals.switchSeen > 0,
       JSON.stringify({ seen: layoutTotals.switchSeen, bad: layoutTotals.switchBad, samples: switchSamples.slice(0, 6) }),
     );
-    check('UI', '五种预设视图、五种窗口规模：横向滚动条 = 0', layoutTotals.horizontal === 0 && layoutTotals.pageOverflow === 0, JSON.stringify({ horizontal: layoutTotals.horizontal, pageOverflow: layoutTotals.pageOverflow, samples: horizontalSamples.slice(0, 8) }));
-    check('UI', '五种预设视图、五种窗口规模：控件文字截断 = 0', layoutTotals.truncated === 0, JSON.stringify({ ...layoutTotals, samples: truncatedSamples.slice(0, 8) }));
-    check('UI', '各视图方向/顺序正确（并排左右、上下先后、紧凑整宽）', Object.values(orientationOk).every(Boolean), JSON.stringify(orientationOk));
+    check('UI', '单一布局、五种窗口规模：横向滚动条 = 0', layoutTotals.horizontal === 0 && layoutTotals.pageOverflow === 0, JSON.stringify({ horizontal: layoutTotals.horizontal, pageOverflow: layoutTotals.pageOverflow, samples: horizontalSamples.slice(0, 8) }));
+    check('UI', '单一布局、五种窗口规模：控件文字截断 = 0', layoutTotals.truncated === 0, JSON.stringify({ ...layoutTotals, samples: truncatedSamples.slice(0, 8) }));
+    check('UI', '分栏方向恒为左右：文件列表在左、规则链在右', Object.values(orientationOk).every(Boolean), JSON.stringify(orientationOk));
 
     // 窄窗：分区方向不变，侧栏折叠成一列常驻图标（不再有浮动汉堡按钮）
     await viewport(1100, 640, 1);
-    await setView('rules-left');
     const narrowState = await evaluate(`(() => {
       const ws = document.querySelector('.workspace');
-      return { narrow: ws.getAttribute('data-narrow'), nav: ws.getAttribute('data-nav'), view: ws.getAttribute('data-view'), dir: getComputedStyle(document.querySelector('.panes')).flexDirection };
+      return { narrow: ws.getAttribute('data-narrow'), nav: ws.getAttribute('data-nav'), dataView: ws.getAttribute('data-view'), dir: getComputedStyle(document.querySelector('.panes')).flexDirection };
     })()`);
-    check('UI', '1100 窄窗下并排视图不翻转（仍是左右分区，视图设置不变）', narrowState.narrow === 'true' && narrowState.nav === 'rail' && narrowState.view === 'rules-left' && narrowState.dir === 'row', JSON.stringify(narrowState));
+    check('UI', '1100 窄窗下不翻转分区方向（仍是左右分区）', narrowState.narrow === 'true' && narrowState.nav === 'rail' && narrowState.dataView === null && narrowState.dir === 'row', JSON.stringify(narrowState));
     // 窄窗侧栏是常驻图标列：不是 display:none、不滑到屏幕外，也没有浮动呼出按钮
     const narrowNav = await evaluate(`(() => {
       const nav = document.querySelector('.nav');
@@ -5460,104 +5482,46 @@ async function main() {
     await sleep(500);
     const wideState = await evaluate(`(() => {
       const ws = document.querySelector('.workspace');
-      return { narrow: ws.getAttribute('data-narrow'), view: ws.getAttribute('data-view'), dir: getComputedStyle(document.querySelector('.panes')).flexDirection };
+      return { narrow: ws.getAttribute('data-narrow'), dir: getComputedStyle(document.querySelector('.panes')).flexDirection };
     })()`);
-    check('UI', '恢复宽窗后回落到用户视图 rules-left（并排）', wideState.narrow === 'false' && wideState.view === 'rules-left' && wideState.dir === 'row', JSON.stringify(wideState));
+    check('UI', '恢复宽窗后回到并排（列表在左、规则链在右）', wideState.narrow === 'false' && wideState.dir === 'row', JSON.stringify(wideState));
 
-    // 布局是独立按钮：菜单只有 5 个预设 + 重置当前尺寸，没有高级开关
-    await setView('rules-top');
-    await click('[data-testid="layout-switch"]');
-    await waitFor(`document.querySelector('[data-testid="layout-menu"]')`, '布局菜单', 4000);
-    const layoutLabel = await evaluate(`(() => {
-      const trigger = document.querySelector('[data-testid="layout-switch"]');
-      const r = trigger.getBoundingClientRect();
-      return {
-        trigger: trigger.innerText.trim(),
-        inListActions: !!trigger.closest('.list-actions'),
-        visible: getComputedStyle(trigger).display !== 'none' && r.width > 0 && r.height > 0,
-        items: [...document.querySelectorAll('[data-testid="layout-menu"] [role="menuitemradio"]')].map((n) => n.innerText.replace(/\\n/g, ' ')),
-        advanced: !!document.querySelector('[data-testid="layout-advanced"]'),
-        reset: !!document.querySelector('[data-testid="layout-reset-size"]'),
-      };
-    })()`);
-    check(
-      'UI',
-      '布局为列表头独立按钮且真实可见：菜单 5 个预设、无高级开关、可重置当前尺寸',
-      layoutLabel.inListActions && layoutLabel.visible && !layoutLabel.trigger.includes('layout.') && !layoutLabel.items.join('|').includes('layout.') && layoutLabel.items.length === 5 && !layoutLabel.advanced && layoutLabel.reset,
-      JSON.stringify(layoutLabel),
-    );
-    await sleep(250);
-    await click('[data-testid="layout-switch"]');
-    await sleep(300);
-    const splitterReady = await evaluate(`(() => {
-      const splitter = document.querySelector('[data-testid="layout-splitter"]');
-      const r = splitter?.getBoundingClientRect();
-      return {
-        count: document.querySelectorAll('[data-testid="layout-splitter"]').length,
-        attr: document.querySelector('.workspace').getAttribute('data-advanced'),
-        display: splitter ? getComputedStyle(splitter).display : null,
-        hit: r ? Math.round(r.height) : 0,
-      };
-    })()`);
-    check('UI', '分隔条默认存在、真实可见且命中区至少 6px（rules-top 为横向拖动）', splitterReady.count === 1 && splitterReady.attr === null && splitterReady.display !== 'none' && splitterReady.hit >= 6, JSON.stringify(splitterReady));
-    const h1 = await evaluate(`Math.round(document.querySelector('.rules').getBoundingClientRect().height)`);
-    const layoutBefore = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout`);
-    await evaluate(`(() => {
-      const splitter = document.querySelector('[data-testid="layout-splitter"]');
-      const r = splitter.getBoundingClientRect();
-      const opts = { bubbles: true, clientX: r.x + 4, clientY: r.y + 0.5 };
-      splitter.dispatchEvent(new PointerEvent('pointerdown', opts));
-      window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.x + 4, clientY: r.y + 60 }));
-      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: r.x + 4, clientY: r.y + 60 }));
-      return true;
-    })()`);
-    await sleep(400);
-    const appliedSize = await evaluate(`parseInt(getComputedStyle(document.querySelector('.panes')).getPropertyValue('--rules-stack'), 10)`);
-    const layoutSaved = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout`);
-    check(
-      'UI',
-      '拖动分隔条记录规则栏尺寸、只写入当前视图并立即生效（无 advanced 字段）',
-      !layoutSaved.advanced &&
-        layoutSaved.sizes?.['rules-top'] > (layoutBefore.sizes?.['rules-top'] ?? 0) + 20 &&
-        Math.abs(appliedSize - layoutSaved.sizes?.['rules-top']) <= 1 &&
-        layoutSaved.sizes?.['rules-left'] === layoutBefore.sizes?.['rules-left'],
-      JSON.stringify({ before: layoutBefore.sizes, after: layoutSaved.sizes, appliedSize, advanced: layoutSaved.advanced }),
-    );
-    await reloadApp();
-    const stateAfterReload = await evaluate(`(() => {
-      const ws = document.querySelector('.workspace');
+    // 布局功能整体取消：列表头没有布局按钮、没有菜单、没有分隔条，规则链固定常驻右侧
+    const layoutEntry = await evaluate(`(() => {
       const panes = document.querySelector('.panes');
+      const main = document.querySelector('.main');
+      const rules = document.querySelector('.rules');
+      const ws = document.querySelector('.workspace');
+      const mr = main?.getBoundingClientRect();
+      const rr = rules?.getBoundingClientRect();
       return {
-        view: ws.getAttribute('data-view'),
-        advanced: ws.getAttribute('data-advanced'),
+        trigger: !!document.querySelector('[data-testid="layout-switch"]'),
+        menu: !!document.querySelector('[data-testid="layout-menu"]'),
         splitter: document.querySelectorAll('[data-testid="layout-splitter"]').length,
-        applied: parseInt(getComputedStyle(panes).getPropertyValue('--rules-stack'), 10),
+        compactBar: !!document.querySelector('[data-testid="compact-toggle"]'),
+        dataView: ws?.getAttribute('data-view') ?? null,
+        dir: getComputedStyle(panes).flexDirection,
+        rulesRightOfMain: !!(mr && rr) && rr.left >= mr.right - 1 && Math.abs(mr.top - rr.top) <= 18,
+        saved: JSON.parse(localStorage.getItem('rename-studio.settings') || '{}')?.data?.layout ?? null,
       };
     })()`);
     check(
       'UI',
-      '重启后保留视图 rules-top 与拖动尺寸，分隔条仍在且无 data-advanced',
-      stateAfterReload.view === 'rules-top' &&
-        stateAfterReload.advanced === null &&
-        stateAfterReload.splitter === 1 &&
-        stateAfterReload.applied === layoutSaved.sizes?.['rules-top'],
-      JSON.stringify({ saved: layoutSaved.sizes, stateAfterReload }),
+      '布局只剩一种：列表头没有布局按钮、也没有菜单/分隔条/紧凑条，规则链固定跟在列表右侧',
+      !layoutEntry.trigger && !layoutEntry.menu && layoutEntry.splitter === 0 && !layoutEntry.compactBar
+        && layoutEntry.dataView === null && layoutEntry.dir === 'row' && layoutEntry.rulesRightOfMain,
+      JSON.stringify(layoutEntry),
     );
-
-    // 设置面板不再重复布局分区；唯一布局入口是列表头动作区的独立按钮
     await openSettings();
     const settingsLayout = await evaluate(`(() => ({
       section: !!document.querySelector('[data-testid="layout-settings"]'),
       picks: document.querySelectorAll('[data-testid^="settings-layout-"]').length,
-      advanced: !!document.querySelector('[data-testid="switch-layout-advanced"]'),
-      sizeInput: !!document.querySelector('[data-testid="input-layout-size"]'),
-      reset: !!document.querySelector('[data-testid="layout-reset-sizes"]'),
       switchButton: !!document.querySelector('[data-testid="layout-switch"]'),
     }))()`);
     check(
       'UI',
-      '设置中没有布局分区，布局只保留列表头动作区的独立按钮',
-      !settingsLayout.section && settingsLayout.picks === 0 && !settingsLayout.advanced && !settingsLayout.sizeInput && !settingsLayout.reset && settingsLayout.switchButton,
+      '设置里没有布局分区，列表头也没有布局入口（布局功能已整体移除）',
+      !settingsLayout.section && settingsLayout.picks === 0 && !settingsLayout.switchButton,
       JSON.stringify(settingsLayout),
     );
     // 数据目录来源：默认（非便携）必须渲染出来源文案（五语种任一，且不能是原始 key）
@@ -5589,155 +5553,12 @@ async function main() {
     await click('.drawer-mask');
     await sleep(250);
 
-    // 重置当前视图尺寸：回到默认值，不影响其他视图
-    await setView('rules-top');
-    await click('[data-testid="layout-switch"]');
-    await waitFor(`document.querySelector('[data-testid="layout-reset-size"]')`, '重置当前尺寸', 6000);
-    await click('[data-testid="layout-reset-size"]');
-    await sleep(300);
-    const resetState = await evaluate(`(() => ({
-      h: Math.round(document.querySelector('.rules').getBoundingClientRect().height),
-      saved: JSON.parse(localStorage.getItem('rename-studio.settings')).data.layout,
-    }))()`);
-    check(
-      'UI',
-      '重置当前视图尺寸：rules-top 回落到拖动前的默认实测高度，rules-left 尺寸保留，旧版 side/stack 清零',
-      resetState.saved.sizes?.['rules-top'] === undefined &&
-        resetState.saved.sizes?.['rules-left'] === layoutSaved.sizes?.['rules-left'] &&
-        resetState.saved.side === 0 &&
-        resetState.saved.stack === 0 &&
-        Math.abs(resetState.h - h1) <= 4,
-      JSON.stringify({ beforeDrag: h1, afterReset: resetState.h, saved: resetState.saved }),
-    );
-
-    // compact：规则区默认收起为底部面板，一键展开并持久化
-    await setView('compact');
-    const compactClosed = await evaluate(`(() => ({
-      view: document.querySelector('.workspace').getAttribute('data-view'),
-      rules: !!document.querySelector('.panes > .rules'),
-      toggle: !!document.querySelector('[data-testid="compact-toggle"]'),
-      expanded: document.querySelector('[data-testid="compact-toggle"]')?.getAttribute('aria-expanded') || '',
-    }))()`);
-    check('UI', 'compact 默认收起：只渲染紧凑条，不渲染规则区', compactClosed.view === 'compact' && !compactClosed.rules && compactClosed.toggle && compactClosed.expanded === 'false', JSON.stringify(compactClosed));
-    await click('[data-testid="compact-toggle"]');
-    await waitFor(`document.querySelector('.panes > .rules')`, '紧凑视图展开规则区', 4000);
-    await sleep(350);
-    const compactOpenState = await evaluate(`(() => {
-      const p = document.querySelector('.panes');
-      const r = document.querySelector('.panes > .rules');
-      const cs = getComputedStyle(r);
-      return {
-        expanded: document.querySelector('[data-testid="compact-toggle"]').getAttribute('aria-expanded'),
-        ruleH: Math.round(r.getBoundingClientRect().height),
-        panesH: Math.round(p.getBoundingClientRect().height),
-        flexBasis: cs.flexBasis,
-        rulesBelowMain: r.getBoundingClientRect().top > document.querySelector('.panes > .main').getBoundingClientRect().top,
-      };
-    })()`);
-    check(
-      'UI',
-      'compact 展开 → 规则区是底部面板（不再固定 260px），高度按窗口比例伸缩',
-      compactOpenState.expanded === 'true'
-        && compactOpenState.ruleH > 200
-        && compactOpenState.ruleH < compactOpenState.panesH * 0.6
-        && (compactOpenState.flexBasis === 'auto' || compactOpenState.flexBasis === '312px')
-        && compactOpenState.rulesBelowMain,
-      JSON.stringify(compactOpenState),
-    );
-    await reloadApp();
-    const compactPersist = await evaluate(`(() => ({
-      view: document.querySelector('.workspace').getAttribute('data-view'),
-      rules: !!document.querySelector('.panes > .rules'),
-      expanded: document.querySelector('[data-testid="compact-toggle"]')?.getAttribute('aria-expanded') || '',
-    }))()`);
-    check('UI', '重启后保留 compact 展开状态（规则区仍展开）', compactPersist.view === 'compact' && compactPersist.rules && compactPersist.expanded === 'true', JSON.stringify(compactPersist));
-
-    // 紧凑视图：规则区改由底部紧凑条控制；列表头入口与面板内收起按钮都已移除
-    await setUi('material');
-    await setView('compact');
-    await sleep(400);
-    if (await evaluate(`!!document.querySelector('.panes > .rules')`)) {
-      await evaluate(`document.querySelector('[data-testid="compact-toggle"]')?.click()`);
-      await sleep(400);
-    }
-    const compactCollapsed = await evaluate(`(() => ({
-      panel: Boolean(document.querySelector('.panes > .rules')),
-      toggle: document.querySelector('[data-testid="compact-toggle"]')?.getAttribute('aria-expanded') || '',
-      toolbarEntry: Boolean(document.querySelector('[data-testid="hig-rules-open"]')),
-      collapseBtn: Boolean(document.querySelector('[data-testid="collapse-rules"]')),
-    }))()`);
-    check(
-      'UI',
-      '紧凑视图 + M3：紧凑条收起规则区，且不再有列表头入口与面板内收起按钮',
-      !compactCollapsed.panel && compactCollapsed.toggle === 'false'
-        && !compactCollapsed.toolbarEntry && !compactCollapsed.collapseBtn,
-      JSON.stringify(compactCollapsed),
-    );
-    await evaluate(`document.querySelector('[data-testid="compact-toggle"]')?.click()`);
-    await waitFor(`document.querySelector('.panes > .rules')`, '紧凑条展开规则区', 4000);
-    await sleep(300);
-    const compactOpened = await evaluate(`(() => ({
-      panel: Boolean(document.querySelector('.panes > .rules')),
-      toggle: document.querySelector('[data-testid="compact-toggle"]')?.getAttribute('aria-expanded') || '',
-      paneRules: Boolean(document.querySelector('.panes > .rules .panel-head')),
-      pin: Boolean(document.querySelector('.panes > .rules [data-testid="pin-rules"]')),
-    }))()`);
-    check(
-      'UI',
-      '紧凑视图 + M3：紧凑条点开后底部规则面板出现且可交互',
-      compactOpened.panel && compactOpened.toggle === 'true' && compactOpened.paneRules,
-      JSON.stringify(compactOpened),
-    );
-    // 紧凑视图的规则面板无法并排固定（固定按钮此前点了只会写设置、界面毫无变化）
-    check(
-      'UI',
-      '紧凑视图底部规则面板不出现「固定展开」按钮',
-      compactOpened.pin === false,
-      JSON.stringify({ pin: compactOpened.pin }),
-    );
-
-    // 窄窗 + 紧凑视图：窄窗时紧凑条本身不渲染，规则区只能走右缘浮层，不出现列表头入口
-    await viewport(1100, 640, 1);
-    await sleep(500);
-    const narrowCompact = await evaluate(`(() => ({
-      innerWidth: window.innerWidth,
-      narrow: document.querySelector('.workspace')?.getAttribute('data-narrow') ?? '',
-      toggle: Boolean(document.querySelector('[data-testid="compact-toggle"]')),
-      panel: Boolean(document.querySelector('.panes > .rules')),
-      toolbarEntry: Boolean(document.querySelector('[data-testid="hig-rules-open"]')),
-      peekOpen: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
-    }))()`);
-    check(
-      'UI',
-      '1100 窄窗 + 紧凑视图：无列表头入口、规则区不占分栏，入口退到右缘浮层',
-      narrowCompact.innerWidth === 1100 && narrowCompact.narrow === 'true'
-        && !narrowCompact.toolbarEntry && !narrowCompact.panel && !narrowCompact.toggle
-        && narrowCompact.peekOpen === 'false',
-      JSON.stringify(narrowCompact),
-    );
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 320, button: 'none', buttons: 0 });
-    await sleep(350);
-    check(
-      'UI',
-      '1100 窄窗 + 紧凑视图：贴右缘仍能唤出规则浮层，且浮层里没有固定按钮',
-      await evaluate(`(() => {
-        const w = document.querySelector('[data-testid="rules-peek"]');
-        return w?.getAttribute('data-open') === 'true'
-          && !document.querySelector('[data-testid="pin-rules"]');
-      })()`),
-    );
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 200, y: 320, button: 'none', buttons: 0 });
-    await sleep(700);
-    await viewport(1440, 900, 1);
-    await setUi('hig');
-    await sleep(400);
-
-    // 左右分栏宽度固定：不可拖、不换档，只由皮肤令牌 --rules-w 决定（HIG 312 / Fluent 320 / M3 306）。
-    // 上下分栏仍是可拖的高度，另在 rules-top 用例里验证。
+    // 旧的「重置当前尺寸 / 上下分栏拖动 / compact 底部面板」用例已随功能一起删除：
+    // 现在没有可拖的尺寸，也没有第二种排法，再测这些只会在页面上找不到元素。
+    // 规则链宽度固定：不可拖、不换档，只由皮肤令牌 --rules-w 决定（HIG 312 / Fluent 320 / M3 306）。
     const sideFixed = {};
     for (const skin of ['hig', 'fluent', 'material']) {
       await setUi(skin);
-      await setView('files-left');
       await pinRules();
       await sleep(450);
       const st = await evaluate(`(() => {
@@ -5753,7 +5574,6 @@ async function main() {
         const cs = getComputedStyle(panes);
         return {
           ui: document.documentElement.getAttribute('data-ui'),
-          view: panes?.getAttribute('data-view'),
           rulesW: rr ? Math.round(rr.width) : 0,
           token: Math.round(parseFloat(cs.getPropertyValue('--rules-w')) || 0),
           legacyVar: cs.getPropertyValue('--rules-side').trim(),
@@ -5808,8 +5628,7 @@ async function main() {
       check(
         'UI',
         `左右分栏宽度固定：${skin} 下无分隔条、无分界线（槽 ${GUTTER[skin]}px）、规则栏 = 皮肤令牌 --rules-w（${st.token}px），拽分界线不改宽`,
-        st.ui === skin && st.view === 'files-left'
-          && st.splitters === 0 && st.gutterW === GUTTER[skin]
+        st.ui === skin && st.splitters === 0 && st.gutterW === GUTTER[skin]
           && st.gutterLine === 'none'
           // 规则栏可以有自己的卡片描边（HIG 四边一致），但不许只有朝主表那一条：那就是分界线
           && st.rulesBorder === st.rulesBorderTop && st.rulesBorderColor === st.rulesBorderTopColor
@@ -5839,10 +5658,7 @@ async function main() {
       JSON.stringify(mNav),
     );
     await setUi(MATRIX_MODE ? TARGET_UI : 'hig');
-    await setView('files-left');
-
-    // --- 2b) 规则卡片布局：侧栏固定窄宽 → 一条纵向流；上下分栏的宽面板 → 卡片横向平铺换行 ---
-    // 侧栏不再有两档宽度，两列排布随之取消（设计上只在「宽而矮」的上下分栏里平铺）。
+    // --- 2b) 规则卡片布局：规则链固定窄宽 → 卡片只有一条纵向流（没有分栏可换，两列排布已取消）---
     const listState = () => evaluate(`(() => {
       const panel = document.querySelector('.rules');
       const list = document.querySelector('.rule-list');
@@ -5866,8 +5682,6 @@ async function main() {
         ruleCols: document.querySelectorAll('.rule-col').length,
       };
     })()`);
-
-    await setView('files-left');
     await pinRules();
     await clearAllRules();
     for (const type of ['replace', 'add', 'delete', 'number', 'case']) await addRuleType(type);
@@ -5889,56 +5703,10 @@ async function main() {
     );
     await shot(`14-rules-single-col-${listSide.ui}.png`);
 
-    // 宽而矮的上下分栏：卡片横向平铺（一行铺开），不再压成一条窄列
-    await setView('rules-top');
-    await pinRules();
-    await sleep(500);
-    const listTop = await listState();
-    check(
-      'UI',
-      `上下分栏宽面板（${listTop.panelW}px）：规则卡片横向平铺，按行读取顺序仍是 1..5`,
-      listTop.panelW > 900 && listTop.dir === 'row' && listTop.wrapping === 'wrap'
-        && listTop.ruleCols === 0
-        && listTop.ys.filter((y) => y === listTop.ys[0]).length >= 2
-        && listTop.order.join(',') === '0,1,2,3,4'
-        && listTop.nums.join(',') === '1,2,3,4,5',
-      JSON.stringify(listTop),
-    );
-    // 展开某条：它独占一整行（flex-basis 100%），其余卡片换到下一行
-    await evaluate(`document.querySelectorAll('[data-testid="rule-card"]')[1].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
-    await sleep(320);
-    const openRow = await evaluate(`(() => {
-      const list = document.querySelector('.rule-list');
-      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
-      const open = document.querySelector('.rule-card.open');
-      return {
-        openW: open ? Math.round(open.getBoundingClientRect().width) : 0,
-        listW: Math.round(list.getBoundingClientRect().width),
-        openType: open?.getAttribute('data-rule-type'),
-        rows: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().top))).size,
-      };
-    })()`);
-    check(
-      'UI',
-      '上下分栏里展开的规则独占一整行，其余卡片换到下一行',
-      openRow.openType === 'add' && openRow.rows >= 2 && openRow.openW >= openRow.listW - 20,
-      JSON.stringify(openRow),
-    );
-    await evaluate(`document.querySelectorAll('.rule-card.open').length && document.querySelectorAll('.rule-card.open')[0].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
-    await setView('files-left');
-    await pinRules();
-    await sleep(400);
-    const listBack = await listState();
-    check(
-      'UI',
-      '回到左右分栏后重新变回单列纵向流（宽度回到皮肤令牌）',
-      listBack.panelW === listBack.token && listBack.dir === 'column'
-        && new Set(listBack.xs).size === 1 && listBack.nums.join(',') === '1,2,3,4,5',
-      JSON.stringify(listBack),
-    );
     await clearAllRules();
-    await sleep(200);    // --- 3) 规则冲突：四类命中 + 不命中 + 合并 + 跳转 ---
-    await setView('files-left');
+    await sleep(200);
+
+    // --- 3) 规则冲突：四类命中 + 不命中 + 合并 + 跳转 ---
     await clearAllRules();
 
     // 路径类：同路径包含+排除；前缀/子目录重叠

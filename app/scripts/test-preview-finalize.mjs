@@ -678,6 +678,21 @@ const regexDollar = R.applyRules(
 );
 check('开启正则 → $& 仍展开为整段匹配', regexDollar.stem === '[a]-[a]', regexDollar.stem);
 
+/* ---------- 首尾空白标记（edgeSpace）：只描述「看不看得见」，不参与改名 ---------- */
+const ws = (s) => P.edgeSpace(s);
+check('edgeSpace 普通名字 → 无空白', ws('报告 v2.txt').lead === 0 && ws('报告 v2.txt').trail === 0);
+check('edgeSpace 一个前导空格', ws(' 报告.txt').lead === 1);
+check('edgeSpace 三个前导空格', ws('   报告.txt').lead === 3);
+check('edgeSpace 两个尾随空格', ws('报告.txt  ').trail === 2);
+check('edgeSpace 前后都有', ws(' a ').lead === 1 && ws(' a ').trail === 1);
+check('edgeSpace 全是空白 → 只算开头，不重复计数', ws('   ').lead === 3 && ws('   ').trail === 0);
+check('edgeSpace 全角空格与不换行空格都算', ws('\u3000名\u00a0').lead === 1 && ws('\u3000名\u00a0').trail === 1);
+check('edgeSpace 前导空格后紧跟尾随空格（" " 单空格）', ws(' ').lead === 1 && ws(' ').trail === 0);
+check('edgeSpace 中间空格不计数（只标首尾）', ws('中 文 名').lead === 0 && ws('中 文 名').trail === 0);
+check('edgeSpace 空串', ws('').lead === 0 && ws('').trail === 0);
+check('edgeSpace 不吞代理对（emoji 后跟空格）', ws('🎬 ')
+  .trail === 1);
+
 rmSync(outDir, { recursive: true, force: true });
 
 console.log(`\n${pass} passed, ${fail} failed`);

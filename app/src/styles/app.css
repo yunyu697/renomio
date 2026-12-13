@@ -178,12 +178,6 @@ html[data-theme="dark"] .brand-mark {
   display: none;
 }
 
-.toolbar .divider {
-  width: 1px; height: var(--ds-control-h-sm);
-  background: var(--ds-color-line);
-  margin: 0 var(--ds-space-2);
-}
-
 .btn {
   display: inline-flex;
   align-items: center;
@@ -803,73 +797,45 @@ html[data-theme="dark"] .brand-mark {
   margin-left: auto; display: flex; align-items: center; gap: var(--ds-space-role-control); flex-wrap: nowrap; min-width: 0; flex: 0 0 auto;
 }
 
-/* 预设布局切换 */
+/* 导出菜单：独立弹层，纵向列表（原先借用了已删除的布局菜单样式） */
 
-.layout-switch {
-  display: inline-flex;
-}
-
-.layout-trigger {
-  height: var(--ds-control-h-sm);
-  padding: 0 var(--ds-space-3);
-  gap: 5px;
-  font-size: var(--ds-type-role-caption);
-  color: var(--ds-color-text);
-}
-
-.layout-trigger > span {
-  white-space: nowrap;
-}
-
-.layout-trigger > svg:last-child {
-  opacity: .55;
-}
-
-.layout-pop {
+.export-pop {
   position: fixed;
   z-index: 70;
-  min-width: 246px;
+  min-width: 200px;
   max-width: 288px;
-  padding: var(--ds-space-3);
+  padding: var(--ds-space-2);
   border: 1px solid var(--ds-color-line-strong);
   border-radius: var(--ds-radius-role-panel);
   background: var(--ds-color-surface);
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-1);
+  gap: 2px;
 }
 
-.layout-item {
+.export-item {
   display: flex;
   align-items: center;
   gap: var(--ds-space-3);
   width: 100%;
-  padding: var(--ds-space-3) var(--ds-space-4);
+  padding: var(--ds-space-2) var(--ds-space-3);
   border: 0;
   border-radius: var(--ds-radius-role-control);
   background: transparent;
   color: var(--ds-color-text-2);
   font: inherit;
-  font-size: var(--ds-font-size-12);
-  cursor: pointer;
   text-align: left;
+  cursor: default;
 }
 
-.layout-item > span:not(.layout-thumb) {
-  flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: var(--ds-leading-snug);
+.export-item > span {
+  flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-.layout-item:hover {
+.export-item:hover {
   background: var(--ds-color-surface-2);
-}
-
-.layout-item.active {
-  color: var(--ds-color-accent-hover); background: var(--ds-color-accent-weak);
-}
-
-.layout-sep {
-  height: 1px; background: var(--ds-color-line); margin: var(--ds-space-2) var(--ds-space-1);
+  color: var(--ds-color-text);
 }
 
 .checkbox {
@@ -895,7 +861,9 @@ html[data-theme="dark"] .brand-mark {
   min-width: 0;
 }
 
-/* 工作台：文件列表 + 规则链（.panes）与右侧检查器并排；检查器不参与视图预设 */
+/* 工作台：文件列表 + 规则链（.panes）固定「列表在左、规则链常驻在右」。
+   多方向布局预设已经取消：一张表在四种分栏方向下各有各的错位，换来的自由度没人用得上，
+   规则链就固定常驻右侧，宽度由皮肤令牌 --rules-w 给，界面上没有可拖的分隔条。 */
 
 .workbench {
   flex: 1 1 auto;
@@ -909,10 +877,11 @@ html[data-theme="dark"] .brand-mark {
   flex: 1 1 auto;
 }
 
-/* 文件列表与规则链的容器：预设视图只切换方向与尺寸，任何视图都不产生横向滚动 */
+/* 文件列表与规则链的容器：只有左右一种排法，不产生横向滚动 */
 
 .panes {
   display: flex;
+  gap: 0;
   min-width: 0;
   min-height: 0;
   position: relative;
@@ -926,174 +895,26 @@ html[data-theme="dark"] .brand-mark {
 
 .panes > .rules {
   flex: 0 0 auto;
-  min-width: 0;
-  transition: width var(--ds-dur-3) ease, height var(--ds-dur-3) ease, flex-basis var(--ds-dur-3) ease;
-}
-
-/* 拖动分隔条时关闭过渡，避免跟手延迟 */
-
-.panes[data-dragging="true"] > .rules {
-  transition: none;
-}
-
-.panes[data-view="files-left"] > .rules,
-.panes[data-view="rules-left"] > .rules {
   flex-basis: var(--rules-w, 312px);
   width: var(--rules-w, 312px);
-}
-
-.panes[data-view="rules-left"] > .rules {
-  border-left: 0;
-}
-
-.panes[data-view="files-top"],
-.panes[data-view="rules-top"],
-.panes[data-view="compact"] {
-  flex-direction: column;
-}
-
-.panes[data-view="files-top"] > .rules,
-.panes[data-view="rules-top"] > .rules {
-  flex-basis: var(--rules-stack, 320px);
-  height: var(--rules-stack, 320px);
-  border-left: 0;
-  border-top: 1px solid var(--ds-color-line);
-}
-
-.panes[data-view="rules-top"] > .rules {
-  border-top: 0; border-bottom: 1px solid var(--ds-color-line);
-}
-
-/* 上下分栏只由用户选择的预设决定：窗口变窄不翻转分区方向（SPEC §1.19） */
-
-/* 紧凑视图：规则区默认不渲染（由 layout.compactOpen 控制），展开时是可伸缩的底部面板 */
-
-.panes[data-view="compact"] > .rules {
-  flex: 0 0 auto;
-  height: clamp(200px, 42vh, 400px);
-  border-left: 0;
-  border-top: 1px solid var(--ds-color-line);
-  animation: panel-up var(--ds-dur-3) ease;
+  min-width: 0;
+  transition: width var(--ds-dur-3) ease, flex-basis var(--ds-dur-3) ease;
 }
 
 .panes > .rules.collapsed {
   flex-basis: 48px;
   width: 48px;
-  height: auto;
   border-left: 0;
 }
 
-.panes[data-view="files-top"] > .rules.collapsed,
-.panes[data-view="rules-top"] > .rules.collapsed,
-.panes[data-view="compact"] > .rules.collapsed {
-  flex-basis: 40px;
-  width: auto;
-  height: 40px;
-  border: 0;
-}
-
-/* 左右分栏的间隔槽：宽度不可调，也不再画分界线——两块面板各有自己的卡片描边与底色，
+/* 两块面板之间的间隔槽：宽度不可调，也不画分界线——两块面板各有自己的卡片描边与底色，
    中间那条线是从前拖动时代留下的第三层。
    间隔取原值的一半：原来 HIG 是「gap 10 + 槽 7 + gap 10」= 27，现在只留 12；
    M3 原来 32px 槽取半成 16（仍在 4dp 网格）；Fluent 本来就是 0。 */
 
-.panes[data-view="files-left"],
-.panes[data-view="rules-left"] {
-  /* 侧栏分栏的间隔只由槽提供；父级 gap 会在槽两侧各加一份，把「一半」翻倍。 */
-  gap: 0;
-}
-
 .pane-gutter {
   flex: 0 0 12px;
   align-self: stretch;
-}
-
-/* 分隔条：布局的基础能力，非紧凑视图始终可拖动；视觉上始终是 1px 线，不占布局宽度 */
-
-.splitter {
-  flex: 0 0 7px;
-  align-self: stretch;
-  background: transparent;
-  position: relative;
-  cursor: col-resize;
-  touch-action: none;
-  user-select: none;
-}
-
-/* 7px 实际命中区，视觉上仍是中间一条 1px 线；悬停/拖动时线加粗为强调色。 */
-.splitter::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-  transform: translateX(-50%);
-  background: var(--ds-color-line);
-  transition: width var(--ds-dur-2) ease, background var(--ds-dur-2) ease;
-}
-
-.splitter::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  cursor: col-resize;
-}
-
-.splitter:hover::before,
-.panes[data-dragging="true"] > .splitter::before {
-  width: 2px;
-  background: var(--ds-color-accent);
-}
-
-/* 键盘可达：分隔条能 Tab 到，就得让焦点看得见——沿用悬停那条线的加粗与强调色。 */
-.splitter:focus {
-  outline: none;
-}
-
-.splitter:focus::before {
-  width: 2px;
-  background: var(--ds-color-accent);
-}
-
-.panes[data-view="files-top"] > .splitter:focus::before,
-.panes[data-view="rules-top"] > .splitter:focus::before {
-  width: auto;
-  height: 2px;
-}
-
-.panes[data-view="files-top"] > .splitter,
-.panes[data-view="rules-top"] > .splitter {
-  flex-basis: 7px;
-  height: 7px;
-  width: auto;
-  align-self: auto;
-  cursor: row-resize;
-}
-
-.panes[data-view="files-top"] > .splitter::before,
-.panes[data-view="rules-top"] > .splitter::before {
-  top: 50%;
-  left: 0;
-  right: 0;
-  bottom: auto;
-  width: auto;
-  height: 1px;
-  transform: translateY(-50%);
-}
-
-.panes[data-view="files-top"] > .splitter:hover::before,
-.panes[data-view="rules-top"] > .splitter:hover::before,
-.panes[data-dragging="true"][data-view="files-top"] > .splitter::before,
-.panes[data-dragging="true"][data-view="rules-top"] > .splitter::before {
-  width: auto;
-  height: 2px;
-}
-
-.panes[data-view="files-top"] > .splitter::after,
-.panes[data-view="rules-top"] > .splitter::after {
-  cursor: row-resize;
-  inset: 0;
 }
 
 /* ---------------- 底部抽屉检查器 ---------------- */
@@ -1875,6 +1696,33 @@ html[data-theme="dark"] .brand-mark {
   color: var(--ds-color-text-muted); text-decoration: line-through; text-decoration-color: var(--ds-color-danger);
 }
 
+/* 新名字开头/结尾的空白：不往名字里插任何字符（插小圆点会让「看到的」不等于「写下去的」），
+   只用一块与那个空格同宽的底色当位置标记。块就在字符自己的盒子里，不占额外宽度、不挤动相邻字。
+   只标首尾，中间的空格不标：普通名字里空格到处都有，全标就是噪声。 */
+.new-name .ws-mark {
+  /* 描边块，不用底色：底色会和 .add 的绿色高亮糊成一片，越标记越看不见。
+     描边色取最强文字色而不是 currentColor —— 片段本身是绿色时，
+     currentColor 的环画在绿底上等于隐身。块宽度就是那个空格宽度，不加 padding。 */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-text) 62%, transparent);
+  background: color-mix(in srgb, var(--ds-color-text) 9%, transparent);
+  border-radius: var(--ds-radius-hairline);
+  white-space: pre;
+}
+
+/* 规则输入框下方：「你打的这段字首/尾有空白」——只在真有空白时出现，避免常驻噪声 */
+.ws-hint {
+  display: flex; align-items: center; gap: var(--ds-space-2);
+  margin-top: var(--ds-space-1);
+  color: var(--ds-color-text-2); font-size: var(--ds-font-size-11); line-height: 1.6;
+}
+
+.ws-hint .ws-swatch {
+  flex: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-text) 48%, transparent);
+  border-radius: var(--ds-radius-hairline);
+  white-space: pre;
+}
+
 .new-name .arrow {
   color: var(--ds-color-text-muted); margin: 0 var(--ds-space-2);
 }
@@ -2301,56 +2149,7 @@ html[data-theme="dark"] .brand-mark {
   background: transparent;
 }
 
-/* 侧栏是固定窄宽（306～320），规则卡片只有一条纵向流；宽而矮的上下分栏里
-   由下面的规则让卡片横向平铺换行。 */
-
-/* 上下分栏 / 底部面板：规则链改为横向平铺——冲突汇总立左栏，规则卡片沿宽度铺开；
-   之前这类宽而矮的区域把规则压成一列，可视条目太少 */
-
-.panes[data-view="files-top"] > .rules .rules-body,
-.panes[data-view="rules-top"] > .rules .rules-body,
-.panes[data-view="compact"] > .rules .rules-body {
-  flex-direction: row;
-  gap: var(--ds-space-4);
-  padding: 0 var(--ds-space-4);
-}
-
-.panes[data-view="files-top"] > .rules .conflict-panel,
-.panes[data-view="rules-top"] > .rules .conflict-panel,
-.panes[data-view="compact"] > .rules .conflict-panel {
-  flex: 0 0 280px;
-  margin: var(--ds-space-4) 0;
-  overflow: auto;
-}
-
-.panes[data-view="files-top"] > .rules .rule-list,
-.panes[data-view="rules-top"] > .rules .rule-list,
-.panes[data-view="compact"] > .rules .rule-list {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: var(--ds-space-3);
-  padding: var(--ds-space-4) 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
-.panes[data-view="files-top"] > .rules .rule-card,
-.panes[data-view="rules-top"] > .rules .rule-card,
-.panes[data-view="compact"] > .rules .rule-card {
-  flex: 1 1 240px;
-  max-width: 100%;
-}
-
-.panes[data-view="files-top"] > .rules .rule-card.open,
-.panes[data-view="rules-top"] > .rules .rule-card.open,
-.panes[data-view="compact"] > .rules .rule-card.open,
-.panes[data-view="files-top"] > .rules .rules-empty,
-.panes[data-view="rules-top"] > .rules .rules-empty,
-.panes[data-view="compact"] > .rules .rules-empty {
-  flex-basis: 100%;
-}
+/* 侧栏是固定窄宽（306～320），规则卡片只有一条纵向流。 */
 
 /* 冲突汇总：就地列出命中的规则对 / 模式对，点击跳转 */
 
@@ -4696,10 +4495,6 @@ body.marquee-active * {
 
 .toolbar > .tb-group + .tb-group {
   margin-left: var(--ds-space-role-block);
-}
-
-.toolbar .divider {
-  display: none;
 }
 
 /* 执行条：状态段落与动作之间用分隔点，不再单占一条底栏 */

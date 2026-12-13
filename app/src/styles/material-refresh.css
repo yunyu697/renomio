@@ -251,11 +251,11 @@ html[data-ui="material"] .pane-gutter {
    只在规则链真的停靠成侧栏（存在 .rules 分栏）时才让出右内边距；
    规则链走右缘浮层（peek）时没有分栏，主区的 16px 右边距必须保留，
    否则白卡会一路铺到窗口边缘、圆角被裁掉，看起来就是「右侧边距没了」。 */
-html[data-ui="material"] .panes[data-view="files-left"]:has(> .rules) > .main {
+html[data-ui="material"] .panes:has(> .rules) > .main {
   padding-right: 0;
 }
 
-html[data-ui="material"] .panes[data-view="files-left"] > .pane-gutter {
+html[data-ui="material"] .panes > .pane-gutter {
   flex: 0 0 16px;
 }
 
@@ -636,10 +636,10 @@ html[data-ui="material"] .toolbar .tb-io {
   display: none;
 }
 
-/* 左右分栏的规则链宽度固定取皮肤默认值（--rules-w），不再由分隔条控制；上下分栏仍用 --rules-stack。 */
+/* 规则链宽度固定取皮肤默认值（--rules-w），不再由分隔条控制。 */
 
 /* 收起时不保留 320px 空列 */
-html[data-ui="material"] .panes[data-view="files-left"] > .rules.collapsed {
+html[data-ui="material"] .panes > .rules.collapsed {
   flex-basis: 48px !important;
   width: 48px !important;
 }

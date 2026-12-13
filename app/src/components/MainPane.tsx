@@ -6,6 +6,8 @@ import { useRowDrag } from '../hooks/useRowDrag';
 import { useMarquee } from '../hooks/useMarquee';
 import { useListKeys } from '../hooks/useListKeys';
 import { formatSize, formatTime, baseName } from '../lib/format';
+import { edgeSpace } from '../lib/preview';
+import { NameDiff } from './NameDiff';
 import { fileKind, firstBrokenRule, ruleError } from '../lib/rules';
 import { fitColumnWidth, type FitSpec } from '../lib/columnFit';
 import { useTranslation } from '../i18n';
@@ -17,7 +19,6 @@ import { blankMenuItems, dispatchMenu, rowMenuItems, type MenuActions } from '..
 import { Icon } from './Icon';
 import { Inspector } from './Inspector';
 import { ContextMenu } from './ContextMenu';
-import { LayoutSwitch } from './LayoutSwitch';
 import { revealRule } from './RulesPeek';
 
 interface ColumnDef {
@@ -770,7 +771,6 @@ export function MainPane() {
           )}
         </div>
         <div className="list-actions">
-          <LayoutSwitch />
           <button className="mini" type="button" data-testid="edit-meta" onClick={() => {
             const targets = entries.filter((e) => !e.isDir && e.selected).map((e) => e.path);
             if (!targets.length) {
@@ -1225,16 +1225,30 @@ export function MainPane() {
                     );
                   }
                   if (key === 'newName') {
+                    const wsParts: string[] = [];
+                    const ws = edgeSpace(row.newName);
+                    if (ws.lead > 0) wsParts.push(t('ws.leadOnly', { n: ws.lead }));
+                    if (ws.trail > 0) wsParts.push(t('ws.trailOnly', { n: ws.trail }));
+                    const wsNote = wsParts.length > 0 ? `${wsParts.join(' · ')} · ${t('ws.mark')}` : '';
                     return (
                       <div className="cell" key={key} style={{ display: 'block', overflow: 'hidden' }}>
                         {changed ? (
-                          <span className="new-name" title={`${row.entry.name} → ${row.newName}`}>
-                            {row.diff.prefix && <span className="seg">{row.diff.prefix}</span>}
-                            {row.diff.added && <span className="add">{row.diff.added}</span>}
-                            {row.diff.suffix && <span className="seg">{row.diff.suffix}</span>}
+                          <span
+                            className="new-name"
+                            data-ws={wsNote ? '1' : undefined}
+                            title={[`${row.entry.name} → ${row.newName}`, wsNote].filter(Boolean).join('\n')}
+                          >
+                            <NameDiff diff={row.diff} name={row.newName} />
                           </span>
                         ) : (
-                          <span className="new-name"><span className="seg" style={{ color: 'var(--ds-color-text-2)' }}>{row.newName}</span></span>
+                          <span
+                            className="new-name"
+                            data-ws={wsNote ? '1' : undefined}
+                            style={{ color: 'var(--ds-color-text-2)' }}
+                            title={wsNote || undefined}
+                          >
+                            <NameDiff diff={{ prefix: row.newName, added: '', removed: '', suffix: '' }} name={row.newName} />
+                          </span>
                         )}
                         {row.reasons.length > 0 &&
                           (row.status === 'conflict' || row.status === 'warn' || row.status === 'invalid') && (
