@@ -322,6 +322,47 @@ async function main() {
         el.click();
         return true;
       })()`);
+    /**
+     * 真实指针点击：先证明元素「画在屏幕上」，再用 CDP 原生鼠标事件点它的中心。
+     *
+     * `click()` 走 `el.click()`，元素就算 `display:none` 也照样触发 onClick——判据会全绿而用户点不到
+     * （1.5.10 的导出四格式就是这样：入口挂在三套皮肤都 `display:none` 的 `.tb-io` 里）。
+     * 需要证明「用户确实能点到」的地方一律用这个；`click()` 只留给纯逻辑驱动的场景。
+     */
+    const clickReal = async (selector, label = selector) => {
+      const box = await evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        if (!el) return { error: '元素不存在' };
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        const opaque = cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05;
+        const onScreen = r.width >= 2 && r.height >= 2
+          && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+        if (!opaque || !onScreen) {
+          return { error: '不可见 display=' + cs.display + ' visibility=' + cs.visibility + ' opacity=' + cs.opacity
+            + ' rect=' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) };
+        }
+        const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2));
+        const y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+        // 中心被别的元素盖住（弹层被裁、被遮挡）同样算点不到
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !(el === hit || el.contains(hit))) {
+          return { error: '中心被遮挡，命中 ' + (hit ? (hit.className || hit.tagName) : 'null') };
+        }
+        return { x, y };
+      })()`);
+      if (box?.error) throw new Error('点不到「' + label + '」：' + box.error);
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y, button: 'none', buttons: 0 });
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: box.x, y: box.y, button: 'left', buttons: 1, clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: box.x, y: box.y, button: 'left', buttons: 0, clickCount: 1 });
+      return true;
+    };
+    /** 打开列表头「⋯」并等菜单出现（导出四格式与恢复加入顺序都只在这里） */
+    const openMoreMenu = async () => {
+      await clickReal('[data-testid="more-actions"]', '列表头「⋯」');
+      await waitFor(`document.querySelector('[data-testid="more-menu"]')`, '「⋯」菜单展开', 5000);
+    };
     const clickText = (selector, text) =>
       evaluate(`(() => {
         const nodes = [...document.querySelectorAll(${JSON.stringify(selector)})];
@@ -2216,11 +2257,27 @@ async function main() {
       name: r.querySelector('.cell.name-cell .txt')?.textContent,
       status: r.querySelector('.status-chip')?.textContent?.trim() ?? '',
     }))`);
-    await click('[data-testid="export-menu"]');
-    await waitFor(`document.querySelector('[data-testid="export-pop"]')`, '导出菜单');
-    const exportItems = await evaluate(`document.querySelectorAll('[data-testid="export-pop"] .export-item').length`);
-    check('UI', '导出菜单提供 CSV / Excel / HTML / TSV 四种格式', exportItems === 4, String(exportItems));
-    await click('[data-testid="export-csv"]');
+    // 导出四格式与「恢复加入顺序」的唯一入口是列表头「⋯」：全程用真实指针点，
+    // 元素若被 display:none / 遮挡（1.5.10 的老毛病）这里会直接抛错而不是假绿。
+    const clickExport = async (format) => {
+      await openMoreMenu();
+      await clickReal(`[data-testid="export-${format}"]`, `导出 ${format}`);
+    };
+
+    await openMoreMenu();
+    const exportItems = await evaluate(`document.querySelectorAll('[data-testid="more-menu"] .export-item').length`);
+    check('UI', '「⋯」菜单经真实指针可展开且提供 CSV / Excel / HTML / TSV 四种格式', exportItems === 4, String(exportItems));
+    const menuLabels = await evaluate(`[...document.querySelectorAll('[data-testid="more-menu"] .export-item')].map((b) => b.textContent.trim())`);
+    check('UI', '「⋯」里导出项文案可读且顺序为 CSV / Excel / HTML / TSV', menuLabels.length === 4 && menuLabels[0].includes('CSV') && menuLabels[1].includes('Excel') && menuLabels[2].includes('HTML') && menuLabels[3].includes('TSV'), JSON.stringify(menuLabels));
+    const clipped = await evaluate(`[...document.querySelectorAll('[data-testid="more-menu"] button')].map((b) => {
+      const span = b.querySelector('span');
+      return { text: b.textContent.trim(), clipped: span ? span.scrollWidth > span.clientWidth + 1 : false, w: Math.round(b.getBoundingClientRect().width) };
+    }).filter((i) => i.clipped)`);
+    check('UI', '「⋯」菜单文案不被截断（含混排长文案 Excel 工作簿 / TSV 制表符分隔）', clipped.length === 0, JSON.stringify(clipped));
+    await shot('12-more-menu.png');
+    await evaluate(`document.querySelector('[data-testid="more-actions"]')?.click()`);
+
+    await clickExport('csv');
     await waitFor(`window.__E2E__.writes['D:\\\\e2e\\\\out\\\\list.csv'] !== undefined`, 'CSV 写入');
     const csvWrites = await evaluate(`window.__E2E__.writes`);
     const csv = csvWrites['D:\\e2e\\out\\list.csv'];
@@ -2230,8 +2287,7 @@ async function main() {
     await renameListRow(0, '旧照片 001.jpg');
     await renameListRow(1, '旧照片 002.jpg');
 
-    await click('[data-testid="export-menu"]');
-    await click('[data-testid="export-tsv"]');
+    await clickExport('tsv');
     await waitFor(`window.__E2E__.writes['D:\\\\e2e\\\\out\\\\report.tsv'] !== undefined`, 'TSV 写入');
     const textWrites = await evaluate(`window.__E2E__.writes`);
     const tsv = textWrites['D:\\e2e\\out\\report.tsv'];
@@ -2243,8 +2299,7 @@ async function main() {
       `${tsvLines.length} 行 / ${tsvLines[0].replace('\ufeff', '')}`,
     );
 
-    await click('[data-testid="export-menu"]');
-    await click('[data-testid="export-html"]');
+    await clickExport('html');
     await waitFor(`window.__E2E__.writes['D:\\\\e2e\\\\out\\\\report.html'] !== undefined`, 'HTML 写入');
     const htmlWrites = await evaluate(`window.__E2E__.writes`);
     const html = htmlWrites['D:\\e2e\\out\\report.html'];
@@ -2255,8 +2310,7 @@ async function main() {
       `${(html || '').length} 字符`,
     );
 
-    await click('[data-testid="export-menu"]');
-    await click('[data-testid="export-xlsx"]');
+    await clickExport('xlsx');
     await waitFor(`window.__E2E__.binaryWrites['D:\\\\e2e\\\\out\\\\report.xlsx'] !== undefined`, 'xlsx 写入');
     const xlsx = await evaluate(`(() => {
       const b64 = window.__E2E__.binaryWrites['D:\\\\e2e\\\\out\\\\report.xlsx'];
@@ -2276,6 +2330,22 @@ async function main() {
       xlsx.zip === true && xlsx.sheet && xlsx.workbook && xlsx.name,
       `PK制式=${xlsx.zip} · ${xlsx.size} 字节`,
     );
+
+    // 窄窗最小尺寸下「⋯」菜单不能溢出可视区（弹层遮挡 / 溢出属于界面硬伤）
+    await viewport(1100, 640, 1);
+    await sleep(300);
+    await openMoreMenu();
+    const narrowMenu = await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="more-menu"]');
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), vw: innerWidth, vh: innerHeight, scroll: el.scrollHeight > el.clientHeight };
+    })()`);
+    check('UI', '窄窗 1100×640：「⋯」菜单完整落在可视区内，不横向溢出', !!narrowMenu && narrowMenu.l >= 0 && narrowMenu.r <= narrowMenu.vw && narrowMenu.b <= narrowMenu.vh, JSON.stringify(narrowMenu));
+    await shot('12b-more-menu-narrow.png');
+    await evaluate(`document.querySelector('[data-testid="more-actions"]')?.click()`);
+    await viewport(1440, 900, 1);
+    await sleep(300);
 
     // 编号起始值可选：start=0 暴露在规则编辑器里，预览应得到 000
     await click('[data-testid="add-rule"]');
@@ -8399,6 +8469,31 @@ async function main() {
         && afterDrag.sort === 'none' && !afterDrag.line && !afterDrag.chip && afterDrag.toast.includes('手动顺序'),
       JSON.stringify({ duringDrag, afterDrag }),
     );
+
+    // 「恢复加入顺序」的唯一入口也在「⋯」里：拖动有了手动顺序之后必须可点（真实指针），
+    // 点完顺序回到加入序，并且它能反向撤销——这一条此前没有任何判据覆盖。
+    const manualNames = await visibleNames();
+    await openMoreMenu();
+    const restoreState = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="restore-order"]');
+      if (!btn) return null;
+      const r = btn.getBoundingClientRect();
+      return { disabled: btn.disabled, text: btn.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) };
+    })()`);
+    check('UI', '手动排序后「⋯」里的「恢复加入顺序」可点（宽高、置灰态都正常）', !!restoreState && restoreState.disabled === false && restoreState.w > 40 && restoreState.h >= 20 && restoreState.text.includes('恢复'), JSON.stringify(restoreState));
+    await clickReal('[data-testid="restore-order"]', '恢复加入顺序');
+    await sleep(320);
+    const restoredNames = await visibleNames();
+    await openMoreMenu();
+    const undoState = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="restore-order"]');
+      return btn ? { disabled: btn.disabled, text: btn.textContent.trim() } : null;
+    })()`);
+    check('UI', '恢复加入顺序生效并转为「撤销恢复」', JSON.stringify(restoredNames) !== JSON.stringify(manualNames) && !!undoState && undoState.text.includes('撤销'), JSON.stringify({ manualNames, restoredNames, undoState }));
+    await clickReal('[data-testid="restore-order"]', '撤销恢复');
+    await sleep(320);
+    const backToManual = await visibleNames();
+    check('UI', '撤销恢复 → 回到手动拖动后的顺序', JSON.stringify(backToManual) === JSON.stringify(manualNames), JSON.stringify({ backToManual, manualNames }));
 
     // 行拖拽插入线也必须与皮肤无关：三套规范下都用同一套真实行边界定位，且画在行之上。
     const dragLineBySkin = {};

@@ -919,11 +919,8 @@ html[data-ui="hig"] .dw-seg {
   margin-right: auto;
 }
 
-/* HIG 宽窗命令条只保留 添加文件 / 添加文件夹 / 快照 / 方案库 / 操作历史 / 规则链；低频命令收进「更多」 */
-html[data-ui="hig"] .toolbar .tb-history,
-html[data-ui="hig"] .toolbar .tb-io {
-  display: none !important;
-}
+/* HIG 宽窗命令条只保留 添加文件 / 添加文件夹 / 快照 / 方案库 / 操作历史 / 规则链；
+   批次历史与导出两组已从 Toolbar 删除（恢复顺序与导出清单在列表头「⋯」里） */
 
 /* 规则栏「添加规则」按设计稿用强调色软底，不加中性描边 */
 html[data-ui="hig"] .rules .rules-add {

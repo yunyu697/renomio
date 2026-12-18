@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { displayBinding } from '../lib/shortcuts';
 import { useTranslation } from '../i18n';
 import { useApp } from '../store';
-import { ExportMenu } from './ExportMenu';
 import { Icon } from './Icon';
 import { ToolbarInfo } from './ToolbarInfo';
 import { toggleRulesEntry } from './RulesPeek';
@@ -13,9 +12,6 @@ export function Toolbar() {
   const [fold, setFold] = useState(false);
   const chooseFiles = useApp((s) => s.chooseFiles);
   const chooseFolder = useApp((s) => s.chooseFolder);
-  const undoLast = useApp((s) => s.undoLast);
-  const undoBusy = useApp((s) => s.undoBusy);
-  const applying = useApp((s) => s.applying);
   const search = useApp((s) => s.search);
   const setSearch = useApp((s) => s.setSearch);
   const shortcuts = useApp((s) => s.settings.shortcuts);
@@ -25,15 +21,7 @@ export function Toolbar() {
   const openPlans = useApp((s) => s.openPlans);
   const openSnapshots = useApp((s) => s.openSnapshots);
   const batches = useApp((s) => s.batches);
-  const entries = useApp((s) => s.entries);
   const rules = useApp((s) => s.rules);
-  const manualOrder = useApp((s) => s.manualOrder);
-  const orderUndo = useApp((s) => s.orderUndo);
-  const restoreAddedOrder = useApp((s) => s.restoreAddedOrder);
-  const undoRestoreOrder = useApp((s) => s.undoRestoreOrder);
-  // 恢复依赖加入时留下的序号：旧会话没有序号，或没手动排过序时保持置灰
-  const canRestore = manualOrder && entries.some((e) => e.addedSeq != null);
-  const undoing = !!orderUndo;
 
   /**
    * 图标折叠（SPEC §1.19）：工具栏只保留一行，宽度不足时把按钮标签降级成图标，
@@ -102,42 +90,10 @@ export function Toolbar() {
           {batches.length > 0 && <span className="count">{batches.length}</span>}
         </button>
       </div>
-      {/* 组 3：批次历史 */}
-      <div className="tb-group tb-history">
-        <button
-          className="btn btn-ghost"
-          type="button"
-          title={t('toolbar.undoHint')}
-          data-testid="toolbar-undo"
-          disabled={undoBusy || applying}
-          onClick={() => void undoLast()}
-        >
-          <Icon name="undo" /><span className="btn-label">{t('toolbar.undo')}</span>
-          <span className="kbd">{displayBinding(shortcuts.undo)}</span>
-        </button>
-        <button
-          className="btn btn-ghost"
-          type="button"
-          title={undoing ? t('toolbar.undoRestoreHint') : t('toolbar.restoreOrderHint')}
-          data-testid="restore-order"
-          disabled={!undoing && !canRestore}
-          onClick={() => (undoing ? undoRestoreOrder() : restoreAddedOrder())}
-        >
-          <Icon name={undoing ? 'undo' : 'sort'} /><span className="btn-label">{undoing ? t('toolbar.undoRestore') : t('toolbar.restoreOrder')}</span>
-        </button>
-      </div>
-      {/* 组 4：读取与导出 */}
-      <div className="tb-group tb-io">
-        <button
-          className="btn btn-icon"
-          type="button"
-          title={t('toolbar.refreshHint')}
-          onClick={() => window.dispatchEvent(new CustomEvent('rename:refresh'))}
-        >
-          <Icon name="refresh" />
-        </button>
-        <ExportMenu />
-      </div>
+      {/* 组 3、4（批次历史 / 读取与导出）已整体删除：三套皮肤本来就用 display:none
+          把它们藏掉了，藏掉的四项里「撤销」另有底栏、「刷新」另有右键菜单，
+          「恢复加入顺序」与「导出清单」迁到列表头「⋯」菜单（MainPane 的 more-menu）。
+          留在这里只会让「低频命令收进更多」这句注释继续与实现不符。 */}
       <div className="toolbar-spacer" />
       {/* 右簇第一项：规则链开关。面板常驻在窗口右侧，开关也放在右半区，方向一致；
           点它 = 与全局快捷键完全相同的开合（固定时先解除固定再浮出），

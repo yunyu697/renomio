@@ -17,6 +17,7 @@ import { nextSort, type StatusFilter } from '../lib/order';
 import { rangeIds } from '../lib/selection';
 import { blankMenuItems, dispatchMenu, rowMenuItems, type MenuActions } from '../lib/menuModel';
 import { Icon } from './Icon';
+import { ExportItems } from './ExportItems';
 import { Inspector } from './Inspector';
 import { ContextMenu } from './ContextMenu';
 import { revealRule } from './RulesPeek';
@@ -136,6 +137,12 @@ export function MainPane() {
   const moveEntriesTo = useApp((s) => s.moveEntriesTo);
   const setSelected = useApp((s) => s.setSelected);
   const manualOrder = useApp((s) => s.manualOrder);
+  const orderUndo = useApp((s) => s.orderUndo);
+  const restoreAddedOrder = useApp((s) => s.restoreAddedOrder);
+  const undoRestoreOrder = useApp((s) => s.undoRestoreOrder);
+  // 「⋯」里的恢复顺序：与命令条旧实现同一判据——手动排过序、且条目还留着加入序号
+  const undoing = !!orderUndo;
+  const canRestore = !!manualOrder && entries.some((e) => e.addedSeq != null);
   const moveEntry = useApp((s) => s.moveEntry);
   const nameOverrides = useApp((s) => s.nameOverrides);
   const setNameOverride = useApp((s) => s.setNameOverride);
@@ -878,6 +885,27 @@ export function MainPane() {
                 <button className="mini" type="button" data-testid="remove-selected" onClick={() => { setMoreOpen(false); removeSelected(); }}>
                   <Icon name="minus" />{t('main.removeSelected')}
                 </button>
+                {/* 命令条上的批次组与 IO 组在三套皮肤里都是 display:none，这里补上它们真正
+                    没有别处可替代的两项：恢复加入顺序、导出清单（CSV / Excel / HTML / TSV）。
+                    撤销另有底栏「撤销上次」，刷新另有右键「刷新」，不在这里重复。 */}
+                <div className="more-sep" />
+                <button
+                  className="mini"
+                  type="button"
+                  data-testid="restore-order"
+                  disabled={!undoing && !canRestore}
+                  title={undoing ? t('toolbar.undoRestoreHint') : t('toolbar.restoreOrderHint')}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    if (undoing) undoRestoreOrder();
+                    else restoreAddedOrder();
+                  }}
+                >
+                  <Icon name={undoing ? 'undo' : 'sort'} />
+                  {undoing ? t('toolbar.undoRestore') : t('toolbar.restoreOrder')}
+                </button>
+                <div className="more-sep" />
+                <ExportItems onDone={() => setMoreOpen(false)} />
               </div>
             )}
           </div>

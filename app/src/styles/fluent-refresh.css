@@ -373,11 +373,8 @@ html[data-ui="fluent"] .thead { height: 31px; }
 html[data-ui="fluent"] .trow { height: 39px; }
 html[data-ui="fluent"] .dw-body { height: 119px; }
 
-/* Fluent 设计稿命令条只保留加入内容与记录面板入口；低频命令在菜单里 */
-html[data-ui="fluent"] .toolbar .tb-history,
-html[data-ui="fluent"] .toolbar .tb-io {
-  display: none;
-}
+/* Fluent 设计稿命令条只保留加入内容与记录面板入口；
+   批次历史与导出两组已从 Toolbar 删除（恢复顺序与导出清单在列表头「⋯」里） */
 
 /* Fluent 2 设计稿：布局切换在列表头动作区，路径条只留筛选开关 */
 

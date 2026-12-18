@@ -523,11 +523,8 @@ html[data-ui="material"] .workbench {
   padding: 0;
 }
 
-/* 命令条与设计稿一致，只保留「添加文件 / 添加文件夹」、记录面板与搜索 */
-html[data-ui="material"] .toolbar .tb-history,
-html[data-ui="material"] .toolbar .tb-io {
-  display: none;
-}
+/* 命令条与设计稿一致，只保留「添加文件 / 添加文件夹」、记录面板与搜索；
+   批次历史与导出两组已从 Toolbar 删除（恢复顺序与导出清单在列表头「⋯」里） */
 
 /* 规则链宽度固定取皮肤默认值（--rules-w），不再由分隔条控制。 */
 

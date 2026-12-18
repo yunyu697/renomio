@@ -797,22 +797,7 @@ html[data-theme="dark"] .brand-mark {
   margin-left: auto; display: flex; align-items: center; gap: var(--ds-space-role-control); flex-wrap: nowrap; min-width: 0; flex: 0 0 auto;
 }
 
-/* 导出菜单：独立弹层，纵向列表（原先借用了已删除的布局菜单样式） */
-
-.export-pop {
-  position: fixed;
-  z-index: 70;
-  min-width: 200px;
-  max-width: 288px;
-  padding: var(--ds-space-2);
-  border: 1px solid var(--ds-color-line-strong);
-  border-radius: var(--ds-radius-role-panel);
-  background: var(--ds-color-surface);
-  box-shadow: var(--shadow-md);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+/* 导出菜单项：列表头「⋯」菜单内联使用（弹层由 .more-menu 提供，原 .export-pop 已随旧组件删除） */
 
 .export-item {
   display: flex;
@@ -1292,15 +1277,44 @@ html[data-theme="dark"] .brand-mark {
 .more-menu {
   top: calc(100% + var(--ds-space-role-inline));
   right: 0;
-  min-width: 176px;
+  min-width: 232px;
+  /* 菜单项文字允许收缩到省略号，所以 max-content 会被算成很窄，宽度必须给足；
+     像「Excel 工作簿（.xlsx）」这类混排长文案完整显示，截断会让人以为导出的是旧版 xls */
+  max-width: 320px;
   padding: var(--ds-space-role-inline);
   display: flex;
   flex-direction: column;
   gap: 0;
+  /* 菜单现在承载 6 个命令 + 1 个分组标签，矮窗口下不能顶出可视区 */
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
 }
 
 .more-menu .mini {
   width: 100%; justify-content: flex-start;
+}
+
+/* 菜单内分组：标签只做定位（弱色、更小字号），分隔线只画一条 1px 线不占行高 */
+.more-label {
+  padding: var(--ds-space-1) var(--ds-space-3) 0;
+  color: var(--ds-color-text-2);
+  font-size: var(--ds-font-size-11);
+  line-height: 1.4;
+  user-select: none;
+}
+
+.more-sep {
+  height: 1px;
+  margin: var(--ds-space-1) 0;
+  background: var(--ds-color-line);
+  flex: 0 0 auto;
+}
+
+.more-menu .mini:disabled,
+.more-menu .export-item:disabled {
+  color: var(--ds-color-text-2);
+  background: transparent;
+  opacity: 0.55;
 }
 
 /* 短列表收口：表格仍占满可视区以便空白处可点选/右键，但不铺底色——
