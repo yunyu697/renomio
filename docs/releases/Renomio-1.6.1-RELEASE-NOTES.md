@@ -67,3 +67,6 @@ tag `v1.6.1` 的 CI（run `50292496519`）十 job 一次全绿：`version`、`fr
 | Linux deb | `Renomio_1.6.1_amd64.deb` | 4,405,330 | `38DEAEE8D01C363A4C7EA099EAD4C8B7F7383A97C3AF8A79019EEC606726A24E` |
 
 Release `v1.6.1` 共 16 个资产（12 产物 + 6 `.sig` 中的一部分计在产物内、`latest.json` 2,164 字节、`SHA256SUMS` 15 行、发布说明 md），非草稿、非预发布、已置 latest。
+
+**更新通道（本版补上的一步）**：客户端 `update.rs` 读的清单是硬编码的
+`https://github.com/yunyu697/renomio/releases/download/updates/latest.json`，即 tag 名为 `updates` 的那个滚动 Release，与本版 Release 自己的 `latest.json` 不是同一个东西。1.6.0 发版时只核验了 `releases/latest/download/latest.json`（它确实指向 1.6.0），但 `updates` 通道里的清单一直停在 1.5.10（2026-12-13），**因此从 1.6.0 起应用内「检查更新」检查不到任何新版**。本版已 `gh release upload updates latest.json --clobber`，并确认该 URL（含不带缓存参数的请求）返回 `version: 1.6.1`。
