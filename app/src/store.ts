@@ -623,7 +623,14 @@ function normalizeSettings(raw: AppSettings): AppSettings {
       expanded: raw.ruleUi?.expanded ?? [],
       openId: raw.ruleUi?.openId ?? null,
       collapsed: false,
-      pinned: raw.ruleUi?.pinned ?? false,
+      // 规则链默认固定成右侧常驻分栏：引导（空态三步 / 底栏下一步 / 右缘提示）都写着
+      // 「在右侧规则链里加规则」，默认不显示面板会让三处引导指向一个不存在的对象。
+      // 1.5.10 及以前把 false 这个旧默认值写进了设置文件，所以不能只看 pinned——
+      // 只有用户亲手改过（pinnedTouched）才尊重存下来的值，没表过态的一律走新默认。
+      pinned: raw.ruleUi?.pinnedTouched === true ? !!raw.ruleUi?.pinned : true,
+      // 「用户表过态」这个标记必须原样带下去：归一化会重建 ruleUi，
+      // 漏掉它下次启动就把用户的显式选择当成旧默认值冲掉。
+      ...(raw.ruleUi?.pinnedTouched === true ? { pinnedTouched: true } : {}),
     },
     rulesEdgeHintSeen: raw.rulesEdgeHintSeen ?? false,
     onboardDismissed: raw.onboardDismissed ?? false,
@@ -704,7 +711,10 @@ export const useApp = create<AppState>((set, get) => ({
     const stored = settingsStore.value;
     // 布局预设已整体取消：旧存档里的分栏方向（rules-left / files-top / compact…）与各视图的
     // 尺寸记录一律丢弃，只留唯一一种排法。不迁移、不保留，免得旧宽度在窄窗下把列表挤到截断。
-    const normalized = { ...stored, layout: { view: 'files-left' as const } };
+    // 必须走 normalizeSettings：直接吃 settingsStore.value 会带着旧存档的原始字段进来，
+    // 把上面 normalizeSettings 补的默认值（尤其 ruleUi.pinned）整段覆盖掉，
+    // 表现就是「改了默认值，启动后毫无变化」。
+    const normalized = { ...normalizeSettings(stored), layout: { view: 'files-left' as const } };
     const settings = themeOverride ? { ...normalized, theme: themeOverride } : normalized;
     const ruleHistory = (await loadRuleHistory()) ?? emptyHistory();
     const persistedRules = normalizeRules(settings.rules);
@@ -1412,7 +1422,8 @@ export const useApp = create<AppState>((set, get) => ({
     set((s) => ({
       settings: {
         ...s.settings,
-        ruleUi: { ...s.settings.ruleUi, pinned, collapsed: false },
+        // 记下「这是用户自己的选择」：否则下次启动会被当成旧默认值，迁不回用户要的形态
+        ruleUi: { ...s.settings.ruleUi, pinned, pinnedTouched: true, collapsed: false },
       },
     }));
     get().updateSettings({ ruleUi: get().settings.ruleUi });
@@ -1862,7 +1873,9 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   updateSettings: (patch) => {
-    const settings = settingsStore.save(patch);
+    // 同 init：归一化只做一次，任何写入路径进来的设置都补齐默认值，
+    // 免得某条路径用原始对象覆盖掉规则栏等新字段。
+    const settings = normalizeSettings(settingsStore.save(patch));
     set({ settings, applyPolicy: settings.conflictPolicy });
     if (patch.theme) applyTheme(patch.theme);
     if (patch.palette) applyPalette(patch.palette);

@@ -72,6 +72,14 @@ export interface RuleUiState {
   collapsed: boolean;
   /** 宽窗下固定展开：折叠/展开不随窗口变化；窄窗忽略此状态 */
   pinned: boolean;
+  /**
+   * 用户是否亲手改过「固定展开」。
+   *
+   * 1.5.10 及以前 pinned 的默认值是 false，也照这个默认值把 false 写进了设置文件；
+   * 只看 pinned 就无法区分「用户明确不要常驻」和「旧默认值留下的痕迹」。
+   * 默认值改成常驻以后，迁移必须靠这个标记：没标记 = 从没表过态，走新默认。
+   */
+  pinnedTouched?: boolean;
 }
 
 /**

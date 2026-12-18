@@ -541,6 +541,45 @@ async function main() {
     check('UI', '首屏加载（桌面模式 + mock 后端）', (await countOf('.win')) === 1);
     check('UI', '初始列表为空', (await countOf('.trow')) === 0);
 
+    // ---- 规则链默认形态：首次启动就该是右侧常驻分栏（A-02 / A-10）----
+    // 三处引导（空态第 2 步 / 底栏「下一步」/ 右缘提示）都写着「在右侧加规则」，
+    // 默认不显示面板时它们全在指一个不存在的对象；同时命令条上的「规则链」必须能看出
+    // 自己正处在按下（固定）态，不能只写 aria-pressed 而没有可见差别。
+    const bootRules = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="open-rules"]');
+      if (!btn) return null;
+      const cs = getComputedStyle(btn);
+      const pane = document.querySelector('.panes > .rules');
+      return {
+        pane: Boolean(pane),
+        paneW: pane ? Math.round(pane.getBoundingClientRect().width) : 0,
+        pressed: btn.getAttribute('aria-pressed'),
+        bg: cs.backgroundColor,
+        color: cs.color,
+        edgeHint: Boolean(document.querySelector('[data-testid="rules-edge-hint"]')),
+        innerWidth: window.innerWidth,
+      };
+    })()`);
+    const ghostBg = await evaluate(`(() => {
+      const other = document.querySelector('[data-testid="nav-snapshot"]');
+      if (!other) return 'missing';
+      const cs = getComputedStyle(other);
+      return cs.backgroundColor + '|' + cs.color;
+    })()`);
+    check(
+      'UI',
+      '首次启动：规则链固定在右侧（占分栏、右缘提示不再出现）',
+      !!bootRules && bootRules.pane && bootRules.paneW > 200 && bootRules.innerWidth >= 1280 && !bootRules.edgeHint,
+      JSON.stringify(bootRules),
+    );
+    check(
+      'UI',
+      '命令条「规则链」以按下态示人：aria-pressed=true，底色与文字色都区别于普通命令按钮',
+      !!bootRules && bootRules.pressed === 'true' && ghostBg !== 'missing'
+        && `${bootRules.bg}|${bootRules.color}` !== ghostBg,
+      JSON.stringify({ pressed: bootRules?.pressed, own: `${bootRules?.bg}|${bootRules?.color}`, ghostBg }),
+    );
+
     // ---- 第二批②：空列表不只说「拖进来」，按顺序给出三步上手 ----
     const onboard = await evaluate(`(() => {
       const ol = document.querySelector('[data-testid="onboard-steps"]');
@@ -2155,6 +2194,8 @@ async function main() {
     await shot('07-dark-theme.png');
     await closeSettings();
     await sleep(200);
+    // 深色下的规则链按下态：主色软底在深色底上容易糊成一片，单独留一张证据
+    await shot('07b-dark-home.png');
 
     // 元数据（只读）：行内不再放常驻按钮，改走右键菜单「属性」，避免挤压名称列
     await evaluate(`(() => {

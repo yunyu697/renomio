@@ -16,6 +16,13 @@ export function Toolbar() {
   const setSearch = useApp((s) => s.setSearch);
   const shortcuts = useApp((s) => s.settings.shortcuts);
   const pinnedRules = useApp((s) => !!s.settings.ruleUi.pinned);
+  const layoutNarrow = useApp((s) => s.layoutNarrow);
+  /**
+   * 按钮的按下态只表达「规则链此刻真的并排常驻在右侧」。
+   * 窄窗里即使持久化的 pinned 为真，面板也只能退成右缘浮层，此时按下去态就是撒谎
+   * （与 RulesPanel 的 canPin 同一口径）。
+   */
+  const rulesDocked = pinnedRules && !layoutNarrow;
   const os = useApp((s) => s.env.os);
   const openDrawer = useApp((s) => s.openDrawer);
   const openPlans = useApp((s) => s.openPlans);
@@ -97,14 +104,16 @@ export function Toolbar() {
       <div className="toolbar-spacer" />
       {/* 右簇第一项：规则链开关。面板常驻在窗口右侧，开关也放在右半区，方向一致；
           点它 = 与全局快捷键完全相同的开合（固定时先解除固定再浮出），
-          aria-pressed 表达「当前是否固定成并排分栏」，用户不必去数面板在不在。 */}
+          aria-pressed 表达「当前是否固定成并排分栏」，用户不必去数面板在不在。
+          默认就是固定态，所以首次启动这个按钮是「按下」的——按下可见（accent 软底 + 主色文字），
+          不用悬停去找。 */}
       <div className="tb-group tb-rules">
         <button
           className="btn btn-ghost"
           type="button"
           title={t('toolbar.rulesHint')}
           data-testid="open-rules"
-          aria-pressed={pinnedRules}
+          aria-pressed={rulesDocked}
           onClick={() => toggleRulesEntry()}
         >
           <Icon name="rules" /><span className="btn-label">{t('toolbar.rules')}</span>

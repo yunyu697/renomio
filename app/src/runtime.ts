@@ -45,7 +45,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   rulesEdgeHintSeen: false,
   onboardDismissed: false,
   rules: [],
-  ruleUi: { expanded: [], openId: null, collapsed: false, pinned: false },
+  // 规则链默认固定成右侧常驻分栏（引导文案都指向「右侧规则链」）
+  ruleUi: { expanded: [], openId: null, collapsed: false, pinned: true },
   layout: {
     // 布局只有一种：列表在左、规则链常驻在右。旧存档里的 view/sizes 在读取时被丢弃。
     view: 'files-left',

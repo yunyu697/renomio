@@ -240,6 +240,20 @@ html[data-theme="dark"] .brand-mark {
   background: var(--ds-color-surface-3); color: var(--ds-color-text);
 }
 
+/* 开关型命令（目前只有命令条上的「规则链」）按下时要有可见态：默认就是常驻，
+   如果只把状态写进 aria-pressed，用户既看不出面板是不是固定，也找不到它在哪。
+   按下 = 主色软底 + 主色文字，与「选中」同一种语义，不必靠悬停才显形。
+   选择器限定在命令条内，避免规则卡里同类 aria-pressed 表达被顺带染色。 */
+.toolbar .btn-ghost[aria-pressed='true'] {
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent-hover);
+}
+
+.toolbar .btn-ghost[aria-pressed='true']:hover {
+  background: var(--ds-color-accent-weak);
+  color: var(--ds-color-accent-hover);
+}
+
 .btn-outline {
   background: var(--ds-color-surface);
   border-color: var(--ds-color-line-strong);
