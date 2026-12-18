@@ -2,7 +2,7 @@
 
 发布日：2026-12-18 ｜ 类型：正式版 ｜ 上一版：1.5.10
 
-版本号跳 minor 不是因为有新功能：patch 位按项目规则封顶 10（`check-version.mjs`），1.5.10 之后没有 1.6.0 可发，这一版就是 1.5.10 的自查修复版。
+版本号跳 minor 不是因为有新功能：patch 位按项目规则封顶 10（`check-version.mjs`），1.5.10 之后没有 1.5.11 可发，这一版就是 1.5.10 的自查修复版。
 
 ## 这一版的由来
 
@@ -48,4 +48,18 @@ E2E 过去的点击是 `element.click()`：元素 `display:none` 照样「成功
 
 ## 产物
 
-（发版后回填 CI run 号、七个资产字节与 SHA-256、签名验签结果与滚动更新清单）
+tag `v1.6.0` 的 CI（run `50279696423`）出包；首轮 macOS 两个 job 因 runner 排队被取消，重跑后十 job 全绿。macOS 的 `Renomio.app.tar.gz` 发布前改名为 `Renomio_1.6.0_aarch64.app.tar.gz`，已按新文件名重签（签名里的 trusted comment 绑定「文件名 + 版本」）。
+
+| 平台 | 文件 | 字节 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows NSIS | `Renomio_1.6.0_x64-setup.exe` | 3,419,876（3.26 MiB） | `B3A4C78B24B7F85BEAC007955AF941664AAA0BB9CCC75695B6213B043A609B18` |
+| Windows MSI | `Renomio_1.6.0_x64_en-US.msi` | 4,308,992（4.11 MiB） | `F1D6C4975BD6B2147F0895A2CC32A4A02E5270E244FD374B4592F870E62C155F` |
+| macOS dmg | `Renomio_1.6.0_aarch64.dmg` | 4,600,137（4.39 MiB） | `7D42D2B0D6FADF69712F6913F08EF641BD8663AB970832C2D0ED7EA36163C2DE` |
+| macOS app.tar.gz | `Renomio_1.6.0_aarch64.app.tar.gz` | 4,153,446（3.96 MiB） | `0C64791936C2EA7A2824069BEA9C73746BED553552FA34460F6C995CCCF387C7` |
+| macOS app.zip | `Renomio_1.6.0_arm64.app.zip` | 4,024,372（3.84 MiB） | `89F7A94918D7B445DB8C31A90F766A6AF008E43AD6CF89098F80F78B5C486E55` |
+| Linux AppImage | `Renomio_1.6.0_amd64.AppImage` | 87,861,752（83.79 MiB） | `22FD1CD56165547685F6D5111267C8F9DC40E5DD33BBF1B7E95B494FDE09AEC2` |
+| Linux deb | `Renomio_1.6.0_amd64.deb` | 4,404,622（4.20 MiB） | `BA3847146A17865E216B8B1A31BD01DE584CA379B77046F503953AD0A48D314D` |
+
+六个平台的 `.sig` 全部按新文件名逐一验签通过（6 通过 / 0 失败，keyid `a1d8edb60bbc50fd`），签名绑定的文件名与版本都和资产一致。滚动更新清单 `updates/latest.json` 已指向 1.6.0（2,172 字节，SHA-256 `10346E1C27B634B28EEAD93E430C82A75E11C7A2A1B2396D1BDC4F23CBCB4009`），Windows / macOS / Linux 三条更新链读取的 size 与上表一致。Release 的 `SHA256SUMS` 共 14 行，与本地逐条核对 0 不符。
+
+Windows 两包未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者；macOS 包为 ad-hoc 签名、未公证。
