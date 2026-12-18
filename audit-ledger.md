@@ -10,19 +10,19 @@
 | A-01 | P1 | 导出四格式与「恢复加入顺序」三皮肤下无入口（CSS `display:none`，「更多」菜单从未实现这两项） | fixed | 2026-12-18 | 2026-12-18 | — | 下次动工具栏/工具栏菜单时 |
 | A-02 | P1 | 首次启动引导与底栏三处指引指向不存在的规则链面板（默认 `pinned:false`） | fixed | 2026-12-18 | 2026-12-18 | 1.6.0 | 下次动规则链默认态或引导文案时 |
 | A-03 | P1 | E2E「导出菜单 4 格式」为假绿：对 `display:none` 元素直接 `el.click()` | fixed | 2026-12-18 | 2026-12-18 | — | 下次改 E2E 判据时 |
-| A-04 | P2 | 底栏冲突数并列两处（next-step 与红 chip） | open | 2026-12-18 | 2026-12-18 | — | 下次动 ActionBar 时 |
-| A-05 | P2 | ≤1180px 以 `display:none` 删除列表头统计，无替代位 | open | 2026-12-18 | 2026-12-18 | — | 下次动列表头或断点时 |
-| A-06 | P2 | 规则卡 312px 内错误尾字/占位符/摘要三处截断 | open | 2026-12-18 | 2026-12-18 | — | 下次动规则卡布局时 |
-| A-07 | P2 | 底栏 next-step 长文案被裁（en-US 明显） | open | 2026-12-18 | 2026-12-18 | — | 下次动底栏文案时 |
-| A-08 | P2 | Toast 压在已打开的弹层内容上 | open | 2026-12-18 | 2026-12-18 | — | 下次动 toast/遮罩层级时 |
-| A-09 | P2 | EXIF 保护项说明使用成功色条（语义色误用） | open | 2026-12-18 | 2026-12-18 | — | 下次动检查器 EXIF 页时 |
+| A-04 | P2 | 底栏冲突数并列两处（next-step 与红 chip） | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动 ActionBar 时 |
+| A-05 | P2 | ≤1180px 以 `display:none` 删除列表头统计，无替代位 | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动列表头或断点时 |
+| A-06 | P2 | 规则卡 312px 内错误尾字/占位符/摘要三处截断 | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动规则卡布局时 |
+| A-07 | P2 | 底栏 next-step 长文案被裁（en-US 明显） | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动底栏文案时 |
+| A-08 | P2 | Toast 压在已打开的弹层内容上 | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动 toast/遮罩层级时 |
+| A-09 | P2 | EXIF 保护项说明使用成功色条（语义色误用） | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动检查器 EXIF 页时 |
 | A-10 | P2 | 工具栏「规则链」无可见固定态（只有 `aria-pressed`） | fixed | 2026-12-18 | 2026-12-18 | 1.6.0 | 下次动工具栏按钮态时 |
-| A-11 | P2 | 21 处内联 margin（Drawer 8 / OpsBodies 5 / RuleEditor 8） | open | 2026-12-18 | 2026-12-18 | — | 下次动卡内间距令牌时 |
-| A-12 | P2 | 操作记录窗裸露 `-batch-1`，「已撤销」三处表达 | open | 2026-12-18 | 2026-12-18 | — | 下次动历史窗行模板时 |
-| A-13 | P3 | 检查器页签选中底对比 1.06:1 | open | 2026-12-18 | 2026-12-18 | — | 下次动分段控件令牌时 |
-| A-14 | P3 | 首屏 edge-hint 与底栏提示重复讲规则链 | open | 2026-12-18 | 2026-12-18 | — | 下次动 edge-hint 时 |
-| A-15 | P3 | 「筛选」触发件权重低于保留/排除 chip | open | 2026-12-18 | 2026-12-18 | — | 下次动路径条时 |
-| A-16 | P3 | 空态第 3 步用「上膛/落盘」黑话 | open | 2026-12-18 | 2026-12-18 | — | 下次动 i18n 文案时 |
+| A-11 | P2 | 21 处内联 margin（Drawer 8 / OpsBodies 5 / RuleEditor 8） | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动卡内间距令牌时 |
+| A-12 | P2 | 操作记录窗裸露 `-batch-1`，「已撤销」三处表达 | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动历史窗行模板时 |
+| A-13 | P3 | 检查器页签选中底对比 1.06:1 | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动分段控件令牌时 |
+| A-14 | P3 | 首屏 edge-hint 与底栏提示重复讲规则链 | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动 edge-hint 时 |
+| A-15 | P3 | 「筛选」触发件权重低于保留/排除 chip | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动路径条时 |
+| A-16 | P3 | 空态第 3 步用「上膛/落盘」黑话 | fixed | 2026-12-18 | 2026-12-18 | 1.6.1 | 下次动 i18n 文案时 |
 
 ## 修复记录
 
@@ -44,3 +44,27 @@
 - 新增判据：首屏「规则链固定在右侧（占分栏、右缘提示不再出现）」与「命令条规则链按下态：aria-pressed=true 且底色/文字色都区别于普通命令按钮」，三皮肤各 **563 通过 / 0 失败**。
 - 复核：`npm run build`、`test:css` 0 孤儿、`test:i18n` 25、`test:preview` 65、`test:del` 98、`test:core` ok、`design:parity` 45 项一致。证据图 `00-empty-light.png`、`07b-dark-home.png`（HIG）。
 
+### 2026-12-18 · A-04 ～ A-16 十二项同轮收口（1.6.1）
+
+口径：这十二项都属于「界面上同时说了两遍 / 说了却看不见 / 用了不该用的语义色」，一次改完，不留碎片。
+
+- **A-04 底栏冲突数并列**：`ActionBar.tsx` 的 `nextStep` 增加 `key`（empty / brokenRule / armed / conflict / apply / select / rules / noChange），冲突分支改读不带 count 的 `t('next.conflict')`；条数只由右侧红 chip 说。五语文案同步改口。
+- **A-05 窄窗列表头统计**：`MainPane.tsx` 的 `.list-stats` 拆成 `.ls-total`（N 个对象 + 分隔点）与 `.ls-ready`（N 可执行）；三皮肤 `@media (max-width: 1180px)` 由 `.list-stats{display:none}` 改为只藏 `.ls-total`。
+- **A-06 规则卡 312px 截断**：`.rule-row .rule-name > span` 由 `nowrap + ellipsis` 改 `-webkit-line-clamp:2` + `overflow-wrap:anywhere`，`.rule-error` 同样允许任意断词；en-US 的 `ph.left` / `ph.right` 缩短为 `From the start` / `To the end`。
+- **A-07 next-step 被裁**：`.actionbar .next-step` 去掉 `max-width:46ch` 改 `flex:0 1 auto`；新增 `.actionbar .selection{display:flex;gap:var(--ds-space-4);flex:1 1 auto;min-width:0}` 与 `.selection .sep{flex:0 0 auto}`；en-US `next.brokenRule` 缩短。
+- **A-08 Toast 压弹窗**：`Toast.tsx` 新增 `overModal` 状态 + MutationObserver（观察 body 子树与 class/style），命中 `.modal-mask:not(.drawer-mask)` 或历史窗（`.modal-mask[data-drawer="history"]`，虽带 drawer-mask 但已居中）时在 `documentElement` 打 `data-toast-over-modal="1"`；`shell.css` 让提示条改走顶部一行（`width:min(520px,100vw-32px)`、`transition:none`）并把弹窗 `padding-top` 下移一行。不靠 z-index 抢层级。
+- **A-09 EXIF 语义色误用**：`.exif-protect` 由 success-weak 底 + success 文字 + success 25% 边，改 `surface-2` 底 + `line` 边 + `text-2` 文字。
+- **A-11 内联 margin**：21 处内联 margin 全部清掉，收成四个类——`.stack-field`（字段间，`--ds-space-role-field`=12）、`.inline-gap`（控件间，`--ds-space-role-control`=8）、`.push-right`（auto）、`.kv-gap`（`--ds-space-3`=6）。原 9px / 10px 不在间距阶梯上，按 DPP「不得引入阶梯外新值」统一到 12。顺带发现 `.undo-item .cnt` 因 A-12 变成孤儿选择器，已删（`test:css` 抓到）。
+- **A-12 操作记录窗**：删 `STATE_KEY` 与第三行 `.when` 里的状态复述，改 `canUndo ? history.meta(policy, undo:撤销) : history.policyOnly(policy)`（新增 i18n 键 `history.policyOnly`，五语）；`.cnt`（用户看到的 `-batch-1` 尾巴）整列删除，batch id 挂到第一行 `title`；连带的 `BatchSummary` 类型删除（`noUnusedLocals` 报错三次才清干净）。
+- **A-13 页签选中对比 1.06:1**：`.dw-seg-item.on` 改 `color-mix(in srgb, var(--ds-color-accent) 20%, var(--ds-color-surface-2))` + 主色 34% 的 inset 1px 描边。
+- **A-14 edge-hint 与底栏重复**：`EdgeHint` 增加 `suppress` prop（`nextStep?.key === 'rules'`），命中时既不显示也不启动 9 秒计时。
+- **A-15 筛选触发件权重**：`.filter-trigger` 补 `color:var(--ds-color-text)` + `background:var(--ds-color-surface)` + `1px solid var(--ds-color-line)`，`.on` 走 accent-weak，`svg` 改 `currentColor`。
+- **A-16 黑话**：五语 `onboard.step3Desc` 去掉「上膛 / 落盘 / arms / writes」，`next.armed` 去掉「已上膛 / Armed」，改成「已进入确认态：6 秒内不点就自动退回」。
+
+**同一轮引入又当场修掉的回归（记下来，因为它是一类问题）**：为了消灭 A-11 的内联 margin，曾统一给 `.drawer-note` 加 `margin-top`。HIG 的 E2E 立刻红了「系统集成：状态行与按钮同行」（`sameLine=false`）——因为 `.drawer-note` 同时出现在两种位置：设置分区里**独占一行的说明块**（该有上间距）与**行内状态文字**（「资源管理器右键菜单」那一行的 status span，有上间距就和按钮错行）。修法：基础类只给排版，间距只给 `.settings-section > .drawer-note`。教训：**同一个类名在一个页面里承担两种位置语义时，不能用一条 margin 规则统一处理**；改公共类之前先 `grep` 它的全部使用位置并分类。
+
+**判据**：新增三条——① 冲突时底栏不把同一个数字说两遍（`next-step` 里不出现 chip 的数字）；② 底栏「下一步」`scrollWidth ≤ clientWidth + 1`（整句不被省略号吃掉）；③ 窄窗 1100×640 列表头 `.ls-ready` 仍显示、`.ls-total` 已隐、`.list-stats` 本身有宽度。历史窗三处撤销态断言改「只在徽章上说一次」，`toastBox()` 增 `overModal` / `dialogTop` / `dialogLeft`，记录窗提示条断言改为「走顶部让位、与弹窗矩形不相交」。
+
+**过程留痕（判据健康度）**：Fluent 首跑 564/2，两条红（右缘提示线 `cueOpacity=0.488` 中间态、「按钮获焦后指针离开应收起」）在复跑中均转绿，未改任何阈值——属于动画采样抖动，不是回归。HIG 与 Material 首跑即 566/0。
+
+**复核**：三皮肤 E2E 各 566 通过 / 0 失败（1.6.0 基线 563 + 新增 3）；`test:css` 0 孤儿、`test:i18n` 25/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`version:check` 通过（1.6.1）。
