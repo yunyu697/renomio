@@ -48,6 +48,31 @@ export function Toast() {
   const dismissToast = useApp((s) => s.dismissToast);
   const drawer = useApp((s) => s.drawer);
   const lift = useDockLift(Boolean(toast));
+  /**
+   * 居中弹窗（设置、预览、快照…）打开时，右下角的提示条会正好压在弹窗内容上（设置里的「语言」、
+   * 第 6 张配色卡都中过）。这里不再让提示条去抢位置，而是把「有居中弹窗」这件事报到
+   * documentElement 上：提示条抬到窗口顶部一行，弹窗整体下移让出这一行，两者互不遮挡。
+   * 右侧抽屉（.drawer-mask）本来就靠 data-drawer 往左让位，不走这条。
+   */
+  const [overModal, setOverModal] = useState(false);
+  useEffect(() => {
+    if (!toast) {
+      setOverModal(false);
+      return undefined;
+    }
+    const sync = () => setOverModal(
+      Boolean(document.querySelector('.modal-mask:not(.drawer-mask), .modal-mask[data-drawer="history"]')),
+    );
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    return () => mo.disconnect();
+  }, [toast]);
+  useEffect(() => {
+    if (overModal) document.documentElement.dataset.toastOverModal = '1';
+    else delete document.documentElement.dataset.toastOverModal;
+    return () => { delete document.documentElement.dataset.toastOverModal; };
+  }, [overModal]);
   if (!toast) return null;
   return (
     <div
@@ -55,7 +80,8 @@ export function Toast() {
       role="status"
       aria-live="polite"
       data-drawer={drawer === 'info' ? '1' : '0'}
-      style={lift ? { bottom: `${lift}px` } : undefined}
+      data-over-modal={overModal ? '1' : '0'}
+      style={lift && !overModal ? { bottom: `${lift}px` } : undefined}
     >
       <div className={`toast ${toast.kind}`} onClick={dismissToast} data-testid="toast">
         <Icon name={ICON[toast.kind] ?? 'info'} size={17} className="ic" />

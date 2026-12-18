@@ -10,7 +10,7 @@ import { Icon } from './Icon';
  * 规则链入口移到右缘后，第一次启动在状态栏说明一句，10 秒后自行淡出并记成已读。
  * 只提示一次，之后靠右缘热区或用户自己设的快捷键进入。
  */
-function EdgeHint() {
+function EdgeHint({ suppress }: { suppress: boolean }) {
   const { t } = useTranslation();
   const seen = useApp((s) => s.settings.rulesEdgeHintSeen);
   const pinned = useApp((s) => s.settings.ruleUi.pinned);
@@ -22,15 +22,16 @@ function EdgeHint() {
   const docked = pinned && !layoutNarrow;
 
   useEffect(() => {
-    if (seen) return undefined;
+    if (seen || suppress) return undefined;
     const timer = window.setTimeout(() => {
       setLeaving(true);
       dismiss();
     }, 9000);
     return () => window.clearTimeout(timer);
-  }, [seen, dismiss]);
+  }, [seen, suppress, dismiss]);
 
-  if (seen || docked) return null;
+  // 底栏「下一步」已经在讲规则链时不再补一句同样的指引：同一件事一次说清
+  if (seen || docked || suppress) return null;
   return (
     <span className={`edge-hint${leaving ? ' leaving' : ''}`} data-testid="rules-edge-hint">
       <Icon name="rules" size={12} />
@@ -96,20 +97,21 @@ export function ActionBar() {
   const nextStep = scanning || applying
     ? null
     : !entries.length
-      ? { tone: '', text: t('next.empty') }
+      ? { key: 'empty', tone: '', text: t('next.empty') }
       : brokenRule
-        ? { tone: 'warn', text: t('next.brokenRule', { name: t(`ruleType.${brokenRule.type}`) }) }
+        ? { key: 'brokenRule', tone: 'warn', text: t('next.brokenRule', { name: t(`ruleType.${brokenRule.type}`) }) }
         : armed && candidates.length > 0
-          ? { tone: 'accent', text: t('next.armed') }
+          ? { key: 'armed', tone: 'accent', text: t('next.armed') }
           : candidateConflicts > 0
-            ? { tone: 'warn', text: t('next.conflict', { count: candidateConflicts }) }
+            // 冲突的条数交给右边那枚红 chip 说；这一句只说「先处理什么」，同一个数字不在一行里出现两次
+            ? { key: 'conflict', tone: 'warn', text: t('next.conflict') }
             : candidates.length > 0
-              ? { tone: 'accent', text: t('next.apply', { count: candidates.length }) }
+              ? { key: 'apply', tone: 'accent', text: t('next.apply', { count: candidates.length }) }
               : selected === 0
-                ? { tone: '', text: t('next.select') }
+                ? { key: 'select', tone: '', text: t('next.select') }
                 : !rules.length
-                  ? { tone: '', text: t('next.rules') }
-                  : { tone: '', text: t('next.noChange') };
+                  ? { key: 'rules', tone: '', text: t('next.rules') }
+                  : { key: 'noChange', tone: '', text: t('next.noChange') };
 
   // 确认态只活 6 秒：摆着不点就退回普通态，避免一次误点被记成已确认
   useEffect(() => {
@@ -143,7 +145,7 @@ export function ActionBar() {
         ) : (
           <span className="state">{statusText}</span>
         )}
-        <EdgeHint />
+        <EdgeHint suppress={nextStep?.key === 'rules'} />
       </div>
       {preview.counts.conflict > 0 ? (
         <div className="conflict-chip">

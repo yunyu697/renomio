@@ -901,6 +901,20 @@ async function main() {
     })()`);
     check('UI', '冲突行显示明确状态（不静默覆盖）', conflictInfo.text.includes('旅行_003') && conflictInfo.text.includes('冲突'), JSON.stringify(conflictInfo.all));
     await shot('02-preview-conflict.png');
+    // 同一个冲突数不在一行里说两遍：右边 chip 报数，左边「下一步」只说该做什么
+    const conflictBarEcho = await evaluate(`(() => {
+      const next = document.querySelector('[data-testid="next-step"]')?.textContent?.trim() || '';
+      const chip = document.querySelector('.conflict-chip')?.textContent?.trim() || '';
+      const nums = (s) => (s.match(/\\d+/g) || []);
+      return { next, chip, nextNums: nums(next), chipNums: nums(chip) };
+    })()`);
+    check(
+      'UI',
+      '冲突时底栏不把同一个数字说两遍（chip 报数，next-step 只讲下一步）',
+      conflictBarEcho.chip.length > 0 && conflictBarEcho.next.length > 0
+        && !conflictBarEcho.nextNums.some((n) => conflictBarEcho.chipNums.includes(n)),
+      JSON.stringify(conflictBarEcho),
+    );
 
     await click('[data-testid="add-rule"]');
     await waitFor(`document.querySelector('[data-testid="rule-type-case"]')`, '规则菜单 2');
@@ -1154,6 +1168,18 @@ async function main() {
     check('UI', '确认按钮写明将改名的数量', /\d/.test(armedState.label), armedState.label);
     const nextArmed = await textOf('[data-testid="next-step"]');
     check('UI', '「下一步」在上膛态不再复读「再点一次」，改讲 6 秒自动退回', /6/.test(nextArmed) && !nextArmed.includes('再点一次'), nextArmed);
+    // 底栏文案必须整句可见：不允许被省略号截断（用户看不到「下一步做什么」等于没有）
+    const nextFit = await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="next-step"]');
+      if (!el) return null;
+      return { scroll: el.scrollWidth, client: el.clientWidth, text: (el.textContent || '').trim() };
+    })()`);
+    check(
+      'UI',
+      '底栏「下一步」整句不被裁切（内容宽度 ≤ 可视宽度）',
+      !!nextFit && nextFit.scroll <= nextFit.client + 1 && nextFit.text.length > 0,
+      JSON.stringify(nextFit),
+    );
     await shot('03a-apply-armed.png');
     await evaluate(`(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -1265,6 +1291,7 @@ async function main() {
       return {
         undoable: item?.dataset.undoable,
         state: item?.querySelector('[data-testid="history-state"]')?.textContent || '',
+        chip: item?.querySelector('[data-testid="undo-state"]')?.textContent || '',
         reason: item?.querySelector('[data-testid="undo-reason"]')?.textContent || '',
         text: item?.textContent || '',
       };
@@ -1280,10 +1307,12 @@ async function main() {
     );
     check(
       'UI',
-      '历史面板：已撤销批次显示「已撤销」并说明原因',
+      '历史面板：撤销态只在徽章上说一次「已撤销」，另有一句原因',
       historyUndone.undoable === '0' &&
-        historyUndone.state.includes('已撤销') &&
-        historyUndone.reason.includes('已经撤销'),
+        historyUndone.chip.includes('已撤销') &&
+        !historyUndone.state.includes('已撤销') &&
+        historyUndone.reason.includes('已经撤销') &&
+        (historyUndone.text.match(/已撤销/g) || []).length === 1,
       JSON.stringify(historyUndone).slice(0, 160),
     );
     await shot('06b-history-panel.png');
@@ -1326,10 +1355,10 @@ async function main() {
     })()`);
     check(
       'UI',
-      '历史面板：撤销后条目变为「已撤销」',
+      '历史面板：面板撤销后徽章变「已撤销」，行内不再重复一遍状态',
       historyAfterUndo.undoable === '0' &&
-        historyAfterUndo.state.includes('已撤销') &&
         historyAfterUndo.chip.includes('已撤销') &&
+        !historyAfterUndo.state.includes('已撤销') &&
         historyAfterUndo.reason.includes('已经撤销'),
       JSON.stringify(historyAfterUndo),
     );
@@ -1405,12 +1434,12 @@ async function main() {
     );
     const chainState = await evaluate(`(() => {
       const items = [...document.querySelectorAll('[data-testid="history-item"]')].slice(0, 2);
-      return items.map((i) => ({ undoable: i.dataset.undoable, state: i.querySelector('[data-testid="history-state"]')?.textContent }));
+      return items.map((i) => ({ undoable: i.dataset.undoable, chip: i.querySelector('[data-testid="undo-state"]')?.textContent }));
     })()`);
     check(
       'UI',
       '历史面板：多级撤销后两条批次都变为「已撤销」',
-      chainState.every((i) => i.undoable === '0' && i.state.includes('已撤销')),
+      chainState.every((i) => i.undoable === '0' && i.chip.includes('已撤销')),
       JSON.stringify(chainState),
     );
     await shot('06d-history-multi-undo.png');
@@ -3426,10 +3455,14 @@ async function main() {
       if (!host || !pill) return null;
       const h = host.getBoundingClientRect();
       const p = pill.getBoundingClientRect();
+      const dlg = document.querySelector('[data-testid="history-dialog"]');
+      const d = dlg ? dlg.getBoundingClientRect() : null;
       return {
         drawer: host.getAttribute('data-drawer'),
+        overModal: host.getAttribute('data-over-modal'),
         hostRight: h.right, hostBottom: h.bottom, hostWidth: h.width,
         pillLeft: p.left, pillRight: p.right, pillTop: p.top, pillBottom: p.bottom,
+        dialogTop: d ? d.top : null, dialogLeft: d ? d.left : null,
         vw: window.innerWidth, vh: window.innerHeight,
       };
     })()`);
@@ -3445,18 +3478,19 @@ async function main() {
       toastBare ? `vw=${toastBare.vw} pillRight=${toastBare.pillRight.toFixed(1)} space6=${space6} data-drawer=${toastBare.drawer}` : '取不到提示条',
     );
 
-    // 记录已改为居中模态：不再按右侧 440px 抽屉给提示条让位，提示条保持贴右缘
+    // 记录窗是居中模态：提示条不再贴右下压住窗内行，而是抬到窗口顶部一行，弹窗整体下移让位
     await openHistoryDrawer();
     await sleep(300);
     const toastWithDialog = await toastBox();
     check(
       'UI',
-      '记录窗居中展开：提示条不预留侧栏空间（right ≈ 视口右缘 − space-6）',
+      '记录窗打开时提示条走顶部让位，与弹窗矩形不相交',
       Boolean(toastWithDialog)
-        && toastWithDialog.drawer === '0'
-        && Math.abs(toastWithDialog.vw - toastWithDialog.pillRight - space6) <= 2,
+        && toastWithDialog.overModal === '1'
+        && toastWithDialog.dialogTop !== null
+        && toastWithDialog.pillBottom <= toastWithDialog.dialogTop + 0.5,
       toastWithDialog
-        ? `vw=${toastWithDialog.vw} pillRight=${toastWithDialog.pillRight.toFixed(1)} data-drawer=${toastWithDialog.drawer}`
+        ? `overModal=${toastWithDialog.overModal} pillBottom=${toastWithDialog.pillBottom.toFixed(1)} dialogTop=${toastWithDialog.dialogTop?.toFixed(1)} data-drawer=${toastWithDialog.drawer}`
         : '取不到提示条',
     );
     await shot('24-toast-drawer.png');
@@ -4396,6 +4430,27 @@ async function main() {
     await sleep(350);
     check('UI', '1100×640 @150% DPI 操作条与工具栏未被裁切', layout.actionBottom <= 641 && layout.actionRight <= 1101 && layout.toolbarBottom <= 641, JSON.stringify(layout));
     await shot('14-min-1100x640-150dpi.png');
+    // 窄窗只收掉「N 个对象」，保留「N 可执行」——可执行数是窄窗里最要紧的那个数
+    const narrowStats = await evaluate(`(() => {
+      const s = document.querySelector('[data-testid="list-stats"]');
+      if (!s) return null;
+      const total = s.querySelector('.ls-total');
+      const ready = s.querySelector('.ls-ready');
+      return {
+        text: (s.textContent || '').replace(/\\s+/g, ' ').trim(),
+        display: getComputedStyle(s).display,
+        width: s.getBoundingClientRect().width,
+        totalShown: total ? getComputedStyle(total).display !== 'none' : null,
+        readyShown: ready ? getComputedStyle(ready).display !== 'none' : null,
+      };
+    })()`);
+    check(
+      'UI',
+      '窄窗列表头保留「可执行」计数，只收掉「N 个对象」',
+      !!narrowStats && narrowStats.display !== 'none' && narrowStats.totalShown === false
+        && narrowStats.readyShown === true && narrowStats.width > 0,
+      JSON.stringify(narrowStats),
+    );
 
     // 设置弹窗在最小窗口 + 150% DPI 下仍保持固定 980×600，且四边不越界
     await openSettings();

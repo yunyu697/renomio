@@ -1017,8 +1017,12 @@ html[data-theme="dark"] .brand-mark {
   background: var(--ds-color-surface-hover); color: var(--ds-color-text);
 }
 
+/* 选中态：暗色下 accent-weak(#1b2440) 与容器 surface-2 只差 1.06:1，肉眼分不出选中。
+   改为按主色自算一层更实的面 + 一圈主色描边，两种皮肤下都能看出「这一格是当前页签」。 */
 .dw-seg-item.on {
-  background: var(--ds-color-accent-weak); color: var(--ds-color-accent-hover);
+  background: color-mix(in srgb, var(--ds-color-accent) 20%, var(--ds-color-surface-2));
+  color: var(--ds-color-accent-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-accent) 34%, transparent);
 }
 
 .dw-seg-item svg {
@@ -1191,12 +1195,27 @@ html[data-theme="dark"] .brand-mark {
   position: relative; display: inline-flex;
 }
 
+/* 筛选是「可点开的控件」，不是旁注：给它和保留/排除 chip 同一级的可见面，
+   未激活时也有底色与描边，激活时走 accent-weak。 */
 .filter-trigger {
   gap: var(--ds-space-role-inline);
+  color: var(--ds-color-text);
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-line);
+}
+
+.filter-trigger:hover {
+  border-color: var(--ds-color-line-strong);
+}
+
+.filter-trigger.on {
+  color: var(--ds-color-accent);
+  background: var(--ds-color-accent-weak);
+  border-color: var(--ds-color-accent-weak-2);
 }
 
 .filter-trigger svg {
-  color: var(--ds-color-text-2);
+  color: currentColor;
 }
 
 .filter-menu {
@@ -2444,11 +2463,15 @@ html[data-theme="dark"] .brand-mark {
   line-height: 1.25;
 }
 
+/* 摘要行：规则链是固定 312px 宽，一行放不下就把摘要收到两行，末尾才截。
+   以前这里 nowrap，长摘要（编号/移动/map）后半句直接被切掉，折叠态看不出规则在干什么。 */
 .rule-row .rule-name > span {
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   font-size: var(--ds-font-size-10);
   color: var(--ds-color-text-muted);
   line-height: 1.25;
@@ -3225,15 +3248,12 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .undo-item .when {
+  margin-top: var(--ds-space-1);
   font-family: var(--mono); font-size: var(--ds-font-size-12); color: var(--ds-color-text-2); flex: 0 0 auto;
 }
 
 .undo-item .what {
   color: var(--ds-color-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-
-.undo-item .cnt {
-  margin-left: auto; color: var(--ds-color-text-2); font-family: var(--mono); font-size: var(--ds-font-size-12); flex: 0 0 auto;
 }
 
 .undo-item.current {
@@ -4344,10 +4364,21 @@ body.marquee-active * {
 
 /* 执行条：状态段落与动作之间用分隔点，不再单占一条底栏 */
 
+.actionbar .selection {
+  /* 底栏的高度是固定的，文案放不下时只能靠宽度：状态段先吃掉剩余空间，
+     按钮组保持自然宽，两侧谁都不挤谁。 */
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .actionbar .selection .sep {
   width: 1px;
   height: 12px;
   background: var(--ds-color-line);
+  flex: 0 0 auto;
 }
 
 .actionbar .selection .state {
@@ -4361,7 +4392,9 @@ body.marquee-active * {
   align-items: center;
   gap: var(--ds-space-2);
   min-width: 0;
-  max-width: 46ch;
+  /* 不再按 46ch 硬切：底栏高度固定，宽度由状态段自己让出来，
+     放不下时末尾省略号收口（en-US 长句以前会被切掉动作名）。 */
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4451,3 +4484,10 @@ body.marquee-active * {
 .insp-trace-hint { margin-bottom: 2px; }
 .insp-trace-hint svg { flex: 0 0 auto; }
 .insp-trace-hint-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── 间距工具类：组件里不再写内联 margin ──
+   三个类各自只表达一种关系，值全部取令牌；出现新的关系先加角色，不要在这里加第二档值。 */
+.stack-field { margin-bottom: var(--ds-space-role-field); }  /* 字段与字段之间 */
+.inline-gap { margin-left: var(--ds-space-role-control); }  /* 同一行内相邻控件 */
+.push-right { margin-left: auto; }                          /* 撑到行尾（刷新/详情这类次动作） */
+.kv-gap { margin-top: var(--ds-space-3); }                  /* 键值块与上方控件之间 */

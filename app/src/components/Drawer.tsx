@@ -6,7 +6,7 @@ import {
   checkUpdate, downloadUpdate, installSavedUpdate, onUpdateProgress, openHomepage,
 } from '../lib/bridge';
 import type {
-  BatchSummary, ConflictPolicy, ExplorerMenuStateDto, LocaleSetting, PaletteId, RepairReportDto, SavedUpdate,
+  ConflictPolicy, ExplorerMenuStateDto, LocaleSetting, PaletteId, RepairReportDto, SavedUpdate,
   UiStyle, UpdateInfo, UpdateProgress,
 } from '../lib/types';
 import { isDesktop } from '../lib/bridge';
@@ -17,15 +17,8 @@ import { CommandsPane } from './CommandsDialog';
 import { Icon } from './Icon';
 import { ShortcutsPane } from './ShortcutDialog';
 
-const STATE_KEY: Record<BatchSummary['state'], string> = {
-  pending: 'history.statePending',
-  completed: 'history.stateCompleted',
-  partial: 'history.statePartial',
-  cancelled: 'history.stateCancelled',
-  undone: 'history.stateUndone',
-  'undo-partial': 'history.stateUndoPartial',
-};
-
+// 状态词的唯一出处是行尾那枚徽章（history.undone / undoPartial / notUndoable），
+// 行内不再挂第二份 state 文案表，避免同一状态在一行里说三遍。
 const KIND_KEY: Record<string, string> = {
   rename: 'history.kindRename',
   restore: 'history.kindRestore',
@@ -242,7 +235,7 @@ function HistoryPanel() {
                 data-undoable={canUndo ? '1' : '0'}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div className="when">
+                  <div className="when" title={batch.id}>
                     {formatTime(batch.createdAt)} · {KIND_KEY[batch.kind ?? 'rename'] ? t(KIND_KEY[batch.kind ?? 'rename']) : batch.kind}
                   </div>
                   <div className="what" title={batch.roots.join(' · ')}>
@@ -254,12 +247,12 @@ function HistoryPanel() {
                       failed: batch.counts.failed,
                     })}
                   </div>
-                  <div className="when" style={{ marginTop: 2 }}>
-                    <span data-testid="history-state">{t(STATE_KEY[batch.state])}</span> ·{' '}
-                    {t('history.meta', {
-                      policy: batch.policy,
-                      undoable: canUndo ? t('history.undo') : t('history.notUndoable'),
-                    })}
+                  {/* 状态只由右侧那一枚徽章说一次：这一行只说策略与「现在还能不能撤」，
+                      撤销态 / 部分撤销 / 不可撤销不再在这里复述一遍。 */}
+                  <div className="when" data-testid="history-state">
+                    {canUndo
+                      ? t('history.meta', { policy: batch.policy, undoable: t('history.undo') })
+                      : t('history.policyOnly', { policy: batch.policy })}
                   </div>
                   {!canUndo && batch.undoReason && (
                     <div className="undo-reason" data-testid="undo-reason">
@@ -267,7 +260,6 @@ function HistoryPanel() {
                     </div>
                   )}
                 </div>
-                <span className="cnt">{batch.id.slice(-8)}</span>
                 {canUndo ? (
                   <>
                     <button
@@ -320,11 +312,10 @@ function HistoryPanel() {
           </button>
         )}
         <button
-          className="btn btn-ghost"
+          className="btn btn-ghost push-right"
           type="button"
           data-testid="history-refresh"
           onClick={() => void refreshBatches()}
-          style={{ marginLeft: 'auto' }}
         >
           <Icon name="refresh" size={13} />{t('history.refresh')}
         </button>
@@ -1193,7 +1184,7 @@ function SettingsPanel() {
               </button>
             )}
           </Row>
-          <div className="drawer-note" style={{ marginTop: 8 }}>
+          <div className="drawer-note">
             {t('settings.historyPath')}
           </div>
         </section>
@@ -1222,7 +1213,7 @@ function SettingsPanel() {
               <Icon name="folder" size={13} />{t('settings.fileImportAction')}
             </button>
           </Row>
-          <div className="drawer-note" style={{ marginTop: 8 }}>
+          <div className="drawer-note">
             {canUseSettingsFile ? t('settings.fileNote') : t('settings.fileDemo')}
           </div>
         </section>
@@ -1427,7 +1418,7 @@ function SettingsPanel() {
               }}
             />
           </Row>
-          <div className="kv" style={{ marginTop: 6 }}>
+          <div className="kv kv-gap">
             <b>{t('settings.currentPrivilege')}</b>
             <span>{isDemo ? t('settings.demoPrivilege') : privilege?.elevated ? t('settings.adminPrivilege') : t('settings.normalPrivilege')}</span>
             {!isDemo && privilege && (
@@ -1450,7 +1441,7 @@ function SettingsPanel() {
             </Row>
           )}
           {!isDemo && privilege && !privilege.elevated && /program files/i.test(privilege.installDir) && (
-            <div className="drawer-note" style={{ marginTop: 8 }}>
+            <div className="drawer-note">
               {t('settings.programFilesNote')}
             </div>
           )}
@@ -1503,16 +1494,16 @@ function SettingsPanel() {
             </span>
           </div>
           {env.portable && (
-            <div className="drawer-note" style={{ marginTop: 10 }} data-testid="portable-note">
+            <div className="drawer-note" data-testid="portable-note">
               {t('settings.portableNote')}
             </div>
           )}
           {env.dataRootNote && (
-            <div className="drawer-note" style={{ marginTop: 10 }} data-testid="data-root-note">
+            <div className="drawer-note" data-testid="data-root-note">
               {env.dataRootNote}
             </div>
           )}
-          {isDemo && <div className="drawer-note" style={{ marginTop: 10 }}>{t('settings.demoEnv')}</div>}
+          {isDemo && <div className="drawer-note">{t('settings.demoEnv')}</div>}
         </section>
           </div>
         </div>

@@ -214,7 +214,7 @@ html[data-ui="hig"] .dw-tag {
 }
 
 @media (max-width: 1180px) {
-  html[data-ui="hig"] .list-stats {
+  html[data-ui="hig"] .list-stats .ls-total {
     display: none;
   }
 

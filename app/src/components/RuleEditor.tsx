@@ -442,17 +442,17 @@ function ReplaceEditor({ rule, patch }: { rule: ReplaceRule; patch: Patch }) {
           <TextInput value={rule.replace} mono onChange={(replace) => patch({ replace })} placeholder={t('ph.replace')} historyKey="replace.replace" testId="replace-with" vars />
         </Field>
       </div>
-      <div className="field-row" style={{ marginBottom: 9, justifyContent: 'space-between' }}>
+      <div className="field-row stack-field" style={{ justifyContent: 'space-between' }}>
         <Toggle on={rule.caseSensitive} label={t('f.caseSensitive')} onChange={(caseSensitive) => patch({ caseSensitive })} />
         <Toggle on={rule.regex} label={t('f.regex')} onChange={(regex) => patch({ regex })} />
       </div>
       {rule.regex && (
-        <div className="hint-line" style={{ marginBottom: 9 }} data-testid="replace-ref-hint">
+        <div className="hint-line stack-field" data-testid="replace-ref-hint">
           {t('ruleHint.backslashRefs')}
         </div>
       )}
       {!rule.regex && rule.find !== rule.find.trim() && (
-        <div className="hint-line" style={{ marginBottom: 9 }} data-testid="replace-space-hint">
+        <div className="hint-line stack-field" data-testid="replace-space-hint">
           {t('ruleHint.findEdgeSpace')}
         </div>
       )}
@@ -582,7 +582,7 @@ function NumberEditor({ rule, patch }: { rule: NumberRule; patch: Patch }) {
       <Field label={t('f.numberExpr')}>
         <TextInput value={rule.expression} mono onChange={(expression) => patch({ expression })} placeholder={t('ph.number')} historyKey="number.expression" testId="number-expression" vars counterVar />
       </Field>
-      <div className="field-row" style={{ marginBottom: 9 }}>
+      <div className="field-row stack-field">
         <Field label={t('f.start')}>
           <NumberInput value={rule.start} min={0} max={999999} testId="number-start" onChange={(start) => patch({ start })} />
         </Field>
@@ -596,7 +596,7 @@ function NumberEditor({ rule, patch }: { rule: NumberRule; patch: Patch }) {
           <TextInput value={rule.padChar} mono small onChange={(padChar) => patch({ padChar: padChar.slice(0, 1) })} />
         </Field>
       </div>
-      <div className="field-row" style={{ marginBottom: 9 }}>
+      <div className="field-row stack-field">
         <Field label={t('f.groupBy')}>
           <select
             className="input"
@@ -663,7 +663,7 @@ function MoveEditor({ rule, patch }: { rule: MoveRule; patch: Patch }) {
         />
       </Field>
       {(rule.by ?? 'index') === 'index' ? (
-        <div className="field-row" style={{ marginBottom: 9 }}>
+        <div className="field-row stack-field">
           <Field label={t('f.moveFrom')}>
             <NumberInput value={rule.from} min={1} onChange={(from) => patch({ from })} testId="move-from" />
           </Field>
@@ -684,7 +684,7 @@ function MoveEditor({ rule, patch }: { rule: MoveRule; patch: Patch }) {
               <TextInput value={rule.right} mono onChange={(right) => patch({ right })} placeholder={t('ph.right')} historyKey="move.right" testId="move-right" />
             </Field>
           </div>
-          <div className="field-row" style={{ marginBottom: 9 }}>
+          <div className="field-row stack-field">
             <Toggle on={rule.includeLeft} label={t('f.includeStart')} onChange={(includeLeft) => patch({ includeLeft })} />
             <Toggle on={rule.includeRight} label={t('f.includeEnd')} onChange={(includeRight) => patch({ includeRight })} />
           </div>

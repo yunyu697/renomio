@@ -43,15 +43,14 @@ function ResultPanel({ outcome, onClose }: { outcome: OpsOutcome; onClose: () =>
         <Icon name={outcome.failed.length ? 'alert' : 'check'} size={15} />
         <b>{outcome.applied.length}</b> {t('ops.success')} · <b>{outcome.skipped.length}</b> {t('ops.skipped')} ·
         <b> {outcome.failed.length}</b> {t('ops.failed')}
-        <span className="foot-note" style={{ marginLeft: 8 }}>
+        <span className="foot-note inline-gap">
           {t('ops.batchNote', { batch: outcome.batch.id })}
         </span>
         <button
-          className="mini"
+          className="mini inline-gap"
           type="button"
           data-testid="ops-undo"
           disabled={undoing}
-          style={{ marginLeft: 8 }}
           onClick={() => void undo()}
         >
           <Icon name="undo" size={12} />{undoing ? t('ops.undoing') : t('ops.undoThis')}
@@ -886,7 +885,7 @@ export function MoveBody({ onClose, targets, compact = false }: { onClose: () =>
 
   /** 模板里出现 `<#>` / `<<#>>` / `<IF:#…>` 才显示编号口径，避免常态多占两行。 */
   const counterFields = (
-    <div className="field-row" data-testid="ops-move-counter" style={{ marginBottom: 8 }}>
+    <div className="field-row stack-field" data-testid="ops-move-counter">
       <label className="field" style={{ flex: 1 }}>
         <span>{t('ops.moveCounterStart')}</span>
         <input
@@ -1003,7 +1002,7 @@ export function MoveBody({ onClose, targets, compact = false }: { onClose: () =>
                 ))}
               </div>
               {kind === 'date' && (
-                <div className="mini-radio" style={{ marginBottom: 8 }}>
+                <div className="mini-radio stack-field">
                   {granularities.map(([id, label]) => (
                     <span
                       key={id}
@@ -1017,7 +1016,7 @@ export function MoveBody({ onClose, targets, compact = false }: { onClose: () =>
                 </div>
               )}
               {kind === 'regex' && (
-                <div className="field-row" style={{ marginBottom: 8 }}>
+                <div className="field-row stack-field">
                   <label className="field" style={{ flex: 1 }}>
                     <span>{t('ops.regexLabel')}</span>
                     <input

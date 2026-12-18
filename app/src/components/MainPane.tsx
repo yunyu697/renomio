@@ -726,10 +726,11 @@ export function MainPane() {
       <div className="list-head">
         <div className="page-head list-title">
           <h1>{t('tabFull.rename')}</h1>
+          {/* 对象数 / 可执行数是一对数：窄窗只收掉「N 个对象」，可执行数必须一直可见——
+              它是用户判断能不能动手的唯一计数。 */}
           <span className="list-stats" data-testid="list-stats">
-            {t('status.objects', { count: preview.counts.total })}
-            <i>·</i>
-            {preview.counts.ready} {t('row.ready')}
+            <span className="ls-total">{t('status.objects', { count: preview.counts.total })}<i>·</i></span>
+            <span className="ls-ready">{preview.counts.ready} {t('row.ready')}</span>
           </span>
         </div>
         <div className="list-filters">

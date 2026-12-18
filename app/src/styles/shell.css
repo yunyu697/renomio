@@ -285,6 +285,8 @@ body {
   color: var(--ds-color-danger);
   font-size: var(--ds-font-size-12);
   margin-top: var(--ds-space-2);
+  /* 312px 卡宽里错误句必须整句读全：允许换行，长词也断 */
+  overflow-wrap: anywhere;
 }
 
 /* 说明块：整块浅底承载「这段是解释」，不用左边一条竖线（DPP §7.9 ED1/ED2） */
@@ -835,8 +837,15 @@ body {
   flex: 0 0 auto;
 }
 
+/* 说明块：.drawer-note 这个类在两种位置都出现过——① 设置分区里独占一行的说明（要上间距）；
+   ② 行内状态文字，例如「资源管理器右键菜单」那一行（不能有上间距，否则和按钮错行）。
+   所以基础类只给排版，间距只给「分区直接子元素」这一种位置。 */
 .drawer-note {
   font-size: var(--ds-font-size-12); color: var(--ds-color-text-2); line-height: var(--ds-leading-base);
+}
+
+.settings-section > .drawer-note {
+  margin-top: var(--ds-space-role-field);
 }
 
 /* 数据自检结果：错误红、警告黄、提示灰，一条一行，路径用等宽字体 */
@@ -1052,6 +1061,23 @@ body {
   --drawer-w: min(560px, 92vw);
   right: calc(var(--drawer-w) + var(--ds-space-6));
   width: min(420px, calc(100vw - var(--drawer-w) - 2 * var(--ds-space-6)));
+}
+
+/* 居中弹窗打开时的提示条：抬到窗口顶部单独一行，并且让弹窗整体下移这一行的高度，
+   两者永不重叠。这里不再靠 z-index 抢层级——盖住内容比看不见更糟（A-08）。 */
+.toast-host[data-over-modal="1"] {
+  top: var(--ds-space-4);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 32px));
+  transition: none;
+}
+
+html[data-toast-over-modal="1"] .modal-mask:not(.drawer-mask),
+html[data-toast-over-modal="1"] .modal-mask[data-drawer="history"] {
+  padding-top: calc(var(--ds-space-9) + var(--ds-space-4));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1354,15 +1380,17 @@ body {
   margin-left: auto; color: var(--ds-color-warn);
 }
 
+/* 保护项是一段「本来就该知道」的说明，不是操作结果：走中性说明块，
+   成功色只留给真正完成的状态（清完/恢复完），否则一句常态说明会被读成「已成功」。 */
 .exif-protect {
   display: flex;
   align-items: flex-start;
   gap: var(--ds-space-3);
   padding: var(--ds-space-3) var(--ds-space-4);
-  border: 1px solid color-mix(in srgb, var(--ds-color-success) 25%, transparent);
+  border: 1px solid var(--ds-color-line);
   border-radius: var(--ds-radius-role-card);
-  background: var(--ds-color-success-weak);
-  color: var(--ds-color-success);
+  background: var(--ds-color-surface-2);
+  color: var(--ds-color-text-2);
   font-size: var(--ds-font-size-12);
   line-height: var(--ds-leading-base);
 }

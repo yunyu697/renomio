@@ -340,7 +340,7 @@ html[data-ui="fluent"] .actionbar .btn {
 }
 
 @media (max-width: 1180px) {
-  html[data-ui="fluent"] .list-stats {
+  html[data-ui="fluent"] .list-stats .ls-total {
     display: none;
   }
 

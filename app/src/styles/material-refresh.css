@@ -464,7 +464,7 @@ html[data-ui="material"] .select:focus {
 }
 
 @media (max-width: 1180px) {
-  html[data-ui="material"] .list-stats {
+  html[data-ui="material"] .list-stats .ls-total {
     display: none;
   }
 
