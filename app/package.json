@@ -1,7 +1,7 @@
 {
   "name": "rename-studio",
   "private": true,
-  "version": "1.6.1",
+  "version": "1.6.2",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -53,6 +53,7 @@
     "test:columns": "node scripts/test-columns.mjs",
     "test:filter": "node scripts/test-filter.mjs",
     "test:map": "node scripts/test-map.mjs",
+    "test:csvmap": "node scripts/test-csvmap.mjs",
     "test:encoding": "node scripts/test-encoding.mjs",
     "test:script": "node scripts/test-script.mjs",
     "test:codepage": "node scripts/test-codepage.mjs",
@@ -61,6 +62,7 @@
     "test:i18n": "node scripts/test-i18n.mjs",
     "test:platform-ui": "node scripts/test-platform-ui.mjs",
     "test:bundle": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/check-bundle.ps1",
+    "test:cli": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test-cli.ps1",
     "foundation:build": "tsc -p packages/foundation/tsconfig.json",
     "test:encrypt": "node scripts/test-encrypt.mjs"
   },

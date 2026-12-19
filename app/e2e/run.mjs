@@ -6153,6 +6153,51 @@ async function main() {
       mapBad.errors >= 1 && mapBad.text.length > 0 && mapBad.newName === mapBefore.oldName,
       JSON.stringify({ mapBad, old: mapBefore.oldName }));
 
+    // ---- 对照表 CSV 导入：真喂 File → 解析 → 表格替换 / 表头跳过 / 无可用列不动表 ----
+    const importCsv = (text) => evaluate(`(() => {
+      const input = document.querySelector('[data-testid="map-import-input"]');
+      if (!input) throw new Error('找不到 CSV 导入输入框');
+      const dt = new DataTransfer();
+      dt.items.add(new File([${JSON.stringify(text)}], 'map.csv', { type: 'text/csv' }));
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      return input.files.length;
+    })()`);
+
+    const csvStem = mapBefore.stem;
+    await importCsv(`原名,新名\n${csvStem},CSVED\nOTHER,X\n`);
+    await sleep(800);
+    const csvState = await evaluate(`(() => {
+      const ta = document.querySelector('[data-testid="map-table"]');
+      const row = document.querySelector('.trow');
+      return {
+        table: ta ? ta.value : '',
+        result: document.querySelector('[data-testid="map-import-result"]')?.textContent?.trim() || '',
+        newName: row && row.querySelector('.new-name') ? row.querySelector('.new-name').textContent.trim() : '',
+        btn: document.querySelector('[data-testid="map-import"]')?.textContent?.trim() || '',
+      };
+    })()`);
+    check('UI', '对照表：CSV 两列导入替换表格、跳过表头行、列表按新映射即时改名',
+      csvState.table.split('\n').filter((l) => l.trim()).length === 2
+        && csvState.table.includes(`${csvStem}=CSVED`)
+        && csvState.table.includes('OTHER=X')
+        && !csvState.table.includes('原名')
+        && /2/.test(csvState.result)
+        && csvState.newName === `CSVED${mapBefore.ext}`
+        && csvState.btn.length > 0,
+      JSON.stringify(csvState));
+
+    const tableBeforeBad = csvState.table;
+    await importCsv('只有一列\n');
+    await sleep(700);
+    const csvBad = await evaluate(`(() => ({
+      table: document.querySelector('[data-testid="map-table"]')?.value || '',
+      result: document.querySelector('[data-testid="map-import-result"]')?.textContent?.trim() || '',
+    }))()`);
+    check('UI', '对照表：CSV 没有可用两列时不动现有表格，只给提示',
+      csvBad.table === tableBeforeBad && csvBad.result.length > 0,
+      JSON.stringify({ csvBad, tableBeforeBad }));
+
     await clearAllRules();
     await sleep(300);
 

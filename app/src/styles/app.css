@@ -4491,3 +4491,7 @@ body.marquee-active * {
 .inline-gap { margin-left: var(--ds-space-role-control); }  /* 同一行内相邻控件 */
 .push-right { margin-left: auto; }                          /* 撑到行尾（刷新/详情这类次动作） */
 .kv-gap { margin-top: var(--ds-space-3); }                  /* 键值块与上方控件之间 */
+
+/* ── 对照表导入按钮：规则卡里的一枚次动作，比主按钮矮一档、不抢视觉 ──
+   尺寸只从控件高度令牌取（sm=24），三皮肤共用；颜色由 .btn-ghost 给，不在这里另起一套。 */
+.map-import-btn { height: var(--ds-control-h-sm); padding: 0 var(--ds-space-5); }

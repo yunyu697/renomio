@@ -12,6 +12,7 @@
 | 设置弹窗结构与令牌 | [../app/design/settings-dialog-spec.md](../app/design/settings-dialog-spec.md) |
 | 签名与打包流程 | [签名与打包流程.md](签名与打包流程.md) |
 | 应用内更新真机记录 | [更新链路真机记录.md](更新链路真机记录.md) |
+| 命令行无头执行 | [CLI.md](CLI.md) |
 
 ## 版本说明
 

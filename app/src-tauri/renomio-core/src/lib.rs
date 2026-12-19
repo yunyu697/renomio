@@ -33,7 +33,7 @@ use std::path::{Path, PathBuf};
 use journal::{Batch, BatchStore, BatchSummary};
 use ops::{AttrInfo, AttrSpec, MoveItem, MoveSpec, OpTarget, OpsOutcome, TimeInfo, TimeSpec};
 use platform::{probe_case_sensitivity, Platform};
-use rename::{ApplyItem, ApplyOptions, ApplyOutcome, UndoOutcome};
+use rename::{ApplyItem, ApplyOptions, ApplyOutcome, PreflightReport, UndoOutcome};
 use scan::{ScanOptions, ScanResult};
 
 #[derive(Clone, Debug, serde::Serialize)]
@@ -135,6 +135,11 @@ impl Core {
         opts: &ApplyOptions,
     ) -> Result<ApplyOutcome, String> {
         rename::apply(&self.store, self.platform, items, opts)
+    }
+
+    /// 只读预检：按执行时的同一套规则判一遍，不写盘、不改名、不建批次日志。
+    pub fn preflight(&self, items: Vec<ApplyItem>, opts: &ApplyOptions) -> PreflightReport {
+        rename::preflight(self.platform, items, opts)
     }
 
     /// 带进度回调与取消检查的批量改名。

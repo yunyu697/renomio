@@ -172,6 +172,132 @@ fn backup_path(store: &BatchStore, batch_id: &str, index: usize, name: &str) -> 
     dir.join(format!("{index:04}-{safe_name}"))
 }
 
+/// 预检结果里单个条目的判定：`rename` 会执行、`skip` 本来就不用改、
+/// `conflict` 与 `invalid` 是脚本/用户需要先处理的阻断项。
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreflightItem {
+    pub id: String,
+    pub source: String,
+    /// 计划落点；源不可访问时为空
+    pub target: Option<String>,
+    /// rename | skip | conflict | invalid
+    pub action: String,
+    pub reason: Option<String>,
+}
+
+/// 预检报告。`blocked` 为真时调用方应拒绝执行（CLI 用它决定退出码）。
+///
+/// 与 `apply` 同口径地复用 `validate_component` / `path_length_issue` / 冲突策略判定，
+/// 但**不写盘、不改名、不建批次日志**——它只是把「执行会怎么判」提前说出来。
+/// `suffix` 策略下实际落点会加序号，这里按原名估算并写进 `reason`。
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreflightReport {
+    pub items: Vec<PreflightItem>,
+    pub rename: usize,
+    pub skip: usize,
+    pub conflict: usize,
+    pub invalid: usize,
+    pub blocked: bool,
+}
+
+/// 只读预检：把一批改名计划按执行时的同一套规则判一遍，不碰磁盘。
+pub fn preflight(platform: Platform, items: Vec<ApplyItem>, opts: &ApplyOptions) -> PreflightReport {
+    let policy = match opts.policy.as_str() {
+        "overwrite" | "skip" | "suffix" => opts.policy.clone(),
+        _ => "skip".to_string(),
+    };
+    let name_policy = NamePolicy::new(platform, opts.windows_safe);
+    let key_of = |path: &Path| -> String {
+        let raw = path.to_string_lossy().to_string();
+        if platform == Platform::Linux {
+            raw
+        } else {
+            raw.to_lowercase()
+        }
+    };
+
+    let mut items_out: Vec<PreflightItem> = Vec::new();
+    let mut claimed: HashSet<String> = HashSet::new();
+    let mut counts = (0usize, 0usize, 0usize, 0usize); // rename, skip, conflict, invalid
+
+    for item in items {
+        let source = PathBuf::from(&item.source);
+        let target = parent_of(&source).join(&item.target_name);
+        let verdict: (&str, Option<String>) = match fs::symlink_metadata(native_path(&source)) {
+            Err(err) => ("invalid", Some(format!("源文件不可访问：{err}"))),
+            Ok(meta) => {
+                if item.target_name.trim().is_empty() {
+                    ("invalid", Some("目标名称为空".into()))
+                } else {
+                    let mut issues = validate_component(&item.target_name, name_policy);
+                    if let Some(issue) = path_length_issue(&target, name_policy) {
+                        if issue.severity == "block" {
+                            issues.push(issue);
+                        }
+                    }
+                    match issues.into_iter().find(|i| i.severity == "block") {
+                        Some(issue) => ("invalid", Some(issue.message)),
+                        None => {
+                            let current = source
+                                .file_name()
+                                .map(|n| n.to_string_lossy().to_string())
+                                .unwrap_or_default();
+                            let readonly = opts.skip_readonly && is_readonly(&meta);
+                            if current == item.target_name {
+                                ("skip", Some("名称未变更".into()))
+                            } else if readonly {
+                                ("skip", Some("文件为只读，按设置跳过".into()))
+                            } else {
+                                let key = key_of(&target);
+                                if claimed.contains(&key) {
+                                    ("conflict", Some("批次内多个项目指向同一目标".into()))
+                                } else if exists_native(&target) {
+                                    match policy.as_str() {
+                                        "skip" => ("conflict", Some("目标已存在，按策略跳过".into())),
+                                        "suffix" => ("rename", Some("目标已存在，将自动加序号".into())),
+                                        _ => ("rename", Some("目标已存在，将先备份再覆盖".into())),
+                                    }
+                                } else {
+                                    ("rename", None)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        let (action, reason) = verdict;
+        if action == "rename" {
+            claimed.insert(key_of(&target));
+        }
+        match action {
+            "rename" => counts.0 += 1,
+            "skip" => counts.1 += 1,
+            "conflict" => counts.2 += 1,
+            _ => counts.3 += 1,
+        }
+        items_out.push(PreflightItem {
+            id: item.id,
+            source: item.source,
+            target: Some(target.to_string_lossy().to_string()),
+            action: action.to_string(),
+            reason,
+        });
+    }
+
+    PreflightReport {
+        items: items_out,
+        rename: counts.0,
+        skip: counts.1,
+        conflict: counts.2,
+        invalid: counts.3,
+        blocked: counts.2 + counts.3 > 0,
+    }
+}
+
 pub fn apply(
     store: &BatchStore,
     platform: Platform,

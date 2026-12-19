@@ -20,6 +20,7 @@ use renomio_core::{Core, EnvInfo};
 use tauri::window::Color;
 use tauri::{Emitter, Manager};
 
+pub mod cli;
 mod icons;
 mod migrate;
 mod shortcut;

@@ -11,6 +11,7 @@ import { applyCodepage, CODEPAGE_MODES, isCodepageMode, type CodepageMode } from
 import { applyFilenameEncrypt, isEncryptMode } from '../lib/encrypt';
 import { applyEncoding, ENCODING_MODES } from '../lib/encoding';
 import { mapErrorKey, parseMapTable } from '../lib/mapTable';
+import { csvMappingToTable, type CsvMapResult } from '../lib/csvMap';
 import { META_FIELD_GROUPS, metaFieldLabelKey } from '../lib/metaFields';
 import { runScript } from '../lib/script';
 import { SAMPLE_VARS, expandTemplate } from '../lib/vars';
@@ -839,6 +840,26 @@ function MapEditor({ rule, patch }: { rule: MapRule; patch: Patch }) {
   const { t } = useTranslation();
   const parsed = parseMapTable(rule.table, rule.caseSensitive);
   const shown = parsed.errors.slice(0, 3);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [imported, setImported] = useState<CsvMapResult | null>(null);
+
+  const takeFile = async (file: File | undefined) => {
+    if (!file) return;
+    const result = csvMappingToTable(await file.text());
+    setImported(result);
+    // 没有可用行时不动现有表格，避免「点了导入、表被清空」
+    if (result.rows > 0) patch({ table: result.table });
+  };
+
+  const importText = () => {
+    if (!imported) return '';
+    if (imported.rows === 0) return t('f.mapImportEmpty');
+    const parts = [t('f.mapImportDone', { n: imported.rows })];
+    if (imported.headerSkipped) parts.push(t('f.mapImportHeader'));
+    if (imported.errors.length > 0) parts.push(t('f.mapImportErrors', { n: imported.errors.length }));
+    return parts.join(' · ');
+  };
+
   return (
     <>
       <Field label={t('f.mapTable')}>
@@ -852,6 +873,31 @@ function MapEditor({ rule, patch }: { rule: MapRule; patch: Patch }) {
           onChange={(e) => patch({ table: e.target.value })}
         />
       </Field>
+      <div>
+        <button
+          type="button"
+          className="btn btn-ghost map-import-btn"
+          data-testid="map-import"
+          onClick={() => fileRef.current?.click()}
+        >
+          {t('f.mapImport')}
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
+          hidden
+          data-testid="map-import-input"
+          onChange={(e) => {
+            void takeFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+      </div>
+      <div className="hint-line" data-testid="map-import-hint">{t('f.mapImportHint')}</div>
+      {imported && (
+        <div className="hint-line" data-testid="map-import-result">{importText()}</div>
+      )}
       <div className="hint-line" data-testid="map-hint">{t('f.mapHint')}</div>
       <Toggle
         on={rule.caseSensitive}

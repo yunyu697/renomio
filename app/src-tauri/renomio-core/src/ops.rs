@@ -21,7 +21,7 @@ use serde_json::{json, Value};
 
 use crate::attrbackup::{AttrBackup, AttrBackupStore, AttrSnapshot, DEFAULT_KEEP};
 use crate::journal::{new_batch_id, now_ms, Batch, BatchCounts, BatchOp, BatchStore};
-use crate::platform::{is_readonly, native_path, Platform};
+use crate::platform::{is_readonly, native_path};
 use crate::rename::{AppliedChange, SkippedChange, SkippedField, UndoOutcome};
 
 #[derive(Clone, Debug, serde::Serialize)]
