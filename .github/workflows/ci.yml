@@ -394,7 +394,7 @@ jobs:
             libssl-dev \
             patchelf \
             xvfb openbox xdotool imagemagick \
-            fontconfig fonts-noto-cjk
+            fontconfig fonts-noto-cjk cmake nasm
           # AppImage 打包工具需要 FUSE；22.04 是 libfuse2，24.04 起改名 libfuse2t64
           sudo apt-get install -y --no-install-recommends libfuse2 \
             || sudo apt-get install -y --no-install-recommends libfuse2t64
@@ -403,6 +403,10 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
+          # 与 24.04 上的 backend / cross-os 分开存：target 缓存里带着 aws-lc-sys 的编译产物，
+          # 那是用 24.04 的头文件编的（引用 __isoc23_sscanf / __isoc23_strtol，glibc 2.38 才有），
+          # 在 22.04 上复用会在链接阶段直接 undefined symbol。
+          shared-key: renomio-jammy
           workspaces: |
             app/src-tauri -> target
             app/src-tauri/renomio-core -> target
