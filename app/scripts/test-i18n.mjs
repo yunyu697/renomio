@@ -131,5 +131,24 @@ for (const locale of locales) {
   check(`${locale} 的 {placeholder} 与 ${baseLocale} 一致`, mismatched.length === 0, mismatched.slice(0, 5).join(', '));
 }
 
+// 术语一致性：同一样东西只能有一种写法。机翻在这里最容易翻车——
+// ja 曾出现「中文の約物」（中文残留 + 印刷术语）与 フォルダ / フォルダー 混用，
+// es 曾用 subdirectorios 指代 carpeta 的子层级。都属人工校对范畴，靠断言钉住。
+const glossary = [
+  { locale: 'ja-JP', name: '统一写「フォルダー」', bad: /フォルダ(?!ー)/, hint: '改成 フォルダー' },
+  { locale: 'ja-JP', name: '不出现简体中文词「中文」', bad: /中文/, hint: '改成 中国語' },
+  { locale: 'es-ES', name: '目录只用 carpeta 系列', bad: /directorio/i, hint: '改成 carpeta / subcarpeta' },
+  { locale: 'es-ES', name: '不出现中文汉字', bad: /[\u4e00-\u9fff]/, hint: '残留中文' },
+];
+for (const rule of glossary) {
+  const dict = dicts.get(rule.locale);
+  if (!dict) continue;
+  const hits = [];
+  for (const [key, value] of dict) {
+    if (rule.bad.test(value)) hits.push(`${key}（${rule.hint}）`);
+  }
+  check(`${rule.locale} ${rule.name}`, hits.length === 0, hits.slice(0, 5).join(', '));
+}
+
 console.log(`\n文案五语种守卫：${pass} 通过 / ${fail} 失败`);
 if (fail > 0) process.exit(1);

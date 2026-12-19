@@ -156,6 +156,22 @@ try {
   $r = Invoke-Cli @('apply', '--plan', $reportPath, '--dry-run')
   Assert ($r.Code -eq 0) '名称未变更算 skip 不阻断' "实际 $($r.Code)"
   if ($null -ne $r.Json) { Assert ($r.Json.skip -eq 1) '同名 skip=1' "实际 $($r.Json.skip)" }
+
+  # 7. 仅大小写差异：执行时源会先挪到临时名、目标路径随即腾空，所以 dry-run 不能报阻断
+  # （曾在这里判成「目标已存在」→ dry-run exit 3，而真执行却成功，脚本会误判为不可执行）
+  $casePath = Join-Path $root 'case-only.json'
+  Write-Plan $casePath @{
+    dataDir = $d4
+    items = @(@{ id = '1'; source = "$fwd/keep.txt"; targetName = 'KEEP.TXT'; isDir = $false })
+    options = @{ policy = 'skip' }
+  }
+  $r = Invoke-Cli @('apply', '--plan', $casePath, '--dry-run')
+  Assert ($r.Code -eq 0) '仅改大小写 dry-run exit=0' "实际 $($r.Code)：$($r.Text)"
+  if ($null -ne $r.Json) { Assert ($r.Json.rename -eq 1) '仅改大小写 rename=1' "实际 $($r.Json.rename)" }
+  $r = Invoke-Cli @('apply', '--plan', $casePath)
+  Assert ($r.Code -eq 0) '仅改大小写 apply exit=0' "实际 $($r.Code)"
+  $actual = @(Get-ChildItem -LiteralPath $files -Name)
+  Assert ($actual -ccontains 'KEEP.TXT') '目录项大小写已改' ($actual -join ', ')
 }
 finally {
   if (Test-Path -LiteralPath $root) {

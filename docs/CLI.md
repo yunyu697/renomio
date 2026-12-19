@@ -70,6 +70,10 @@ renomio --help
 阻断项口径与界面一致：`skip` 策略下「目标已存在」记 `conflict` 并阻断；
 `suffix` / `overwrite` 记 `rename`，在 `reason` 里说明会怎么处理。
 
+**只改大小写不算冲突**：`A.txt → a.txt` 这类只有大小写差异的计划判为 `rename`——执行时源会先挪到
+临时名，目标路径随即腾空，`dry-run` 与真执行的结论因此一致。（1.6.3 前这里曾判成 `conflict`、
+`dry-run` 报 exit 3，而真执行却成功。）
+
 ## 示例（PowerShell）
 
 ```powershell
@@ -100,6 +104,6 @@ renomio undo --data-dir $dataDir --batch $out.batch
 
 ## 守卫
 
-`npm run test:cli`（`scripts/test-cli.ps1`，31 条）跑完整链路：dry-run 计数与「不动文件、不建批次」、
+`npm run test:cli`（`scripts/test-cli.ps1`，35 条）跑完整链路：dry-run 计数与「不动文件、不建批次」、
 真改名、真撤销、冲突 exit 3、非法名与缺失源 exit 3、`--report` 落盘可解析、`--help`、未知参数 exit 2、
-缺参 exit 2，以及「正斜杠路径」这条回归。前置是先 `cargo build`（脚本只检测产物，不代为构建）。
+缺参 exit 2、「正斜杠路径」与「仅改大小写不报阻断」两条回归。前置是先 `cargo build`（脚本只检测产物，不代为构建）。

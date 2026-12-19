@@ -1,7 +1,7 @@
 {
   "name": "rename-studio",
   "private": true,
-  "version": "1.6.2",
+  "version": "1.6.3",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -54,6 +54,8 @@
     "test:filter": "node scripts/test-filter.mjs",
     "test:map": "node scripts/test-map.mjs",
     "test:csvmap": "node scripts/test-csvmap.mjs",
+    "test:plans": "node scripts/test-plans-params.mjs",
+    "test:planrun": "node scripts/test-planrun.mjs",
     "test:encoding": "node scripts/test-encoding.mjs",
     "test:script": "node scripts/test-script.mjs",
     "test:codepage": "node scripts/test-codepage.mjs",

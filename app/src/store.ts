@@ -17,7 +17,10 @@ import { applyPatternFilter } from './lib/patternFilter';
 import { isPermissionRelated } from './lib/permission';
 import { computePreview, previewOptionsFrom } from './lib/preview';
 import { pruneOverrides } from './lib/overrides';import { parsePlan, planFilter, serializePlan } from './lib/plan';
-import { pushRecentDir, pushRecentPlan } from './lib/plans';
+import { planParamsPatch, pushRecentDir, pushRecentPlan } from './lib/plans';
+import {
+  applyOptionsFor, emptyResult, firstBlockedNote, summarizeRows, toApplyItems, type PlanDirResult,
+} from './lib/planRun';
 import { NO_SORT, type SortState } from './lib/order';
 import { detectLocale, setUiLocale, t as translate } from './i18n';
 import { conflictOf, DEFAULT_SHORTCUTS, normalizeBinding, type ShortcutId } from './lib/shortcuts';
@@ -202,6 +205,14 @@ interface AppState {
   planDialog: PlanDialogState | null;
   /** 方案库（已保存方案 + 最近 10 条）是否打开 */
   plansOpen: boolean;
+  /** 「一套方案跑多目录」的进行上下文；null 表示弹层关闭 */
+  planRun: { name: string; rules: Rule[]; params: string[] } | null;
+  /** 多目录批量的进度与逐目录结果 */
+  planRunBusy: boolean;
+  planRunPhase: 'idle' | 'scan' | 'apply' | 'done';
+  planRunCurrent: string;
+  planRunDone: number;
+  planRunResults: PlanDirResult[];
   snapshotOpen: boolean;
   snapshots: SnapshotSummaryDto[];
   snapshotBusy: boolean;
@@ -379,8 +390,14 @@ interface AppState {
   confirmPlanImport: () => void;
   openPlans: () => void;
   closePlans: () => void;
+  /** 打开「跑多目录」：把方案规则套进规则链，再由弹层逐目录扫描与执行 */
+  openPlanRun: (plan: { name: string; rules: Rule[]; params: string[] }) => void;
+  closePlanRun: () => void;
+  /** 逐目录扫描并（可选）执行当前规则链；不动当前文件列表 */
+  runPlanDirs: (dirs: string[], mode: 'scan' | 'apply') => Promise<void>;
   /** 从方案库一键载入：替换规则链并触发预览。 */
-  loadSavedPlan: (name: string, rules: Rule[]) => void;
+  /** 载入方案；params 是方案自带的 USER0–USER9 取值，非空槽会写进全局设置 */
+  loadSavedPlan: (name: string, rules: Rule[], params?: string[]) => void;
   /** 打开信息抽屉的「命令」页签 */
   openCommands: () => void;
   /** 命令「套用」：载入规则链与冲突策略，留在列表页继续检查。 */
@@ -676,6 +693,12 @@ export const useApp = create<AppState>((set, get) => ({
   metadata: { open: false, loading: false, path: '', name: '', info: null, error: null },
   planDialog: null,
   plansOpen: false,
+  planRun: null,
+  planRunBusy: false,
+  planRunPhase: 'idle',
+  planRunCurrent: '',
+  planRunDone: 0,
+  planRunResults: [],
   snapshotOpen: false,
   snapshots: [],
   snapshotBusy: false,
@@ -2185,17 +2208,113 @@ export const useApp = create<AppState>((set, get) => ({
 
   closePlans: () => set({ plansOpen: false }),
 
-  loadSavedPlan: (name, rules) => {
+  loadSavedPlan: (name, rules, params) => {
     const normalized = normalizeRules(rules);
     if (!normalized.length) {
       get().showToast('warn', translate('plans.empty'));
       return;
     }
     const replaced = get().rules.length;
+    // 方案参数：只写非空槽，空槽保持设置里的全局值不动
+    const patch = planParamsPatch(params);
+    const applied = Object.keys(patch).length;
+    if (applied) get().updateSettings(patch as Partial<AppSettings>);
     set({ rules: normalized, openRuleId: null, plansOpen: false });
-    void pushRecentPlan(name, normalized);
-    get().showToast('success', translate('plans.loaded', { name, count: normalized.length, replaced }));
-    logger.info('plans.loaded', '从方案库载入', { name, rules: normalized.length, replaced });
+    void pushRecentPlan(name, normalized, params);
+    get().showToast(
+      'success',
+      applied
+        ? translate('plans.loadedWithParams', { name, count: normalized.length, replaced, params: applied })
+        : translate('plans.loaded', { name, count: normalized.length, replaced }),
+    );
+    logger.info('plans.loaded', '从方案库载入', { name, rules: normalized.length, replaced, params: applied });
+  },
+
+  openPlanRun: (plan) => {
+    const normalized = normalizeRules(plan.rules);
+    if (!normalized.length) {
+      get().showToast('warn', translate('plans.empty'));
+      return;
+    }
+    // 参数先落进全局设置：后续逐目录预览与执行都读同一份取值
+    const patch = planParamsPatch(plan.params);
+    if (Object.keys(patch).length) get().updateSettings(patch as Partial<AppSettings>);
+    set({
+      rules: normalized,
+      openRuleId: null,
+      plansOpen: false,
+      planRun: { name: plan.name, rules: normalized, params: plan.params },
+    });
+  },
+
+  closePlanRun: () => set({
+    planRun: null, planRunBusy: false, planRunPhase: 'idle', planRunCurrent: '', planRunDone: 0, planRunResults: [],
+  }),
+
+  runPlanDirs: async (dirs, mode) => {
+    const s0 = get();
+    if (!dirs.length || s0.planRunBusy || s0.applying || s0.scanning) return;
+    const total = dirs.length;
+    const results: PlanDirResult[] = [];
+    set({ planRunBusy: true, planRunPhase: mode === 'scan' ? 'scan' : 'apply', planRunCurrent: dirs[0] ?? '', planRunDone: 0, planRunResults: [] });
+    try {
+      for (const dir of dirs) {
+        set({ planRunCurrent: dir });
+        const st = get();
+        let entries: Entry[] = [];
+        try {
+          const res = await scanPaths([dir], {
+            recursive: st.recursive,
+            includeFiles: true,
+            includeDirs: st.includeDirs,
+            includePatterns: splitPatterns(st.includePattern),
+            excludePatterns: splitPatterns(st.excludePattern),
+            includeHidden: st.includeHidden,
+          });
+          entries = res.entries.map((e: ScanEntryDto) => ({ ...e, selected: true }));
+        } catch (err) {
+          const stat = { total: 0, selected: 0, ready: 0, unchanged: 0, conflict: 0, blocked: 0 };
+          results.push({ ...emptyResult(dir, stat), error: err instanceof Error ? err.message : String(err) });
+          set({ planRunResults: [...results], planRunDone: results.length });
+          continue;
+        }
+        // 批量预览完全不读当前列表：本目录的条目与设置现算一份，避免污染主界面状态
+        const preview = computePreview(entries, st.rules, previewOptionsFrom({
+          env: st.env,
+          settings: st.settings,
+          diskExists: st.diskExists,
+          meta: st.metaFields,
+          sniff: st.sniffTypes,
+          facts: st.fileFacts,
+          nameOverrides: st.nameOverrides,
+          emptyNameFallbackDefault: translate('settings.emptyFallbackPlaceholder'),
+        }));
+        const stat = summarizeRows(preview.rows, st.settings.readonlySkip);
+        const item = emptyResult(dir, stat);
+        item.note = firstBlockedNote(preview.rows);
+        if (mode === 'apply' && stat.ready > 0) {
+          try {
+            const { applyPlan } = await import('./lib/bridge');
+            const outcome = await applyPlan(
+              toApplyItems(preview.rows),
+              applyOptionsFor(preview.rows, get().applyPolicy, st.settings.readonlySkip, st.settings.strictWindowsNames),
+            );
+            item.batch = outcome.batch.id;
+            item.applied = outcome.applied.length;
+            item.skipped = outcome.skipped.length;
+            item.failed = outcome.failed.length;
+          } catch (err) {
+            item.error = err instanceof Error ? err.message : String(err);
+          }
+        }
+        results.push(item);
+        set({ planRunResults: [...results], planRunDone: results.length });
+      }
+      if (mode === 'apply') await get().refreshBatches();
+      logger.info('planRun.done', '方案跑多目录', { dirs: total, mode, applied: results.reduce((n, r) => n + r.applied, 0) });
+    } finally {
+      set({ planRunBusy: false, planRunPhase: 'done', planRunCurrent: '', planRunResults: [...results], planRunDone: results.length });
+    }
   },
 
   openCommands: () => set({ drawer: 'info', infoTab: 'commands' }),

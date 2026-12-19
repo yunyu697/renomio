@@ -8818,6 +8818,92 @@ async function main() {
     await closeSettings();
     await sleep(220);
 
+    // ---- 方案跑多目录：保存方案 → 选目录 → 预演 → 结果表（不碰主列表） ----
+    await viewport(1440, 900, 1);
+    const listBeforeRun = await countOf('.trow');
+    // 批量流程不读主列表，只读被选目录的扫描结果：这里造 3 个文件放进 mock 磁盘
+    const diskSeed = await evaluate(`(() => {
+      const now = 1735689600000;
+      const dir = 'D:\\\\e2e\\\\旅行';
+      for (const n of ['alpha.jpg', 'beta.jpg', 'gamma.jpg']) {
+        window.__E2E__.files.push({ path: dir + '\\\\' + n, size: 1024, modified: now, readonly: false, hidden: false, creation: now });
+      }
+      return window.__E2E__.files.length;
+    })()`);
+    // 前面的用例会在规则链里留下空替换规则（整链会把每一行判成「查找内容为空」），
+    // 这个用例要的是干净起点：先清空规则链
+    if (await evaluate(`Boolean(document.querySelector('[data-testid="clear-rules"]'))`)) {
+      await click('[data-testid="clear-rules"]');
+      await waitFor(`document.querySelector('[data-testid="rules-clear-apply"]')`, '清空规则二次确认（跑多目录）');
+      await click('[data-testid="rules-clear-apply"]');
+      await sleep(260);
+    }
+    await click('[data-testid="add-rule"]');
+    await waitFor(`document.querySelector('[data-testid="rule-type-add"]')`, '规则菜单（跑多目录用例）', 6000);
+    await click('[data-testid="rule-type-add"]');
+    await sleep(280);
+    await click('[data-testid="nav-plan"]');
+    await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库（跑多目录用例）');
+    const planNameTyped = await evaluate(`(() => {
+      const input = document.querySelector('[data-testid="plans-name"]');
+      if (!input) return '';
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      setter.call(input, 'E2E 多目录');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return input.value;
+    })()`);
+    check('UI', '方案库能输入方案名（受控输入未被吞）', planNameTyped === 'E2E 多目录', planNameTyped);
+    await click('[data-testid="plans-save"]');
+    await waitFor(`document.querySelector('[data-testid="plans-run-dirs"]')`, '方案卡上的「跑多目录」入口', 4000);
+    await click('[data-testid="plans-run-dirs"]');
+    await waitFor(`document.querySelector('[data-testid="plan-run-dialog"]')`, '跑多目录弹层', 4000);
+    const runShell = await evaluate(`(() => {
+      const empty = (document.querySelector('[data-testid="plan-run-dirs"]')?.textContent || '').trim();
+      return {
+        plansClosed: !document.querySelector('[data-testid="plans-dialog"]'),
+        empty,
+        hasPick: Boolean(document.querySelector('[data-testid="plan-run-pick"]')),
+        applyDisabled: document.querySelector('[data-testid="plan-run-apply"]')?.disabled === true,
+      };
+    })()`);
+    check(
+      'UI',
+      '「跑多目录」独立成层：方案库收起、目录区给空态、没选目录前执行按钮禁用',
+      runShell.plansClosed && runShell.empty.length > 0 && runShell.hasPick && runShell.applyDisabled,
+      JSON.stringify(runShell),
+    );
+    await click('[data-testid="plan-run-pick"]');
+    await waitFor(`document.querySelectorAll('.plan-run-dir').length > 0`, '选目录后目录清单出现', 4000);
+    await click('[data-testid="plan-run-scan"]');
+    await waitFor(`document.querySelector('[data-testid="plan-run-results"]')`, '预演结果表', 15000);
+    const runScan = await evaluate(`(() => {
+      const rows = [...document.querySelectorAll('[data-testid="plan-run-row"]')];
+      return {
+        rows: rows.length,
+        cells: rows[0] ? [...rows[0].children].map((c) => c.textContent.trim()) : [],
+        scanned: rows[0] ? Number(rows[0].dataset.total || 0) : 0,
+        selected: rows[0] ? Number(rows[0].dataset.selected || 0) : 0,
+        unchanged: rows[0] ? Number(rows[0].dataset.unchanged || 0) : 0,
+        blocked: rows[0] ? Number(rows[0].dataset.blocked || 0) : 0,
+        note: rows[0] ? (rows[0].getAttribute('title') || '').trim() : '',
+        sum: (document.querySelector('[data-testid="plan-run-sum"]')?.textContent || '').trim(),
+        applyDisabled: document.querySelector('[data-testid="plan-run-apply"]')?.disabled === true,
+      };
+    })()`);
+    check(
+      'UI',
+      '预演：每个目录一行（目录 / 将改 / 跳过 / 失败 / 批次），并给出合计',
+      runScan.rows === 1 && runScan.cells.length === 5 && runScan.sum.length > 0,
+      JSON.stringify(runScan),
+    );
+    check('UI', '预演阶段批次列留空（还没写盘），有可改条目才放开执行', runScan.cells[4] === '—' && runScan.applyDisabled === false && Number(runScan.cells[1]) > 0, JSON.stringify(runScan));
+    check('UI', '预演读到的是被选目录的磁盘内容（造了 3 个文件后「将改」不为零）', diskSeed >= 3 && Number(runScan.cells[1]) >= 3, `${diskSeed} / ${JSON.stringify(runScan.cells)}`);
+    const listAfterScan = await countOf('.trow');
+    check('UI', '跑多目录不替换主列表（预演前后行数一致）', listAfterScan === listBeforeRun, `${listBeforeRun} → ${listAfterScan}`);
+    await shot('90-plan-run-dialog.png');
+    await click('[data-testid="plan-run-close"]');
+    await waitFor(`!document.querySelector('[data-testid="plan-run-dialog"]')`, '跑多目录弹层关闭');
+
     cdp.close();
   } finally {
     killTree(child.pid);

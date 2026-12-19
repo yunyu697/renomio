@@ -253,6 +253,11 @@ pub fn preflight(platform: Platform, items: Vec<ApplyItem>, opts: &ApplyOptions)
                                 let key = key_of(&target);
                                 if claimed.contains(&key) {
                                     ("conflict", Some("批次内多个项目指向同一目标".into()))
+                                } else if exists_native(&target) && key == key_of(&source) {
+                                    // 目标与源只差大小写：执行时源会先挪到临时名，该路径随即腾空，
+                                    // 阶段 B 的 `exists_native` 必然为假。这里按同一口径判为可执行，
+                                    // 否则 dry-run 会报阻断、真执行却成功。
+                                    ("rename", Some("仅大小写差异，源即目标".into()))
                                 } else if exists_native(&target) {
                                     match policy.as_str() {
                                         "skip" => ("conflict", Some("目标已存在，按策略跳过".into())),
@@ -1002,6 +1007,70 @@ mod tests {
             .skipped
             .iter()
             .any(|s| s.reason.contains("目标已存在")));
+    }
+
+    /// dry-run 与真执行必须同口径：仅改大小写时源会先挪到临时名，目标路径随即腾空，
+    /// 因此 preflight 不能把它算成「目标已存在」的阻断项。
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[test]
+    fn preflight_only_case_change_matches_apply() {
+        let sb = Sandbox::new("preflight-case");
+        let file = sb.file("Report.txt", "body");
+        let report = preflight(
+            Platform::current(),
+            vec![item("a", &file, "REPORT.TXT")],
+            &opts("skip"),
+        );
+        assert_eq!(report.rename, 1, "仅改大小写应判为可执行");
+        assert_eq!(report.conflict, 0);
+        assert!(!report.blocked, "dry-run 不应报阻断");
+        assert!(report.items[0]
+            .reason
+            .as_deref()
+            .unwrap_or_default()
+            .contains("大小写"));
+
+        // 同一份计划真执行也必须成功，否则 dry-run 的结论就是假话
+        let outcome = apply(
+            &sb.store(),
+            Platform::current(),
+            vec![item("a", &file, "REPORT.TXT")],
+            &opts("skip"),
+        )
+        .unwrap();
+        assert_eq!(outcome.applied.len(), 1);
+    }
+
+    /// 反向守住：目标确实是另一个文件时，preflight 仍报阻断（不能被上面的放松带偏）。
+    #[test]
+    fn preflight_keeps_real_conflict() {
+        let sb = Sandbox::new("preflight-conflict");
+        sb.file("A.txt", "existing");
+        let src = sb.file("b.txt", "source");
+        let report = preflight(
+            Platform::current(),
+            vec![item("a", &src, "A.txt")],
+            &opts("skip"),
+        );
+        assert_eq!(report.conflict, 1);
+        assert!(report.blocked);
+    }
+
+    /// 批次内两项指向同一目标（大小写折叠后相同）仍要拦，先到先占不该被改大小写放过。
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[test]
+    fn preflight_claims_target_ignore_case() {
+        let sb = Sandbox::new("preflight-claim");
+        let one = sb.file("one.txt", "1");
+        let two = sb.file("two.txt", "2");
+        let report = preflight(
+            Platform::current(),
+            vec![item("a", &one, "X.txt"), item("b", &two, "x.txt")],
+            &opts("skip"),
+        );
+        assert_eq!(report.items[0].action, "rename");
+        assert_eq!(report.items[1].action, "conflict", "同批同目标应拦下第二项");
+        assert!(report.blocked);
     }
 
     #[test]

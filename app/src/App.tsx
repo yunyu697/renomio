@@ -20,6 +20,7 @@ import { MetadataDialog } from './components/MetadataDialog';
 import { MetaEditDialog } from './components/MetaEditDialog';
 import { PlanDialog } from './components/PlanDialog';
 import { PlansDialog } from './components/PlansDialog';
+import { PlanRunDialog } from './components/PlanRunDialog';
 import { PathBar } from './components/PathBar';
 import { PreviewDialog } from './components/PreviewDialog';
 import { SnapshotDialog } from './components/SnapshotDialog';
@@ -49,7 +50,7 @@ export function App() {
   const rules = useApp((s) => s.rules);
   const modalOpen = useApp((s) => !!(
     s.previewOpen || s.metadata.open || s.metaEditor.open ||
-    s.planDialog || s.plansOpen || s.snapshotOpen ||
+    s.planDialog || s.plansOpen || s.planRun || s.snapshotOpen ||
     s.failureReport || s.drawer
   ));
 
@@ -424,6 +425,7 @@ export function App() {
       <MetaEditDialog />
       <PlanDialog />
       <PlansDialog />
+            <PlanRunDialog />
       <SnapshotDialog />
       <Drawer />
       <Toast />
