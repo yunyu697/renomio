@@ -8901,8 +8901,121 @@ async function main() {
     const listAfterScan = await countOf('.trow');
     check('UI', '跑多目录不替换主列表（预演前后行数一致）', listAfterScan === listBeforeRun, `${listBeforeRun} → ${listAfterScan}`);
     await shot('90-plan-run-dialog.png');
+    // 最小窗档：弹层必须整块落在 1100×640 的可视区内，且不把文档撑出横向滚动
+    await viewport(1100, 640, 1);
+    await sleep(300);
+    const runNarrow = await evaluate(`(() => {
+      const d = document.querySelector('[data-testid="plan-run-dialog"]');
+      if (!d) return null;
+      const r = d.getBoundingClientRect();
+      const body = d.querySelector('.plan-run-results') || d;
+      return {
+        l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom),
+        vw: innerWidth, vh: innerHeight,
+        innerScrollX: body.scrollWidth > body.clientWidth + 1,
+        docScrollW: document.documentElement.scrollWidth,
+        footVisible: Boolean(d.querySelector('[data-testid="plan-run-apply"]')),
+      };
+    })()`);
+    check(
+      'UI',
+      '窄窗 1100×640：跑多目录弹层完整落在可视区内、结果表不横向溢出、执行入口仍可见',
+      !!runNarrow && runNarrow.l >= 0 && runNarrow.t >= 0 && runNarrow.r <= runNarrow.vw
+        && runNarrow.b <= runNarrow.vh && !runNarrow.innerScrollX && runNarrow.docScrollW <= runNarrow.vw
+        && runNarrow.footVisible,
+      JSON.stringify(runNarrow),
+    );
+    await shot('90b-plan-run-narrow.png');
+    await viewport(1440, 900, 1);
+    await sleep(240);
     await click('[data-testid="plan-run-close"]');
     await waitFor(`!document.querySelector('[data-testid="plan-run-dialog"]')`, '跑多目录弹层关闭');
+
+    // ---- 方案参数：规则里引用 <USER1> → 方案卡出现「参数」入口 → 内联编辑器改值、保存、回读、套用 ----
+    if (await evaluate(`Boolean(document.querySelector('[data-testid="clear-rules"]'))`)) {
+      await click('[data-testid="clear-rules"]');
+      await waitFor(`document.querySelector('[data-testid="rules-clear-apply"]')`, '清空规则二次确认（方案参数）');
+      await click('[data-testid="rules-clear-apply"]');
+      await sleep(260);
+    }
+    await click('[data-testid="add-rule"]');
+    await waitFor(`document.querySelector('[data-testid="rule-type-replace"]')`, '规则菜单（方案参数）', 6000);
+    await click('[data-testid="rule-type-replace"]');
+    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 1`, '替换规则卡（方案参数）', 6000);
+    await setInput('.rule-detail .input', 'IMG_', 0);
+    await setInput('.rule-detail .input', '<USER1>', 1);
+    await sleep(220);
+    await click('[data-testid="nav-plan"]');
+    await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库（方案参数）');
+    await setInput('[data-testid="plans-name"]', 'E2E 参数');
+    await click('[data-testid="plans-save"]');
+    await waitFor(`document.querySelector('[data-testid="plans-params"]')`, '方案卡上的「参数」入口（规则引用了 USER1）', 4000);
+    await click('[data-testid="plans-params"]');
+    await waitFor(`document.querySelector('[data-testid="plans-params-editor"]')`, '参数内联编辑器', 4000);
+    const paramShell = await evaluate(`(() => {
+      const ed = document.querySelector('[data-testid="plans-params-editor"]');
+      if (!ed) return null;
+      const rows = [...ed.querySelectorAll('.plans-params-row')];
+      const input = ed.querySelector('[data-testid="plans-param-1"]');
+      const r = ed.getBoundingClientRect();
+      const item = document.querySelector('[data-testid="plans-item"]');
+      return {
+        rows: rows.length,
+        labels: rows.map((row) => (row.querySelector('.plans-params-label')?.textContent || '').trim()),
+        onlyReferencedSlot: rows.length === 1 && rows[0].querySelector('[data-testid="plans-param-0"]') === null,
+        hasInput: Boolean(input),
+        placeholder: input ? input.getAttribute('placeholder') : '',
+        insideItem: item ? item.contains(ed) : false,
+        editorW: Math.round(r.width),
+        itemW: item ? Math.round(item.getBoundingClientRect().width) : 0,
+        docScrollW: document.documentElement.scrollWidth,
+        vw: innerWidth,
+      };
+    })()`);
+    check(
+      'UI',
+      '方案参数编辑器：只给规则实际引用的槽（USER1）出行，行内带输入框与占位提示，不横向溢出',
+      !!paramShell && paramShell.rows === 1 && paramShell.labels[0] === 'USER1' && paramShell.onlyReferencedSlot
+        && paramShell.hasInput && paramShell.placeholder.length > 0
+        && paramShell.editorW <= paramShell.itemW + 1 && paramShell.docScrollW <= paramShell.vw,
+      JSON.stringify(paramShell),
+    );
+    await shot('91-plans-params.png');
+    await setInput('[data-testid="plans-param-1"]', '海边_');
+    await click('[data-testid="plans-params-save"]');
+    await waitFor(`!document.querySelector('[data-testid="plans-params-editor"]')`, '参数编辑器保存后收起', 4000);
+    await click('[data-testid="plans-params"]');
+    await waitFor(`document.querySelector('[data-testid="plans-param-1"]')`, '重新打开参数编辑器', 4000);
+    const paramPersist = await evaluate(`(() => {
+      const input = document.querySelector('[data-testid="plans-param-1"]');
+      return { value: input ? input.value : null };
+    })()`);
+    check('UI', '方案参数保存后回读一致（重新打开仍是刚才的值）', paramPersist.value === '海边_', JSON.stringify(paramPersist));
+    await click('[data-testid="plans-params-cancel"]');
+    await waitFor(`!document.querySelector('[data-testid="plans-params-editor"]')`, '参数编辑器取消后收起', 4000);
+
+    // 套用该方案：规则文本保持 <USER1> 模板，取值落到设置的 USER1 槽
+    await click('[data-testid="plans-load"]');
+    if (await evaluate(`Boolean(document.querySelector('[data-testid="plans-load-apply"]'))`)) {
+      await click('[data-testid="plans-load-apply"]');
+    }
+    await sleep(420);
+    const appliedTemplate = await evaluate(`(() => {
+      const inputs = [...document.querySelectorAll('.rule-detail .input')];
+      return { replace: inputs[1] ? inputs[1].value : '' };
+    })()`);
+    check('UI', '套用带参数的方案：规则里保留 <USER1> 模板（不把值焊死进规则）', appliedTemplate.replace === '<USER1>', JSON.stringify(appliedTemplate));
+    await openSettings();
+    await click('[data-testid="settings-nav-vars"]');
+    await waitFor(`document.querySelector('[data-testid="input-user-var-1"]')`, '设置变量页 USER1', 4000);
+    const varSlot = await evaluate(`(() => {
+      const input = document.querySelector('[data-testid="input-user-var-1"]');
+      return { value: input ? input.value : null };
+    })()`);
+    check('UI', '套用带参数的方案：USER1 的取值写进设置（设置 › 变量页可见）', varSlot.value === '海边_', JSON.stringify(varSlot));
+    await shot('92-settings-var-slot.png');
+    await closeSettings();
+    await sleep(220);
 
     cdp.close();
   } finally {

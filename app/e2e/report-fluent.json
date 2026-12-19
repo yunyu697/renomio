@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T21:43:08.591Z",
-  "generatedAtLocal": "2026-12-20 05:43（UTC+08:00）",
+  "generatedAt": "2026-12-19T23:10:08.075Z",
+  "generatedAtLocal": "2026-12-20 07:10（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
-  "passed": 574,
+  "passed": 579,
   "failed": 0,
   "results": [
     {
@@ -413,13 +413,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
       "ok": true,
-      "detail": "2026-12-20 05:39 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 skip该批次已经撤销已撤销"
+      "detail": "2026-12-20 07:06 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 skip该批次已经撤销已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句原因",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 skip\",\"chip\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-20 05:39 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 skip该批次已经撤销已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 skip\",\"chip\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-20 07:06 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 skip该批次已经撤销已撤销\"}"
     },
     {
       "layer": "UI",
@@ -959,7 +959,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851087,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.89202,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1019,7 +1019,7 @@
       "layer": "UI",
       "name": "1100 添加规则菜单比浮层宽：指针停在面板矩形之外、菜单之内 → 母面板与菜单都保持显示（修复前会被判失焦一起收走）",
       "ok": true,
-      "detail": "{\"menuGeom\":{\"x\":720,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
+      "detail": "{\"menuGeom\":{\"x\":683,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
     },
     {
       "layer": "UI",
@@ -1049,7 +1049,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 4 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":4,\"last\":{\"t\":176,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":13,\"pe\":\"none\"},\"frames\":12}"
+      "detail": "{\"midFrames\":4,\"last\":{\"t\":164,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":14,\"pe\":\"none\"},\"frames\":11}"
     },
     {
       "layer": "UI",
@@ -2225,7 +2225,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmxuxz4yq6\",\"jumpState\":{\"openId\":\"rmxuxz4yq6\",\"detail\":1,\"focused\":\"rmxuxz4yq6\"}}"
+      "detail": "{\"firstRuleId\":\"rmxv130626\",\"jumpState\":{\"openId\":\"rmxv130626\",\"detail\":1,\"focused\":\"rmxv130626\"}}"
     },
     {
       "layer": "UI",
@@ -2747,7 +2747,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/20, 05:42 AM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/20, 07:09 AM\"}"
     },
     {
       "layer": "UI",
@@ -2825,7 +2825,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797716533993.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797721753218.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3065,7 +3065,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/20 05:42:263 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/20 07:09:253 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3149,7 +3149,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-20 05:42 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 skip · 撤销撤销"
+      "detail": "2026-12-20 07:09 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 skip · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -3450,6 +3450,36 @@
       "name": "跑多目录不替换主列表（预演前后行数一致）",
       "ok": true,
       "detail": "0 → 0"
+    },
+    {
+      "layer": "UI",
+      "name": "窄窗 1100×640：跑多目录弹层完整落在可视区内、结果表不横向溢出、执行入口仍可见",
+      "ok": true,
+      "detail": "{\"l\":170,\"t\":149,\"r\":930,\"b\":515,\"vw\":1100,\"vh\":640,\"innerScrollX\":false,\"docScrollW\":1100,\"footVisible\":true}"
+    },
+    {
+      "layer": "UI",
+      "name": "方案参数编辑器：只给规则实际引用的槽（USER1）出行，行内带输入框与占位提示，不横向溢出",
+      "ok": true,
+      "detail": "{\"rows\":1,\"labels\":[\"USER1\"],\"onlyReferencedSlot\":true,\"hasInput\":true,\"placeholder\":\"未设置\",\"insideItem\":false,\"editorW\":544,\"itemW\":544,\"docScrollW\":1440,\"vw\":1440}"
+    },
+    {
+      "layer": "UI",
+      "name": "方案参数保存后回读一致（重新打开仍是刚才的值）",
+      "ok": true,
+      "detail": "{\"value\":\"海边_\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "套用带参数的方案：规则里保留 <USER1> 模板（不把值焊死进规则）",
+      "ok": true,
+      "detail": "{\"replace\":\"<USER1>\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "套用带参数的方案：USER1 的取值写进设置（设置 › 变量页可见）",
+      "ok": true,
+      "detail": "{\"value\":\"海边_\"}"
     }
   ],
   "screenshots": [
@@ -3534,6 +3564,9 @@
     "30-settings-dialog-hig.png",
     "30-snapshot-undo.png",
     "90-plan-run-dialog.png",
+    "90b-plan-run-narrow.png",
+    "91-plans-params.png",
+    "92-settings-var-slot.png",
     "drag-line-fluent.png",
     "drag-line-hig.png",
     "drag-line-material.png",
