@@ -37,11 +37,12 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.6.3_x64-setup.exe` | 待补 | 待补 |
-| Windows | `Renomio_1.6.3_x64_en-US.msi` | 待补 | 待补 |
-| macOS (arm64) | `Renomio_1.6.3_aarch64.dmg` | 待补 | 待补 |
-| macOS (arm64) | `Renomio_1.6.3_aarch64.app.tar.gz` | 待补 | 待补 |
-| Linux | `Renomio_1.6.3_amd64.AppImage` | 待补 | 待补 |
-| Linux | `Renomio_1.6.3_amd64.deb` | 待补 | 待补 |
+| Windows | `Renomio_1.6.3_x64-setup.exe` | 3,439,991 | `C837CB1A10B76334…A24CD25` |
+| Windows | `Renomio_1.6.3_x64_en-US.msi` | 4,333,568 | `FB0CA5A8B3F5481D…A3B93A6` |
+| macOS (arm64) | `Renomio_1.6.3_aarch64.dmg` | 4,624,080 | `FB00B69BCC479323…C93C4D7D` |
+| macOS (arm64) | `Renomio_1.6.3_aarch64.app.tar.gz` | 4,176,048 | `4081DAF9E06B24D3…D5A4E52` |
+| macOS (arm64) | `Renomio_1.6.3_arm64.app.zip` | 4,048,888 | `C2183F91BDAB75E2…E2470D33` |
+| Linux | `Renomio_1.6.3_amd64.AppImage` | 82,807,288 | `455DED372B3B591E…A9B1D7CF` |
+| Linux | `Renomio_1.6.3_amd64.deb` | 4,433,218 | `1893F0E0D41800F8…F925893F` |
 
-更新签名 keyid `a1d8edb60bbc50fd`；滚动更新清单在 `updates` release 的 `latest.json`。
+更新签名 keyid `a1d8edb60bbc50fd`，六个 `.sig` 离线验签 6/6 通过；macOS 归档改名后用 `--app-version 1.6.3` 重签，trusted comment 的文件名与版本已对齐。滚动更新清单在 `updates` release 的 `latest.json`（2,299 字节）。
