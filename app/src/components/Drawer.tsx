@@ -201,6 +201,10 @@ function HistoryPanel() {
   };
   const undoableCount = batches.filter((b) => b.undoable).length;
 
+  /* 策略要写成人话：原样吐 `skip` 等于把内部枚举漏到界面上（A-23） */
+  const policyText = (p: string) =>
+    p === 'skip' || p === 'suffix' || p === 'overwrite' ? t(`policy.${p}`) : p;
+
   // 批次历史改为按需加载：只在打开面板时读磁盘，避免启动首屏等待
   useEffect(() => {
     void refreshBatches();
@@ -251,8 +255,8 @@ function HistoryPanel() {
                       撤销态 / 部分撤销 / 不可撤销不再在这里复述一遍。 */}
                   <div className="when" data-testid="history-state">
                     {canUndo
-                      ? t('history.meta', { policy: batch.policy, undoable: t('history.undo') })
-                      : t('history.policyOnly', { policy: batch.policy })}
+                      ? t('history.meta', { policy: policyText(batch.policy), undoable: t('history.undo') })
+                      : t('history.policyOnly', { policy: policyText(batch.policy) })}
                   </div>
                   {!canUndo && batch.undoReason && (
                     <div className="undo-reason" data-testid="undo-reason">

@@ -501,7 +501,14 @@ body {
 }
 
 .mini-status {
-  font-size: var(--ds-font-size-12); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* 原因文案（「目标位置已存在同名文件」）比状态词长得多：列窄时折两行，不把原因截成「已存…」（A-20） */
+  font-size: var(--ds-font-size-12);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  line-height: var(--ds-leading-tight);
 }
 
 .mini-empty {
@@ -1075,9 +1082,39 @@ body {
   transition: none;
 }
 
+/* 居中模态让位一行：给顶部提示条腾位置。
+   设置窗不在此列——它固定 980×600 居中，可用区上下本就有余量，顶栏提示条不会与它相交；
+   给它套 padding-top 只会把整窗推下 20px，破掉「设置整窗居中」（A-19 修正）。 */
 html[data-toast-over-modal="1"] .modal-mask:not(.drawer-mask),
 html[data-toast-over-modal="1"] .modal-mask[data-drawer="history"] {
   padding-top: calc(var(--ds-space-9) + var(--ds-space-4));
+}
+
+/* 窄窗（项目最小宽 1100）：提示条在右下角会盖住列表右侧两列（A-27）。
+   不抢层级、也不搬到顶部去挡工具栏，只把宽度收紧并限两行，减少被盖住的行走与列宽。 */
+@media (max-width: 1180px) {
+  .toast-host:not([data-over-modal="1"]) {
+    width: min(320px, calc(100vw - 2 * var(--ds-space-4)));
+    bottom: 76px;
+  }
+  .toast-host .toast .body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+/* 设置窗打开时：提示条改到窗口底部居中的窄条，落在设置窗下沿之外。
+   设置窗固定 980×600 居中，顶部整条是标题栏拖动区——提示条放顶部会挡住拖动；
+   放右下会压住窗内语言/配色两栏（A-19）。底部这条既不动窗，也不进窗。 */
+.toast-host[data-over-modal="1"][data-over-settings="1"] {
+  top: auto;
+  bottom: var(--ds-space-4);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(360px, calc(100vw - 2 * var(--ds-space-4)));
 }
 
 @media (prefers-reduced-motion: reduce) {

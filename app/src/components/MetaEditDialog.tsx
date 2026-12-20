@@ -675,8 +675,9 @@ export function MetaEditDialog() {
             {isDemo && <span className="readonly-chip"><Icon name="lock" size={11} />{t('title.demoChip')}</span>}
           </h4>
           <p>
+            {/* 副标题要说「这次动什么」：`2 × 编辑文件属性` 只是把标题乘了个数（A-26） */}
             {editor.paths.length > 1
-              ? `${editor.paths.length} × ${t('meta.editTitle')}`
+              ? t('meta.editBatchSub', { count: editor.paths.length })
               : `${baseName(editor.paths[0] ?? '')} · ${editor.paths[0] ?? ''}`}
           </p>
         </div>

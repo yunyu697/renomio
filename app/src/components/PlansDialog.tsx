@@ -192,7 +192,7 @@ export function PlansDialog() {
                   <span className="plans-item-meta">{t('plans.ruleCount', { count: plan.rules.length })}</span>
                   {planUserSlots(plan.rules).length > 0 && (
                     <button
-                      className="mini"
+                      className={`mini${paramEdit?.id === plan.id ? ' on' : ''}`}
                       type="button"
                       data-testid="plans-params"
                       aria-expanded={paramEdit?.id === plan.id}

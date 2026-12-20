@@ -125,7 +125,9 @@ impl Batch {
 /// 只检查已执行条目当前是否仍在「执行后的位置」，以及覆盖备份是否还在。
 pub fn undo_status(batch: &Batch) -> (bool, Option<String>) {
     if batch.state == "undone" {
-        return (false, Some("该批次已经撤销".into()));
+        // 徽章已经写「已撤销」，这里再复述一遍等于同一句话说两次（A-24）：
+        // 这句话该回答「为什么点不动」，所以写后果与出口。
+        return (false, Some("名字已回到执行前，这一批没有可再撤销的内容".into()));
     }
     if batch.state == "undo-partial" {
         return (false, Some("上次撤销部分失败，请先检查残留文件".into()));

@@ -25,7 +25,6 @@ export function PlanRunDialog() {
   const results = useApp((s) => s.planRunResults);
   const close = useApp((s) => s.closePlanRun);
   const run = useApp((s) => s.runPlanDirs);
-  const showToast = useApp((s) => s.showToast);
 
   const [dirs, setDirs] = useState<string[]>([]);
 
@@ -38,8 +37,15 @@ export function PlanRunDialog() {
   const pick = async () => {
     const picked = await pickFolders();
     if (!picked.length) return;
-    setDirs(picked);
+    // 再次「选择文件夹…」是追加而非替换：多选窗只管这一次挑的几个，
+    // 之前挑过的目录不该因为再挑一次就被顶掉（去重，保持先来后到）
+    setDirs((prev) => [...prev, ...picked.filter((dir) => !prev.includes(dir))]);
   };
+
+  const removeDir = (dir: string) => setDirs((prev) => prev.filter((item) => item !== dir));
+
+  /** 只显示末级名时，两个同名文件夹（D:\a\旅行 与 E:\b\旅行）在界面上完全一样，所以带一行父目录 */
+  const parentOf = (path: string) => path.replace(/[\\/][^\\/]+[\\/]?$/, '') || path;
 
   const scanned = phase === 'done' && results.length > 0;
   const total = totalOf(results);
@@ -71,7 +77,19 @@ export function PlanRunDialog() {
             {dirs.map((dir) => (
               <div className="plan-run-dir" key={dir} title={dir}>
                 <Icon name="folder" size={12} />
-                <span>{baseName(dir) || dir}</span>
+                <span className="plan-run-dir-name">{baseName(dir) || dir}</span>
+                <span className="plan-run-dir-parent">{parentOf(dir)}</span>
+                <button
+                  className="plan-run-dir-x"
+                  type="button"
+                  data-testid="plan-run-dir-remove"
+                  aria-label={t('planRun.removeDir', { name: baseName(dir) || dir })}
+                  title={t('planRun.removeDir', { name: baseName(dir) || dir })}
+                  onClick={() => removeDir(dir)}
+                  disabled={busy}
+                >
+                  <Icon name="x" size={11} />
+                </button>
               </div>
             ))}
           </div>
@@ -159,14 +177,21 @@ export function PlanRunDialog() {
               )}
             </div>
           )}
-
-          <p className="foot-note plan-run-note">{t('planRun.note')}</p>
         </div>
 
         <div className="dialog-foot">
-          <button className="btn btn-ghost" type="button" data-testid="plan-run-close" onClick={() => (busy ? showToast('info', t('planRun.wait')) : close())}>
-            {t('planRun.close')}
-          </button>
+          <div className="foot-note">{t('planRun.note')}</div>
+          <div className="right">
+            <button
+              className="btn btn-ghost"
+              type="button"
+              data-testid="plan-run-close"
+              onClick={close}
+              disabled={busy}
+            >
+              {busy ? t('planRun.busyClose') : t('planRun.close')}
+            </button>
+          </div>
         </div>
       </div>
     </div>

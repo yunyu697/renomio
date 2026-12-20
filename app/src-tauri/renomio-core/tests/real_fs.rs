@@ -136,7 +136,7 @@ fn batch_undo_status_after_undo_is_final() {
         .undo_reason
         .as_deref()
         .unwrap_or("")
-        .contains("已经撤销"));
+        .contains("执行前"));
 }
 
 #[test]

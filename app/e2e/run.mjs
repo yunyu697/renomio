@@ -1298,20 +1298,24 @@ async function main() {
     })()`);
     check(
       'UI',
-      '历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略',
+      '历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）',
       historyUndone.text.includes('成功') &&
         historyUndone.text.includes('失败') &&
         historyUndone.text.includes('策略') &&
-        historyUndone.text.includes('更名'),
+        historyUndone.text.includes('更名') &&
+        historyUndone.state.includes('跳过冲突行') &&
+        !/skip|suffix|overwrite/.test(historyUndone.state),
       historyUndone.text.slice(0, 90),
     );
     check(
       'UI',
-      '历史面板：撤销态只在徽章上说一次「已撤销」，另有一句原因',
+      '历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）',
       historyUndone.undoable === '0' &&
         historyUndone.chip.includes('已撤销') &&
         !historyUndone.state.includes('已撤销') &&
-        historyUndone.reason.includes('已经撤销') &&
+        historyUndone.reason.length > 0 &&
+        !historyUndone.reason.includes('已撤销') &&
+        historyUndone.reason.includes('执行前') &&
         (historyUndone.text.match(/已撤销/g) || []).length === 1,
       JSON.stringify(historyUndone).slice(0, 160),
     );
@@ -1355,11 +1359,11 @@ async function main() {
     })()`);
     check(
       'UI',
-      '历史面板：面板撤销后徽章变「已撤销」，行内不再重复一遍状态',
+      '历史面板：面板撤销后徽章变「已撤销」，行内不再重复一遍状态（原因说后果，A-24）',
       historyAfterUndo.undoable === '0' &&
         historyAfterUndo.chip.includes('已撤销') &&
         !historyAfterUndo.state.includes('已撤销') &&
-        historyAfterUndo.reason.includes('已经撤销'),
+        historyAfterUndo.reason.includes('执行前'),
       JSON.stringify(historyAfterUndo),
     );
     await shot('06c-history-after-undo.png');
@@ -6999,6 +7003,33 @@ async function main() {
         && ['skip', 'suffix', 'overwrite'].includes(cmdItem.policy) && cmdItem.meta.includes('1'),
       JSON.stringify(cmdItem),
     );
+    /* A-22：命令行原来是「名称 + meta + 三颗按钮」挤一行，名称被截断、meta 被挤断行；
+       改成名称与 meta 竖排占一栏，meta 单行完整、且单数规则说「1 条规则」。 */
+    const cmdLayout = await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="commands-item"]');
+      if (!el) return null;
+      const main = el.querySelector('.plans-item-main');
+      const name = el.querySelector('.plans-item-name');
+      const meta = el.querySelector('[data-testid="commands-meta"]');
+      const nr = name?.getBoundingClientRect();
+      const mr = meta?.getBoundingClientRect();
+      return {
+        hasMain: Boolean(main),
+        nameClamped: name ? name.scrollWidth > name.clientWidth + 1 : null,
+        metaLines: mr && meta ? Math.round(mr.height / parseFloat(getComputedStyle(meta).lineHeight || '16')) : 0,
+        stacked: Boolean(nr && mr && mr.top >= nr.bottom - 1),
+        metaText: meta?.textContent?.trim() || '',
+        metaTitle: meta?.getAttribute('title') || '',
+      };
+    })()`);
+    check(
+      'UI',
+      '命令行：名称与 meta 竖排、名称不截断、meta 一行放完且与悬停全文一致（A-22）',
+      Boolean(cmdLayout) && cmdLayout.hasMain === true && cmdLayout.nameClamped === false
+        && cmdLayout.metaLines === 1 && cmdLayout.stacked === true
+        && cmdLayout.metaText.length > 0 && cmdLayout.metaText === cmdLayout.metaTitle,
+      JSON.stringify(cmdLayout),
+    );
     await shot('22-commands-pane.png');
 
     // 持久化：重载后命令仍在（localStorage）
@@ -7435,6 +7466,17 @@ async function main() {
       batchSupport.level === 'partial' && batchSupport.badge === '1/2' && batchSupport.enabled && batchSupport.hint.length > 10,
       JSON.stringify(batchSupport),
     );
+    /* A-26：批量弹层的副标题要说清「动什么」，不能是把标题乘个文件数（原来写「2 × 编辑文件属性」）。 */
+    const batchSub = await evaluate(`(() => {
+      const p = document.querySelector('[data-testid="meta-edit-dialog"] .dialog-head p');
+      return { text: (p?.textContent || '').trim() };
+    })()`);
+    check(
+      'UI',
+      '批量属性弹层副标题给出「几个文件 + 一次写入」的信息，不是标题乘数字（A-26）',
+      batchSub.text.includes('2') && batchSub.text.length > 10 && !batchSub.text.includes('×'),
+      JSON.stringify(batchSub),
+    );
     check(
       'UI',
       `支持度徽标几何对齐 meta-batch.tokens.json（${TARGET_UI || 'hig'}：高 ${META_BATCH_SKIN.supportHeight} / 圆角 ${META_BATCH_SKIN.supportRadius === 999 ? '999（已满圆）' : META_BATCH_SKIN.supportRadius} / 字号 ${META_BATCH_SKIN.supportFontSize}）`,
@@ -7624,6 +7666,36 @@ async function main() {
     );
     const exportEnabledAgain = await evaluate(`document.querySelector('[data-testid="settings-export"]')?.disabled === false`);
     check('UI', '导出失败后按钮恢复可用（不卡在忙状态）', exportEnabledAgain === true, String(exportEnabledAgain));
+    /* A-19：设置打开时提示条既不许压窗内（原来右下角压住配色卡与语言项），
+       也不许被推到顶部去挡标题栏拖动区——它只在设置窗下沿之外。 */
+    const settingsToast = await evaluate(`(() => {
+      const host = document.querySelector('.toast-host');
+      const pill = document.querySelector('[data-testid="toast"]');
+      const dlg = document.querySelector('[data-testid="settings-dialog"]');
+      if (!host || !pill || !dlg) return null;
+      const p = pill.getBoundingClientRect();
+      const d = dlg.getBoundingClientRect();
+      const tb = document.querySelector('.titlebar');
+      return {
+        overModal: host.getAttribute('data-over-modal'),
+        overSettings: host.getAttribute('data-over-settings'),
+        pillTop: p.top, pillBottom: p.bottom, pillLeft: p.left, pillRight: p.right,
+        dlgTop: d.top, dlgBottom: d.bottom, dlgLeft: d.left, dlgRight: d.right,
+        titlebarH: tb ? tb.getBoundingClientRect().height : 0,
+      };
+    })()`);
+    const toastClearOfSettings = Boolean(settingsToast)
+      && (settingsToast.pillBottom <= settingsToast.dlgTop + 0.5
+        || settingsToast.pillTop >= settingsToast.dlgBottom - 0.5
+        || settingsToast.pillRight <= settingsToast.dlgLeft + 0.5
+        || settingsToast.pillLeft >= settingsToast.dlgRight - 0.5);
+    check(
+      'UI',
+      '设置打开时提示条不与设置窗相交，也不进标题栏（A-19）',
+      settingsToast?.overSettings === '1' && toastClearOfSettings && settingsToast.pillTop >= settingsToast.titlebarH - 0.5,
+      JSON.stringify(settingsToast),
+    );
+    await shot('93-settings-toast.png');
     await click('[data-testid="toast"]');
     await sleep(150);
     const importReady = await evaluate(`document.querySelector('[data-testid="settings-import"]')?.disabled === false`);
@@ -8874,6 +8946,58 @@ async function main() {
     );
     await click('[data-testid="plan-run-pick"]');
     await waitFor(`document.querySelectorAll('.plan-run-dir').length > 0`, '选目录后目录清单出现', 4000);
+    /* A-17：目录清单必须能减。修前这行是只读展示件，选错一个目录只能关窗重来。 */
+    const dirRow = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="plan-run-dir-remove"]');
+      const row = document.querySelector('.plan-run-dir');
+      return {
+        hasBtn: Boolean(btn),
+        label: btn ? (btn.getAttribute('aria-label') || '').trim() : '',
+        name: row ? (row.querySelector('.plan-run-dir-name')?.textContent || '').trim() : '',
+        parent: row ? (row.querySelector('.plan-run-dir-parent')?.textContent || '').trim() : '',
+        count: document.querySelectorAll('.plan-run-dir').length,
+      };
+    })()`);
+    check(
+      'UI',
+      '目录行带逐条移除按钮（aria-label 指名到目录），且名字与上级目录分两段显示',
+      dirRow.hasBtn && dirRow.label.length > 0 && dirRow.name.length > 0 && dirRow.parent.length > 0,
+      JSON.stringify(dirRow),
+    );
+    await click('[data-testid="plan-run-dir-remove"]');
+    await sleep(200);
+    const dirRemoved = await evaluate(`(() => ({
+      count: document.querySelectorAll('.plan-run-dir').length,
+      empty: (document.querySelector('[data-testid="plan-run-dirs"]')?.textContent || '').trim(),
+      applyDisabled: document.querySelector('[data-testid="plan-run-apply"]')?.disabled === true,
+    }))()`);
+    check(
+      'UI',
+      '移除最后一条目录后回到空态、执行按钮重新禁用（不是「按钮还在但没东西可跑」）',
+      dirRemoved.count === 0 && dirRemoved.empty.length > 0 && dirRemoved.applyDisabled,
+      JSON.stringify(dirRemoved),
+    );
+    // A-21：禁用的主按钮不许还是「淡一点的实心主色块」——那一档仍是同排最重的色，会被当成可点
+    const applyLook = await evaluate(`(() => {
+      const b = document.querySelector('[data-testid="plan-run-apply"]');
+      if (!b) return null;
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--ds-color-accent)';
+      document.body.appendChild(probe);
+      const accent = getComputedStyle(probe).color;
+      probe.remove();
+      const cs = getComputedStyle(b);
+      return { disabled: b.disabled, bg: cs.backgroundColor, color: cs.color, accent, opacity: cs.opacity };
+    })()`);
+    check(
+      'UI',
+      '空态禁用的主按钮降为中性面 + 中性字，不再与主色同色（A-21）',
+      Boolean(applyLook) && applyLook.disabled === true && applyLook.bg !== applyLook.accent,
+      JSON.stringify(applyLook),
+    );
+    // 移除之后还能继续加：清单是追加式，不是一次性
+    await click('[data-testid="plan-run-pick"]');
+    await waitFor(`document.querySelectorAll('.plan-run-dir').length > 0`, '移除后重新选中目录', 4000);
     await click('[data-testid="plan-run-scan"]');
     await waitFor(`document.querySelector('[data-testid="plan-run-results"]')`, '预演结果表', 15000);
     const runScan = await evaluate(`(() => {
@@ -8981,6 +9105,19 @@ async function main() {
       JSON.stringify(paramShell),
     );
     await shot('91-plans-params.png');
+    /* A-18：参数编辑器开着的时候，那颗「参数」按钮要看得出来是「按下」的（原来只换了 aria-expanded，
+       视觉上跟没点一样，用户会以为点空了）。 */
+    const paramBtnLook = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="plans-params"]');
+      if (!btn) return null;
+      return { expanded: btn.getAttribute('aria-expanded'), on: btn.classList.contains('on') };
+    })()`);
+    check(
+      'UI',
+      '参数编辑器展开时「参数」按钮进入按下态（.on + aria-expanded=true，A-18）',
+      paramBtnLook?.expanded === 'true' && paramBtnLook.on === true,
+      JSON.stringify(paramBtnLook),
+    );
     await setInput('[data-testid="plans-param-1"]', '海边_');
     await click('[data-testid="plans-params-save"]');
     await waitFor(`!document.querySelector('[data-testid="plans-params-editor"]')`, '参数编辑器保存后收起', 4000);
@@ -8993,6 +9130,16 @@ async function main() {
     check('UI', '方案参数保存后回读一致（重新打开仍是刚才的值）', paramPersist.value === '海边_', JSON.stringify(paramPersist));
     await click('[data-testid="plans-params-cancel"]');
     await waitFor(`!document.querySelector('[data-testid="plans-params-editor"]')`, '参数编辑器取消后收起', 4000);
+    const paramBtnIdle = await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="plans-params"]');
+      return btn ? { expanded: btn.getAttribute('aria-expanded'), on: btn.classList.contains('on') } : null;
+    })()`);
+    check(
+      'UI',
+      '收起后「参数」按钮回到常态（不留按下态，A-18）',
+      paramBtnIdle?.expanded === 'false' && paramBtnIdle.on === false,
+      JSON.stringify(paramBtnIdle),
+    );
 
     // 套用该方案：规则文本保持 <USER1> 模板，取值落到设置的 USER1 槽
     await click('[data-testid="plans-load"]');

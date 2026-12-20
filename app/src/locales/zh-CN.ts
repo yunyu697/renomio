@@ -875,7 +875,8 @@ export const zhCN: Dict = {
   'planRun.scanSum': '共 {dirs} 个目录，{ready} 条可改。',
   'planRun.note': '一个目录一个批次，可分别撤销；当前文件列表不受影响。名字被占用时按冲突策略处理。',
   'planRun.close': '关闭',
-  'planRun.wait': '正在处理，等这一轮跑完再关。',
+  'planRun.busyClose': '跑完再关',
+  'planRun.removeDir': '从清单里移除「{name}」',
   'planRun.desktopOnly': '需要在桌面版里选择文件夹。',
   'plans.ruleCount': '{count} 条规则',
   'plans.recentDir': '目录',
@@ -889,6 +890,7 @@ export const zhCN: Dict = {
   'commands.list': '已保存命令',
   'commands.empty': '还没有命令；先在右栏排好规则链，再保存成命令。',
   'commands.meta': '{count} 条规则 · {policy} · 已运行 {runs} 次 · {at}',
+  'commands.metaOne': '{count} 条规则 · {policy} · 已运行 {runs} 次 · {at}',
   'commands.apply': '套用',
   'commands.run': '运行',
   'commands.delete': '删除',
@@ -951,7 +953,7 @@ export const zhCN: Dict = {
   'history.policyOnly': '策略 {policy}',
   'history.unknownState': '状态未知',
   'history.noExecuted': '批次没有实际执行的条目',
-  'history.alreadyUndone': '该批次已经撤销',
+  'history.alreadyUndone': '名字已回到执行前，这一批没有可再撤销的内容',
 
   // 设置
   'settings.title': '设置',
@@ -1437,6 +1439,7 @@ export const zhCN: Dict = {
 
   // 属性编辑（图片 / 音乐 / 文档）
   'meta.editTitle': '编辑文件属性',
+  'meta.editBatchSub': '已选 {count} 个文件 · 同一组属性一次写入',
   'meta.iptcIimNote': 'JPEG 上这 4 个 IPTC Core 字段会同时写进 XMP 与 IPTC-IIM（APP13 8BIM）：新软件读 XMP、老软件读 IIM，两边一致。',
   'meta.editSubtitle': '只写入你勾选的字段，未勾选的字段保持原样；写入前自动生成 .bak 备份。',
   'meta.editAction': '编辑属性',

@@ -162,6 +162,8 @@ export function PreviewDialog() {
                 <span className="n new" title={row.reasons.join('; ')}>{row.newName}</span>
                 <span
                   className="mini-status"
+                  /* 底栏写「原因看预览里那一行」，那一行自己就得给得出全文：悬停有 title，窄列时折两行（A-20） */
+                  title={row.reasons.length > 0 ? row.reasons.join('; ') : undefined}
                   style={{
                     color: row.status === 'conflict' || row.status === 'invalid' || row.pathTooLong
                       ? 'var(--ds-color-danger)'

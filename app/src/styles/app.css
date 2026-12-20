@@ -222,6 +222,17 @@ html[data-theme="dark"] .brand-mark {
   filter: brightness(1.04);
 }
 
+/* 主按钮禁用时不能只是「淡一点的实心块」：那一档仍然是同排里最重的色块，会被当成可点（A-21）。
+   这里把它降回中性面 + 中性字，与 .btn-ghost 的禁用档同权，只保留「这是一颗按钮」的轮廓。 */
+.btn-primary:disabled {
+  background: var(--ds-color-surface-3);
+  color: var(--ds-color-text-muted);
+  border-color: var(--ds-color-line);
+  box-shadow: none;
+  opacity: .85;
+  filter: none;
+}
+
 .btn-soft {
   background: var(--ds-color-surface-3);
   color: var(--ds-color-text-2);
@@ -3653,6 +3664,21 @@ html[data-theme="dark"] .brand-mark {
   border-bottom: 0;
 }
 
+/* 命令行的文字栏：名称在上、meta 在下，整栏让给文本，右侧按钮不再和文本抢宽度（A-22） */
+.plans-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.plans-item-main .plans-item-name,
+.plans-item-main .plans-item-meta {
+  flex: none;
+  text-align: left;
+}
+
 /* 方案参数：只列出规则真正引用到的 USERn 槽，空槽不占位（槽位编号即标签，不需要额外说明）。 */
 .plans-params {
   display: flex;
@@ -3717,10 +3743,46 @@ html[data-theme="dark"] .brand-mark {
   font-size: var(--ds-font-size-12);
   color: var(--ds-color-text);
 }
+/* 目录行 = 末级名 + 父目录（同名文件夹靠父目录区分）+ 行内移除（A-17） */
 .plan-run-dir > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.plan-run-dir-name {
+  flex: 0 1 auto;
+  max-width: 46%;
+}
+.plan-run-dir-parent {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ds-color-text-muted);
+}
+.plan-run-dir-x {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-control-h-xs);
+  height: var(--ds-control-h-xs);
+  border: 0;
+  border-radius: var(--ds-radius-role-chip);
+  background: transparent;
+  color: var(--ds-color-text-muted);
+  cursor: pointer;
+}
+.plan-run-dir-x:hover:not(:disabled) {
+  background: var(--ds-color-surface-3);
+  color: var(--ds-color-text);
+}
+.plan-run-dir-x:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.dialog-foot > .foot-note {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .plan-run-actions {
   display: flex;
@@ -3786,9 +3848,6 @@ html[data-theme="dark"] .brand-mark {
   font-size: var(--ds-font-size-12);
   color: var(--ds-color-text);
   background: color-mix(in srgb, var(--ds-color-accent) 6%, var(--ds-color-surface));
-}
-.plan-run-note {
-  margin: var(--ds-space-3) 0 0;
 }
 
 /* 破坏性动作的页内二次确认：不移出当前上下文，也不新开一层模态。 */

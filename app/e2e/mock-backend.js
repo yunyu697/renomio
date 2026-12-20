@@ -208,7 +208,7 @@
   };
   /** 与 Rust journal::undo_status 保持一致的撤销可行性判断（基于 mock 磁盘状态）。 */
   const undoStatusOf = (batch) => {
-    if (batch.state === 'undone') return [false, '该批次已经撤销'];
+    if (batch.state === 'undone') return [false, '名字已回到执行前，这一批没有可再撤销的内容'];
     if (batch.state === 'undo-partial') return [false, '上次撤销部分失败，请先检查残留文件'];
     const doneItems = (batch.items || []).filter((i) => i.state === 'done');
     const doneOps = (batch.ops || []).filter((o) => o.state === 'done');

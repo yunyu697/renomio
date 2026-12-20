@@ -137,23 +137,24 @@ export function CommandsPane() {
           {commands.length === 0 && (
             <div className="foot-note" data-testid="commands-empty">{t('commands.empty')}</div>
           )}
-          {commands.map((cmd) => (
+          {commands.map((cmd) => {
+            /* 一条规则也要说「1 rule」，不能靠 {count} rules 硬拼（A-22，en-US 单复数） */
+            const meta = t(cmd.rules.length === 1 ? 'commands.metaOne' : 'commands.meta', {
+              count: cmd.rules.length,
+              policy: t(`policy.${cmd.policy}`),
+              runs: cmd.runs,
+              at: stamp(cmd.lastRunAt),
+            });
+            return (
             <div className="plans-item" key={cmd.id} data-testid="commands-item" data-command-name={cmd.name}
               data-command-runs={cmd.runs} data-command-policy={cmd.policy}>
-              <span className="plans-item-name" title={cmd.name}>{cmd.name}</span>
-              <span className="plans-item-meta" data-testid="commands-meta" title={t('commands.meta', {
-                  count: cmd.rules.length,
-                  policy: t(`policy.${cmd.policy}`),
-                  runs: cmd.runs,
-                  at: stamp(cmd.lastRunAt),
-                })}>
-                {t('commands.meta', {
-                  count: cmd.rules.length,
-                  policy: t(`policy.${cmd.policy}`),
-                  runs: cmd.runs,
-                  at: stamp(cmd.lastRunAt),
-                })}
-              </span>
+              {/* 名称与 meta 竖排占一栏：横排时两栏各 flex:1，长名被截成「我的批量重命名…」、meta 又被挤断行（A-22） */}
+              <div className="plans-item-main">
+                <span className="plans-item-name" title={cmd.name}>{cmd.name}</span>
+                <span className="plans-item-meta" data-testid="commands-meta" title={meta}>
+                  {meta}
+                </span>
+              </div>
               <button className="mini" type="button" data-testid="commands-apply" onClick={() => requestApply(cmd)}>
                 {t('commands.apply')}
               </button>
@@ -164,7 +165,8 @@ export function CommandsPane() {
                 {t('commands.delete')}
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

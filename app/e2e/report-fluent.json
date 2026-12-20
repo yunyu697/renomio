@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T23:10:08.075Z",
-  "generatedAtLocal": "2026-12-20 07:10（UTC+08:00）",
+  "generatedAt": "2026-12-20T00:25:16.115Z",
+  "generatedAtLocal": "2026-12-20 08:25（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
-  "passed": 579,
+  "passed": 587,
   "failed": 0,
   "results": [
     {
@@ -411,15 +411,15 @@
     },
     {
       "layer": "UI",
-      "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略",
+      "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-20 07:06 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 skip该批次已经撤销已撤销"
+      "detail": "2026-12-20 08:21 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
-      "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句原因",
+      "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 skip\",\"chip\":\"已撤销\",\"reason\":\"该批次已经撤销\",\"text\":\"2026-12-20 07:06 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 skip该批次已经撤销已撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-20 08:21 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -429,9 +429,9 @@
     },
     {
       "layer": "UI",
-      "name": "历史面板：面板撤销后徽章变「已撤销」，行内不再重复一遍状态",
+      "name": "历史面板：面板撤销后徽章变「已撤销」，行内不再重复一遍状态（原因说后果，A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 skip\",\"chip\":\"已撤销\",\"reason\":\"该批次已经撤销\"}"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\"}"
     },
     {
       "layer": "UI",
@@ -959,7 +959,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.89202,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851049,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1019,7 +1019,7 @@
       "layer": "UI",
       "name": "1100 添加规则菜单比浮层宽：指针停在面板矩形之外、菜单之内 → 母面板与菜单都保持显示（修复前会被判失焦一起收走）",
       "ok": true,
-      "detail": "{\"menuGeom\":{\"x\":683,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
+      "detail": "{\"menuGeom\":{\"x\":720,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
     },
     {
       "layer": "UI",
@@ -1047,9 +1047,9 @@
     },
     {
       "layer": "UI",
-      "name": "1100 收起先播退场再卸载：逐帧采到 4 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
+      "name": "1100 收起先播退场再卸载：逐帧采到 5 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":4,\"last\":{\"t\":164,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":14,\"pe\":\"none\"},\"frames\":11}"
+      "detail": "{\"midFrames\":5,\"last\":{\"t\":164,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.98,\"tx\":21,\"pe\":\"none\"},\"frames\":11}"
     },
     {
       "layer": "UI",
@@ -2225,7 +2225,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmxv130626\",\"jumpState\":{\"openId\":\"rmxv130626\",\"detail\":1,\"focused\":\"rmxv130626\"}}"
+      "detail": "{\"firstRuleId\":\"rmxv3rn126\",\"jumpState\":{\"openId\":\"rmxv3rn126\",\"detail\":1,\"focused\":\"rmxv3rn126\"}}"
     },
     {
       "layer": "UI",
@@ -2717,7 +2717,13 @@
       "layer": "UI",
       "name": "保存命令：列表出现该命令，带规则数、冲突策略与运行次数",
       "ok": true,
-      "detail": "{\"name\":\"logo 大写归档\",\"runs\":\"0\",\"policy\":\"skip\",\"meta\":\"1 rules · Skip conflicting rows · run 0 times · Never run\"}"
+      "detail": "{\"name\":\"logo 大写归档\",\"runs\":\"0\",\"policy\":\"skip\",\"meta\":\"1 rule · Skip conflicting rows · run 0 times · Never run\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "命令行：名称与 meta 竖排、名称不截断、meta 一行放完且与悬停全文一致（A-22）",
+      "ok": true,
+      "detail": "{\"hasMain\":true,\"nameClamped\":false,\"metaLines\":1,\"stacked\":true,\"metaText\":\"1 rule · Skip conflicting rows · run 0 times · Never run\",\"metaTitle\":\"1 rule · Skip conflicting rows · run 0 times · Never run\"}"
     },
     {
       "layer": "UI",
@@ -2747,7 +2753,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rules · Skip conflicting rows · run 1 times · 12/20, 07:09 AM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/20, 08:24 AM\"}"
     },
     {
       "layer": "UI",
@@ -2825,7 +2831,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797721753218.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797726261618.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -2874,6 +2880,12 @@
       "name": "批量属性编辑：只有部分文件支持的字段仍可勾选，并标出支持数（1/2）",
       "ok": true,
       "detail": "{\"badge\":\"1/2\",\"level\":\"partial\",\"enabled\":true,\"hint\":\"Writing 2 files: each file is judged on its own, so a field unsupported by one format is only skipped for that file\",\"h\":16,\"radius\":4,\"font\":10}"
+    },
+    {
+      "layer": "UI",
+      "name": "批量属性弹层副标题给出「几个文件 + 一次写入」的信息，不是标题乘数字（A-26）",
+      "ok": true,
+      "detail": "{\"text\":\"2 files selected · write the same field set in one pass\"}"
     },
     {
       "layer": "UI",
@@ -2958,6 +2970,12 @@
       "name": "导出失败后按钮恢复可用（不卡在忙状态）",
       "ok": true,
       "detail": "true"
+    },
+    {
+      "layer": "UI",
+      "name": "设置打开时提示条不与设置窗相交，也不进标题栏（A-19）",
+      "ok": true,
+      "detail": "{\"overModal\":\"1\",\"overSettings\":\"1\",\"pillTop\":854,\"pillBottom\":892,\"pillLeft\":540,\"pillRight\":900,\"dlgTop\":150,\"dlgBottom\":750,\"dlgLeft\":230,\"dlgRight\":1210,\"titlebarH\":38}"
     },
     {
       "layer": "UI",
@@ -3065,7 +3083,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/20 07:09:253 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/20 08:24:343 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3149,7 +3167,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-20 07:09 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 skip · 撤销撤销"
+      "detail": "2026-12-20 08:24 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -3429,6 +3447,24 @@
     },
     {
       "layer": "UI",
+      "name": "目录行带逐条移除按钮（aria-label 指名到目录），且名字与上级目录分两段显示",
+      "ok": true,
+      "detail": "{\"hasBtn\":true,\"label\":\"从清单里移除「旅行」\",\"name\":\"旅行\",\"parent\":\"D:\\\\e2e\",\"count\":1}"
+    },
+    {
+      "layer": "UI",
+      "name": "移除最后一条目录后回到空态、执行按钮重新禁用（不是「按钮还在但没东西可跑」）",
+      "ok": true,
+      "detail": "{\"count\":0,\"empty\":\"还没有选文件夹。\",\"applyDisabled\":true}"
+    },
+    {
+      "layer": "UI",
+      "name": "空态禁用的主按钮降为中性面 + 中性字，不再与主色同色（A-21）",
+      "ok": true,
+      "detail": "{\"disabled\":true,\"bg\":\"rgb(37, 53, 38)\",\"color\":\"rgb(154, 171, 150)\",\"accent\":\"rgb(143, 212, 127)\",\"opacity\":\"0.85\"}"
+    },
+    {
+      "layer": "UI",
       "name": "预演：每个目录一行（目录 / 将改 / 跳过 / 失败 / 批次），并给出合计",
       "ok": true,
       "detail": "{\"rows\":1,\"cells\":[\"旅行\",\"7\",\"0\",\"0\",\"—\"],\"scanned\":7,\"selected\":7,\"unchanged\":0,\"blocked\":0,\"note\":\"\",\"sum\":\"共 1 个目录，7 条可改。\",\"applyDisabled\":false}"
@@ -3455,7 +3491,7 @@
       "layer": "UI",
       "name": "窄窗 1100×640：跑多目录弹层完整落在可视区内、结果表不横向溢出、执行入口仍可见",
       "ok": true,
-      "detail": "{\"l\":170,\"t\":149,\"r\":930,\"b\":515,\"vw\":1100,\"vh\":640,\"innerScrollX\":false,\"docScrollW\":1100,\"footVisible\":true}"
+      "detail": "{\"l\":170,\"t\":160,\"r\":930,\"b\":504,\"vw\":1100,\"vh\":640,\"innerScrollX\":false,\"docScrollW\":1100,\"footVisible\":true}"
     },
     {
       "layer": "UI",
@@ -3465,9 +3501,21 @@
     },
     {
       "layer": "UI",
+      "name": "参数编辑器展开时「参数」按钮进入按下态（.on + aria-expanded=true，A-18）",
+      "ok": true,
+      "detail": "{\"expanded\":\"true\",\"on\":true}"
+    },
+    {
+      "layer": "UI",
       "name": "方案参数保存后回读一致（重新打开仍是刚才的值）",
       "ok": true,
       "detail": "{\"value\":\"海边_\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "收起后「参数」按钮回到常态（不留按下态，A-18）",
+      "ok": true,
+      "detail": "{\"expanded\":\"false\",\"on\":false}"
     },
     {
       "layer": "UI",
@@ -3567,6 +3615,7 @@
     "90b-plan-run-narrow.png",
     "91-plans-params.png",
     "92-settings-var-slot.png",
+    "93-settings-toast.png",
     "drag-line-fluent.png",
     "drag-line-hig.png",
     "drag-line-material.png",
