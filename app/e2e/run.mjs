@@ -1218,6 +1218,53 @@ async function main() {
     await waitFor(`document.querySelector('[data-testid="preview-confirm"]')`, '预览弹窗');
     check('UI', '预览弹窗打开', (await countOf('.modal-mask')) >= 1);
     await shot('03-preview-dialog.png');
+
+    // ---- A-28 弹层键盘可达性：焦点入层 / Tab 不逃层 / Esc 可关 / 关闭后焦点回触发器 ----
+    const maskFocus = () => evaluate(`(() => {
+      const masks = [...document.querySelectorAll('.modal-mask')];
+      const root = masks[masks.length - 1];
+      const a = document.activeElement;
+      return {
+        layers: masks.length,
+        inLayer: Boolean(root && a && root.contains(a) && a !== document.body),
+        tag: a?.tagName || '',
+        testid: a?.dataset?.testid || '',
+      };
+    })()`);
+    const tabTimes = async (n) => {
+      for (let i = 0; i < n; i += 1) {
+        for (const type of ['keyDown', 'keyUp']) {
+          await send('Input.dispatchKeyEvent', {
+            type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9,
+          });
+        }
+        await sleep(60);
+      }
+    };
+    const escKey = () => evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    const focusOnOpen = await maskFocus();
+    check('UI', 'A-28 弹层打开后焦点被送进最上层弹层', focusOnOpen.inLayer, JSON.stringify(focusOnOpen));
+    await tabTimes(8);
+    const afterTab = await maskFocus();
+    check('UI', 'A-28 弹层内连按 8 次 Tab，焦点仍锁在层内（不逃到背后界面）', afterTab.inLayer, JSON.stringify(afterTab));
+    await escKey();
+    await sleep(300);
+    check('UI', 'A-28 预览弹层按 Esc 可关闭', (await countOf('.modal-mask')) === 0);
+    // 焦点归还走键盘路径：键盘用户先停在「预览」按钮上再激活（focus 后 click 等价于 Enter 激活），
+    // Esc 关闭后焦点必须回到同一个按钮
+    await evaluate(`(() => {
+      const btn = document.querySelector('[data-testid="action-preview"]');
+      btn.focus();
+      btn.click();
+      return true;
+    })()`);
+    await waitFor(`document.querySelector('[data-testid="preview-confirm"]')`, '预览弹窗（键盘打开）');
+    await escKey();
+    await sleep(300);
+    const backFocus = await evaluate(`document.activeElement?.dataset?.testid || document.activeElement?.tagName || ''`);
+    check('UI', 'A-28 关闭弹层后焦点回到打开它的按钮', backFocus === 'action-preview', String(backFocus));
+    await click('[data-testid="action-preview"]');
+    await waitFor(`document.querySelector('[data-testid="preview-confirm"]')`, '预览弹窗（键盘用例后复开）');
     await click('[data-testid="policy-suffix"]');
     const suffixOn = await evaluate(`document.querySelector('[data-testid="policy-suffix"]')?.classList.contains('on')`);
     check('UI', '冲突策略切换（自动加后缀）', suffixOn);
@@ -2772,10 +2819,20 @@ async function main() {
     await waitFor(`!document.querySelector('[data-testid="history-dialog"]')`, '历史窗关闭');
     await click('[data-testid="nav-snapshot"]');
     await waitFor(`document.querySelector('[data-testid="snapshot-dialog"]')`, '快照对话框');
+    await escKey();
+    await sleep(300);
+    check('UI', 'A-28 快照窗按 Esc 可关闭', (await countOf('[data-testid="snapshot-dialog"]')) === 0);
+    await click('[data-testid="nav-snapshot"]');
+    await waitFor(`document.querySelector('[data-testid="snapshot-dialog"]')`, '快照对话框（复开）');
     await click('[data-testid="snapshot-close"]');
     await waitFor(`!document.querySelector('[data-testid="snapshot-dialog"]')`, '快照对话框关闭');
     await click('[data-testid="nav-plan"]');
     await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库对话框');
+    await escKey();
+    await sleep(300);
+    check('UI', 'A-28 方案库按 Esc 可关闭', (await countOf('[data-testid="plans-dialog"]')) === 0);
+    await click('[data-testid="nav-plan"]');
+    await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库对话框（复开）');
     await evaluate(`document.querySelector('.modal-mask')?.click()`);
     await waitFor(`!document.querySelector('[data-testid="plans-dialog"]')`, '方案库对话框关闭');
 

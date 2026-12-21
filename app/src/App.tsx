@@ -54,9 +54,18 @@ export function App() {
     s.failureReport || s.drawer
   ));
 
-  /** 模态打开后把焦点送进最上层弹窗；Tab 由下面的全局 keydown 限制在层内。 */
+  /** 弹层打开前焦点所在的控件：关闭后把焦点还回去，键盘用户不用重新摸回入口。 */
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  /** 模态打开后把焦点送进最上层弹窗，关闭后送回触发它的控件；Tab 由下面的全局 keydown 限制在层内。 */
   useEffect(() => {
-    if (!modalOpen) return;
+    if (!modalOpen) {
+      const back = returnFocusRef.current;
+      returnFocusRef.current = null;
+      if (back && back.isConnected) back.focus();
+      return;
+    }
+    const active = document.activeElement;
+    returnFocusRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
     const id = requestAnimationFrame(() => {
       const masks = document.querySelectorAll<HTMLElement>('.modal-mask');
       const root = masks[masks.length - 1];
@@ -266,7 +275,14 @@ export function App() {
       // 快捷键录制中：按键只由录制器接管（Esc 取消、组合键落值），全局快捷键一律让位
       if (state.shortcutRecording) return;
       // 任何模态层打开时，全局快捷键都让位；Esc 只负责从最上层往下关，Tab 留在层内。
-      if (modalOpen) {
+      // 这里必须用实时 store 判模态：本 effect 依赖是 []，闭包里的 modalOpen 永远是首渲染值，
+      // 用它判断会让整段模态分支永不执行（弹层内 Tab 逃到背后界面、Esc 关不掉多数弹层，都是这么来的）。
+      const modalNow = !!(
+        state.previewOpen || state.metadata.open || state.metaEditor.open ||
+        state.planDialog || state.plansOpen || state.planRun || state.snapshotOpen ||
+        state.failureReport || state.drawer
+      );
+      if (modalNow) {
         const masks = document.querySelectorAll<HTMLElement>('.modal-mask');
         const root = masks[masks.length - 1];
         if (root && e.key === 'Tab') {
@@ -297,6 +313,8 @@ export function App() {
           else if (state.planDialog) state.closePlanDialog();
           else if (state.plansOpen) state.closePlans();
           else if (state.snapshotOpen) state.closeSnapshots();
+          // 跑多目录正在执行时不给关：和层内关闭按钮一样按住（中途打断会留下半批结果）
+          else if (state.planRun && !state.planRunBusy) state.closePlanRun();
           else if (state.failureReport) state.closeFailureReport();
           // 设置按用户要求只能由关闭按钮关闭：Esc 不再顺手把它关掉
           else if (state.drawer && state.drawer !== 'settings') state.closeDrawer();
@@ -312,8 +330,8 @@ export function App() {
           if (rulesPeekControl.isOpen()) return;
           if (state.previewOpen) state.closePreview();
           else if (state.inspector.open) state.closeInspector();
-          // 设置按用户要求只能由关闭按钮关闭：Esc 不再顺手把它关掉（本分支才是实际生效的 Esc 兜底，
-          // 上面的 modalOpen 分支因 effect 依赖写死为 [] 而拿不到最新值，不能只改那里）
+          // 设置按用户要求只能由关闭按钮关闭：Esc 不再顺手把它关掉（模态层的 Esc 现在由上面的
+          // modalNow 分支处理，这里只兜非模态的检查器/抽屉/规则浮层）
           else if (state.drawer && state.drawer !== 'settings') state.closeDrawer();
           else if (state.ruleMenuOpen) useApp.setState({ ruleMenuOpen: false });
         } else if (e.key === '/' && !isTyping(e.target)) {

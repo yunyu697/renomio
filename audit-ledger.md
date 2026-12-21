@@ -34,6 +34,9 @@
 | A-25 | P3 | 跑多目录底栏只有左对齐「关闭」，与方案库/快照「按钮组在右」不一致；busy 点关闭只给 toast | fixed | 2026-12-20 | 2026-12-20 | 1.6.4 | 下次动跑多目录层时 |
 | A-26 | P3 | 批量元数据副标题「2 × Edit file properties」与标题同义重复 | fixed | 2026-12-20 | 2026-12-20 | 1.6.4 | 下次动批量元数据文案时 |
 | A-27 | P3 | 1100 窄窗 Toast 压住列表右侧两行内容（与 A-19 同根因） | fixed | 2026-12-20 | 2026-12-20 | 1.6.4 | 与 A-19 一并处理 |
+| A-28 | P1 | 弹层内 Tab 不锁层内：焦点连按到背后的窗口控制按钮，键盘用户可能误触最大化/关闭 | fixed | 2026-12-21 | 2026-12-21 | — | 下次动弹层键盘逻辑时 |
+| A-29 | P1 | 多数弹层 Esc 关不掉（快照、方案库、元数据、批量元数据、跑多目录、失败报告） | fixed | 2026-12-21 | 2026-12-21 | — | 新增任何弹层时 |
+| A-30 | P2 | 关闭弹层后焦点掉到 body，键盘用户要重新摸回入口 | fixed | 2026-12-21 | 2026-12-21 | — | 下次动弹层焦点时 |
 
 ## 修复记录
 
@@ -117,3 +120,17 @@
 **复核**：`npm run build` 通过；`test:css` 0 孤儿（`test-css` 抓到修 A-25 时留下的 `.plan-run-note`，已删）、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
 
 **版本**：十一项同批进入 1.6.4（tag `v1.6.4` / commit `5aa5659` / tag CI `50569684343` 十 job 全绿），Release 16 资产、已 latest。
+
+### 2026-12-21 · A-28 ～ A-30 弹层键盘可达性
+
+口径：这三项截图一张都查不出来（无鼠标不可达的动态态），只能靠代码判据与真实按键取证。根因是一个：`App.tsx` 里负责「模态层让位」的全局 keydown effect 依赖写死为 `[]`，闭包里的 `modalOpen` 永远停在首渲染的 `false`，整段模态分支从未执行过。
+
+- **A-28 Tab 锁层内（P1）**：改为在 `onKey` 里用 `useApp.getState()` 现算 `modalNow`（与 `modalOpen` 同口径，加 `planRun`），模态分支才真正生效。修复前取证：预览层连按 8 次 Tab 后 `document.activeElement` 是 `win-max`——焦点已经跑到弹层背后的窗口最大化按钮上，键盘用户一个 Enter 就能误触。修复后同一条判据的落点是 `preview-next`（层内首焦点）。
+- **A-29 Esc 全覆盖（P1）**：模态分支的 Esc 链补齐 `planRun`（并加 `!planRunBusy` 保护，与层内关闭按钮同权：跑批中途不给关）。此前 Esc 实际只有预览/检查器/抽屉/规则浮层四个出口（来自非模态兜底分支），快照、方案库、元数据、批量元数据、跑多目录、失败报告六层按 Esc 完全无反应。
+- **A-30 焦点归还（P2）**：焦点入层 effect 里记录开层前的 `activeElement`，`modalOpen` 转 `false` 时 `isConnected` 才还给原控件。此前焦点留在已卸载节点上，落到 `body`，键盘用户得从头 Tab 回入口。
+
+**判据（同轮加）**：`app/e2e/run.mjs` 新增 6 条——开层后焦点在层内、层内连按 8 次 Tab 仍在层内、预览层 Esc 可关、关闭后焦点回到 `action-preview`、快照窗 Esc 可关、方案库 Esc 可关。Tab 用 CDP `Input.dispatchKeyEvent`（`window.dispatchEvent` 不会移动焦点，测不出逃层）；焦点归还用「先 `focus()` 到按钮再激活」建立前提——`el.click()` 不移动焦点，直接用它开层会让判据假红。
+
+**过程留痕**：HIG 首跑 589/4（Tab 逃层落 `win-max`、焦点不归还落 `BODY`、快照与方案库 Esc 无效），修完后 5/6 转绿、焦点归还仍红，根因是判据用 `el.click()` 开层没把焦点放到按钮上；改判据后 HIG 593/0。
+
+**复核**：`npm run build` 通过；三皮肤 E2E 各 593 通过 / 0 失败；`test:css` 0 孤儿、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
