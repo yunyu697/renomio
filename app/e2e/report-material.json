@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-21T12:02:28.527Z",
-  "generatedAtLocal": "2026-12-21 20:02（UTC+08:00）",
+  "generatedAt": "2026-12-21T12:47:39.764Z",
+  "generatedAtLocal": "2026-12-21 20:47（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：material",
-  "passed": 593,
+  "passed": 597,
   "failed": 0,
   "results": [
     {
@@ -369,6 +369,12 @@
     },
     {
       "layer": "UI",
+      "name": "A-31 弹层打开时背后工作区/工具条/底栏全部 inert，标题栏保持可交互，弹层内部不受影响",
+      "ok": true,
+      "detail": "{\"titlebar\":false,\"toolbar\":true,\"workspace\":true,\"actionbar\":true,\"toast\":false,\"inner\":false}"
+    },
+    {
+      "layer": "UI",
       "name": "A-28 弹层打开后焦点被送进最上层弹层",
       "ok": true,
       "detail": "{\"layers\":1,\"inLayer\":true,\"tag\":\"BUTTON\",\"testid\":\"preview-next\"}"
@@ -390,6 +396,24 @@
       "name": "A-28 关闭弹层后焦点回到打开它的按钮",
       "ok": true,
       "detail": "action-preview"
+    },
+    {
+      "layer": "UI",
+      "name": "A-31 弹层关闭后 inert 全部撤销",
+      "ok": true,
+      "detail": "{\"titlebar\":false,\"toolbar\":false,\"workspace\":false,\"actionbar\":false,\"toast\":false,\"inner\":null}"
+    },
+    {
+      "layer": "UI",
+      "name": "A-32 焦点环令牌 --ds-color-focus-ring 已定义",
+      "ok": true,
+      "detail": "\"rgba(103, 80, 164, .62)\""
+    },
+    {
+      "layer": "UI",
+      "name": "A-32 键盘 Tab 到的每个控件都有可见焦点环，且颜色等于设计令牌",
+      "ok": true,
+      "detail": "{\"n\":11,\"token\":\"rgba(103, 80, 164, .62)\",\"noRing\":[]}"
     },
     {
       "layer": "UI",
@@ -437,13 +461,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-21 19:58 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-21 20:43 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-21 19:58 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-21 20:43 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -995,7 +1019,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"2px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.851065,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"2px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.851087,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1083,9 +1107,9 @@
     },
     {
       "layer": "UI",
-      "name": "1100 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
+      "name": "1100 收起先播退场再卸载：逐帧采到 6 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":7,\"last\":{\"t\":187,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.96,\"tx\":38,\"pe\":\"none\"},\"frames\":13}"
+      "detail": "{\"midFrames\":6,\"last\":{\"t\":182,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.95,\"tx\":39,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
@@ -2261,7 +2285,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmxx8425c6\",\"jumpState\":{\"openId\":\"rmxx8425c6\",\"detail\":1,\"focused\":\"rmxx8425c6\"}}"
+      "detail": "{\"firstRuleId\":\"rmxx9q6ui6\",\"jumpState\":{\"openId\":\"rmxx9q6ui6\",\"detail\":1,\"focused\":\"rmxx9q6ui6\"}}"
     },
     {
       "layer": "UI",
@@ -2789,7 +2813,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/21, 08:01 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/21, 08:46 PM\"}"
     },
     {
       "layer": "UI",
@@ -2867,7 +2891,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797854492190.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797857204282.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3119,7 +3143,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/21 20:01:453 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/21 20:46:573 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3203,7 +3227,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-21 20:01 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-21 20:46 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -3652,6 +3676,7 @@
     "91-plans-params.png",
     "92-settings-var-slot.png",
     "93-settings-toast.png",
+    "94-focus-ring.png",
     "drag-line-fluent.png",
     "drag-line-hig.png",
     "drag-line-material.png",

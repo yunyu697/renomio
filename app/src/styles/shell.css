@@ -225,7 +225,7 @@ body {
 }
 
 .empty-dismiss:focus-visible {
-  outline: 2px solid var(--ds-color-accent);
+  outline: 2px solid var(--ds-color-focus-ring);
   outline-offset: 2px;
   border-radius: var(--ds-radius-role-tag);
 }
@@ -575,7 +575,7 @@ body {
 }
 
 .drawer-tab:focus-visible {
-  outline: 2px solid var(--ds-color-accent);
+  outline: 2px solid var(--ds-color-focus-ring);
   outline-offset: 2px;
   border-radius: var(--ds-radius-sm);
 }
@@ -1015,8 +1015,8 @@ body {
 }
 
 .palette-card:focus-visible {
-  outline: 2px solid var(--ds-color-accent);
-  outline-offset: 1px;
+  outline: 2px solid var(--ds-color-focus-ring);
+  outline-offset: 2px;
 }
 
 .palette-card.on {

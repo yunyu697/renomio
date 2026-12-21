@@ -178,6 +178,14 @@ html[data-theme="dark"] .brand-mark {
   display: none;
 }
 
+/* 键盘焦点环：所有可聚焦控件共用一条规则，颜色走设计令牌 --ds-color-focus-ring（= 设计契约 --focus）。
+   :focus-visible 让指针点击不出现描边；输入框自己还有 border/box-shadow 反馈，键盘焦点在其上叠环即可。
+   :where() 特异性为 0，任何组件级的更具体规则（行内修复按钮、设置导航项）都能覆盖它的颜色与偏移。 */
+:where(a[href], button, summary, [role="button"], [role="tab"], [role="menuitem"], [role="switch"], [role="option"], [tabindex]):focus-visible {
+  outline: var(--ds-border-focus) solid var(--ds-color-focus-ring);
+  outline-offset: var(--ds-border-offset);
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

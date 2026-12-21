@@ -18,6 +18,8 @@ html[data-ui="fluent"] {
   --ds-shadow-role-dialog: 0 32px 64px rgba(0,0,0,.24), 0 0 8px rgba(0,0,0,.20);
   --ds-color-role-dialog: #ffffff;
   --ds-color-role-dialog-head: #ffffff;
+  /* 键盘焦点环：设计契约 --focus 的 Fluent 值（#0067c0 62% 透明） */
+  --focus: rgba(0, 103, 192, .62);
 }
 
 /* 深色主题沿用同一套 --ds-* 色板，不能把浅灰常量继续套上去 */
@@ -30,6 +32,8 @@ html[data-ui="fluent"][data-theme="dark"] {
   /* 深色弹窗：Fluent 2 kit 的 Dialog 页只有浅色变体（见 design/DEVIATIONS.md），沿用项目深色表面。 */
   --ds-color-role-dialog: var(--ds-color-surface);
   --ds-color-role-dialog-head: var(--ds-color-surface);
+  /* 键盘焦点环：设计契约 --focus 的 Fluent 值（明暗同值） */
+  --focus: rgba(0, 103, 192, .62);
 }
 
 html[data-ui="fluent"] body {

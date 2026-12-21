@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-21T11:58:26.968Z",
-  "generatedAtLocal": "2026-12-21 19:58（UTC+08:00）",
+  "generatedAt": "2026-12-21T12:42:26.477Z",
+  "generatedAtLocal": "2026-12-21 20:42（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
-  "passed": 593,
+  "passed": 597,
   "failed": 0,
   "results": [
     {
@@ -369,6 +369,12 @@
     },
     {
       "layer": "UI",
+      "name": "A-31 弹层打开时背后工作区/工具条/底栏全部 inert，标题栏保持可交互，弹层内部不受影响",
+      "ok": true,
+      "detail": "{\"titlebar\":false,\"toolbar\":true,\"workspace\":true,\"actionbar\":true,\"toast\":false,\"inner\":false}"
+    },
+    {
+      "layer": "UI",
       "name": "A-28 弹层打开后焦点被送进最上层弹层",
       "ok": true,
       "detail": "{\"layers\":1,\"inLayer\":true,\"tag\":\"BUTTON\",\"testid\":\"preview-next\"}"
@@ -390,6 +396,24 @@
       "name": "A-28 关闭弹层后焦点回到打开它的按钮",
       "ok": true,
       "detail": "action-preview"
+    },
+    {
+      "layer": "UI",
+      "name": "A-31 弹层关闭后 inert 全部撤销",
+      "ok": true,
+      "detail": "{\"titlebar\":false,\"toolbar\":false,\"workspace\":false,\"actionbar\":false,\"toast\":false,\"inner\":null}"
+    },
+    {
+      "layer": "UI",
+      "name": "A-32 焦点环令牌 --ds-color-focus-ring 已定义",
+      "ok": true,
+      "detail": "\"rgba(0, 103, 192, .62)\""
+    },
+    {
+      "layer": "UI",
+      "name": "A-32 键盘 Tab 到的每个控件都有可见焦点环，且颜色等于设计令牌",
+      "ok": true,
+      "detail": "{\"n\":11,\"token\":\"rgba(0, 103, 192, .62)\",\"noRing\":[]}"
     },
     {
       "layer": "UI",
@@ -437,13 +461,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-21 19:54 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-21 20:38 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-21 19:54 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-21 20:38 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -995,7 +1019,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851075,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851062,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1055,7 +1079,7 @@
       "layer": "UI",
       "name": "1100 添加规则菜单比浮层宽：指针停在面板矩形之外、菜单之内 → 母面板与菜单都保持显示（修复前会被判失焦一起收走）",
       "ok": true,
-      "detail": "{\"menuGeom\":{\"x\":648,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
+      "detail": "{\"menuGeom\":{\"x\":720,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
     },
     {
       "layer": "UI",
@@ -1083,9 +1107,9 @@
     },
     {
       "layer": "UI",
-      "name": "1100 收起先播退场再卸载：逐帧采到 4 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
+      "name": "1100 收起先播退场再卸载：逐帧采到 5 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":4,\"last\":{\"t\":161,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":14,\"pe\":\"none\"},\"frames\":11}"
+      "detail": "{\"midFrames\":5,\"last\":{\"t\":175,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":6,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
@@ -1643,7 +1667,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "load_rule_history,plugin:event|listen,env_info,startup_report,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "startup_report,load_rule_history,env_info,plugin:event|listen,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -2261,7 +2285,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmxx7yv2w6\",\"jumpState\":{\"openId\":\"rmxx7yv2w6\",\"detail\":1,\"focused\":\"rmxx7yv2w6\"}}"
+      "detail": "{\"firstRuleId\":\"rmxx9jer86\",\"jumpState\":{\"openId\":\"rmxx9jer86\",\"detail\":1,\"focused\":\"rmxx9jer86\"}}"
     },
     {
       "layer": "UI",
@@ -2789,7 +2813,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/21, 07:57 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/21, 08:41 PM\"}"
     },
     {
       "layer": "UI",
@@ -2867,7 +2891,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797854249900.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797856888968.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3119,7 +3143,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/21 19:57:433 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/21 20:41:423 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3203,7 +3227,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-21 19:57 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-21 20:41 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -3652,6 +3676,7 @@
     "91-plans-params.png",
     "92-settings-var-slot.png",
     "93-settings-toast.png",
+    "94-focus-ring.png",
     "drag-line-fluent.png",
     "drag-line-hig.png",
     "drag-line-material.png",

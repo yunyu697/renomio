@@ -37,6 +37,8 @@
 | A-28 | P1 | 弹层内 Tab 不锁层内：焦点连按到背后的窗口控制按钮，键盘用户可能误触最大化/关闭 | fixed | 2026-12-21 | 2026-12-21 | — | 下次动弹层键盘逻辑时 |
 | A-29 | P1 | 多数弹层 Esc 关不掉（快照、方案库、元数据、批量元数据、跑多目录、失败报告） | fixed | 2026-12-21 | 2026-12-21 | — | 新增任何弹层时 |
 | A-30 | P2 | 关闭弹层后焦点掉到 body，键盘用户要重新摸回入口 | fixed | 2026-12-21 | 2026-12-21 | — | 下次动弹层焦点时 |
+| A-31 | P2 | 弹层打开时屏幕阅读器仍能「看」到层外的表格、工具条与底栏（只有视觉遮罩，没有语义隔离） | fixed | 2026-12-21 | 2026-12-21 | 1.6.5 | 新增任何弹层时 |
+| A-32 | P2 | `--ds-color-focus-ring` 只有引用从未赋值，两处自写焦点环规则整条失效，实际看到的是浏览器默认环 | fixed | 2026-12-21 | 2026-12-21 | 1.6.5 | 改令牌映射或加焦点态样式时 |
 
 ## 修复记录
 
@@ -134,3 +136,16 @@
 **过程留痕**：HIG 首跑 589/4（Tab 逃层落 `win-max`、焦点不归还落 `BODY`、快照与方案库 Esc 无效），修完后 5/6 转绿、焦点归还仍红，根因是判据用 `el.click()` 开层没把焦点放到按钮上；改判据后 HIG 593/0。
 
 **复核**：`npm run build` 通过；三皮肤 E2E 各 593 通过 / 0 失败；`test:css` 0 孤儿、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
+
+### 2026-12-21 · A-31 ～ A-32 屏幕阅读器隔离与焦点环令牌
+
+延续 A-28 ～ A-30 的键盘线：那三项解决「键盘走不过去」，这两项解决「读屏能读穿」和「焦点环是系统默认色」。
+
+- **A-31 层外语义隔离（P2）**：弹层打开时只有视觉遮罩，`.workspace`/`.toolbar`/`.actionbar` 对屏幕阅读器完全可见，读屏用户仍能在层外表格里逐行浏览。改为在 `App.tsx` 用一段跟随 `modalOpen` 的 effect，把 `.win` 下非弹层、非 `.toast-host` 的直接子节点设 `el.inert = true`（跳过 `.modal-mask`/`.drawer-mask` 及其祖先链），关闭时只还原自己设过的节点。**标题栏明确排除**：遮罩从标题栏下沿开始、本来就挡不住它，而「弹层打开时主窗口仍可拖动」是保留行为（A-19 期定过），inert 会把拖动与窗口按钮一起禁掉。
+- **A-32 焦点环走令牌（P2）**：缺陷不是「没有焦点环」，而是环用的是浏览器默认色，并且两处自写环规则整条失效——`packages/foundation/src/tokens.css` 的 `--ds-color-*` 映射表缺 `focus-ring` 这一项，`--ds-color-focus-ring` **只有引用、从未赋值**，`.row-sub-fix:focus-visible` 与 `.settings-nav-item:focus-visible` 里的 `outline: 2px solid var(--ds-color-focus-ring)` 因此整条声明被丢弃（实测 `outlineWidth:1, outlineStyle:auto`）。修法三处：映射表补 `--ds-color-focus-ring: var(--focus)`；三个皮肤 refresh 文件的 light/dark 各补 `--focus`（数值一律取 `app/design/design-contract.json` 的 `--focus`，不自估）；`app.css` 加 `:where(a[href], button, summary, [role="button"], [role="tab"], [role="menuitem"], [role="switch"], [role="option"], [tabindex]):focus-visible` 全局兜底，`shell.css` 三处误用 `--ds-color-accent` 的环统一改回 `--ds-color-focus-ring`、`.palette-card` 的 offset 由 1px 统一到 2px。
+
+**判据（同轮加 4 条）**：弹层打开时 `.toolbar`/`.workspace`/`.actionbar` 均 `inert===true` 且标题栏 `false`、弹层内部 `closest('[inert]')===null`；关闭后四者全 `false`；`--ds-color-focus-ring` 计算值非空；连按 12 次 Tab 的每个落点 `outlineStyle==='solid' && outlineWidth>=2` 且颜色等于令牌值（否则要求有非 none 的 `boxShadow`）。另留 `94-focus-ring.png` 作为肉眼可核对的环颜色证据。
+
+**过程留痕**：判据先行跑 HIG 594/2（inert 全 false、环采样 `outlineWidth:1/outlineStyle:auto`）；补实现后 596/1，剩下一条是**既有判据拦下的真实回归**——设置打开时 `dragHit:false`、拖动区命中失败，根因正是 inert 把标题栏一起冻了；把标题栏从 inert 集合排除后 HIG 597/0。第一版 A-32 判据按 `w>=2` 判定会被 UA 默认环骗过，已改为「颜色必须等于令牌值」。
+
+**复核**：`npm run build` 通过；三皮肤 E2E 各 597 通过 / 0 失败；`test:css` 0 孤儿、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。

@@ -78,6 +78,39 @@ export function App() {
     return () => cancelAnimationFrame(id);
   }, [modalOpen]);
 
+  /**
+   * 弹层打开时，把弹层之外的兄弟子树设为 inert：
+   * Tab 已由全局 keydown 限制在层内，但屏幕阅读器仍能读到背后内容（标题栏按钮、列表、底栏），
+   * inert 一并挡掉。弹层自身的祖先链必须留着，否则连弹层一起失效；提示条不进 inert，它要能压在弹层上方。
+   */
+  useEffect(() => {
+    const win = document.querySelector<HTMLElement>('.win');
+    if (!win || !modalOpen) return;
+    const keep = new Set<Element>();
+    win.querySelectorAll('.modal-mask, .drawer-mask').forEach((mask) => {
+      let node: Element | null = mask;
+      while (node && node !== win) {
+        keep.add(node);
+        node = node.parentElement;
+      }
+    });
+    const changed: (HTMLElement & { inert?: boolean })[] = [];
+    for (const child of Array.from(win.children)) {
+      if (keep.has(child) || child.classList.contains('toast-host')) continue;
+      // 标题栏保持可交互：弹层打开时主窗口仍要能拖动（用户明确保留的行为），而遮罩从标题栏下沿开始、
+      // 本来就挡不住它。inert 会连拖动与窗口按钮一起禁掉，所以这一支必须排除。
+      if (child.classList.contains('titlebar')) continue;
+      const el = child as HTMLElement & { inert?: boolean };
+      if (!el.inert) {
+        el.inert = true;
+        changed.push(el);
+      }
+    }
+    return () => {
+      for (const el of changed) el.inert = false;
+    };
+  }, [modalOpen]);
+
   /** 窄窗自动收敛为单列（按工作区真实宽度判断，宽窗恢复）。 */
   useEffect(() => {
     const el = workspaceRef.current;

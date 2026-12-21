@@ -1242,6 +1242,31 @@ async function main() {
       }
     };
     const escKey = () => evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    const inertState = () => evaluate(`(() => {
+      const win = document.querySelector('.win');
+      const pick = (sel) => { const el = win?.querySelector(sel); return el ? !!el.inert : null; };
+      const mask = document.querySelector('.modal-mask');
+      const inner = mask?.querySelector('[data-testid="preview-confirm"]');
+      return {
+        titlebar: pick('.titlebar'),
+        toolbar: pick('.toolbar'),
+        workspace: pick('.workspace'),
+        actionbar: pick('.actionbar'),
+        toast: pick('.toast-host'),
+        inner: inner ? Boolean(inner.closest('[inert]')) : null,
+      };
+    })()`);
+    const inertOpen = await inertState();
+    check(
+      'UI',
+      'A-31 弹层打开时背后工作区/工具条/底栏全部 inert，标题栏保持可交互，弹层内部不受影响',
+      inertOpen.titlebar === false
+        && inertOpen.toolbar === true
+        && inertOpen.workspace === true
+        && inertOpen.actionbar === true
+        && inertOpen.inner === false,
+      JSON.stringify(inertOpen),
+    );
     const focusOnOpen = await maskFocus();
     check('UI', 'A-28 弹层打开后焦点被送进最上层弹层', focusOnOpen.inLayer, JSON.stringify(focusOnOpen));
     await tabTimes(8);
@@ -1263,6 +1288,56 @@ async function main() {
     await sleep(300);
     const backFocus = await evaluate(`document.activeElement?.dataset?.testid || document.activeElement?.tagName || ''`);
     check('UI', 'A-28 关闭弹层后焦点回到打开它的按钮', backFocus === 'action-preview', String(backFocus));
+    const inertClosed = await inertState();
+    check(
+      'UI',
+      'A-31 弹层关闭后 inert 全部撤销',
+      inertClosed.titlebar === false && inertClosed.toolbar === false
+        && inertClosed.workspace === false && inertClosed.actionbar === false,
+      JSON.stringify(inertClosed),
+    );
+
+    // ---- A-32 键盘焦点环：主界面从文档头逐个 Tab，环必须是设计令牌色，不能是浏览器默认色 ----
+    await evaluate(`document.activeElement?.blur?.()`);
+    const ringToken = await evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--ds-color-focus-ring').trim()`);
+    check('UI', 'A-32 焦点环令牌 --ds-color-focus-ring 已定义', ringToken.length > 0, JSON.stringify(ringToken));
+    const ringSamples = [];
+    for (let i = 0; i < 12; i += 1) {
+      await tabTimes(1);
+      // 第 5 个落点留一张图：焦点环是颜色层面的东西，得有一张能用眼睛核对的证据
+      if (i === 4) await shot('94-focus-ring.png');
+      const s = await evaluate(`(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return null;
+        const cs = getComputedStyle(el);
+        return {
+          tag: el.tagName,
+          name: el.dataset?.testid || String(el.className || '').split(' ')[0] || '',
+          w: parseFloat(cs.outlineWidth) || 0,
+          style: cs.outlineStyle,
+          color: cs.outlineColor,
+          shadow: cs.boxShadow !== 'none',
+        };
+      })()`);
+      if (s) ringSamples.push(s);
+    }
+    const rgba = (str) => {
+      const nums = String(str).match(/[\d.]+/g);
+      return nums ? nums.slice(0, 4).map(Number) : [];
+    };
+    const want = rgba(ringToken);
+    const sameColor = (c) => {
+      const got = rgba(c);
+      return want.length >= 3 && got.length >= 3 && want.slice(0, 3).every((v, i) => Math.abs(v - got[i]) <= 1);
+    };
+    const noRing = ringSamples.filter((s) => !(s.shadow || (s.w >= 2 && s.style === 'solid' && sameColor(s.color))));
+    check(
+      'UI',
+      'A-32 键盘 Tab 到的每个控件都有可见焦点环，且颜色等于设计令牌',
+      ringSamples.length >= 8 && noRing.length === 0,
+      JSON.stringify({ n: ringSamples.length, token: ringToken, noRing }),
+    );
+    await evaluate(`document.activeElement?.blur?.()`);
     await click('[data-testid="action-preview"]');
     await waitFor(`document.querySelector('[data-testid="preview-confirm"]')`, '预览弹窗（键盘用例后复开）');
     await click('[data-testid="policy-suffix"]');

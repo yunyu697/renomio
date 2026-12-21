@@ -25,6 +25,8 @@ html[data-ui="material"][data-theme="light"] {
   --ds-shadow-role-dialog: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.30);
   --ds-color-role-dialog: #ece6f0;
   --ds-color-role-dialog-head: #ece6f0;
+  /* 键盘焦点环：设计契约 --focus 的 M3 浅色值（primary #6750a4 62% 透明） */
+  --focus: rgba(103, 80, 164, .62);
 }
 
 html[data-ui="material"][data-theme="dark"] {
@@ -39,6 +41,8 @@ html[data-ui="material"][data-theme="dark"] {
   --ds-shadow-role-dialog: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.30);
   --ds-color-role-dialog: #2b2930;
   --ds-color-role-dialog-head: #2b2930;
+  /* 键盘焦点环：设计契约 --focus 的 M3 深色值（#d0bcff 62% 透明） */
+  --focus: rgba(208, 188, 255, .62);
 }
 
 html[data-ui="material"] body {

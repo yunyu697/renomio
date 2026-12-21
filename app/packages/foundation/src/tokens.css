@@ -437,4 +437,7 @@ html[data-palette="amber"][data-theme="dark"] {
   --ds-color-danger: var(--danger);
   --ds-color-danger-weak: var(--danger-weak);
   --ds-color-info: var(--info);
+  /* 键盘焦点环：设计契约里的 --focus（强调色半透明，明暗各取一档）。
+     此前只被引用、从未赋值，`outline: 2px solid var(--ds-color-focus-ring)` 整条声明在计算时失效。 */
+  --ds-color-focus-ring: var(--focus);
 }
