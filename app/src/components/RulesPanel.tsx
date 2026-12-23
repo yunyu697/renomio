@@ -302,6 +302,30 @@ export function RulesPanel() {
 
   const indexById = useMemo(() => new Map(rules.map((rule, i) => [rule.id, i])), [rules]);
 
+  /**
+   * 落点标记的唯一入口：落点等于被拖的那张卡本身时不是「移动」，松手是空操作，
+   * 所以不给它画落点高亮（画了等于承诺一次不会发生的移动）。
+   */
+  const markOver = (index: number | null) => {
+    const next = index !== null && index === dragFromIndex ? null : index;
+    setDragOverIndex((cur) => (cur === next ? cur : next));
+  };
+
+  /**
+   * 卡与卡之间有缝，指针落在缝里时 target 是 .rule-list 而不是任何一张卡；
+   * 只认「命中的卡」会让落点在每次经过缝隙时消失。取第一张中线不低于指针的卡，
+   * 也就是「插入到它前面」；都到末尾了就落在最后一张（与卡上 hover 的语义一致）。
+   */
+  const nearestIndexByY = (y: number) => {
+    for (let i = 0; i < rules.length; i += 1) {
+      const el = rowRefs.current[i];
+      if (!el) continue;
+      const b = el.getBoundingClientRect();
+      if (y <= b.top + b.height / 2) return i;
+    }
+    return Math.max(0, rules.length - 1);
+  };
+
   const renderCard = (rule: Rule, index: number) => {
     const active = openRuleId === rule.id;
     const open = expandedId === rule.id;
@@ -342,10 +366,17 @@ export function RulesPanel() {
         }}
         onDragStart={() => { dragIndex.current = index; setDragFromIndex(index); }}
         onDragEnd={() => { dragIndex.current = null; setDragFromIndex(null); setDragOverIndex(null); }}
-        onDragOver={(e) => { e.preventDefault(); if (dragOverIndex !== index) setDragOverIndex(index); }}
-        onDragLeave={() => { if (dragOverIndex === index) setDragOverIndex(null); }}
+        onDragOver={(e) => { e.preventDefault(); markOver(index); }}
+        onDragLeave={(e) => {
+          // 指针移进卡内的子元素时浏览器也会在卡上派发 dragleave（relatedTarget 是子元素），
+          // 直接清掉会让「手在卡上抖一下」就看不到落点；只有真正离开这张卡才收。
+          const next = e.relatedTarget as Node | null;
+          if (next && e.currentTarget.contains(next)) return;
+          setDragOverIndex((cur) => (cur === index ? null : cur));
+        }}
         onDrop={(e) => {
           e.preventDefault();
+          e.stopPropagation();
           const from = dragIndex.current;
           setDragFromIndex(null);
           setDragOverIndex(null);
@@ -547,7 +578,37 @@ export function RulesPanel() {
           </div>
         )}
 
-        <div className="rule-list" data-testid="rule-list">
+        <div
+          className="rule-list"
+          data-testid="rule-list"
+          onDragOver={(e) => {
+            if (dragIndex.current === null) return;
+            e.preventDefault();
+            // 命中卡本身的交给卡的处理器（冒泡到这里时它已经设好了落点）
+            if ((e.target as Element).closest('[data-testid="rule-card"]')) return;
+            markOver(nearestIndexByY(e.clientY));
+          }}
+          onDragLeave={(e) => {
+            const next = e.relatedTarget as Node | null;
+            // 离开窗口时 relatedTarget 为 null，收尾交给 dragend
+            if (!next || e.currentTarget.contains(next)) return;
+            setDragOverIndex(null);
+          }}
+          onDrop={(e) => {
+            if ((e.target as Element).closest('[data-testid="rule-card"]')) return;
+            e.preventDefault();
+            const from = dragIndex.current;
+            const to = dragOverIndex;
+            dragIndex.current = null;
+            setDragFromIndex(null);
+            setDragOverIndex(null);
+            if (from === null || to === null || from === to) return;
+            const dragged = rules[from];
+            if (!dragged) return;
+            moveRuleTo(dragged.id, to);
+            requestAnimationFrame(() => focusRow(to));
+          }}
+        >
           {rules.length === 0 && (
             <div className="rules-empty">
               <Icon name="bolt" size={22} />

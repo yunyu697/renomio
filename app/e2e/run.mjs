@@ -812,6 +812,87 @@ async function main() {
       JSON.stringify(ruleDropMark),
     );
     await shot('13b-rule-drop-over.png');
+
+    // A-49：指针在落点卡内部的子元素之间移动时，浏览器会在卡上派发 dragleave（relatedTarget=子元素），
+    // 落点被冒上来的 dragleave 清掉 → 用户手在卡上抖一下就看不到落点了。
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      cards[1]?.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: window.__e2eDropDt }));
+      return true;
+    })()`);
+    await sleep(160);
+    const a49Before = await evaluate(`[...document.querySelectorAll('[data-testid="rule-card"]')][1]?.getAttribute('data-drag-over')`);
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const inner = cards[1]?.querySelector('.rule-name');
+      cards[1]?.dispatchEvent(new DragEvent('dragleave', { bubbles: true, cancelable: true, relatedTarget: inner, dataTransfer: window.__e2eDropDt }));
+      return true;
+    })()`);
+    await sleep(180);
+    const a49After = await evaluate(`[...document.querySelectorAll('[data-testid="rule-card"]')][1]?.getAttribute('data-drag-over')`);
+    check(
+      'UI',
+      '规则卡拖拽：指针从卡面移进卡内子元素（dragleave 冒泡）落点不丢（A-49）',
+      a49Before === 'true' && a49After === 'true',
+      JSON.stringify({ before: a49Before, after: a49After }),
+    );
+
+    // A-50：拖到自己这张卡上时不该显示落点高亮——松手是空操作，高亮等于承诺一次不会发生的移动。
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      cards[0]?.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: window.__e2eDropDt }));
+      return true;
+    })()`);
+    await sleep(170);
+    const a50 = await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      return {
+        self: cards[0]?.getAttribute('data-drag-over'),
+        others: cards.slice(1).map((c) => c.getAttribute('data-drag-over')),
+        dragging: cards[0]?.getAttribute('data-dragging'),
+      };
+    })()`);
+    check(
+      'UI',
+      '规则卡拖拽：落点等于被拖卡自身时不显示落点高亮，源卡进行态保留（A-50）',
+      a50?.self !== 'true' && !(a50?.others || []).includes('true') && a50?.dragging === 'true',
+      JSON.stringify(a50),
+    );
+
+    // A-51：两卡之间有 6px 缝隙，指针落在缝隙里（target 是 .rule-list）时落点整块消失，
+    // 连续拖过三张卡会闪两次。落点应由列表按指针纵向位置归到最近的那张卡。
+    const gapY = await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      if (cards.length < 2) return null;
+      const a = cards[0].getBoundingClientRect();
+      const b = cards[1].getBoundingClientRect();
+      return Math.round((a.bottom + b.top) / 2);
+    })()`);
+    if (gapY !== null) {
+      await evaluate(`(() => {
+        const list = document.querySelector('[data-testid="rule-list"]');
+        // 真实序列：指针先在卡上（有落点），再滑进两卡之间的缝——卡会收到 dragleave，缝隙里 target 是列表
+        const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+        const outside = document.querySelector('.thead .th');
+        cards.forEach((c) => c.dispatchEvent(new DragEvent('dragleave', { bubbles: true, cancelable: true, relatedTarget: outside, dataTransfer: window.__e2eDropDt })));
+        list?.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, clientX: Math.round(list.getBoundingClientRect().x + 40), clientY: ${gapY}, dataTransfer: window.__e2eDropDt }));
+        return true;
+      })()`);
+      await sleep(190);
+      const a51 = await evaluate(`(() => {
+        const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+        const over = cards.map((c, i) => (c.getAttribute('data-drag-over') === 'true' ? i : -1)).filter((i) => i >= 0);
+        return { over, count: over.length };
+      })()`);
+      check(
+        'UI',
+        '规则卡拖拽：指针落在两卡之间的缝隙里仍有落点（归到最近的一张卡）（A-51）',
+        a51?.count === 1 && !a51?.over.includes(0),
+        JSON.stringify({ gapY, ...a51 }),
+      );
+      await shot('13c-rule-drop-gap.png');
+    }
+
     await evaluate(`(() => {
       const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
       const dt = window.__e2eDropDt || new DataTransfer();

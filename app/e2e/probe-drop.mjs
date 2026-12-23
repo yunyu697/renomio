@@ -168,6 +168,40 @@ const DROP_LAYER_AUDIT = `(() => {
   };
 })()`;
 
+/* 规则卡拖拽：源卡进行态、越界是否残留落点、自身落点、卡间隙、子元素 dragleave */
+const RULEDRAG_AUDIT = `(() => {
+  const cs = (el, p) => (el ? getComputedStyle(el).getPropertyValue(p).trim() : null);
+  const R = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), b: Math.round(b.bottom) }; };
+  const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+  const list = document.querySelector('[data-testid="rule-list"]');
+  const boxes = cards.map(R);
+  return {
+    n: cards.length,
+    ids: cards.map((c) => c.dataset.ruleId),
+    dragCount: cards.filter((c) => c.getAttribute('data-dragging') === 'true').length,
+    overCount: cards.filter((c) => c.getAttribute('data-drag-over') === 'true').length,
+    overIdx: cards.map((c, i) => (c.getAttribute('data-drag-over') === 'true' ? i : -1)).filter((i) => i >= 0),
+    dragIdx: cards.map((c, i) => (c.getAttribute('data-dragging') === 'true' ? i : -1)).filter((i) => i >= 0),
+    cards: cards.map((c, i) => ({
+      i,
+      ruleId: c.dataset.ruleId,
+      type: c.dataset.ruleType,
+      dragging: c.getAttribute('data-dragging'),
+      dragOver: c.getAttribute('data-drag-over'),
+      opacity: cs(c, 'opacity'),
+      bg: cs(c, 'background-color'),
+      border: cs(c, 'box-shadow'),
+      box: boxes[i],
+    })),
+    listBox: R(list),
+    // 相邻卡之间的垂直缝隙（正数=有 gap，负=重叠）
+    gaps: boxes.slice(1).map((b, i) => (boxes[i] ? b.y - boxes[i].b : null)),
+    bodyCursor: cs(document.body, 'cursor'),
+    bodyUserSelect: cs(document.body, 'user-select'),
+    selLen: String(window.getSelection() || '').length,
+  };
+})()`;
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = findBrowser();
@@ -341,6 +375,108 @@ async function main() {
     await shot('drop-layer-narrow-dark');
     await emitDrag('leave');
     await sleep(200);
+
+    /* ---------- S6 规则卡拖拽：源卡、越界、自身落点、卡间隙、子元素 dragleave ---------- */
+    await boot(1440, 900);
+    // 与 E2E 的 pinRules 同路径：先落一次普通坐标，再贴右缘触发浮层，点固定转常驻分栏
+    if (!(await evaluate(`!!document.querySelector('.panes > .rules')`))) {
+      const vw = await evaluate('innerWidth');
+      await mouse('mouseMoved', 700, 400);
+      await sleep(140);
+      await mouse('mouseMoved', vw - 4, 320);
+      await sleep(260);
+      await mouse('mouseMoved', vw - 6, 322);
+      await waitFor(`document.querySelector('[data-testid="rules-peek-panel"]')`, '右缘浮层展开', 6000);
+      await evaluate(`document.querySelector('[data-testid="pin-rules"]')?.click()`);
+      await waitFor(`document.querySelector('.panes > .rules')`, '规则链转常驻分栏', 6000);
+      await evaluate(`window.dispatchEvent(new PointerEvent('pointermove', { clientX: 300, clientY: 320, bubbles: true }))`);
+      await sleep(200);
+    }
+    for (let i = 0; i < 3; i += 1) {
+      await evaluate(`document.querySelector('[data-testid="add-rule"]')?.click()`);
+      await waitFor(`document.querySelector('[data-testid="rule-type-replace"]')`, `规则菜单 ${i + 1}`);
+      await evaluate(`document.querySelector('[data-testid="rule-type-replace"]')?.click()`);
+      await sleep(240);
+    }
+    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 3`, '三条规则卡');
+    record('rule-drag-idle', await evaluate(RULEDRAG_AUDIT));
+
+    // 起手：源卡进行态
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      window.__rdt = new DataTransfer();
+      cards[0].querySelector('.drag')?.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: window.__rdt }));
+      return cards.length;
+    })()`);
+    await sleep(180);
+    record('rule-drag-src', await evaluate(RULEDRAG_AUDIT));
+
+    // 落点在第 2 张卡
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      cards[1]?.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: window.__rdt }));
+    })()`);
+    await sleep(180);
+    record('rule-drag-over-2', await evaluate(RULEDRAG_AUDIT));
+    await shot('rule-drag-over-2');
+
+    // 指针进入落点卡内部子元素：真实浏览器会在卡上派发 dragleave（relatedTarget=子元素）
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const inner = cards[1]?.querySelector('.rule-name');
+      cards[1]?.dispatchEvent(new DragEvent('dragleave', { bubbles: true, cancelable: true, relatedTarget: inner, dataTransfer: window.__rdt }));
+    })()`);
+    await sleep(180);
+    record('rule-drag-leave-inner', await evaluate(RULEDRAG_AUDIT));
+
+    // 拖到自己卡上
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      cards[0]?.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: window.__rdt }));
+    })()`);
+    await sleep(180);
+    record('rule-drag-self', await evaluate(RULEDRAG_AUDIT));
+
+    // 拖到两卡之间的缝隙（target 是 .rule-list，不是任何卡）
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const a = cards[0]?.getBoundingClientRect();
+      const b = cards[1]?.getBoundingClientRect();
+      const gapY = a && b ? Math.round((a.bottom + b.top) / 2) : 0;
+      const list = document.querySelector('[data-testid="rule-list"]');
+      cards[0]?.dispatchEvent(new DragEvent('dragleave', { bubbles: true, cancelable: true, dataTransfer: window.__rdt }));
+      list?.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, clientY: gapY, dataTransfer: window.__rdt }));
+      window.__gapY = gapY;
+    })()`);
+    await sleep(180);
+    const gapAudit = await evaluate(RULEDRAG_AUDIT);
+    gapAudit.gapY = await evaluate('window.__gapY');
+    record('rule-drag-gap', gapAudit);
+
+    // 拖出面板：到表格中心，再在表格上松手（非合法 drop 目标 → 只发 dragend）
+    const rowPt = await centerOf('.tbody .trow');
+    if (rowPt) {
+      await evaluate(`(() => {
+        const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+        const list = document.querySelector('[data-testid="rule-list"]');
+        const table = document.querySelector('[data-testid="file-table"]');
+        // 真实序列：指针离开卡（dragleave，relatedTarget 在卡外）→ 离开列表（dragleave，relatedTarget 在列表外）
+        cards.forEach((c) => c.dispatchEvent(new DragEvent('dragleave', { bubbles: true, cancelable: true, relatedTarget: table, dataTransfer: window.__rdt })));
+        list?.dispatchEvent(new DragEvent('dragleave', { bubbles: true, cancelable: true, relatedTarget: table, dataTransfer: window.__rdt }));
+        table?.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, clientX: ${rowPt.x}, clientY: ${rowPt.y}, dataTransfer: window.__rdt }));
+      })()`);
+      await sleep(220);
+      record('rule-drag-outside-table', await evaluate(RULEDRAG_AUDIT));
+      await shot('rule-drag-outside-table');
+      await evaluate(`(() => {
+        const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+        cards[0]?.querySelector('.drag')?.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: window.__rdt }));
+        delete window.__rdt;
+        delete window.__gapY;
+      })()`);
+      await sleep(260);
+      record('rule-drag-after', await evaluate(RULEDRAG_AUDIT));
+    }
   } finally {
     try { child.kill(); } catch { /* ignore */ }
     await sleep(300);
