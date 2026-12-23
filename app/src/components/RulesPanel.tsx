@@ -59,7 +59,9 @@ export function RulesPanel() {
   const canPin = !layoutNarrow;
   const dockedPin = pinned && canPin;
   const dragIndex = useRef<number | null>(null);
-  const dragOver = useRef<number | null>(null);
+  /** 拖拽换序的过程态必须进 state：ref 改了不触发渲染，落点行就永远收不到高亮 */
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [dragFromIndex, setDragFromIndex] = useState<number | null>(null);
   const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
   const panelRef = useRef<HTMLElement | null>(null);
 
@@ -315,7 +317,8 @@ export function RulesPanel() {
         data-rule-id={rule.id}
         data-rule-type={rule.type}
         data-conflict={hits.length > 0 ? kinds.join(',') : undefined}
-        data-drag-over={dragOver.current === index ? 'true' : undefined}
+        data-drag-over={dragOverIndex === index ? 'true' : undefined}
+        data-dragging={dragFromIndex === index ? 'true' : undefined}
         role="button"
         tabIndex={0}
         aria-expanded={open}
@@ -337,14 +340,15 @@ export function RulesPanel() {
           else if (e.key === 'ArrowUp') { e.preventDefault(); focusRow(prev); setOpenRule(rules[prev].id); }
           else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOpen(rule.id); }
         }}
-        onDragStart={() => { dragIndex.current = index; }}
-        onDragEnd={() => { dragIndex.current = null; dragOver.current = null; }}
-        onDragOver={(e) => { e.preventDefault(); dragOver.current = index; }}
-        onDragLeave={() => { if (dragOver.current === index) dragOver.current = null; }}
+        onDragStart={() => { dragIndex.current = index; setDragFromIndex(index); }}
+        onDragEnd={() => { dragIndex.current = null; setDragFromIndex(null); setDragOverIndex(null); }}
+        onDragOver={(e) => { e.preventDefault(); if (dragOverIndex !== index) setDragOverIndex(index); }}
+        onDragLeave={() => { if (dragOverIndex === index) setDragOverIndex(null); }}
         onDrop={(e) => {
           e.preventDefault();
           const from = dragIndex.current;
-          dragOver.current = null;
+          setDragFromIndex(null);
+          setDragOverIndex(null);
           if (from === null || from === index) return;
           const dragged = rules[from];
           if (!dragged) return;
@@ -357,8 +361,8 @@ export function RulesPanel() {
             className="drag"
             title={t('rules.drag')}
             draggable
-            onDragStart={(e) => { e.dataTransfer?.setData('text/plain', rule.id); dragIndex.current = index; }}
-            onDragEnd={() => { dragIndex.current = null; dragOver.current = null; }}
+            onDragStart={(e) => { e.dataTransfer?.setData('text/plain', rule.id); dragIndex.current = index; setDragFromIndex(index); }}
+            onDragEnd={() => { dragIndex.current = null; setDragFromIndex(null); setDragOverIndex(null); }}
           >
             <i /><i /><i />
           </span>

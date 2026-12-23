@@ -2529,6 +2529,18 @@ html[data-theme="dark"] .brand-mark {
   border-color: color-mix(in srgb, var(--ds-color-danger) 32%, transparent);
 }
 
+/* 拖拽换序的过程态：源卡压暗、落点卡整块换底色（与列头 .col-drop 同源，
+   不在格边画色条），用户松开前就能看出会落在第几条。 */
+.rule-card[data-dragging="true"] {
+  opacity: .55;
+}
+
+.rule-card[data-drag-over="true"],
+.rule-card.on[data-drag-over="true"] {
+  background: var(--ds-color-surface-selected);
+  border-color: var(--ds-color-accent-weak-2);
+}
+
 .rule-row {
   min-height: 30px;
 }
@@ -3431,6 +3443,18 @@ html[data-theme="dark"] .brand-mark {
 .col-grip:hover,
 .col-grip:active {
   background: var(--ds-color-accent-weak-2);
+}
+
+/* 拖动列宽的过程态：指针早已离开 7px 手柄，全窗必须继续显示可拖光标；
+   用 body 上的类（与 .row-drag-active 同口径），松开即摘。 */
+body.col-resize-active,
+body.col-resize-active * {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.thead .th.resizing {
+  background: var(--ds-color-surface-selected);
 }
 
 .dialog-meta,

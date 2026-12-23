@@ -194,6 +194,8 @@ export function MainPane() {
   const [listWidth, setListWidth] = useState(0);
   const dragCol = useRef<ColumnKey | null>(null);
   const [dropCol, setDropCol] = useState<ColumnKey | null>(null);
+  /** 正在被拖宽的那一列：拖动期间指针早就离开 7px 手柄，得靠这个状态把「还在拖」画出来 */
+  const [resizingKey, setResizingKey] = useState<ColumnKey | null>(null);
 
   /** 补齐旧设置里没有列顺序的情况；name 永远第一列，列表才有可用语义。 */
   const columnOrder = useMemo(() => {
@@ -339,6 +341,10 @@ export function MainPane() {
     if (!header) return;
     const startX = event.clientX;
     const startWidth = Math.max(60, Math.round(header.getBoundingClientRect().width));
+    // 与行拖拽同口径：过程态落在 body 上（全窗光标 + 禁选），DOM 上给本列一个进行态标记
+    setResizingKey(key);
+    document.body.classList.add('col-resize-active');
+    document.getSelection()?.removeAllRanges();
     const move = (ev: MouseEvent) => {
       const width = Math.max(60, Math.round(startWidth + ev.clientX - startX));
       setDragWidths((prev) => ({ ...prev, [key]: width }));
@@ -346,6 +352,8 @@ export function MainPane() {
     const up = () => {
       window.removeEventListener('mousemove', move);
       window.removeEventListener('mouseup', up);
+      setResizingKey(null);
+      document.body.classList.remove('col-resize-active');
       setDragWidths((prev) => {
         const width = prev[key];
         if (width) updateSettings({ columnWidths: { ...columnWidths, [key]: width } });
@@ -1019,7 +1027,7 @@ export function MainPane() {
                 if (from) reorderColumn(from, key);
               },
             };
-            const cls = `th ${key === 'name' || key === 'modified' || key === 'size' ? 'sortable' : ''} resizable ${dropCol === key ? 'col-drop' : ''}`;
+            const cls = `th ${key === 'name' || key === 'modified' || key === 'size' ? 'sortable' : ''} resizable ${resizingKey === key ? 'resizing' : ''} ${dropCol === key ? 'col-drop' : ''}`;
             if (key === 'name') {
               return (
                 <div key={key} className={cls} onClick={() => toggleSort('name')} {...common}>

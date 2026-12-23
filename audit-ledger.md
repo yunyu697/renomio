@@ -190,3 +190,19 @@
 **判据（同轮加 3 条）**：① 右键 →「排序方式」判 `|dy|<=1 && overlapW===0 && inside && items>=3`（A-41），再贴右缘右键重开判 `flip && subOnLeft && arrow==='‹' && inside`（A-42）；② 打开规则类型菜单判 `inside && (scrollHeight <= clientHeight+1 || scrollable)`（A-43）。
 
 **复核**：`npm run build` 通过；三皮肤 E2E 各 **616 通过 / 0 失败**（1.6.7 基线 613，+3 条）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。
+### 2026-12-23 · A-44 ～ A-45 进行态 × 多层叠加
+
+前几轮量的都是「静止下来之后长什么样」，这一轮专门量**手还按着的时候**：拖列宽、拖列头换序、拖规则卡换序，以及三档浮层同时在场时的让位与命中。
+
+**取证方式**：新建只读探针 `app/e2e/probe-live.mjs`（本轮入库，产物 `app/e2e/probe-out/lv-*.png` 与 `probe-live.json` 走 gitignore），沿用 `probe-overlay.mjs` 的 `pickPort`/`findBrowser`/`serveDist`/最小 CDP 骨架 + `mock-backend.js`。四条采样式 `RESIZE_AUDIT`/`THDROP_AUDIT`/`RULEDROP_AUDIT`/`LAYER_AUDIT`，场景 S1 列宽拖动（前/中/拖到正文上方/后）、S2 列头拖拽换序（idle/over）、S3 规则卡拖拽换序、S4 检查器抽屉 + 设置窗、S5 提示条 + 右键菜单 + 抽屉、S6 窄窗 1100 规则热区浮层 + 设置窗、S7 暗色。
+
+- **A-44（P2）拖动列宽的过程态全丢**：`beginResize` 只挂了 `mousemove/mouseup` 监听，没有任何过程态——指针一旦离开 7px 手柄就落回正文，实测 `bodyCursor=auto`、`bodyUserSelect=auto`、`.resizing` 计数 0，用户看不出「还在拖」。修法同 `.row-drag-active` 口径：`MainPane.tsx` 新增 `resizingKey` state，`beginResize` 里 `document.body.classList.add('col-resize-active')` + `getSelection()?.removeAllRanges()`，`mouseup` 卸类并清 state；被调列头带 `resizing` 类；`app.css` 给 `body.col-resize-active`（含 `*`）`cursor: col-resize` + `user-select: none`，`.thead .th.resizing` 用 `--ds-color-surface-selected` 整块换底（与 `.col-drop` 同源，不画色条）。修后拖动中 `bodyCursor=col-resize`、`userSelect=none`、`selLen=0`、`resizing` 计数 1，松手全部复位。
+- **A-45（P2）规则卡拖拽换序零落点反馈**：`dragOver` 存的是 `useRef`，`onDragOver` 里写入不触发渲染，`data-drag-over` 因此永远拿不到 `'true'`；`app.css` 里也没有任何 `[data-drag-over]` 规则，即便渲染了也没有视觉。修法：`RulesPanel.tsx` 把落点与源行都搬进 state（`dragOverIndex` / `dragFromIndex`），卡片上分别输出 `data-drag-over` 与 `data-dragging`；`app.css` 给源卡 `opacity:.55`、落点卡 `--ds-color-surface-selected` + `--ds-color-accent-weak-2` 边框。修后 `dragging=true/opacity=0.55`、落点卡底色 `rgb(238,243,255)`、idle 三卡全 `null`。
+
+**取证后明确不改的三处**：① 列头拖拽换序本来就有落点反馈（`.th.col-drop` 实测底色 `rgb(238,243,255)`、`data-col` 命中），不动；② 多层叠加健康——设置窗打开时 `[data-testid="rules-peek"]` 被 `data-suppressed` 抑制不渲染、`inertRoots` 四根（toolbar/pathbar/workspace/actionbar）齐备、1100 下设置窗 980×556 与提示条 594..632 留 22px 间隙、提示条 + 右键菜单同屏时 `elementFromPoint` 命中 `.ctx-label`（菜单 z=90 在 `.toast-host` z=80 之上）；③ 列宽无上限（可拖到把别列压到 min）属既定能力，不夹。
+
+**取证踩坑（均已解决）**：① 检查器抽屉第一轮 `drawer:null`——点的是文字按钮，真实入口是 `[data-testid="inspector-toggle"]`；② 窄窗规则浮层 `peek:null`——悬停的是容器 `rules-peek`，真正热区是 `[data-testid="rules-edge"]`，且展开有 160→200ms 延迟，等待提到 700ms；③ 规则落点标记挂在 `.rule-card` 而非 `.rule-row`，按行读永远是 `null`；④ 为量落点临时加的第二张规则卡会把第一张折叠（`openRule` 单值），删除后必须重新展开，否则后续 `.rule-detail .input` 找不到；⑤ 两个探针进程并跑会抢 CDP 端口，串行跑。
+
+**判据（+2）**：① 拖动列宽：按下 → 移出 7px 手柄 → 判 `bodyCursor==='col-resize' && userSelect==='none' && 列头带 resizing && selLen===0`，松手再判两项复位（A-44）；② 规则卡 dragstart + 跨卡 dragover → 判 `源卡 data-dragging==='true' && 落点卡 data-drag-over==='true' && 两卡底色不同`，用例末尾删卡复原（A-45）。
+
+**复核**：`npm run build` 通过；三皮肤 E2E 各 **618 通过 / 0 失败**（1.6.8 基线 616，+2 条判据）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。

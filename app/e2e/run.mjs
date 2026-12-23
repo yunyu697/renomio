@@ -774,6 +774,75 @@ async function main() {
     await waitFor(`document.querySelector('[data-testid="rule-type-replace"]')`, '规则菜单');
     await click('[data-testid="rule-type-replace"]');
     await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 1`, '替换规则卡');
+
+    // A-45：规则卡拖拽换序的「进行态」——落点行必须可见高亮；拖拽起手也要有源行标记。
+    // 临时加第二条规则做落点，用例结束前删掉复原，不影响后续断言。
+    await click('[data-testid="add-rule"]');
+    await waitFor(`document.querySelector('[data-testid="rule-type-replace"]')`, '规则菜单（拖拽落点用例）');
+    await click('[data-testid="rule-type-replace"]');
+    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 2`, '两条规则（拖拽落点用例）');
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      if (cards.length < 2) return false;
+      window.__e2eDropDt = new DataTransfer();
+      cards[0].querySelector('.drag')?.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: window.__e2eDropDt }));
+      cards[1].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: window.__e2eDropDt }));
+      return true;
+    })()`);
+    await sleep(180);
+    const ruleDropMark = await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      if (cards.length < 2) return null;
+      const bg = (el) => getComputedStyle(el).backgroundColor;
+      return {
+        cards: cards.length,
+        dragOver: cards[1].getAttribute('data-drag-over'),
+        dragging: cards[0].getAttribute('data-dragging'),
+        marked: cards[1].getAttribute('data-drag-over') === 'true' || cards[1].classList.contains('drag-over'),
+        sourceMarked: cards[0].getAttribute('data-dragging') === 'true' || cards[0].classList.contains('dragging-row'),
+        idleBg: bg(cards[0]),
+        targetBg: bg(cards[1]),
+        changed: bg(cards[0]) !== bg(cards[1]),
+      };
+    })()`);
+    check(
+      'UI',
+      '规则卡拖拽换序进行态：源行与落点行都有可见标记，落点底色区别常态（A-45）',
+      ruleDropMark?.marked === true && ruleDropMark?.changed === true && ruleDropMark?.sourceMarked === true,
+      JSON.stringify(ruleDropMark),
+    );
+    await shot('13b-rule-drop-over.png');
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const dt = window.__e2eDropDt || new DataTransfer();
+      cards[0]?.querySelector('.drag')?.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      delete window.__e2eDropDt;
+      return true;
+    })()`);
+    await sleep(150);
+    // 复原：删掉为落点用例新增的第二条规则（删除按钮只在卡片展开时才渲染）
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const last = cards[cards.length - 1];
+      if (last && last.getAttribute('aria-expanded') !== 'true') last.click();
+      return true;
+    })()`);
+    await sleep(300);
+    await evaluate(`(() => {
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      cards[cards.length - 1]?.querySelector('[data-testid="rule-delete"]')?.click();
+      return true;
+    })()`);
+    await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length === 1`, '删回一条规则（拖拽用例复原）');
+    // 复原展开态：新增/删除会把 openRule 指向已删的那条，剩下的卡要重新展开，
+    // 后续用例依赖「第一条规则卡处于展开态」才能直接写输入框。
+    await evaluate(`(() => {
+      const c = document.querySelector('[data-testid="rule-card"]');
+      if (c && c.getAttribute('aria-expanded') !== 'true') c.click();
+      return true;
+    })()`);
+    await sleep(300);
+    await waitFor(`document.querySelectorAll('.rule-detail .input').length >= 2`, '第一条规则卡重新展开');
     await setInput('.rule-detail .input', '旧照片 ', 0);
     await setInput('.rule-detail .input', '旅行_', 1);
     const replaceGeom = await evaluate(`(() => {
@@ -2752,6 +2821,43 @@ async function main() {
     const storedWidths = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.columnWidths`);
     check('UI', '拖动表头调整列宽并持久化', afterWidth > beforeWidth + 20 && storedWidths?.name >= 60, `${Math.round(beforeWidth)}→${Math.round(afterWidth)}px, stored=${storedWidths?.name}`);
     await shot('13-columns-resized.png');
+
+    // A-44：拖动列宽「进行态」——松开前指针离开 7px 手柄是常态，全窗必须继续显示 col-resize、
+    // 拖动期禁止选中文本、被调的列要有进行态标记；否则用户会以为已经松手或卡住。
+    await evaluate(`(() => {
+      const grip = document.querySelector('[data-testid="col-grip-name"]');
+      if (!grip) return false;
+      const th = grip.parentElement;
+      const r = th.getBoundingClientRect();
+      const sx = Math.round(r.right - 2), sy = Math.round(r.top + 4);
+      grip.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: sx, clientY: sy }));
+      window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: sx + 60, clientY: sy + 90 }));
+      return true;
+    })()`);
+    await sleep(150);
+    const resizeLive = await evaluate(`(() => {
+      const thEl = document.querySelector('.thead .th[data-col="name"]');
+      return {
+        bodyCursor: document.body.style.cursor || getComputedStyle(document.body).cursor,
+        userSelect: getComputedStyle(document.body).userSelect,
+        marked: thEl ? (thEl.getAttribute('data-resizing') === 'true' || thEl.classList.contains('resizing')) : null,
+        selection: String(window.getSelection() || '').length,
+      };
+    })()`);
+    await evaluate(`window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))`);
+    await sleep(200);
+    const resizeReset = await evaluate(`({ bodyCursor: getComputedStyle(document.body).cursor, userSelect: getComputedStyle(document.body).userSelect })`);
+    check(
+      'UI',
+      '拖动列宽进行态：全窗保持 col-resize、拖动期禁选文本、被调列有进行态标记，松手后复位（A-44）',
+      resizeLive?.bodyCursor === 'col-resize'
+        && resizeLive?.userSelect === 'none'
+        && resizeLive?.marked === true
+        && resizeLive?.selection === 0
+        && resizeReset.bodyCursor !== 'col-resize'
+        && resizeReset.userSelect !== 'none',
+      JSON.stringify({ resizeLive, resizeReset }),
+    );
 
     // ---- 自动列宽（FEATURE-GAP 1.5）：双击分隔线 / 列菜单一次算全部可见列 ----
     await evaluate(`(() => { if (!document.querySelector('[data-testid="col-menu"]')) document.querySelector('[data-testid="col-settings"]').click(); return true; })()`);
