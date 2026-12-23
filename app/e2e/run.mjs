@@ -9222,6 +9222,81 @@ async function main() {
           && orderBack,
         JSON.stringify({ sortIdle, sortAsc, sortDesc, sortReset, orderBack }),
       );
+      // A-63：排序/密度子菜单是互斥单选，勾只画了图标，读屏不知道当前选中哪一项。
+      // A-64：带子菜单的项没声明 aria-haspopup / aria-expanded，读屏把它当普通命令项。
+      // A-65：role=menu 同时写在外层与每个 .ctx-list 上，子菜单又没有名字——菜单层级被说成「菜单套菜单」。
+      const openTableMenu = async () => {
+        await evaluate(`(() => {
+          const el = document.querySelector('[data-testid="file-table"]');
+          el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 460, clientY: 300 }));
+          return true;
+        })()`);
+        await waitFor(`document.querySelector('[data-testid="context-menu"]')`, '表格右键菜单');
+        await sleep(180);
+      };
+      const menuSem = () => evaluate(`(() => {
+        const menu = document.querySelector('[data-testid="context-menu"]');
+        if (!menu) return null;
+        const items = [...document.querySelectorAll('.ctx-item')];
+        const radios = items.filter((e) => e.getAttribute('role') === 'menuitemradio');
+        const trigger = document.querySelector('[data-menu-id="sort"]');
+        const sub = document.querySelector('.ctx-sub');
+        const labelled = sub ? sub.getAttribute('aria-labelledby') : null;
+        return {
+          roles: items.map((e) => e.getAttribute('role')),
+          radioCount: radios.length,
+          checked: radios.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.getAttribute('data-menu-id')),
+          haspopup: trigger ? trigger.getAttribute('aria-haspopup') : null,
+          expanded: trigger ? trigger.getAttribute('aria-expanded') : null,
+          listMenus: [...document.querySelectorAll('.ctx-list')].filter((e) => e.getAttribute('role') === 'menu').length,
+          subRole: sub ? sub.getAttribute('role') : null,
+          subNamed: labelled ? !!document.getElementById(labelled) : false,
+          menuInMenu: menu.querySelectorAll('[role="menu"]').length,
+        };
+      })()`);
+      await openTableMenu();
+      const menuClosedSub = await menuSem();
+      await click('[data-menu-id="sort"]');
+      await sleep(240);
+      const menuOpenSub = await menuSem();
+      await click('[data-menu-id="sort-size"]');
+      await sleep(280);
+      await openTableMenu();
+      await click('[data-menu-id="sort"]');
+      await sleep(240);
+      const menuPicked = await menuSem();
+      await click('[data-menu-id="sort-none"]');
+      await sleep(280);
+      check(
+        'UI',
+        '排序与密度是单选组：每项 menuitemradio，aria-checked 只落在选中项并跟随选择转移（A-63）',
+        menuOpenSub && menuPicked
+          && menuOpenSub.radioCount >= 4
+          && menuOpenSub.checked.length === 1 && menuOpenSub.checked[0] === 'sort-none'
+          && menuPicked.checked.length === 1 && menuPicked.checked[0] === 'sort-size',
+        JSON.stringify({ closedRadios: menuClosedSub && menuClosedSub.radioCount, open: menuOpenSub && menuOpenSub.checked, picked: menuPicked && menuPicked.checked }),
+      );
+      check(
+        'UI',
+        '带子菜单的项声明 aria-haspopup=menu，展开为 true、收起为 false（A-64）',
+        menuClosedSub && menuOpenSub
+          && menuClosedSub.haspopup === 'menu' && menuClosedSub.expanded === 'false'
+          && menuOpenSub.haspopup === 'menu' && menuOpenSub.expanded === 'true',
+        JSON.stringify({
+          closed: menuClosedSub && { h: menuClosedSub.haspopup, e: menuClosedSub.expanded },
+          open: menuOpenSub && { h: menuOpenSub.haspopup, e: menuOpenSub.expanded },
+        }),
+      );
+      check(
+        'UI',
+        '菜单只声明一层 menu：.ctx-list 不重复，子菜单是带名字的 menu（A-65）',
+        !!menuOpenSub
+          && menuOpenSub.listMenus === 0
+          && menuOpenSub.subRole === 'menu'
+          && menuOpenSub.subNamed === true
+          && menuOpenSub.menuInMenu === 1,
+        JSON.stringify(menuOpenSub),
+      );
     }
 
     const upByName = () => evaluate(`[...document.querySelectorAll('.trow')].map((r) => ({

@@ -161,13 +161,19 @@ export function ContextMenu({ x, y, items, onPick, onClose }: Props) {
   };
 
   const renderLevel = (list: MenuItem[], nested: boolean, activeIndex: number) => (
-    <div className={`ctx-list ${nested ? 'nested' : ''}`} role="menu">
+    <div className={`ctx-list ${nested ? 'nested' : ''}`}>
       {list.map((item, index) => (
         <div key={item.id}>
           {item.separator && <div className="ctx-sep" role="separator" />}
           <div
+            // 子菜单靠 aria-labelledby 指回触发项，否则读屏只会念「菜单」，不知道是哪一组。
+            id={item.children ? `ctx-trigger-${item.id}` : undefined}
             className={`ctx-item ${item.disabled ? 'disabled' : ''} ${activeIndex === index ? 'on' : ''} ${item.children ? 'has-sub' : ''}`}
-            role="menuitem"
+            // 勾选项是互斥单选（排序方式、行高密度），勾只画在图标上读屏听不出来。
+            role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+            aria-checked={item.checked === undefined ? undefined : item.checked}
+            aria-haspopup={item.children ? 'menu' : undefined}
+            aria-expanded={item.children ? openSub === item.id : undefined}
             aria-disabled={item.disabled || undefined}
             data-menu-id={item.id}
             onPointerEnter={() => setActive(index)}
@@ -196,7 +202,7 @@ export function ContextMenu({ x, y, items, onPick, onClose }: Props) {
     >
       {renderLevel(items, false, openSub ? -1 : active)}
       {openSub && (
-        <div className="ctx-sub" style={{ top: `${subTop}px` }}>
+        <div className="ctx-sub" role="menu" aria-labelledby={`ctx-trigger-${openSub}`} style={{ top: `${subTop}px` }}>
           {renderLevel(sub, true, active)}
         </div>
       )}
