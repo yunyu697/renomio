@@ -45,6 +45,8 @@
 | A-36 | P2 | 高对比度下界面风格段控与主题单选组的选中项无标记 | fixed | 2026-12-22 | 2026-12-22 | 1.6.6 | 同上 |
 | A-37 | P2 | 高对比度下配色方案卡选中项与其它卡无差别 | fixed | 2026-12-22 | 2026-12-22 | 1.6.6 | 同上 |
 | A-38 | P3 | 高对比度下表头与首行连成一片（表头刻意靠底色分开，§1.14） | fixed | 2026-12-22 | 2026-12-22 | 1.6.6 | 改表头或行底色时 |
+| A-39 | P2 | 底栏在长语种（es-ES）下「N seleccionados」被压成两行、第二行溢出固定高度底栏；「下一步」横向溢出 82px 且设了省略号却不生效（硬切） | fixed | 2026-12-23 | 2026-12-23 | 1.6.7 | 改底栏结构或任何 flex 容器内直接放文本节点时 |
+| A-40 | P2 | 最小窗 1100×640 下设置窗与底部提示条相交 9360 px²，提示条压住窗底「Idioma」说明段 | fixed | 2026-12-23 | 2026-12-23 | 1.6.7 | 改弹层几何、窗口最小尺寸或提示条定位时 |
 
 ## 修复记录
 
@@ -155,3 +157,18 @@
 **过程留痕**：判据先行跑 HIG 594/2（inert 全 false、环采样 `outlineWidth:1/outlineStyle:auto`）；补实现后 596/1，剩下一条是**既有判据拦下的真实回归**——设置打开时 `dragHit:false`、拖动区命中失败，根因正是 inert 把标题栏一起冻了；把标题栏从 inert 集合排除后 HIG 597/0。第一版 A-32 判据按 `w>=2` 判定会被 UA 默认环骗过，已改为「颜色必须等于令牌值」。
 
 **复核**：`npm run build` 通过；三皮肤 E2E 各 597 通过 / 0 失败；`test:css` 0 孤儿、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
+
+### 2026-12-23 · A-39 ～ A-40 极端内容 × 极端窗口的漏检区
+
+延续前两轮的「真实系统状态」线：A-28～A-32 管键盘与读屏，A-33～A-38 管高对比度，这一轮管**内容与窗口同时到极端**时既有判据量不到的两处结构问题。
+
+**取证方式**：两支新的只读探针，都不入库（产物在 `app/e2e/probe-out/`，已 gitignore）。`probe-stress.mjs` 沿用 `probe-extremes.mjs` 的 `serveDist`+最小 CDP 骨架，但改了一件关键的事：不再往 DOM 里注入节点，而是在 mock 后端之后追加一段 `Page.addScriptToEvaluateOnNewDocument`，向 `window.__E2E__.files` 前插三个极端样本（121 字符中文长名、180 字符无空格 ASCII 名、9 级深目录 + 长 PDF 名），让它们真实走 `scan_paths` → React 渲染；11 个场景交叉窗口（1100/1440/1920/2560）、缩放（125%/150%）、语种（es-ES/ja-JP/zh-TW @1100）与两处浮层。`probe-dialogs.mjs` 在 1100×640 × {es-ES, zh-CN} 下逐个打开五类弹层，量视口内含否、主滚动区能否真滚、底部主按钮可达性，以及**与 `.toast` 的矩形相交面积**。
+
+- **A-39（P2）底栏长语种既断行又硬切**：es-ES 1100 下「7 seleccionados」折成两行、第二行溢出固定 52px 高的底栏；「下一步」溢出 82px 且 `text-overflow: ellipsis` 写在容器上不生效。根因是两层结构性错位：① 底栏右侧 flex 里计数 span 默认可收缩，长语种先折行；② `.next-step` 自身 `inline-flex`、文本是**直接文本子节点**（浏览器当匿名 flex item），容器上的 `text-overflow` 管不到这一层——这也是既有「量 `.actionbar .btn` 的 scrollWidth」判据一直漏掉它的原因，`next-step` 不是 `.btn`。修法：`ActionBar.tsx` 把文本包进 `<span className="txt">`、计数 span 加 `sel-count`；`app.css` 让 `.sel-count` 与 `.state` `flex: 0 0 auto; white-space: nowrap`，`.next-step .txt` 单独承担 `min-width:0` + ellipsis。修后 es-ES 1100：`next-step` 339 宽、`dx=dy=0`、单行、真出省略号；计数「7 elementos」单行 58 宽。
+- **A-40（P2）最小窗设置窗与提示条重叠 9360 px²**：A-19 的让位规则只在 1440×900 被验证过。1100×640 里 600 高窗 + 上下各 20 已占满竖向，居中提示条（594..632）只能压在窗底「Idioma」段上，与语言无关。修法：`shell.css` 新增 `@media (max-height: 719px)`，遮罩 `padding-bottom: calc(16px + 52px)`、窗 `max-height: calc(100vh - 16px - 52px - 16px)`。**没有按「此刻有没有提示条」改高度**——那会让每次弹提示窗高抖一次；矮窗统一让一条，窗内 `.settings-main` 本来可滚。
+
+**取证后明确不改的三档**：2560 超宽列宽（严格按 `2fr : 1.5fr : .85fr` 分配，表头与行零偏差）、125%/150% 缩放（布局不变、控件全整数、无半像素断裂）、右边界（各档 `cell.right == contentRight`、`overflowRight=0`、`tableScrollW == tableClientW`，目视疑似贴边被数据否证）。另有一条 headless 伪影：`el.click()` 不是真实指针，脚本开层后 `focus()` 关闭按钮会亮 `:focus-visible` 蓝环，真机鼠标点开没有。
+
+**判据（扩 1 / 改 1 / 新 1）**：① 扩写既有「多语言长文案溢出度量」段（ja/es/en × 1.25/1.5 @1100），加「底栏计数单行不断、下一步溢出必带省略号且不纵向溢出（A-39）」，判 `selectionDy<=1 && nextDy<=1 && countWrapped===false && (nextClipped===false || nextEllipsis===true)`——把量测对象从「按钮族」扩到「底栏两段文本」，A-39 才无处可逃。② 改口径：原「设置弹窗固定 980×600 且居中」改为「水平居中、四边在视口内；vh<720 时高度收敛到 `vh-84`，否则取 `SETTINGS_TOKENS.global.height`」。这是**一次有意的设计口径变更**：640 视口里「600 高 + 完全居中 + 提示条不进窗」三条数学上不可能同真，让的是高度。③ 新增窄窗相交判据（`overlap===0 && dlgInside && gap>=8`）。
+
+**复核**：`npm run build` 通过；三皮肤 E2E 各 **613 通过 / 0 失败**（1.6.6 基线 606，+7 条新判据）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 6 套配色 × 2 基调 720 对全过。

@@ -4586,6 +4586,15 @@ body.marquee-active * {
   flex: 0 0 auto;
 }
 
+/* 「N 已选」是计数，不能折行：es-ES 的 "7 seleccionados" 在 1100 窄窗曾被压成两行，
+   第二行直接落到固定高度底栏之外（A-39）。计数与状态段都不参与收缩，
+   腾空间的事交给下面的「下一步」。 */
+.actionbar .selection .sel-count,
+.actionbar .selection .state {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .actionbar .selection .state {
   color: var(--ds-color-text-2);
 }
@@ -4608,6 +4617,17 @@ body.marquee-active * {
 }
 
 .actionbar .next-step svg { flex: 0 0 auto; }
+
+/* 文本层：ellipsis 必须落在这一层。next-step 自身是 flex 容器，
+   直接文本会成为匿名 flex item，容器上的 text-overflow 不会生效，
+   于是 es-ES 长句在 1100 窄窗被硬切、连省略号都没有（A-39）。 */
+.actionbar .next-step .txt {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .actionbar .next-step.accent { color: var(--ds-color-accent); }
 

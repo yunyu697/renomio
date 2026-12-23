@@ -135,12 +135,13 @@ export function ActionBar() {
   return (
     <div className="actionbar">
       <div className="selection">
-        <span data-testid="status-selected">{t('status.selected', { count: selected })}</span>
+        <span className="sel-count" data-testid="status-selected">{t('status.selected', { count: selected })}</span>
         <span className="sep" />
         {nextStep ? (
           <span className={`next-step${nextStep.tone ? ` ${nextStep.tone}` : ''}`} data-testid="next-step">
             <Icon name={nextStep.tone === 'warn' ? 'alert' : 'info'} size={12} />
-            {nextStep.text}
+            {/* 文本必须自成一项：flex 容器的直接文本子节点是匿名 item，text-overflow 对它不生效（A-39） */}
+            <span className="txt">{nextStep.text}</span>
           </span>
         ) : (
           <span className="state">{statusText}</span>

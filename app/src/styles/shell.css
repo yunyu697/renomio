@@ -677,6 +677,21 @@ body {
   outline: none;
 }
 
+/* 矮窗（最小窗 1100×640）下设置窗会顶满竖向可用区：600 高的窗在 640 视口里
+   上下只剩 20，而底部居中的提示条需要 16 + 38 + 间距，实测两者交叠 9360px²，
+   提示条直接压住设置窗最后一节（A-40）。
+   这里不看「有没有提示条」——按提示条是否出现改高度会让窗口每次弹提示都抖一下；
+   矮窗统一把一条 52px 的高度让出来，窗内内容本来就能滚。 */
+@media (max-height: 719px) {
+  .modal-mask.settings-mask {
+    padding-bottom: calc(16px + 52px);
+  }
+
+  .drawer.settings-dialog {
+    max-height: calc(100vh - 16px - 52px - 16px);
+  }
+}
+
 @keyframes settings-pop-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }

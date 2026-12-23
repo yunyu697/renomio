@@ -4795,11 +4795,13 @@ async function main() {
     })()`);
     check(
       'UI',
-      '1100×640 @150% DPI：设置弹窗仍为固定 980×600、四边完整落在窗口内且仍居窗口正中',
-      minSettings && minSettings.w === SETTINGS_TOKENS.global.width && minSettings.h === SETTINGS_TOKENS.global.height
+      '1100×640 @150% DPI：设置弹窗水平居中、四边完整落在窗口内；矮窗高度收敛到可用高度（A-40）',
+      minSettings && Math.abs(minSettings.h - (minSettings.vh < 720
+        ? minSettings.vh - 84
+        : SETTINGS_TOKENS.global.height)) <= 1
         && minSettings.left >= 0 && minSettings.top >= 0
         && minSettings.right <= minSettings.vw && minSettings.bottom <= minSettings.vh
-        && minSettings.cx <= 1 && minSettings.cy <= 1
+        && minSettings.cx <= 1
         && Math.abs(minSettings.dpr - 1.5) < 0.01,
       JSON.stringify(minSettings),
     );
@@ -5229,6 +5231,13 @@ async function main() {
         const m = await evaluate(`(() => {
           const root = document.documentElement;
           const truncated = (sel) => [...document.querySelectorAll(sel)].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim().slice(0, 24));
+          // 底栏两处曾被漏检（A-39）：计数被压成两行落到固定高度底栏外；「下一步」是 flex 容器，
+          // 直接文本成匿名 item，容器上的 text-overflow 不生效，长句被硬切且没有省略号。
+          const sel = document.querySelector('.actionbar .selection');
+          const next = document.querySelector('[data-testid="next-step"]');
+          const nextTxt = next ? next.querySelector('.txt') : null;
+          const count = document.querySelector('[data-testid="status-selected"]');
+          const lineH = count ? (parseFloat(getComputedStyle(count).lineHeight) || 16) : 16;
           return {
             innerWidth: window.innerWidth,
             scrollWidth: root.scrollWidth,
@@ -5236,6 +5245,14 @@ async function main() {
             headers: truncated('.thead .th'),
             actions: truncated('.actionbar .btn'),
             rows: document.querySelectorAll('.trow').length,
+            selectionDy: sel ? sel.scrollHeight - sel.clientHeight : 0,
+            nextDy: next ? next.scrollHeight - next.clientHeight : 0,
+            nextClipped: nextTxt ? nextTxt.scrollWidth > nextTxt.clientWidth + 1 : false,
+            nextEllipsis: nextTxt ? getComputedStyle(nextTxt).textOverflow === 'ellipsis' : null,
+            countWrapped: count
+              ? count.getBoundingClientRect().height > lineH * 1.35 || count.scrollWidth > count.clientWidth + 1
+              : null,
+            actionbarH: Math.round(document.querySelector('.actionbar')?.getBoundingClientRect().height ?? 0),
           };
         })()`);
         const pct = Math.round(scale * 100);
@@ -5245,6 +5262,13 @@ async function main() {
           m.scrollWidth <= m.innerWidth + 1 &&
             m.buttons.length === 0 && m.headers.length === 0 && m.actions.length === 0,
           JSON.stringify(m),
+        );
+        check(
+          'UI',
+          `${lang} @${pct}%：底栏计数单行不断、下一步溢出必带省略号且不纵向溢出（A-39）`,
+          m.selectionDy <= 1 && m.nextDy <= 1 && m.countWrapped === false
+            && (m.nextClipped === false || m.nextEllipsis === true),
+          JSON.stringify({ dy: m.selectionDy, nextDy: m.nextDy, clipped: m.nextClipped, ellipsis: m.nextEllipsis, wrapped: m.countWrapped, h: m.actionbarH }),
         );
       }
       await shot(`19-lang-${lang}.png`);
@@ -8015,6 +8039,37 @@ async function main() {
       settingsToast?.overSettings === '1' && toastClearOfSettings && settingsToast.pillTop >= settingsToast.titlebarH - 0.5,
       JSON.stringify(settingsToast),
     );
+    /* A-40：A-19 只在 1440×900 验过。最小窗 1100×640 里设置窗 600 高 + 上下各 20 已占满竖向，
+       底部提示条无处可去，实测压住窗内最后一节 9360px²。修法是矮窗把高度收敛、让出一条给提示条。 */
+    await viewport(1100, 640, 1);
+    await sleep(340);
+    const narrowSettingsToast = await evaluate(`(() => {
+      const host = document.querySelector('.toast-host');
+      const pill = document.querySelector('[data-testid="toast"]');
+      const dlg = document.querySelector('[data-testid="settings-dialog"]');
+      if (!host || !pill || !dlg) return null;
+      const p = pill.getBoundingClientRect();
+      const d = dlg.getBoundingClientRect();
+      const w = Math.min(p.right, d.right) - Math.max(p.left, d.left);
+      const h = Math.min(p.bottom, d.bottom) - Math.max(p.top, d.top);
+      return {
+        vw: innerWidth, vh: innerHeight,
+        overlap: w > 0 && h > 0 ? Math.round(w * h) : 0,
+        dlg: [Math.round(d.left), Math.round(d.top), Math.round(d.width), Math.round(d.height)],
+        pill: [Math.round(p.left), Math.round(p.top), Math.round(p.width), Math.round(p.height)],
+        dlgInside: d.left >= 0 && d.top >= 0 && d.right <= innerWidth && d.bottom <= innerHeight,
+        gap: Math.round(p.top - d.bottom),
+      };
+    })()`);
+    check(
+      'UI',
+      '最小窗 1100×640：设置窗与提示条不相交，窗完整在视口内（A-40）',
+      !!narrowSettingsToast && narrowSettingsToast.overlap === 0 && narrowSettingsToast.dlgInside
+        && narrowSettingsToast.gap >= 8,
+      JSON.stringify(narrowSettingsToast),
+    );
+    await viewport(1440, 900, 1);
+    await sleep(260);
     await shot('93-settings-toast.png');
     await click('[data-testid="toast"]');
     await sleep(150);
