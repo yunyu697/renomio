@@ -1338,6 +1338,175 @@ async function main() {
       JSON.stringify({ n: ringSamples.length, token: ringToken, noRing }),
     );
     await evaluate(`document.activeElement?.blur?.()`);
+
+    // ---- A-33 ～ A-38 强制色（Windows 高对比度）：选中/开启状态不能只靠背景色 ----
+    // 桌面应用跑在系统高对比度模式下时，浏览器会把所有作者色替换成系统调色板（Canvas/CanvasText/…），
+    // 凡是「靠背景色差」表达的选中与开启全部归零。这里用离屏注入的同名元素取真实计算样式：
+    // 不点任何控件、不改应用状态，注入的元素照样进渲染树、照样吃强制调色。
+    const forcedMedia = (on) => send('Emulation.setEmulatedMedia', {
+      features: [
+        { name: 'prefers-reduced-motion', value: 'no-preference' },
+        { name: 'prefers-color-scheme', value: 'light' },
+        ...(on ? [{ name: 'forced-colors', value: 'active' }] : []),
+      ],
+    });
+    await forcedMedia(true);
+    const forcedActive = await evaluate(`matchMedia('(forced-colors: active)').matches`);
+    check('UI', 'A-33 强制色（Windows 高对比度）模拟已生效', forcedActive === true, String(forcedActive));
+    const probeStyles = await evaluate(`(() => {
+      const host = document.createElement('div');
+      host.id = '__forced_probe';
+      host.style.cssText = 'position:fixed;left:-10000px;top:0;width:420px;pointer-events:none;';
+      host.innerHTML = '<span class="switch" data-p="sw-off"></span><span class="switch on" data-p="sw-on"></span>'
+        + '<div class="trow" data-p="row"></div><div class="trow selected" data-p="row-sel"></div>'
+        + '<div class="thead" data-p="thead"></div>'
+        + '<div class="settings-nav-item" data-p="nav-off"></div><div class="settings-nav-item on" data-p="nav-on"></div>'
+        + '<div class="seg-ctrl"><span data-p="seg-off"></span><span class="on" data-p="seg-on"></span></div>'
+        + '<div class="mini-radio"><span data-p="rad-off"><i data-p="rad-off-i"></i></span><span class="on" data-p="rad-on"><i data-p="rad-on-i"></i></span></div>'
+        + '<div class="palette-card" data-p="pal-off"></div><div class="palette-card on" data-p="pal-on"></div>';
+      document.body.appendChild(host);
+      const canvas = getComputedStyle(document.body).backgroundColor;
+      const read = (key, pseudo) => {
+        const el = host.querySelector('[data-p="' + key + '"]');
+        if (!el) return null;
+        const cs = getComputedStyle(el, pseudo || null);
+        const w = (n) => { const v = parseFloat(n); return Number.isFinite(v) ? v : 0; };
+        // 全透明背景在屏幕上看到的就是容器底色，归一成 Canvas 再比，
+        // 否则「透明 vs 白」会被当成可辨差异，判据假绿
+        const rawBg = cs.backgroundColor;
+        const bg = (rawBg === 'transparent' || /^rgba\([^)]*,\s*0\)$/.test(rawBg)) ? canvas : rawBg;
+        return {
+          bg,
+          fg: cs.color,
+          outline: cs.outlineStyle === 'none' ? 0 : w(cs.outlineWidth),
+          outlineColor: cs.outlineColor,
+          border: Math.max(w(cs.borderTopWidth), w(cs.borderBottomWidth), w(cs.borderLeftWidth), w(cs.borderRightWidth)),
+          borderColor: cs.borderTopColor,
+          shadow: cs.boxShadow !== 'none',
+        };
+      };
+      const out = { canvas, probe: {} };
+      for (const k of ['sw-off', 'sw-on', 'row', 'row-sel', 'thead', 'nav-off', 'nav-on', 'seg-off', 'seg-on', 'pal-off', 'pal-on']) {
+        out.probe[k] = read(k);
+      }
+      out.probe['sw-off-knob'] = read('sw-off', '::after');
+      out.probe['sw-on-knob'] = read('sw-on', '::after');
+      out.probe['rad-off-i'] = read('rad-off-i');
+      out.probe['rad-on-i'] = read('rad-on-i');
+      out.probe['rad-on-i-knob'] = read('rad-on-i', '::after');
+      host.remove();
+      return out;
+    })()`);
+    const P = probeStyles.probe;
+    // 注入元素只用来测「无祖先依赖」的组件（mini-radio 的规则不带容器前缀）。
+    // 其余组件在皮肤层写成 `html[data-ui="hig"] .settings-nav-item.on` 这类形态，
+    // 祖先不同级联结果就不同——注入节点挂在 body 下会读出「修好了」的假绿，所以一律读真实元素。
+    const readForced = (sel, pseudo = null) => evaluate(`(() => {
+      const el = document.querySelector(${JSON.stringify(sel)});
+      if (!el) return null;
+      const cs = getComputedStyle(el${pseudo ? `, ${JSON.stringify(pseudo)}` : ''});
+      const w = (n) => { const v = parseFloat(n); return Number.isFinite(v) ? v : 0; };
+      const canvas = getComputedStyle(document.body).backgroundColor;
+      const raw = cs.backgroundColor;
+      return {
+        bg: (raw === 'transparent' || /^rgba\\([^)]*,\\s*0\\)$/.test(raw)) ? canvas : raw,
+        fg: cs.color,
+        outline: cs.outlineStyle === 'none' ? 0 : w(cs.outlineWidth),
+        outlineColor: cs.outlineColor,
+        border: Math.max(w(cs.borderTopWidth), w(cs.borderBottomWidth), w(cs.borderLeftWidth), w(cs.borderRightWidth)),
+        borderColor: cs.borderTopColor,
+        shadow: cs.boxShadow !== 'none',
+      };
+    })()`);
+    const R = {
+      swOn: await readForced('.switch.on'),
+      swOff: await readForced('.switch:not(.on)'),
+      swOnKnob: await readForced('.switch.on', '::after'),
+      swOffKnob: await readForced('.switch:not(.on)', '::after'),
+      rowSel: await readForced('.trow.selected'),
+      rowAny: await readForced('.trow'),
+      thead: await readForced('.thead'),
+    };
+    // 主流程走到这里 4 行全被勾选，没有「未选中行」可作对照：
+    // 取第一行在选中态的样式，取消勾选后取同一行的样式，读完立刻勾回来（文件与批次状态都不受影响）
+    R.rowUnsel = await readForced('.trow:not(.selected)');
+    // 行勾选是自绘控件 `.checkbox`（role=checkbox + aria-checked），不是原生 input，点错选择器会静默无效
+    const rowSelCount = () => evaluate(`document.querySelectorAll('.trow .checkbox[aria-checked="true"]').length`);
+    R.rowSelCountBefore = await rowSelCount();
+    if (!R.rowUnsel) {
+      R.cbDiag = await evaluate(`(() => {
+        const cb = document.querySelector('.trow .checkbox');
+        const row = document.querySelector('.trow');
+        return {
+          cbCount: document.querySelectorAll('.trow .checkbox').length,
+          cbAria: cb?.getAttribute('aria-checked') ?? null,
+          cbTag: cb ? cb.tagName + '.' + cb.className : null,
+          rowCls: row?.className ?? null,
+          rowHtml: (cb?.outerHTML ?? '').slice(0, 160),
+        };
+      })()`);
+      await evaluate(`(() => { document.querySelector('.trow .checkbox[aria-checked="true"]')?.click(); return true; })()`);
+      for (let i = 0; i < 10 && !R.rowUnsel; i += 1) {
+        await sleep(120);
+        R.rowUnsel = await readForced('.trow:not(.selected)');
+      }
+      R.rowSelCountAfter = await rowSelCount();
+      if (R.rowSelCountAfter < R.rowSelCountBefore) {
+        await evaluate(`(() => { document.querySelector('.trow .checkbox[aria-checked="false"]')?.click(); return true; })()`);
+        await sleep(240);
+      }
+    }
+    R.rowAny = await readForced('.trow:not(.selected)') ?? R.rowAny;
+    await click('[data-testid="titlebar-settings"]');
+    await waitFor(`document.querySelector('[data-testid="settings-dialog"]')`, '设置窗（强制色判据）');
+    await sleep(320);
+    R.navOn = await readForced('.settings-nav-item.on');
+    R.navOff = await readForced('.settings-nav-item:not(.on)');
+    R.segOn = await readForced('.seg-ctrl span.on');
+    R.segOff = await readForced('.seg-ctrl span:not(.on)');
+    R.palOn = await readForced('.palette-card.on');
+    R.palOff = await readForced('.palette-card:not(.on)');
+    await click('[data-testid="settings-close"]');
+    await waitFor(`!document.querySelector('[data-testid="settings-dialog"]')`, '设置窗关闭（强制色判据）');
+    await sleep(200);
+    // 某一对「开/关」「选中/未选中」必须存在背景、描边、轮廓、字色任一处可辨差异
+    const distinguishable = (a, b) => Boolean(a && b) && (
+      a.bg !== b.bg || a.fg !== b.fg || a.outline !== b.outline || a.outlineColor !== b.outlineColor
+      || a.border !== b.border || a.borderColor !== b.borderColor || a.shadow !== b.shadow
+    );
+    check(
+      'UI',
+      'A-33 强制色下开关开/关两态可辨，且滑块与轨道可分',
+      distinguishable(R.swOn, R.swOff)
+        && R.swOnKnob?.bg !== R.swOn?.bg
+        && R.swOffKnob?.bg !== R.swOff?.bg,
+      JSON.stringify({ on: R.swOn, off: R.swOff, onKnob: R.swOnKnob?.bg, offKnob: R.swOffKnob?.bg }),
+    );
+    check(
+      'UI',
+      'A-34 强制色下列表选中行与普通行可辨',
+      distinguishable(R.rowSel, R.rowUnsel),
+      JSON.stringify({ sel: R.rowSel, unsel: R.rowUnsel, selBefore: R.rowSelCountBefore, selAfter: R.rowSelCountAfter ?? null, diag: R.cbDiag ?? null }),
+    );
+    check('UI', 'A-35 强制色下设置分类当前项与其它项可辨', distinguishable(R.navOn, R.navOff), JSON.stringify({ on: R.navOn, off: R.navOff }));
+    check(
+      'UI',
+      'A-36 强制色下段控与单选组的选中项可辨',
+      distinguishable(R.segOn, R.segOff)
+        && distinguishable(P['rad-on-i-knob'] ? { ...P['rad-on-i'], ...P['rad-on-i-knob'] } : P['rad-on-i'], P['rad-off-i']),
+      JSON.stringify({ segOn: R.segOn, segOff: R.segOff, radOnKnob: P['rad-on-i-knob'], radOff: P['rad-off-i'] }),
+    );
+    check('UI', 'A-37 强制色下配色方案选中卡可辨', distinguishable(R.palOn, R.palOff), JSON.stringify({ on: R.palOn, off: R.palOff }));
+    check(
+      'UI',
+      'A-38 强制色下表头与首行有分界',
+      distinguishable(R.thead, R.rowAny),
+      JSON.stringify({ thead: R.thead, row: R.rowAny }),
+    );
+    await forcedMedia(false);
+    const forcedOff = await evaluate(`matchMedia('(forced-colors: active)').matches`);
+    check('UI', 'A-33 强制色模拟已撤销（后续用例回到常规配色）', forcedOff === false, String(forcedOff));
+
     await click('[data-testid="action-preview"]');
     await waitFor(`document.querySelector('[data-testid="preview-confirm"]')`, '预览弹窗（键盘用例后复开）');
     await click('[data-testid="policy-suffix"]');
@@ -3017,6 +3186,19 @@ async function main() {
     );
 
     // 贴右缘 → 先亮提示线（进区即亮），200ms 后浮出
+    // 先把鼠标移离右缘并等浮层收干净：上一步的落点可能就在热区内，
+    // 那样「刚进入」这一刻已经被上一次进入消耗掉，测到的会是已展开态（本条曾因此偶发假红）
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 400, y: 400, button: 'none', buttons: 0 });
+    // 复位后必须等到浮层真的收回（open=false 且未 armed）再进热区：
+    // 只 sleep 固定毫秒会在「收起动画还没跑完」时采样，读到的是淡出中途的 opacity 与残留的 open=true
+    for (let i = 0; i < 20; i += 1) {
+      await sleep(100);
+      const peekIdle = await evaluate(`(() => {
+        const w = document.querySelector('[data-testid="rules-peek"]');
+        return { armed: w?.getAttribute('data-armed') ?? 'none', open: w?.getAttribute('data-open') ?? 'none' };
+      })()`);
+      if (peekIdle.open === 'false' && peekIdle.armed !== 'true') break;
+    }
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
     await sleep(120);
     const armedCue = await evaluate(`(() => {
@@ -3237,6 +3419,12 @@ async function main() {
       5000,
     );
     await evaluate(`document.querySelector('[data-testid="add-rule"]')?.focus()`);
+    // 浮层刚展开时按钮可能还没挂进 DOM，focus 会落空、焦点留在上一步的参数框上，
+    // 那条判据就变成「文本输入框获焦」的场景而误红。先等按钮存在再聚焦，并核一次落点。
+    await waitFor(`document.querySelector('[data-testid="add-rule"]')`, '规则浮层「添加规则」按钮');
+    await evaluate(`document.querySelector('[data-testid="add-rule"]')?.focus()`);
+    const focusedOnButton = await evaluate(`document.activeElement?.getAttribute('data-testid') ?? 'none'`);
+    check('UI', '1100 面板按钮获焦用例：焦点确实落在「添加规则」按钮上', focusedOnButton === 'add-rule', focusedOnButton);
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 320, y: 430, button: 'none', buttons: 0 });
     await sleep(750);
     const buttonFocusCollapse = await evaluate(`(() => ({

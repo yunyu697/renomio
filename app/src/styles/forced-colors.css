@@ -1,0 +1,99 @@
+/* 强制色（Windows 高对比度 / forced-colors: active）适配
+ *
+ * 系统开高对比度时，浏览器会把作者写的所有颜色替换成系统调色板（Canvas / CanvasText /
+ * Highlight / HighlightText / ButtonText / GrayText），于是凡是「只靠背景色差」表达的
+ * 选中与开启状态全部归零：开关开/关变成同一个白框、设置左侧当前分类看不出来、列表选中行
+ * 与普通行一样、表头与首行连成一片（表头原本刻意靠底色分开，见 app.css §1.14）。
+ *
+ * 修法一律走系统色关键字，不用 !important、不硬编码色值：
+ *   1. 状态差异至少留两条通道（位置 + 描边/填充），只剩位置差异在 16px 高的小控件上不够看；
+ *   2. 能改轮廓就不改背景——反转让内部 chip / 徽标一起反色，反而更容易丢可读性；
+ *   3. 用 outline 而不是 border，避免改动任何既有几何（行高/开关尺寸/图标对齐都不受影响）。
+ *
+ * 选择器一律带 `html[data-ui]` 前缀：三份皮肤刷新文件里的同名规则写的是
+ * `html[data-ui="hig"] .settings-nav-item.on` 这类形态（特异性 0,3,1），
+ * 裸类选择器（0,2,0）会输给它们，写了等于没写。前缀把它抬到同档，再靠引入顺序取胜。
+ * 本文件必须在三份皮肤刷新之后加载（见 main.tsx），否则同档也要输。
+ */
+
+@media (forced-colors: active) {
+  /* 开关：轨道描边常驻，开态整条填 Highlight、滑块反色 → 位置与颜色双通道可辨 */
+  html[data-ui] .switch {
+    background: Canvas;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  html[data-ui] .switch::after {
+    background: CanvasText;
+    box-shadow: none;
+  }
+
+  html[data-ui] .switch.on {
+    outline-color: Highlight;
+    outline-width: 2px;
+  }
+
+  /* 滑块一律用 CanvasText：开态轨道被 UA 强制回 Canvas（真机按钮角色不吃作者背景），
+     填 Highlight 只落到描边上，滑块再用 HighlightText 就跟轨道同色消失了；实心滑块 + 位置才是最稳的通道 */
+  html[data-ui] .switch.on::after {
+    background: CanvasText;
+  }
+
+  /* 列表选中行：只加内描边，不反转底色 —— 行里有 chip、徽标、文件名片段，反转会把它们一起压掉 */
+  html[data-ui] .trow.selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* 设置左侧分类：当前项整块填 Highlight（图标与文字都跟着 HighlightText 走） */
+  html[data-ui] .settings-nav-item.on {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  html[data-ui] .settings-nav-item.on svg {
+    color: HighlightText;
+    opacity: 1;
+  }
+
+  /* 段控（界面风格 / 主题）：选中档填 Highlight */
+  html[data-ui] .seg-ctrl span.on {
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+
+  /* 迷你单选：外圈描边 + 内点用 CanvasText 实心画，radial-gradient 在强制色下会被抹平 */
+  html[data-ui] .mini-radio i {
+    position: relative;
+    border-color: CanvasText;
+  }
+
+  html[data-ui] .mini-radio span.on i {
+    border-color: CanvasText;
+  }
+
+  html[data-ui] .mini-radio span.on i::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: CanvasText;
+  }
+
+  /* 配色方案卡：色块本身在强制色下必然失色（这是该模式的本意），至少要能看出选了哪一块 */
+  html[data-ui] .palette-card.on {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+
+  html[data-ui] .palette-card.on .palette-label {
+    font-weight: var(--ds-font-weight-600);
+  }
+
+  /* 表头：原本靠底色与行分开（§1.14 明确不叠线），强制色下底色没了，这里补一条下边框兜底 */
+  html[data-ui] .thead {
+    border-bottom: 1px solid CanvasText;
+  }
+}

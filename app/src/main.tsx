@@ -7,6 +7,8 @@ import './styles/shell.css';
 import './styles/hig-refresh.css';
 import './styles/fluent-refresh.css';
 import './styles/material-refresh.css';
+// 强制色适配必须排在所有皮肤之后，覆盖皮肤层写的背景与描边
+import './styles/forced-colors.css';
 import { App } from './App';
 import { startupReport } from './lib/bridge';
 import type { StartupMark } from './lib/types';

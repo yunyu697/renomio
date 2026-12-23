@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-21T12:42:26.477Z",
-  "generatedAtLocal": "2026-12-21 20:42（UTC+08:00）",
+  "generatedAt": "2026-12-23T03:17:04.445Z",
+  "generatedAtLocal": "2026-12-23 11:17（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
-  "passed": 597,
+  "passed": 606,
   "failed": 0,
   "results": [
     {
@@ -417,6 +417,54 @@
     },
     {
       "layer": "UI",
+      "name": "A-33 强制色（Windows 高对比度）模拟已生效",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "layer": "UI",
+      "name": "A-33 强制色下开关开/关两态可辨，且滑块与轨道可分",
+      "ok": true,
+      "detail": "{\"on\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":2,\"outlineColor\":\"rgb(55, 0, 110)\",\"border\":0,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false},\"off\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":1,\"outlineColor\":\"rgb(0, 0, 0)\",\"border\":0,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false},\"onKnob\":\"rgb(0, 0, 0)\",\"offKnob\":\"rgb(0, 0, 0)\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "A-34 强制色下列表选中行与普通行可辨",
+      "ok": true,
+      "detail": "{\"sel\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":2,\"outlineColor\":\"rgb(55, 0, 110)\",\"border\":0,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false},\"unsel\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":0,\"outlineColor\":\"rgb(0, 0, 0)\",\"border\":0,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false},\"selBefore\":4,\"selAfter\":3,\"diag\":{\"cbCount\":4,\"cbAria\":\"true\",\"cbTag\":\"SPAN.checkbox on\",\"rowCls\":\"trow selected  unchanged \",\"rowHtml\":\"<span class=\\\"checkbox on\\\" role=\\\"checkbox\\\" aria-checked=\\\"true\\\"><svg width=\\\"10\\\" height=\\\"10\\\" viewBox=\\\"2 2 20 20\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.\"}}"
+    },
+    {
+      "layer": "UI",
+      "name": "A-35 强制色下设置分类当前项与其它项可辨",
+      "ok": true,
+      "detail": "{\"on\":{\"bg\":\"rgb(55, 0, 110)\",\"fg\":\"rgb(255, 255, 255)\",\"outline\":0,\"outlineColor\":\"rgb(255, 255, 255)\",\"border\":0,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false},\"off\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":0,\"outlineColor\":\"rgb(0, 0, 0)\",\"border\":0,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false}}"
+    },
+    {
+      "layer": "UI",
+      "name": "A-36 强制色下段控与单选组的选中项可辨",
+      "ok": true,
+      "detail": "{\"segOn\":{\"bg\":\"rgb(55, 0, 110)\",\"fg\":\"rgb(255, 255, 255)\",\"outline\":0,\"outlineColor\":\"rgb(255, 255, 255)\",\"border\":0,\"borderColor\":\"rgb(255, 255, 255)\",\"shadow\":false},\"segOff\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":0,\"outlineColor\":\"rgb(0, 0, 0)\",\"border\":0,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false},\"radOnKnob\":{\"bg\":\"rgb(0, 0, 0)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":0,\"outlineColor\":\"rgb(0, 0, 0)\",\"border\":0,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false},\"radOff\":{\"bg\":\"rgba(255, 255, 255, 0)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":0,\"outlineColor\":\"rgb(0, 0, 0)\",\"border\":1,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false}}"
+    },
+    {
+      "layer": "UI",
+      "name": "A-37 强制色下配色方案选中卡可辨",
+      "ok": true,
+      "detail": "{\"on\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":2,\"outlineColor\":\"rgb(55, 0, 110)\",\"border\":1,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false},\"off\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":0,\"outlineColor\":\"rgb(0, 0, 0)\",\"border\":1,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false}}"
+    },
+    {
+      "layer": "UI",
+      "name": "A-38 强制色下表头与首行有分界",
+      "ok": true,
+      "detail": "{\"thead\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":0,\"outlineColor\":\"rgb(0, 0, 0)\",\"border\":1,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false},\"row\":{\"bg\":\"rgb(255, 255, 255)\",\"fg\":\"rgb(0, 0, 0)\",\"outline\":2,\"outlineColor\":\"rgb(55, 0, 110)\",\"border\":0,\"borderColor\":\"rgb(0, 0, 0)\",\"shadow\":false}}"
+    },
+    {
+      "layer": "UI",
+      "name": "A-33 强制色模拟已撤销（后续用例回到常规配色）",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "layer": "UI",
       "name": "冲突策略切换（自动加后缀）",
       "ok": true,
       "detail": ""
@@ -461,13 +509,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-21 20:38 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-23 11:13 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-21 20:38 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-23 11:13 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -1019,7 +1067,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851062,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.892023,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1071,6 +1119,12 @@
     },
     {
       "layer": "UI",
+      "name": "1100 面板按钮获焦用例：焦点确实落在「添加规则」按钮上",
+      "ok": true,
+      "detail": "add-rule"
+    },
+    {
+      "layer": "UI",
       "name": "1100 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起",
       "ok": true,
       "detail": "{\"open\":\"false\",\"active\":\"BODY\"}"
@@ -1079,7 +1133,7 @@
       "layer": "UI",
       "name": "1100 添加规则菜单比浮层宽：指针停在面板矩形之外、菜单之内 → 母面板与菜单都保持显示（修复前会被判失焦一起收走）",
       "ok": true,
-      "detail": "{\"menuGeom\":{\"x\":720,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
+      "detail": "{\"menuGeom\":{\"x\":649,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
     },
     {
       "layer": "UI",
@@ -1109,7 +1163,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 5 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":5,\"last\":{\"t\":175,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":6,\"pe\":\"none\"},\"frames\":12}"
+      "detail": "{\"midFrames\":5,\"last\":{\"t\":164,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.98,\"tx\":21,\"pe\":\"none\"},\"frames\":11}"
     },
     {
       "layer": "UI",
@@ -1667,7 +1721,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "startup_report,load_rule_history,env_info,plugin:event|listen,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,apply_plan,list_batches,undo_batch,explorer_menu_state,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "load_rule_history,env_info,startup_report,privilege_info,migration_info,append_log,plugin:event|listen,plugin:event|unlisten,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,explorer_menu_state,apply_plan,list_batches,undo_batch,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -2285,7 +2339,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmxx9jer86\",\"jumpState\":{\"openId\":\"rmxx9jer86\",\"detail\":1,\"focused\":\"rmxx9jer86\"}}"
+      "detail": "{\"firstRuleId\":\"rmxzk824j6\",\"jumpState\":{\"openId\":\"rmxzk824j6\",\"detail\":1,\"focused\":\"rmxzk824j6\"}}"
     },
     {
       "layer": "UI",
@@ -2813,7 +2867,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/21, 08:41 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/23, 11:15 AM\"}"
     },
     {
       "layer": "UI",
@@ -2891,7 +2945,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797856888968.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1797995767384.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3143,7 +3197,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/21 20:41:423 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/23 11:16:203 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3227,7 +3281,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-21 20:41 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-23 11:16 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
