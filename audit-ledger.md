@@ -255,3 +255,16 @@
 
 **复核**：`npm run build` 通过；三皮肤 E2E 各 **630 通过 / 0 失败**（1.7.0 基线 624，+6 条判据；判据先行时 625 通过 / 5 失败）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。
 **发布（1.7.1）**：功能 `9a96c7d`、文档 `519f1c0`、升版 `1956ce0`，tag `v1.7.1`。tag CI `51354734995` 前四轮 `bundle-macos` 空转被 cancel（attempt 1 原跑、attempt 2 `--failed`、attempt 3 整轮 rerun、attempt 4 `--failed` 只救回 `cross-os(macos)`），attempt 5 `--failed` 才分到 macOS 机器并全绿——DP-33 从「选对重跑方式」修正为「重试直到分到机器」。Release 15 资产（7 包 + 6 sig + `SHA256SUMS` + `latest.json`），六个 `.sig` 验签 6/6，`SHA256SUMS` 15 行 1,401 B，`latest.json` 2,374 B 已 `--clobber` 且回读 `version=1.7.1`；MSI 第九版同字节 4,333,568，COM 读到 `ProductVersion=1.7.1`；抽样下载 NSIS 3,445,154 B 与 `SHA256SUMS` 一致。
+### 2026-12-24 · A-56 ～ A-59 位置语义与上下文快捷键：属性加错了角色、快捷键页签只列全局键
+
+1.7.1 让 `Alt+↑/↓` 在规则卡与文件行上都生效、换了会播报、到边界也会说话。顺着「能不能被发现」再查一层，落在三处：读屏聚焦一张卡或一行时不知道「这是第几项」；信息抽屉的快捷键页签只列 6 条可改键的全局快捷键，列表里那套键一条都没写；行首手柄的提示还停在「拖动排序 / 右键上移下移」。
+
+- **A-56（P2）位置语义加在无效角色上等于没加**：规则卡是 `role="button"`，ARIA 里 `aria-posinset / aria-setsize` 只对 `listitem / option / menuitem / row / treeitem` 这类「集合成员」角色生效，加在按钮上读屏直接忽略。实测三张卡的 `posinset / setsize / aria-label` 全为 `null`。修法：位置拼进 `aria-label`（`类型 · 摘要 · 第 N 项 / 共 M 项`），随重排重算；因为 label 会盖掉内部文本，类型名与摘要要自己带上，不能只丢一个「第 2 项」。
+- **A-57（P1）表格行位置缺 `aria-rowindex`**：文件表是 `role="table"`，行是 `role="row"`，`posinset` 同样无效；正解是 `aria-rowcount`（在 table 上）+ `aria-rowindex`（每行）。实测 `rowcount / rowindex` 全 `null`。修法：table 输出 `aria-rowcount = 数据行 + 1`，表头 `aria-rowindex=1`，数据行从 2 起；虚拟滚动裁掉的行仍报真实行号，滚回去不跳号。
+- **A-58（P1）快捷键页签只列全局键**：`ShortcutsPane` 只渲染 `SHORTCUT_IDS`（6 条可录制）。实测页签文本里 `Space / F2 / Delete / Alt+↑ / Alt+↓` 一处没有。修法：新增只读分区 `[data-testid="shortcut-context"]`，六行 `ctx-key-<id>`（Space / F2 / Delete / Alt+ArrowUp / Alt+ArrowDown / Enter），标明不可改键；可改键的 6 条与 `shortcut-row` 数量断言不受影响。
+- **A-59（P2）行首手柄提示没提换序键**：`list.dragHint` 仍是「拖动行首手柄调整顺序；也可右键选择上移/下移」，而 1.7.1 已经让 Alt+↑/↓ 在行上生效。修法：五语言补「或按 Alt+↑ / Alt+↓ 换序」。
+
+**取证踩坑**：① 探针 S3 上轮就失败过，这次按真实路径改：`[data-testid="toolbar-info"]` → `info-tab-shortcuts` → `shortcuts-pane`，不再找不存在的独立弹窗；② 读「位置」只能读 `aria-rowindex` / `aria-label` 这类实际生效的属性，别把 `posinset` 写进判据当作「已对齐」（不修也会因为 `null === null` 之外的值而恒假，或修了也恒真）；③ 表格行的显示序号不能用 `entryIndexOf`（那是全量下标，筛选后会跳号），要按 `visibleRows` 的下标算。
+
+**判据（+4，判据先行见红 4 条）**：① 规则卡逐张判 `aria-label` 含「第 i+1 项」与「共 N 项」（A-56）；② 表格判 `aria-rowcount === 行数 + 1`、表头 `rowindex=1`、数据行 `i+2`（A-57）；③ 快捷键页签判 `shortcut-context` 存在且六个 `ctx-key-*` 齐全、键名与说明都非空（A-58）；④ 手柄 `title` 含 `Alt` 且同时含上/下方向（A-59）。
+**复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过；三皮肤 E2E 各 **634 通过 / 0 失败**（1.7.1 基线 630，+4 条判据；判据先行时 630 通过 / 4 失败，四条读数与探针完全一致）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。

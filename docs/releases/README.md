@@ -2,7 +2,7 @@
 
 每个 tag 对应一份 `Renomio-<版本>-RELEASE-NOTES.md`，正文即当时 Release 的内容（1.5.3 起含完整产物表：字节与 SHA-256）。
 
-- 当前最新：**1.7.1**（2026-12-23）
+- 当前最新：**1.7.2**（2026-12-24）
 - 下载与校验：Release 页 <https://github.com/yunyu697/renomio/releases>；滚动更新清单在 `updates` release 的 `latest.json`
 - 版本号唯一来源是仓库根 `VERSION`，发版流程见 [`docs/签名与打包流程.md`](../签名与打包流程.md)
 
@@ -10,6 +10,7 @@
 
 | 版本 | 主题 | 说明 |
 | --- | --- | --- |
+| [1.7.2](Renomio-1.7.2-RELEASE-NOTES.md) | 换序之后的下一句话：读屏不知道第几项、快捷键页签不列列表内快捷键、手柄提示没提 Alt | 卡片是 `role=button`、行在 `role=table` 下是 `role=row`，`aria-posinset/setsize` 对这两类角色都不生效，位置改为拼进卡片 `aria-label`（类型 · 摘要 · 第 N 项 / 共 M 项）与表格 `aria-rowcount/aria-rowindex`（表头 1、数据行从 2 起，虚拟滚动裁掉的行仍是真实行号）；快捷键页签补只读「列表与规则卡内」分区（Space / F2 / Delete / Alt+↑ / Alt+↓ / Enter，可改键的 6 条不变）；`list.dragHint` 补 Alt+↑/↓（五语言）。判据 +4，三皮肤 E2E 各 634/0 |
 | [1.7.1](Renomio-1.7.1-RELEASE-NOTES.md) | 键盘换序族：文件行的 Alt+↑/↓ 被当成普通移动吃掉、换序静默、到边界装死、键位没人说 | 规则卡从 1.3 起就有 `Alt+↑/↓`，但只覆盖规则卡：文件行走 `useListKeys` 的 `ArrowDown/Up` 分支不看 `altKey`，顺序不动却把焦点行挪走；`moveRule` 换序后无播报、到首尾 `return {}` 静默，与「按键没生效」无法区分。改 `useListKeys` 增 `onMoveEntry`（`altKey` 且无 Shift/Ctrl 才走）、MainPane 按 DOM 焦点行兜底并 rAF 回收焦点、`moveRule` 复用 `toast.orderMoved` + 新增 `toast.orderEdgeFirst/Last`（五语言）、卡片与行补 `aria-keyshortcuts`、手柄提示写明 Alt。判据 +6，三皮肤 E2E 各 630/0 |
 | [1.7.0](Renomio-1.7.0-RELEASE-NOTES.md) | 规则卡拖拽的三个坑：手在卡上抖一下落点消失、拖回原位仍亮落点、卡间缝隙里没有落点 | 规则卡走原生 HTML5 拖放，与文件行的 pointer 实现是两条路：`dragleave` 不看 `relatedTarget`，指针移到卡内子元素就把落点清掉，改为卡内不清；`dragover` 自身也置落点但松手 `from === index` 直接返回，落点标记收口 `markOver()` 且等于被拖卡时不画；卡间 6px 缝里 target 是 `.rule-list`，落点整块消失，列表按 `clientY` 取第一张中线不低于指针的卡、缝隙里松手也按该落点落位。判据 +3，三皮肤 E2E 各 624/0 |
 | [1.6.10](Renomio-1.6.10-RELEASE-NOTES.md) | 拖放族的三个坑：源列看不出谁在动、拖到列表外仍乱序、拖回原位被甩到末尾 | 列头拖拽只有落点列高亮，源列改 `data-dragging` + `opacity:.55`；行拖到右栏规则区时插入线仍在表格里、松手真按表内槽位改顺序，改 `insideBox()` 越界即收掉提示、松手等同取消；落点等于被拖行自身时 `beforeId` 指向它，`moveEntriesTo` 在剔除后的 `rest` 里找不到 → 追加到末尾，改 `moving.has(beforeId)` 直接返回空操作。判据 +3，三皮肤 E2E 各 621/0 |
