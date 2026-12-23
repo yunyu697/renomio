@@ -21,12 +21,12 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.7.5_x64-setup.exe` | 待 CI | 待 CI |
-| Windows | `Renomio_1.7.5_x64_en-US.msi` | 待 CI | 待 CI |
-| macOS (arm64) | `Renomio_1.7.5_aarch64.dmg` | 待 CI | 待 CI |
-| macOS (arm64) | `Renomio_1.7.5_aarch64.app.tar.gz` | 待 CI | 待 CI |
-| macOS (arm64) | `Renomio_1.7.5_arm64.app.zip` | 待 CI | 待 CI |
-| Linux | `Renomio_1.7.5_amd64.AppImage` | 待 CI | 待 CI |
-| Linux | `Renomio-1.7.5_amd64.deb` | 待 CI | 待 CI |
+| Windows | `Renomio_1.7.5_x64-setup.exe` | 3445083 | `c1844aabd6afa7797ac22d2a39f528aeeb738d526cfc6ce0a496c0dd5880e2ac` |
+| Windows | `Renomio_1.7.5_x64_en-US.msi` | 4337664 | `c218a973a1e0ac4530673051f204f3248d1434142f2ec751a4868614777c68a1` |
+| macOS (arm64) | `Renomio_1.7.5_aarch64.dmg` | 4629359 | `9b1988564be34fbd10047e01b152b7bc0f7fe0822571f2cfe4522c1edc6dbd54` |
+| macOS (arm64) | `Renomio_1.7.5_aarch64.app.tar.gz` | 4181031 | `e77c55bed8a574e93bd8d453462895d0b94f48558b7875a5066d01b0bd7f508e` |
+| macOS (arm64) | `Renomio_1.7.5_arm64.app.zip` | 4052857 | `e59a7375dab8f7bccdb2a69a7d57b0b9a7df44de5db5d4268971bb73a904e306` |
+| Linux | `Renomio_1.7.5_amd64.AppImage` | 82807288 | `53ef775427afc7803e0e69fd656fd655715b566487fe9d491f727184daf6f36e` |
+| Linux | `Renomio_1.7.5_amd64.deb` | 4437246 | `b24cf853a87abf21e7d75eb864e2216e87872c37a9df5a0facf265a3c44883be` |
 
-两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。CI 出包后本表会填上真实字节与 SHA-256 并重写 Release 正文。
+两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
