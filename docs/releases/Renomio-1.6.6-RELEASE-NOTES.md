@@ -26,12 +26,12 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.6.6_x64-setup.exe` | 待填 | 待填 |
-| Windows | `Renomio_1.6.6_x64_en-US.msi` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.6.6_aarch64.dmg` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.6.6_aarch64.app.tar.gz` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.6.6_arm64.app.zip` | 待填 | 待填 |
-| Linux | `Renomio_1.6.6_amd64.AppImage` | 待填 | 待填 |
-| Linux | `Renomio_1.6.6_amd64.deb` | 待填 | 待填 |
+| Windows | `Renomio_1.6.6_x64-setup.exe` | 3,442,543 | `AA50044FA1EE250C…280A76993A7` |
+| Windows | `Renomio_1.6.6_x64_en-US.msi` | 4,333,568 | `62B7F0AA1532D5CA…B8B8A8A58A` |
+| macOS (arm64) | `Renomio_1.6.6_aarch64.dmg` | 4,623,451 | `FC101D5790A70EA7…4433A0F6D` |
+| macOS (arm64) | `Renomio_1.6.6_aarch64.app.tar.gz` | 4,175,975 | `788A6922A3C34601…F25A48F5` |
+| macOS (arm64) | `Renomio_1.6.6_arm64.app.zip` | 4,048,770 | `DE97C439C2141524…380E3AB4C1E9` |
+| Linux | `Renomio_1.6.6_amd64.AppImage` | 82,807,288 | `4C517D896A6146DD…CDD3C7B5B` |
+| Linux | `Renomio_1.6.6_amd64.deb` | 4,433,140 | `43894E24252A594A…0AD87E6D7` |
 
-Windows 构建无代码签名证书，SmartScreen 会提示未知发布者；macOS 为 ad-hoc 签名、未公证，首次打开需右键「打开」。
+Windows 构建无代码签名证书，SmartScreen 会提示未知发布者；macOS 为 ad-hoc 签名、未公证，首次打开需右键「打开」。更新签名 keyid `a1d8edb60bbc50fd`，六个 `.sig` 离线验签 6/6 通过；macOS 归档改名为 `Renomio_1.6.6_aarch64.app.tar.gz` 后按 `--app-version 1.6.6` 重签，trusted comment 的文件名与版本已对齐。滚动更新清单在 `updates` release 的 `latest.json`（2,318 字节）。MSI 与 1.6.5 字节数相同（4,333,568），已用 `WindowsInstaller` COM 读 `Property` 表确认真实 `ProductVersion = 1.6.6`。
