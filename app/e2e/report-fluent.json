@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-23T12:29:18.625Z",
-  "generatedAtLocal": "2026-12-23 20:29（UTC+08:00）",
+  "generatedAt": "2026-12-23T14:12:22.050Z",
+  "generatedAtLocal": "2026-12-23 22:12（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
-  "passed": 624,
+  "passed": 630,
   "failed": 0,
   "results": [
     {
@@ -186,6 +186,24 @@
       "name": "规则卡拖拽：指针落在两卡之间的缝隙里仍有落点（归到最近的一张卡）（A-51）",
       "ok": true,
       "detail": "{\"gapY\":290,\"over\":[1],\"count\":1}"
+    },
+    {
+      "layer": "UI",
+      "name": "规则卡键盘换序后有位置播报（第 2 位）（A-53）",
+      "ok": true,
+      "detail": "{\"cardsK0\":[\"rmy07jvyr1\",\"rmy07jw0v2\"],\"cardsK1\":[\"rmy07jw0v2\",\"rmy07jvyr1\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
+    },
+    {
+      "layer": "UI",
+      "name": "规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）",
+      "ok": true,
+      "detail": "{\"cardsEdgeBefore\":[\"rmy07jw0v2\",\"rmy07jvyr1\"],\"cardsEdgeAfter\":[\"rmy07jw0v2\",\"rmy07jvyr1\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
+    },
+    {
+      "layer": "UI",
+      "name": "规则卡把键盘换序写进 aria-keyshortcuts 与手柄提示（A-55）",
+      "ok": true,
+      "detail": "{\"shortcut\":\"Enter Space Alt+ArrowUp Alt+ArrowDown\",\"dragTitle\":\"拖动排序（也可以按 Alt+↑ / Alt+↓ 换序）\"}"
     },
     {
       "layer": "UI",
@@ -533,13 +551,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-23 20:25 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-23 22:08 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-23 20:25 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-23 22:08 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -1097,7 +1115,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.892003,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.85109,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1169,7 +1187,7 @@
       "layer": "UI",
       "name": "1100 添加规则菜单比浮层宽：指针停在面板矩形之外、菜单之内 → 母面板与菜单都保持显示（修复前会被判失焦一起收走）",
       "ok": true,
-      "detail": "{\"menuGeom\":{\"x\":661,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
+      "detail": "{\"menuGeom\":{\"x\":649,\"y\":290,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
     },
     {
       "layer": "UI",
@@ -1199,7 +1217,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 4 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":4,\"last\":{\"t\":162,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":14,\"pe\":\"none\"},\"frames\":12}"
+      "detail": "{\"midFrames\":4,\"last\":{\"t\":168,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":14,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
@@ -1757,7 +1775,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "load_rule_history,env_info,startup_report,privilege_info,plugin:event|listen,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,explorer_menu_state,apply_plan,list_batches,undo_batch,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "load_rule_history,env_info,startup_report,privilege_info,migration_info,plugin:event|listen,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,explorer_menu_state,apply_plan,list_batches,undo_batch,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -2411,7 +2429,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmy03y2cj6\",\"jumpState\":{\"openId\":\"rmy03y2cj6\",\"detail\":1,\"focused\":\"rmy03y2cj6\"}}"
+      "detail": "{\"firstRuleId\":\"rmy07mjyx6\",\"jumpState\":{\"openId\":\"rmy07mjyx6\",\"detail\":1,\"focused\":\"rmy07mjyx6\"}}"
     },
     {
       "layer": "UI",
@@ -2939,7 +2957,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/23, 08:28 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/23, 10:11 PM\"}"
     },
     {
       "layer": "UI",
@@ -3017,7 +3035,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798028893088.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798035074350.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3275,7 +3293,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/23 20:28:263 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/23 22:11:283 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3359,7 +3377,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-23 20:28 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-23 22:11 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -3480,6 +3498,24 @@
       "name": "重启保持：明暗与配色分别持久化，重载后仍为 moss + dark 且首帧底色取自该色板",
       "ok": true,
       "detail": "{\"before\":{\"palette\":\"moss\",\"theme\":\"dark\"},\"after\":{\"attr\":\"moss\",\"theme\":\"dark\",\"bg\":\"#0e140f\"}}"
+    },
+    {
+      "layer": "UI",
+      "name": "文件行键盘换序：Alt+↓ 把当前行下移一位，焦点仍停在这一行（A-52）",
+      "ok": true,
+      "detail": "{\"rowIds0\":[\"D:\\\\e2e\\\\旅行\\\\旧照片 001.jpg\",\"D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg\",\"D:\\\\e2e\\\\旅行\\\\旧照片 003.jpg\",\"D:\\\\e2e\\\\设计\\\\logo.png\"],\"rowIds1\":[\"D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg\",\"D:\\\\e2e\\\\旅行\\\\旧照片 001.jpg\",\"D:\\\\e2e\\\\旅行\\\\旧照片 003.jpg\",\"D:\\\\e2e\\\\设计\\\\logo.png\"],\"rowFocus1\":\"D:\\\\e2e\\\\旅行\\\\旧照片 001.jpg\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "文件行键盘换序：Alt+↑ 移回原位，顺序复原且焦点跟随（A-52）",
+      "ok": true,
+      "detail": "{\"rowIds2\":[\"D:\\\\e2e\\\\旅行\\\\旧照片 001.jpg\",\"D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg\",\"D:\\\\e2e\\\\旅行\\\\旧照片 003.jpg\",\"D:\\\\e2e\\\\设计\\\\logo.png\"],\"rowFocus2\":\"D:\\\\e2e\\\\旅行\\\\旧照片 001.jpg\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "文件行把键盘换序写进 aria-keyshortcuts（A-55b）",
+      "ok": true,
+      "detail": "{\"shortcut\":\"Space F2 Delete Alt+ArrowUp Alt+ArrowDown\"}"
     },
     {
       "layer": "UI",

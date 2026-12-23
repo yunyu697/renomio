@@ -347,6 +347,7 @@ export function RulesPanel() {
         tabIndex={0}
         aria-expanded={open}
         aria-pressed={active}
+        aria-keyshortcuts="Enter Space Alt+ArrowUp Alt+ArrowDown"
         onClick={() => toggleOpen(rule.id)}
         onKeyDown={(e) => {
           // 只有卡片本身获得焦点时才响应快捷键；规则编辑区里的 input 冒泡上来的空格/回车要正常输入

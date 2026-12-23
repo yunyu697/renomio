@@ -6,6 +6,8 @@ import { useCallback, useRef } from 'react';
 
 interface Options {
   onMove: (delta: number, extend: boolean) => void;
+  /** Alt+↑/↓：调换当前项与相邻项的先后顺序，焦点不离开当前项。未提供时退回普通移动。 */
+  onMoveEntry?: (delta: number) => void;
   onEdge: (where: 'start' | 'end', extend: boolean) => void;
   onToggle: () => void;
   onOpen: () => void;
@@ -37,10 +39,19 @@ export function useListKeys(options: Options) {
     switch (event.key) {
       case 'ArrowDown':
         handled();
+        // Alt 是「换序」不是「移动选中位」：叠着 Shift/Ctrl 时仍按普通移动处理，避免误伤范围选择
+        if (event.altKey && !event.shiftKey && !mod && o.onMoveEntry) {
+          o.onMoveEntry(1);
+          return;
+        }
         o.onMove(1, event.shiftKey);
         return;
       case 'ArrowUp':
         handled();
+        if (event.altKey && !event.shiftKey && !mod && o.onMoveEntry) {
+          o.onMoveEntry(-1);
+          return;
+        }
         o.onMove(-1, event.shiftKey);
         return;
       case 'Home':

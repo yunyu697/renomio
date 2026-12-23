@@ -1149,7 +1149,11 @@ export const useApp = create<AppState>((set, get) => ({
     const from = entries.findIndex((e) => e.id === id);
     if (from < 0) return;
     const to = from + delta;
-    if (to < 0 || to >= entries.length) return;
+    // 到边界不再是静默空操作：按了没反应与「按了但不该动」在界面上长得一样，必须说清楚
+    if (to < 0 || to >= entries.length) {
+      get().showToast('info', translate(delta < 0 ? 'toast.orderEdgeFirst' : 'toast.orderEdgeLast'));
+      return;
+    }
     const [item] = entries.splice(from, 1);
     entries.splice(to, 0, item);
     set({ entries, manualOrder: true, orderUndo: null });
@@ -1367,16 +1371,21 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   moveRule: (id, delta) => {
-    set((s) => {
-      const index = s.rules.findIndex((r) => r.id === id);
-      const target = index + delta;
-      if (index < 0 || target < 0 || target >= s.rules.length) return {};
-      const rules = [...s.rules];
-      const [rule] = rules.splice(index, 1);
-      rules.splice(target, 0, rule);
-      return { rules };
-    });
+    const rules = get().rules;
+    const index = rules.findIndex((r) => r.id === id);
+    if (index < 0) return;
+    const target = index + delta;
+    // 规则卡此前换序全静默：读完屏不知道挪到第几位、到边界也分不清「到底了」还是「没生效」
+    if (target < 0 || target >= rules.length) {
+      get().showToast('info', translate(delta < 0 ? 'toast.orderEdgeFirst' : 'toast.orderEdgeLast'));
+      return;
+    }
+    const next = [...rules];
+    const [rule] = next.splice(index, 1);
+    next.splice(target, 0, rule);
+    set({ rules: next });
     get().updateSettings({ rules: get().rules });
+    get().showToast('info', translate('toast.orderMoved', { name: translate(`ruleType.${rule.type}`), index: target + 1 }));
   },
 
   moveRuleTo: (id, targetIndex) => {

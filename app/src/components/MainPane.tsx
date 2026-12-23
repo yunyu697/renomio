@@ -586,6 +586,20 @@ export function MainPane() {
 
   const onListKeyDown = useListKeys({
     onMove: selection.move,
+    // Alt+↑/↓ 换序：只调顺序不改选中位，焦点因此留在同一行（此前这条路被普通移动吃掉，顺序不动却把焦点挪走了）
+    onMoveEntry: (delta) => {
+      // 焦点行的来源有两处：选择模型里的 focusId，以及行 DOM 已拿到焦点但模型还没同步的情况（Tab/程序聚焦）
+      const active = document.activeElement as HTMLElement | null;
+      const fromDom = active?.closest?.('.trow')?.getAttribute('data-id') ?? null;
+      const id = fromDom ?? selection.focusId;
+      if (!id) return;
+      moveEntry(id, delta);
+      if (selection.focusId !== id) selection.focus(id);
+      // 行被重排后 DOM 焦点会先丢再插，补一次，保证连按 Alt+↑/↓ 有承接
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(`.trow[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+      });
+    },
     onEdge: selection.edge,
     onToggle: () => {
       if (selection.focusId) toggleSelect(selection.focusId);
@@ -1143,7 +1157,7 @@ export function MainPane() {
                 key={row.entry.id}
                 role="row"
                 tabIndex={selection.focusId === row.entry.id ? 0 : -1}
-                aria-keyshortcuts="Space F2 Delete"
+                aria-keyshortcuts="Space F2 Delete Alt+ArrowUp Alt+ArrowDown"
                 data-id={row.entry.id}
                 data-index={entryIdx}
                 data-size={row.entry.size}

@@ -901,6 +901,61 @@ async function main() {
       return true;
     })()`);
     await sleep(150);
+    // A-53 / A-54 / A-55：规则卡键盘换序的三件事——换序要有位置播报、到底了要有提示、键位要能被发现。
+    // 此前 Alt+↑/↓ 只在源码注释里存在：换序静默（无播报）、第 1 张再按 Alt+↑ 静默（分不清「到底了」和「没生效」）、
+    // 卡片与手柄都没说过这个键。
+    const cardIds = () => evaluate(`[...document.querySelectorAll('[data-testid="rule-card"]')].map((c) => c.dataset.ruleId)`);
+    const cardKeys = () => evaluate(`(() => {
+      const c = document.querySelector('[data-testid="rule-card"]');
+      const handle = c ? c.querySelector('.drag') : null;
+      return { shortcut: c ? c.getAttribute('aria-keyshortcuts') : null, dragTitle: handle ? (handle.getAttribute('title') || '') : '' };
+    })()`);
+    const toastsNow = () => evaluate(`[...document.querySelectorAll('.toast')].map((t) => t.textContent.trim())`);
+    const focusCard = (i) => evaluate(`(() => {
+      const c = document.querySelectorAll('[data-testid="rule-card"]')[${i}];
+      if (!c) return false;
+      c.focus();
+      return document.activeElement === c;
+    })()`);
+    const altArrow = async (k, vk) => {
+      const init = { key: k, code: k, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: 1 };
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', ...init });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...init });
+      await sleep(280);
+    };
+    const cardsK0 = await cardIds();
+    if (cardsK0.length >= 2) {
+      await focusCard(0);
+      await altArrow('ArrowDown', 40);
+      const cardsK1 = await cardIds();
+      const toastMoved = await toastsNow();
+      check(
+        'UI',
+        '规则卡键盘换序后有位置播报（第 2 位）（A-53）',
+        cardsK1[0] === cardsK0[1] && toastMoved.some((s) => /第\s*2\s*位|position\s*2|2\s*番目|posición\s*2/.test(s)),
+        JSON.stringify({ cardsK0, cardsK1, toastMoved }),
+      );
+      await focusCard(0);
+      const cardsEdgeBefore = await cardIds();
+      await altArrow('ArrowUp', 38);
+      const cardsEdgeAfter = await cardIds();
+      const toastEdge = await toastsNow();
+      check(
+        'UI',
+        '规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）',
+        JSON.stringify(cardsEdgeAfter) === JSON.stringify(cardsEdgeBefore)
+          && toastEdge.some((s) => /已(经)?是第\s*1|第\s*1\s*项|first|1\s*番目|primera/.test(s)),
+        JSON.stringify({ cardsEdgeBefore, cardsEdgeAfter, toastEdge }),
+      );
+      const keys = await cardKeys();
+      check(
+        'UI',
+        '规则卡把键盘换序写进 aria-keyshortcuts 与手柄提示（A-55）',
+        !!keys.shortcut && /Alt\+ArrowUp/.test(keys.shortcut) && /Alt\+ArrowDown/.test(keys.shortcut) && /Alt/.test(keys.dragTitle),
+        JSON.stringify(keys),
+      );
+    }
+
     // 复原：删掉为落点用例新增的第二条规则（删除按钮只在卡片展开时才渲染）
     await evaluate(`(() => {
       const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
@@ -8957,6 +9012,59 @@ async function main() {
       await sleep(140);
     };
     const visibleNames = () => evaluate(`[...document.querySelectorAll('.trow .cell.name-cell .txt')].map((e) => e.textContent)`);
+
+    // A-52 / A-55b：文件行没有键盘换序入口——Alt+↑/↓ 被列表键盘当成普通上下移动（顺序不变，
+    // 选中位却被挪到下一行，选中与实际焦点分叉）。要求：Alt+↑/↓ 调顺序、焦点留在被移动的那一行，
+    // 并把键位写进 aria-keyshortcuts。用例结束时按 Alt+↑ 复原顺序，不影响后续排序用例。
+    const rowIdsOrder = () => evaluate(`[...document.querySelectorAll('.trow')].map((r) => r.dataset.id)`);
+    const focusRowId = () => evaluate(`(() => {
+      const a = document.activeElement;
+      const r = a && a.closest ? a.closest('.trow') : null;
+      return r ? r.dataset.id : null;
+    })()`);
+    const focusRowAt = (i) => evaluate(`(() => {
+      const r = document.querySelectorAll('.trow')[${i}];
+      if (!r) return false;
+      r.focus();
+      return document.activeElement === r;
+    })()`);
+    const rowKeys = () => evaluate(`(() => {
+      const r = document.querySelector('.trow');
+      return { shortcut: r ? r.getAttribute('aria-keyshortcuts') : null };
+    })()`);
+    const rowIds0 = await rowIdsOrder();
+    if (rowIds0.length >= 2) {
+      await focusRowAt(0);
+      await sleep(120);
+      await typeKey('ArrowDown', 'ArrowDown', 40, 1);
+      await sleep(300);
+      const rowIds1 = await rowIdsOrder();
+      const rowFocus1 = await focusRowId();
+      check(
+        'UI',
+        '文件行键盘换序：Alt+↓ 把当前行下移一位，焦点仍停在这一行（A-52）',
+        rowIds1[0] === rowIds0[1] && rowIds1[1] === rowIds0[0] && rowFocus1 === rowIds0[0],
+        JSON.stringify({ rowIds0, rowIds1, rowFocus1 }),
+      );
+      await typeKey('ArrowUp', 'ArrowUp', 38, 1);
+      await sleep(300);
+      const rowIds2 = await rowIdsOrder();
+      const rowFocus2 = await focusRowId();
+      check(
+        'UI',
+        '文件行键盘换序：Alt+↑ 移回原位，顺序复原且焦点跟随（A-52）',
+        JSON.stringify(rowIds2) === JSON.stringify(rowIds0) && rowFocus2 === rowIds0[0],
+        JSON.stringify({ rowIds2, rowFocus2 }),
+      );
+      const rk = await rowKeys();
+      check(
+        'UI',
+        '文件行把键盘换序写进 aria-keyshortcuts（A-55b）',
+        !!rk.shortcut && /Alt\+ArrowUp/.test(rk.shortcut) && /Alt\+ArrowDown/.test(rk.shortcut),
+        JSON.stringify(rk),
+      );
+    }
+
     const upByName = () => evaluate(`[...document.querySelectorAll('.trow')].map((r) => ({
       name: r.querySelector('.cell.name-cell .txt')?.textContent || '',
       up: r.dataset.id || '',
