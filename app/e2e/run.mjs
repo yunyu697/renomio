@@ -9299,6 +9299,73 @@ async function main() {
       );
     }
 
+    // A-66：规则不合法时界面只多出一行红字——错误节点不是 live region，读屏不播报，键盘用户也听不到「哪一步不成立」。
+    // A-67：出错字段没有 aria-invalid，读屏不知道该改哪一格；错误消失后也不该残留标记（不假报）。
+    // A-68：错误文案没被字段用 aria-describedby 引用，读屏停在字段上听不到原因。
+    // 静态链：新增替换规则的「查找内容」默认为空 → 规则在校验期就报「不能为空」，不必造脏数据。
+    await clearAllRules();
+    await addRuleType('replace');
+    await sleep(250);
+    const ruleErrSem = await evaluate(`(() => {
+      const card = document.querySelector('[data-testid="rule-card"].open')
+        || document.querySelector('[data-testid="rule-card"]');
+      const err = card ? card.querySelector('.rule-error') : null;
+      const fields = card ? [...card.querySelectorAll('input, textarea, select')] : [];
+      const desc = fields.map((f) => f.getAttribute('aria-describedby')).filter(Boolean);
+      const target = desc.length ? document.getElementById(desc[0]) : null;
+      return {
+        errText: err ? (err.textContent || '').trim() : '',
+        errRole: err ? (err.getAttribute('role') || '') : '',
+        errLive: err ? (err.getAttribute('aria-live') || '') : '',
+        invalid: fields.filter((f) => f.getAttribute('aria-invalid') === 'true').length,
+        descCount: desc.length,
+        descResolves: Boolean(target && target.classList && target.classList.contains('rule-error')),
+        findInvalid: (() => {
+          const f = document.querySelector('[data-testid="replace-find"]');
+          return f ? f.getAttribute('aria-invalid') : null;
+        })(),
+      };
+    })()`);
+    check(
+      'UI',
+      '规则错误是 live region：出现即播报（A-66）',
+      ruleErrSem.errText.length > 0 && (ruleErrSem.errRole === 'alert' || ruleErrSem.errLive !== ''),
+      JSON.stringify(ruleErrSem),
+    );
+    check(
+      'UI',
+      '出错规则内的输入字段标 aria-invalid=true（A-67）',
+      ruleErrSem.invalid > 0 && ruleErrSem.findInvalid === 'true',
+      `invalid=${ruleErrSem.invalid} find=${ruleErrSem.findInvalid}`,
+    );
+    check(
+      'UI',
+      '错误文案被字段用 aria-describedby 引用且指到那段错误（A-68）',
+      ruleErrSem.descCount > 0 && ruleErrSem.descResolves === true && ruleErrSem.errText.length > 0,
+      `desc=${ruleErrSem.descCount} resolves=${ruleErrSem.descResolves}`,
+    );
+    // 反证：填上合法查找内容后，红字与 aria-invalid / aria-describedby 必须一起消失（不假报）。
+    await setInput('[data-testid="replace-find"]', 'logo');
+    await sleep(250);
+    const ruleErrGone = await evaluate(`(() => {
+      const card = document.querySelector('[data-testid="rule-card"].open')
+        || document.querySelector('[data-testid="rule-card"]');
+      const fields = card ? [...card.querySelectorAll('input, textarea, select')] : [];
+      return {
+        err: card ? Boolean(card.querySelector('.rule-error')) : true,
+        invalid: fields.filter((f) => f.getAttribute('aria-invalid') === 'true').length,
+        desc: fields.filter((f) => f.getAttribute('aria-describedby')).length,
+      };
+    })()`);
+    check(
+      'UI',
+      '规则恢复合法后错误、aria-invalid、aria-describedby 一起清掉（A-67 反证）',
+      ruleErrGone.err === false && ruleErrGone.invalid === 0 && ruleErrGone.desc === 0,
+      JSON.stringify(ruleErrGone),
+    );
+    await clearAllRules();
+    await sleep(150);
+
     const upByName = () => evaluate(`[...document.querySelectorAll('.trow')].map((r) => ({
       name: r.querySelector('.cell.name-cell .txt')?.textContent || '',
       up: r.dataset.id || '',

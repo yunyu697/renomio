@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import type {
@@ -17,6 +17,23 @@ import { runScript } from '../lib/script';
 import { SAMPLE_VARS, expandTemplate } from '../lib/vars';
 
 type Patch = (patch: Record<string, unknown>) => void;
+
+/**
+ * 当前规则卡里那段错误文案的 id；规则合法时为 null。
+ * 输入控件据此自报「这格有问题」，并把原因挂到 aria-describedby 上。
+ */
+const RuleErrorContext = createContext<string | null>(null);
+
+/**
+ * 规则编辑区里所有输入控件共用：非法时标 aria-invalid 并连到错误文案，
+ * 合法时一个属性都不留（错误消失后不能残留 invalid，否则读屏一直报这格有问题）。
+ */
+function useRuleErrorAria() {
+  const describedBy = useContext(RuleErrorContext);
+  return describedBy
+    ? ({ 'aria-invalid': true, 'aria-describedby': describedBy } as const)
+    : {};
+}
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -72,6 +89,7 @@ function TextInput({
   counterVar?: boolean;
 }) {
   const { t } = useTranslation();
+  const ruleAria = useRuleErrorAria();
   const history = useApp((s) => (historyKey ? s.ruleHistory.fields[historyKey] ?? EMPTY_HISTORY : EMPTY_HISTORY));
   const remember = useApp((s) => s.rememberRuleInput);
   const removeEntry = useApp((s) => s.deleteRuleHistoryEntry);
@@ -151,6 +169,7 @@ function TextInput({
     <div className="input-hist" ref={wrapRef}>
       <input
         ref={inputRef}
+        {...ruleAria}
         data-testid={testId}
         className={`input ${mono ? 'mono' : ''} ${small ? 'small' : ''} ${vars ? 'has-vars' : ''}`}
         value={value}
@@ -342,8 +361,10 @@ function TextInput({
 function NumberInput({
   value, onChange, min = 0, max = 255, testId,
 }: { value: number; onChange: (v: number) => void; min?: number; max?: number; testId?: string }) {
+  const ruleAria = useRuleErrorAria();
   return (
     <input
+      {...ruleAria}
       className="input mono small"
       type="number"
       data-testid={testId}
@@ -360,24 +381,32 @@ function NumberInput({
 
 export function RuleEditor({ rule, patch }: { rule: Rule; patch: Patch }) {
   const error = ruleError(rule);
+  // React 的 useId 带「:」，当 querySelector 的目标会踩转义，去掉只留字母数字
+  const errorDescId = `rule-error-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
 
   return (
-    <div className="rule-body">
-      {rule.type === 'add' && <AddEditor rule={rule} patch={patch} />}
-      {rule.type === 'replace' && <ReplaceEditor rule={rule} patch={patch} />}
-      {rule.type === 'delete' && <DeleteEditor rule={rule} patch={patch} />}
-      {rule.type === 'number' && <NumberEditor rule={rule} patch={patch} />}
-      {rule.type === 'move' && <MoveEditor rule={rule} patch={patch} />}
-      {rule.type === 'case' && <CaseEditor rule={rule} patch={patch} />}
-      {rule.type === 'ext' && <ExtEditor rule={rule} patch={patch} />}
-      {rule.type === 'meta' && <MetaEditor rule={rule} patch={patch} />}
-      {rule.type === 'map' && <MapEditor rule={rule} patch={patch} />}
-      {rule.type === 'encoding' && <EncodingEditor rule={rule} patch={patch} />}
-      {rule.type === 'script' && <ScriptEditor rule={rule} patch={patch} />}
-      {rule.type === 'codepage' && <CodepageEditor rule={rule} patch={patch} />}
-      {rule.type === 'encrypt' && <EncryptEditor rule={rule} patch={patch} />}
-      {error && <div className="rule-error">{error}</div>}
-    </div>
+    <RuleErrorContext.Provider value={error ? errorDescId : null}>
+      <div className="rule-body">
+        {rule.type === 'add' && <AddEditor rule={rule} patch={patch} />}
+        {rule.type === 'replace' && <ReplaceEditor rule={rule} patch={patch} />}
+        {rule.type === 'delete' && <DeleteEditor rule={rule} patch={patch} />}
+        {rule.type === 'number' && <NumberEditor rule={rule} patch={patch} />}
+        {rule.type === 'move' && <MoveEditor rule={rule} patch={patch} />}
+        {rule.type === 'case' && <CaseEditor rule={rule} patch={patch} />}
+        {rule.type === 'ext' && <ExtEditor rule={rule} patch={patch} />}
+        {rule.type === 'meta' && <MetaEditor rule={rule} patch={patch} />}
+        {rule.type === 'map' && <MapEditor rule={rule} patch={patch} />}
+        {rule.type === 'encoding' && <EncodingEditor rule={rule} patch={patch} />}
+        {rule.type === 'script' && <ScriptEditor rule={rule} patch={patch} />}
+        {rule.type === 'codepage' && <CodepageEditor rule={rule} patch={patch} />}
+        {rule.type === 'encrypt' && <EncryptEditor rule={rule} patch={patch} />}
+        {error && (
+          <div className="rule-error" id={errorDescId} role="alert">
+            {error}
+          </div>
+        )}
+      </div>
+    </RuleErrorContext.Provider>
   );
 }
 
@@ -838,6 +867,7 @@ function MetaEditor({ rule, patch }: { rule: MetaRule; patch: Patch }) {
 
 function MapEditor({ rule, patch }: { rule: MapRule; patch: Patch }) {
   const { t } = useTranslation();
+  const ruleAria = useRuleErrorAria();
   const parsed = parseMapTable(rule.table, rule.caseSensitive);
   const shown = parsed.errors.slice(0, 3);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -864,6 +894,7 @@ function MapEditor({ rule, patch }: { rule: MapRule; patch: Patch }) {
     <>
       <Field label={t('f.mapTable')}>
         <textarea
+          {...ruleAria}
           className="input mono map-table"
           data-testid="map-table"
           rows={6}
@@ -963,12 +994,14 @@ const SCRIPT_SAMPLE = {
 
 function ScriptEditor({ rule, patch }: { rule: ScriptRule; patch: Patch }) {
   const { t } = useTranslation();
+  const ruleAria = useRuleErrorAria();
   const result = runScript(rule.source, SCRIPT_SAMPLE);
   const error = ruleError(rule);
   return (
     <>
       <Field label={t('f.scriptSource')}>
         <textarea
+          {...ruleAria}
           className="input mono map-table script-source"
           data-testid="script-source"
           rows={4}
