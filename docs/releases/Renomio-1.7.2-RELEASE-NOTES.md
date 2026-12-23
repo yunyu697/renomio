@@ -20,5 +20,12 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
+| Windows | `Renomio_1.7.2_x64-setup.exe` | 3445574 | `ddbab7a24302e0568a20c39cc94a69821306671eb78114f48277d3db04dff23c` |
+| Windows | `Renomio_1.7.2_x64_en-US.msi` | 4333568 | `86e846ab2121d238c4a8d4a4b3a3bb4dd57b2330f341981042404e3ecad3ec56` |
+| macOS (arm64) | `Renomio_1.7.2_aarch64.dmg` | 4628793 | `1f3e8b6ae0f8b3fd0c94032be3c69833d4558f9b3fb642895f7082b883aec9f5` |
+| macOS (arm64) | `Renomio_1.7.2_aarch64.app.tar.gz` | 4180743 | `dc35c05a04f6e3c7a8c0fd619acc59ccb0f037d06c45ebdc509f37688052257e` |
+| macOS (arm64) | `Renomio_1.7.2_arm64.app.zip` | 4052677 | `82e9755137e35734c1af0a604d2923f920bdb507b7b0353d7b5c9fe25d67f1fe` |
+| Linux | `Renomio_1.7.2_amd64.AppImage` | 82807288 | `242a3ff6b422b327016d9eba0f54e5b5d8d0205505a0d4bdb61d50767c996233` |
+| Linux | `Renomio_1.7.2_amd64.deb` | 4437180 | `550817389b15192f91879a55e97a3575f7c1b2ac99f999ef50b972d492832e89` |
 
 两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
