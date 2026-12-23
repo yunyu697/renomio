@@ -435,6 +435,50 @@ html[data-theme="dark"] .brand-mark {
   font-size: var(--ds-font-size-11, 11px);
 }
 
+/* 上下文快捷键（只读）：与可改键的全局快捷键分开一段，视觉上降一级 */
+
+.shortcut-context {
+  margin-top: var(--ds-space-5);
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-color-line);
+}
+
+.ctx-title {
+  font-size: var(--ds-font-size-12);
+  font-weight: 600;
+}
+
+.ctx-note {
+  margin-top: var(--ds-space-1);
+  color: var(--ds-color-text-2);
+  font-size: var(--ds-font-size-11, 11px);
+}
+
+.ctx-list {
+  margin-top: var(--ds-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+}
+
+.ctx-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-2) var(--ds-space-1);
+}
+
+.ctx-key {
+  flex: 0 0 auto;
+  min-width: 68px;
+  justify-content: center;
+}
+
+.ctx-desc {
+  color: var(--ds-color-text-2);
+  font-size: var(--ds-font-size-12);
+}
+
 .preset-chip {
   height: 22px;
   padding: 0 var(--ds-space-3);

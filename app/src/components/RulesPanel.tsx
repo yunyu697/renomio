@@ -344,6 +344,13 @@ export function RulesPanel() {
         data-drag-over={dragOverIndex === index ? 'true' : undefined}
         data-dragging={dragFromIndex === index ? 'true' : undefined}
         role="button"
+        // 位置语义：role=button 上 aria-posinset/setsize 不生效，读屏不会念「第几项」。
+        // 位置拼进 aria-label，并随重排重算；label 会盖掉内部文本，所以类型、摘要都要自己带上。
+        aria-label={[
+          t(`ruleType.${rule.type}`),
+          ruleSummary(rule),
+          t('rules.posLabel', { index: index + 1, total: rules.length }),
+        ].filter(Boolean).join(' · ')}
         tabIndex={0}
         aria-expanded={open}
         aria-pressed={active}

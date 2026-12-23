@@ -980,6 +980,9 @@ export function MainPane() {
       <div
         className={`table ${dragApi.drag ? 'dragging-rows' : ''}`}
         role="table"
+        // 位置语义：role=table 下 aria-posinset 无效，行序用 aria-rowindex/aria-rowcount 表达。
+        // 计数含表头行（ARIA 规定表头行也是行），所以数据行从 2 起；虚拟滚动裁掉的行仍是真实行号。
+        aria-rowcount={visibleRows.length + 1}
         data-testid="file-table"
         data-total={rows.length}
         data-virtual={virtual ? '1' : '0'}
@@ -1009,7 +1012,7 @@ export function MainPane() {
         }}
         style={{ ['--cols' as string]: cols, ['--row-h' as string]: `${rowH}px`, ['--table-min-w' as string]: `${contentWidth}px` } as CSSProperties}
       >
-        <div className="thead" role="row">
+        <div className="thead" role="row" aria-rowindex={1}>
           <div className="th">
             <span
               className={`checkbox ${allOn ? 'on' : visibleSelectedCount ? 'partial' : ''}`}
@@ -1143,7 +1146,7 @@ export function MainPane() {
           )}
           {padTop > 0 && <div className="row-pad" style={{ height: padTop }} aria-hidden="true" />}
 
-          {visibleRows.map((row) => {
+          {visibleRows.map((row, rowIndex) => {
             const kind = fileKind(row.entry.name, row.entry.isDir);
             const changed = row.newName !== row.entry.name;
             const entryIdx = entryIndexOf(row.entry.id);
@@ -1156,6 +1159,7 @@ export function MainPane() {
                 className={`trow ${row.entry.selected ? 'selected' : ''} ${selection.focusId === row.entry.id ? 'focused' : ''} ${row.status === 'unchanged' ? 'unchanged' : ''} ${isDragged ? 'dragging-row' : ''}`}
                 key={row.entry.id}
                 role="row"
+                aria-rowindex={rowIndex + 2}
                 tabIndex={selection.focusId === row.entry.id ? 0 : -1}
                 aria-keyshortcuts="Space F2 Delete Alt+ArrowUp Alt+ArrowDown"
                 data-id={row.entry.id}

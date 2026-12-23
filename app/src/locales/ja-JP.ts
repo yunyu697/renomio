@@ -71,6 +71,14 @@ export const jaJP: Dict = {
 'shortcuts.toggleRules': 'ルールチェーンの表示 / 非表示',
 'shortcuts.none': '未設定',
 'shortcuts.presets': 'プリセット',
+  'shortcuts.contextTitle': 'リストとルールカード内',
+  'shortcuts.contextNote': '行またはルールカードにフォーカスすると使えます（変更不可）',
+  'shortcuts.ctxSelect': '現在の行を選択 / 解除',
+  'shortcuts.ctxRename': '現在の行を名前変更',
+  'shortcuts.ctxRemove': '選択項目を削除',
+  'shortcuts.ctxMoveUp': '1 つ上へ（並べ替え、フォーカス追従）',
+  'shortcuts.ctxMoveDown': '1 つ下へ（並べ替え、フォーカス追従）',
+  'shortcuts.ctxOpen': 'ルールカードを展開 / 折りたたみ',
 
   // スナップショット
   'nav.snapshot': 'スナップショット',
@@ -338,6 +346,7 @@ export const jaJP: Dict = {
   'rules.clearApply': '消去',
   'rules.empty': 'ルールがありません',
   'rules.drag': 'ドラッグで並べ替え（Alt+↑ / Alt+↓ でも可）',
+  'rules.posLabel': '{total} 件中 {index} 件目',
   'rules.disable': 'このルールを無効化',
   'rules.enable': 'このルールを有効化',
   'rules.up': '上へ',
@@ -1507,7 +1516,7 @@ export const jaJP: Dict = {
   // リスト順序と重複の疑い
   'list.manualOrder': '手動順序',
   'list.duplicateName': '同名',
-  'list.dragHint': '行頭ハンドルをドラッグして並べ替え、または右クリックで上へ/下へ。順序はワークスペースに保存されます',
+  'list.dragHint': '行頭ハンドルをドラッグ、右クリックで上へ/下へ、または Alt+↑ / Alt+↓ で並べ替え。順序はワークスペースに保存されます',
   'list.moveUp': '上へ',
   'list.moveDown': '下へ',
   'list.orderHint': '番号付けはリスト順に従います。ドラッグはリスト順のみ変更し、ディスクは変更しません',

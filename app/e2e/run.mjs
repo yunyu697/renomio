@@ -954,6 +954,24 @@ async function main() {
         !!keys.shortcut && /Alt\+ArrowUp/.test(keys.shortcut) && /Alt\+ArrowDown/.test(keys.shortcut) && /Alt/.test(keys.dragTitle),
         JSON.stringify(keys),
       );
+      // A-56：换序之后必须能问出「这是第几项」。卡片是 role=button，aria-posinset/setsize 对它无效，
+      // 所以位置写进 aria-label，并随重排重算；只断言「label 非空」等于没断言。
+      const cardAria = await evaluate(`[...document.querySelectorAll('[data-testid="rule-card"]')].map((c) => ({
+        label: c.getAttribute('aria-label') || '',
+        posinset: c.getAttribute('aria-posinset'),
+        setsize: c.getAttribute('aria-setsize'),
+      }))`);
+      check(
+        'UI',
+        '规则卡把位置写进 aria-label（第 N 项 / 共 M 项），换序后随重排更新（A-56）',
+        cardAria.length >= 2
+          && cardAria.every(
+            (c, i) =>
+              new RegExp(`第\\s*${i + 1}\\s*项`).test(c.label) &&
+              new RegExp(`共\\s*${cardAria.length}\\s*项`).test(c.label),
+          ),
+        JSON.stringify(cardAria),
+      );
     }
 
     // 复原：删掉为落点用例新增的第二条规则（删除按钮只在卡片展开时才渲染）
@@ -5973,6 +5991,34 @@ async function main() {
       shortcutDefaults,
     );
 
+    // A-58：键位窗只列了 6 条「可改键的全局快捷键」，列表 / 规则卡上的上下文快捷键（Space / F2 / Delete /
+    // Alt+↑ / Alt+↓ / Enter）一条都没写过——功能存在但查不到。只读展示，不参与录制。
+    const ctxKeys = await evaluate(`(() => {
+      const pane = document.querySelector('[data-testid="shortcuts-pane"]');
+      const box = pane ? pane.querySelector('[data-testid="shortcut-context"]') : null;
+      const rows = box ? [...box.querySelectorAll('[data-testid^="ctx-key-"]')] : [];
+      return {
+        exists: !!box,
+        title: box ? (box.querySelector('.ctx-title')?.textContent || '').trim() : '',
+        keys: rows.map((r) => ({
+          id: r.getAttribute('data-testid'),
+          key: (r.querySelector('.ctx-key')?.textContent || '').trim(),
+          desc: (r.querySelector('.ctx-desc')?.textContent || '').trim(),
+        })),
+      };
+    })()`);
+    check(
+      'UI',
+      '键位窗补「列表内快捷键」分区：Space / F2 / Delete / Alt+↑ / Alt+↓ / Enter 六条可查（A-58）',
+      ctxKeys.exists
+        && ctxKeys.title.length > 0
+        && ['Space', 'F2', 'Delete', 'Alt+ArrowUp', 'Alt+ArrowDown', 'Enter'].every((k) =>
+          ctxKeys.keys.some((r) => r.id === `ctx-key-${k}`),
+        )
+        && ctxKeys.keys.every((r) => r.key.length > 0 && r.desc.length > 0),
+      JSON.stringify(ctxKeys),
+    );
+
     await click('[data-testid="shortcut-record-search"]');
     await pressKey('K', { ctrlKey: true, shiftKey: true });
     const searchBinding = await shortcutValue('search');
@@ -9062,6 +9108,34 @@ async function main() {
         '文件行把键盘换序写进 aria-keyshortcuts（A-55b）',
         !!rk.shortcut && /Alt\+ArrowUp/.test(rk.shortcut) && /Alt\+ArrowDown/.test(rk.shortcut),
         JSON.stringify(rk),
+      );
+      // A-57：表格是 role=table，位置语义要用 aria-rowindex / aria-rowcount（posinset 对 row 无效）。
+      // 计数含表头行（ARIA 规定表头行也是行），所以总数 = 数据行 + 1，首条数据行是第 2 行。
+      const rowPos = await evaluate(`(() => {
+        const t = document.querySelector('[role="table"]');
+        const rows = [...document.querySelectorAll('.tbody .trow')];
+        const head = document.querySelector('.thead');
+        return {
+          rowcount: t ? t.getAttribute('aria-rowcount') : null,
+          headIndex: head ? head.getAttribute('aria-rowindex') : null,
+          idx: rows.map((r) => r.getAttribute('aria-rowindex')),
+        };
+      })()`);
+      check(
+        'UI',
+        '表格把行位置写进 aria-rowcount / aria-rowindex，换序后随重排更新（A-57）',
+        Number(rowPos.rowcount) === rowIds0.length + 1
+          && rowPos.headIndex === '1'
+          && rowPos.idx.every((v, i) => Number(v) === i + 2),
+        JSON.stringify({ ...rowPos, rows: rowIds0.length }),
+      );
+      // A-59：行首手柄的 title 还写着「拖动排序 / 右键上移下移」，没提 1.7.1 的 Alt+↑/↓。
+      const handleTitle = await evaluate(`document.querySelector('.drag-handle')?.getAttribute('title') || ''`);
+      check(
+        'UI',
+        '行首手柄提示写明 Alt+↑ / Alt+↓ 也能换序（A-59）',
+        /Alt/.test(handleTitle) && /(↑|Up)/.test(handleTitle) && /(↓|Down)/.test(handleTitle),
+        handleTitle,
       );
     }
 

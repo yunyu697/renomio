@@ -71,6 +71,14 @@ export const esES: Dict = {
 'shortcuts.toggleRules': 'Mostrar u ocultar la cadena de reglas',
 'shortcuts.none': 'Sin asignar',
 'shortcuts.presets': 'Preajustes',
+  'shortcuts.contextTitle': 'Lista y tarjetas de reglas',
+  'shortcuts.contextNote': 'Disponibles al enfocar una fila o una tarjeta; no se pueden reasignar',
+  'shortcuts.ctxSelect': 'Marcar / desmarcar la fila actual',
+  'shortcuts.ctxRename': 'Renombrar la fila actual',
+  'shortcuts.ctxRemove': 'Quitar los elementos seleccionados',
+  'shortcuts.ctxMoveUp': 'Subir una posición (reordena, el foco sigue)',
+  'shortcuts.ctxMoveDown': 'Bajar una posición (reordena, el foco sigue)',
+  'shortcuts.ctxOpen': 'Expandir / contraer la tarjeta de regla',
 
   // Instantáneas
   'nav.snapshot': 'Instantáneas',
@@ -338,6 +346,7 @@ export const esES: Dict = {
   'rules.clearApply': 'Vaciar',
   'rules.empty': 'Aún no hay reglas',
   'rules.drag': 'Arrastrar para reordenar (o Alt+↑ / Alt+↓)',
+  'rules.posLabel': 'Elemento {index} de {total}',
   'rules.disable': 'Desactivar esta regla',
   'rules.enable': 'Activar esta regla',
   'rules.up': 'Subir',
@@ -1507,7 +1516,7 @@ export const esES: Dict = {
   // Orden de la lista y sospechosos duplicados
   'list.manualOrder': 'Orden manual',
   'list.duplicateName': 'Nombre duplicado',
-  'list.dragHint': 'Arrastra el tirador izquierdo para ordenar o haz clic derecho en Subir/Bajar. Se guarda con el espacio',
+  'list.dragHint': 'Arrastra el tirador izquierdo, haz clic derecho en Subir/Bajar o pulsa Alt+↑ / Alt+↓ para ordenar. Se guarda con el espacio',
   'list.moveUp': 'Subir',
   'list.moveDown': 'Bajar',
   'list.orderHint': 'La numeración sigue el orden de la lista; arrastrar solo cambia el orden, nunca el disco',

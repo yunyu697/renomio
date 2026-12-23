@@ -312,20 +312,50 @@ async function main() {
     record('row-kbd-alt-down', await evaluate(ROWKEY_AUDIT));
     await shot('row-kbd-alt-down');
 
-    /* ---------- S3 键位窗：有没有把 Alt+↑/↓ 写出来 ---------- */
-    const dlgText = await evaluate(`(() => {
-      const btns = [...document.querySelectorAll('[data-testid], button')];
-      const target = btns.find((b) => /键位|shortcut/i.test(b.getAttribute('data-testid') || '') || /快捷键|键位/.test(b.textContent || ''));
-      if (!target) return null;
-      target.click();
-      return 'clicked';
-    })()`);
-    await sleep(600);
+    /* ---------- S3 快捷键页签：有没有把列表内快捷键写出来 ---------- */
+    // 1.7.2 修正：快捷键不是独立弹窗，是信息抽屉里的一个页签（1.4.8 起），
+    // 旧选择器按「按钮文本含快捷键」找入口，命中的是别的位置，读数恒 null。
+    await evaluate(`document.querySelector('[data-testid="toolbar-info"]')?.click()`);
+    await waitFor(`document.querySelector('.drawer-info')`, '信息抽屉');
+    await evaluate(`document.querySelector('[data-testid="info-tab-shortcuts"]')?.click()`);
+    await waitFor(`document.querySelector('[data-testid="shortcuts-pane"]')`, '快捷键页签');
+    await sleep(300);
     const shortcutText = await evaluate(`(() => {
-      const d = document.querySelector('[data-testid="shortcut-dialog"]') || document.querySelector('.modal');
-      return d ? { found: true, text: (d.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 400), hasAltArrow: /Alt\\s*[+＋]\\s*(↑|↓|Up|Down)/i.test(d.textContent || '') } : { found: false, text: null, hasAltArrow: false };
+      const p = document.querySelector('[data-testid="shortcuts-pane"]');
+      const txt = (p.textContent || '').replace(/\\s+/g, ' ').trim();
+      return {
+        found: true,
+        len: txt.length,
+        text: txt.slice(0, 600),
+        hasAltArrow: /Alt\\s*[+＋]\\s*(↑|↓|Up|Down)/i.test(txt),
+        hasSpace: /Space|空格/i.test(txt),
+        hasF2: /F2/i.test(txt),
+        hasDelete: /Delete|删除/i.test(txt),
+        rows: [...p.querySelectorAll('.shortcut-row')].map((r) => r.getAttribute('data-testid')),
+        sections: [...p.querySelectorAll('[data-testid^="shortcut-section"]')].map((s) => s.getAttribute('data-testid')),
+      };
     })()`);
-    record('shortcut-dialog', { opened: dlgText, ...shortcutText });
+    await shot('kbd-shortcuts-pane');
+    record('shortcut-dialog', { opened: 'toolbar-info → info-tab-shortcuts', ...shortcutText });
+    await evaluate(`document.querySelector('.drawer-mask')?.click()`);
+    await sleep(300);
+
+    /* ---------- S4 列表提示与表格位置语义 ---------- */
+    const TABLE_AUDIT = `(() => {
+      const table = document.querySelector('[role="table"]');
+      const rows = [...document.querySelectorAll('.tbody .trow')];
+      const handle = document.querySelector('.drag-handle');
+      return {
+        tableRole: table ? table.getAttribute('role') : null,
+        rowcount: table ? table.getAttribute('aria-rowcount') : null,
+        rowIndexes: rows.map((r) => r.getAttribute('aria-rowindex')),
+        posinset: rows.map((r) => r.getAttribute('aria-posinset')),
+        setsize: rows.map((r) => r.getAttribute('aria-setsize')),
+        handleTitle: handle ? handle.getAttribute('title') : null,
+        cardLabels: [...document.querySelectorAll('[data-testid="rule-card"]')].map((c) => c.getAttribute('aria-label')),
+      };
+    })()`;
+    record('table-audit', await evaluate(TABLE_AUDIT));
 
     record('key-hints', { note: '卡片 title / 手柄 title 是否提到 Alt+↑/↓', fromIdle: out.scenes['kbd-idle'] ? out.scenes['kbd-idle'].hints : null });
   } finally {

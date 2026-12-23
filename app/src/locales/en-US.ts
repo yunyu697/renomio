@@ -71,6 +71,14 @@ export const enUS: Dict = {
 'shortcuts.toggleRules': 'Show / hide rule chain',
 'shortcuts.none': 'Not set',
 'shortcuts.presets': 'Presets',
+  'shortcuts.contextTitle': 'List and rule cards',
+  'shortcuts.contextNote': 'Available after focusing a row or a rule card; not remappable',
+  'shortcuts.ctxSelect': 'Select / clear the current row',
+  'shortcuts.ctxRename': 'Rename the current row',
+  'shortcuts.ctxRemove': 'Remove selected items',
+  'shortcuts.ctxMoveUp': 'Move up one (reorder, focus follows)',
+  'shortcuts.ctxMoveDown': 'Move down one (reorder, focus follows)',
+  'shortcuts.ctxOpen': 'Expand / collapse the rule card',
 
   // Snapshots
   'nav.snapshot': 'Snapshots',
@@ -338,6 +346,7 @@ export const enUS: Dict = {
   'rules.clearApply': 'Clear',
   'rules.empty': 'No rules yet',
   'rules.drag': 'Drag to reorder (or press Alt+↑ / Alt+↓)',
+  'rules.posLabel': 'Item {index} of {total}',
   'rules.disable': 'Disable this rule',
   'rules.enable': 'Enable this rule',
   'rules.up': 'Move up',
@@ -1507,7 +1516,7 @@ export const enUS: Dict = {
   // List order and suspected duplicates
   'list.manualOrder': 'Manual order',
   'list.duplicateName': 'Duplicate name',
-  'list.dragHint': 'Drag the left handle to reorder, or right-click for Move up/down. Saved with the workspace',
+  'list.dragHint': 'Drag the left handle, right-click for Move up/down, or press Alt+↑ / Alt+↓ to reorder. Saved with the workspace',
   'list.moveUp': 'Move up',
   'list.moveDown': 'Move down',
   'list.orderHint': 'Numbering follows list order; dragging only changes list order, never touches the disk',

@@ -76,6 +76,14 @@ export const zhCN: Dict = {
 'shortcuts.toggleRules': '展开 / 收起规则链',
 'shortcuts.none': '未设置',
 'shortcuts.presets': '预设',
+  'shortcuts.contextTitle': '列表与规则卡内',
+  'shortcuts.contextNote': '聚焦到行或规则卡后使用，不可改键',
+  'shortcuts.ctxSelect': '勾选 / 取消勾选当前行',
+  'shortcuts.ctxRename': '改名当前行',
+  'shortcuts.ctxRemove': '移除选中项',
+  'shortcuts.ctxMoveUp': '上移一位（换序，焦点跟随）',
+  'shortcuts.ctxMoveDown': '下移一位（换序，焦点跟随）',
+  'shortcuts.ctxOpen': '展开 / 收起规则卡',
 
   // 快照
   'nav.snapshot': '快照',
@@ -319,6 +327,7 @@ export const zhCN: Dict = {
   'rules.clearApply': '清空',
   'rules.empty': '还没有规则',
   'rules.drag': '拖动排序（也可以按 Alt+↑ / Alt+↓ 换序）',
+  'rules.posLabel': '第 {index} 项 / 共 {total} 项',
   'rules.disable': '停用此规则',
   'rules.enable': '启用此规则',
   'rules.up': '上移',
@@ -1513,7 +1522,7 @@ export const zhCN: Dict = {
   // 列表顺序与疑似重复
   'list.manualOrder': '手动顺序',
   'list.duplicateName': '重名',
-  'list.dragHint': '拖动行首手柄调整顺序；也可右键选择上移/下移。顺序随工作区保存',
+  'list.dragHint': '拖动行首手柄调整顺序；也可右键选择上移/下移，或按 Alt+↑ / Alt+↓ 换序。顺序随工作区保存',
   'list.moveUp': '上移',
   'list.moveDown': '下移',
   'list.orderHint': '编号规则按列表顺序取号；拖动/上移只改变列表顺序，不改动磁盘',
