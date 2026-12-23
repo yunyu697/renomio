@@ -345,12 +345,23 @@ async function main() {
       const table = document.querySelector('[role="table"]');
       const rows = [...document.querySelectorAll('.tbody .trow')];
       const handle = document.querySelector('.drag-handle');
+      const ths = [...document.querySelectorAll('.thead .th')];
+      const trow = document.querySelector('.tbody .trow');
+      const cs = trow ? [...trow.querySelectorAll('.cell')] : [];
+      const sorts = {};
+      ths.forEach((th) => { const k = th.getAttribute('data-col'); if (k) sorts[k] = th.getAttribute('aria-sort'); });
       return {
         tableRole: table ? table.getAttribute('role') : null,
         rowcount: table ? table.getAttribute('aria-rowcount') : null,
+        colcount: table ? table.getAttribute('aria-colcount') : null,
         rowIndexes: rows.map((r) => r.getAttribute('aria-rowindex')),
         posinset: rows.map((r) => r.getAttribute('aria-posinset')),
         setsize: rows.map((r) => r.getAttribute('aria-setsize')),
+        thRoles: ths.map((e) => e.getAttribute('role')),
+        thIdx: ths.map((e) => e.getAttribute('aria-colindex')),
+        cellRoles: cs.map((e) => e.getAttribute('role')),
+        cellIdx: cs.map((e) => e.getAttribute('aria-colindex')),
+        sorts,
         handleTitle: handle ? handle.getAttribute('title') : null,
         cardLabels: [...document.querySelectorAll('[data-testid="rule-card"]')].map((c) => c.getAttribute('aria-label')),
       };

@@ -983,6 +983,8 @@ export function MainPane() {
         // 位置语义：role=table 下 aria-posinset 无效，行序用 aria-rowindex/aria-rowcount 表达。
         // 计数含表头行（ARIA 规定表头行也是行），所以数据行从 2 起；虚拟滚动裁掉的行仍是真实行号。
         aria-rowcount={visibleRows.length + 1}
+        // 列同理：列可在列菜单里开关，列数必须从启用列派生，写死常量一开关就失真。
+        aria-colcount={shownKeys.length + 1}
         data-testid="file-table"
         data-total={rows.length}
         data-virtual={virtual ? '1' : '0'}
@@ -1013,7 +1015,7 @@ export function MainPane() {
         style={{ ['--cols' as string]: cols, ['--row-h' as string]: `${rowH}px`, ['--table-min-w' as string]: `${contentWidth}px` } as CSSProperties}
       >
         <div className="thead" role="row" aria-rowindex={1}>
-          <div className="th">
+          <div className="th" role="columnheader" aria-colindex={1}>
             <span
               className={`checkbox ${allOn ? 'on' : visibleSelectedCount ? 'partial' : ''}`}
               role="checkbox"
@@ -1026,8 +1028,15 @@ export function MainPane() {
               {!allOn && visibleSelectedCount > 0 && <Icon name="minus" size={10} />}
             </span>
           </div>
-          {shownKeys.map((key) => {
+          {shownKeys.map((key, keyIndex) => {
             const common = {
+              role: 'columnheader' as const,
+              // 1 是勾选/拖拽列，数据列从 2 起；同一份列序同时给表头与单元格用。
+              'aria-colindex': keyIndex + 2,
+              // 排序是纯视图变化，不写进 aria-sort 读屏就不知道按哪列、升还是降。
+              'aria-sort': (key === 'name' || key === 'size' || key === 'modified'
+                ? (listSort.key === key ? (listSort.dir === 1 ? 'ascending' : 'descending') : 'none')
+                : undefined) as 'none' | 'ascending' | 'descending' | undefined,
               'data-col': key,
               draggable: key !== 'name',
               'data-dragging': draggingCol === key ? 'true' : undefined,
@@ -1177,7 +1186,7 @@ export function MainPane() {
                 }}
                 onContextMenu={(event) => openRowMenu(event, row)}
               >
-                <div className="cell drag-cell">
+                <div className="cell drag-cell" role="cell" aria-colindex={1}>
                   <span
                     className="drag-handle"
                     data-testid={`row-handle-${entryIdx}`}
@@ -1196,10 +1205,10 @@ export function MainPane() {
                     {row.entry.selected && <Icon name="check" size={10} />}
                   </span>
                 </div>
-                {shownKeys.map((key) => {
+                {shownKeys.map((key, keyIndex) => {
                   if (key === 'name') {
                     return (
-                      <div className="cell name-cell" key={key}>
+                      <div className="cell name-cell" key={key} role="cell" aria-colindex={keyIndex + 2}>
                         <span className={`file-ico ${kind}`} aria-hidden="true">
                           {row.entry.isDir
                             ? <Icon name="folder" />
@@ -1253,7 +1262,7 @@ export function MainPane() {
                     /* 目录列只放得下半截路径，鼠标停一下给全文；行悬停时右侧浮出「在资源管理器中显示」，
                        不用再靠双击行去猜文件到底在哪。 */
                     return (
-                      <div className="cell mono location-cell" key={key} title={row.entry.path} data-full-path={row.entry.path}>
+                      <div className="cell mono location-cell" key={key} role="cell" aria-colindex={keyIndex + 2} title={row.entry.path} data-full-path={row.entry.path}>
                         <span className="txt" style={{ color: 'var(--ds-color-text-2)' }}>{row.entry.parent}</span>
                         <button
                           className="loc-reveal"
@@ -1273,14 +1282,14 @@ export function MainPane() {
                   }
                   if (key === 'size') {
                     return (
-                      <div className="cell right" key={key}>
+                      <div className="cell right" key={key} role="cell" aria-colindex={keyIndex + 2}>
                         <span className="dims">{row.entry.isDir ? '—' : formatSize(row.entry.size)}</span>
                       </div>
                     );
                   }
                   if (key === 'modified') {
                     return (
-                      <div className="cell" key={key}><span className="dims">{formatTime(row.entry.modified)}</span></div>
+                      <div className="cell" key={key} role="cell" aria-colindex={keyIndex + 2}><span className="dims">{formatTime(row.entry.modified)}</span></div>
                     );
                   }
                   if (key === 'newName') {
@@ -1290,7 +1299,7 @@ export function MainPane() {
                     if (ws.trail > 0) wsParts.push(t('ws.trailOnly', { n: ws.trail }));
                     const wsNote = wsParts.length > 0 ? `${wsParts.join(' · ')} · ${t('ws.mark')}` : '';
                     return (
-                      <div className="cell" key={key} style={{ display: 'block', overflow: 'hidden' }}>
+                      <div className="cell" key={key} role="cell" aria-colindex={keyIndex + 2} style={{ display: 'block', overflow: 'hidden' }}>
                         {changed ? (
                           <span
                             className="new-name"
@@ -1334,7 +1343,7 @@ export function MainPane() {
                     );
                   }
                   return (
-                    <div className="cell" key={key}>
+                    <div className="cell" key={key} role="cell" aria-colindex={keyIndex + 2}>
                       {row.status === 'off' ? (
                         <span className="status s-skip" title={t('row.off')} aria-label={t('row.off')}>
                           <i className="dot" />—

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-23T16:31:36.873Z",
-  "generatedAtLocal": "2026-12-24 00:31（UTC+08:00）",
+  "generatedAt": "2026-12-23T19:09:52.328Z",
+  "generatedAtLocal": "2026-12-24 03:09（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
-  "passed": 634,
+  "passed": 637,
   "failed": 0,
   "results": [
     {
@@ -191,13 +191,13 @@
       "layer": "UI",
       "name": "规则卡键盘换序后有位置播报（第 2 位）（A-53）",
       "ok": true,
-      "detail": "{\"cardsK0\":[\"rmy0cizh11\",\"rmy0cizie2\"],\"cardsK1\":[\"rmy0cizie2\",\"rmy0cizh11\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
+      "detail": "{\"cardsK0\":[\"rmy0i6l7o1\",\"rmy0i6l8t2\"],\"cardsK1\":[\"rmy0i6l8t2\",\"rmy0i6l7o1\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
     },
     {
       "layer": "UI",
       "name": "规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）",
       "ok": true,
-      "detail": "{\"cardsEdgeBefore\":[\"rmy0cizie2\",\"rmy0cizh11\"],\"cardsEdgeAfter\":[\"rmy0cizie2\",\"rmy0cizh11\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
+      "detail": "{\"cardsEdgeBefore\":[\"rmy0i6l8t2\",\"rmy0i6l7o1\"],\"cardsEdgeAfter\":[\"rmy0i6l8t2\",\"rmy0i6l7o1\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
     },
     {
       "layer": "UI",
@@ -557,13 +557,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-24 00:27 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-24 03:06 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-24 00:27 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-24 03:06 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -1121,7 +1121,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.892012,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":174,\"edgeH\":410,\"edgeW\":32,\"tableTop\":174,\"tableH\":410,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.85109,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1223,7 +1223,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 4 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":4,\"last\":{\"t\":176,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":13,\"pe\":\"none\"},\"frames\":12}"
+      "detail": "{\"midFrames\":4,\"last\":{\"t\":174,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":13,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
@@ -2441,7 +2441,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmy0cloh16\",\"jumpState\":{\"openId\":\"rmy0cloh16\",\"detail\":1,\"focused\":\"rmy0cloh16\"}}"
+      "detail": "{\"firstRuleId\":\"rmy0i97ui6\",\"jumpState\":{\"openId\":\"rmy0i97ui6\",\"detail\":1,\"focused\":\"rmy0i97ui6\"}}"
     },
     {
       "layer": "UI",
@@ -2969,7 +2969,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/24, 12:30 AM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/24, 03:08 AM\"}"
     },
     {
       "layer": "UI",
@@ -3047,7 +3047,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798043432561.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798052927524.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3305,7 +3305,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/24 00:30:463 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/24 03:09:013 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3389,7 +3389,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-24 00:30 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-24 03:09 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -3540,6 +3540,24 @@
       "name": "行首手柄提示写明 Alt+↑ / Alt+↓ 也能换序（A-59）",
       "ok": true,
       "detail": "拖动行首手柄调整顺序；也可右键选择上移/下移，或按 Alt+↑ / Alt+↓ 换序。顺序随工作区保存"
+    },
+    {
+      "layer": "UI",
+      "name": "列头是 columnheader、单元格是 cell，两侧数量与列头一致（A-60）",
+      "ok": true,
+      "detail": "{\"thRoles\":[\"columnheader\",\"columnheader\",\"columnheader\",\"columnheader\",\"columnheader\",\"columnheader\",\"columnheader\"],\"cellRoles\":[\"cell\",\"cell\",\"cell\",\"cell\",\"cell\",\"cell\",\"cell\"],\"thCount\":7,\"cellCount\":7}"
+    },
+    {
+      "layer": "UI",
+      "name": "表格把列位置写进 aria-colcount / aria-colindex，且随列开关变化（A-61）",
+      "ok": true,
+      "detail": "{\"colcount\":\"7\",\"thIdx\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\"],\"cellIdx\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\"],\"n\":7,\"beforeToggle\":7,\"afterToggle\":6}"
+    },
+    {
+      "layer": "UI",
+      "name": "排序方向写进 aria-sort：未排序 none、升序 ascending、降序 descending、重置回 none（A-62）",
+      "ok": true,
+      "detail": "{\"sortIdle\":{\"name\":\"none\",\"size\":\"none\",\"modified\":\"none\",\"location\":null},\"sortAsc\":{\"name\":\"ascending\",\"size\":\"none\",\"modified\":\"none\",\"location\":null},\"sortDesc\":{\"name\":\"descending\",\"size\":\"none\",\"modified\":\"none\",\"location\":null},\"sortReset\":{\"name\":\"none\",\"size\":\"none\",\"modified\":\"none\",\"location\":null},\"orderBack\":true}"
     },
     {
       "layer": "UI",

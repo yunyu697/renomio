@@ -9137,6 +9137,91 @@ async function main() {
         /Alt/.test(handleTitle) && /(↑|Up)/.test(handleTitle) && /(↓|Down)/.test(handleTitle),
         handleTitle,
       );
+      // A-60：A-57 只修了「第几行」，没修「第几列」。role=table 的子链要求 row 里是 cell / columnheader，
+      // 现在列头和单元格都是裸 div——读屏进不了表格模式，按列导航（Ctrl+Alt+方向）全哑。
+      const cellRoles = await evaluate(`(() => {
+        const ths = [...document.querySelectorAll('.thead .th')];
+        const trow = document.querySelector('.tbody .trow');
+        const cs = trow ? [...trow.querySelectorAll('.cell')] : [];
+        return {
+          thRoles: ths.map((e) => e.getAttribute('role')),
+          cellRoles: cs.map((e) => e.getAttribute('role')),
+          thCount: ths.length,
+          cellCount: cs.length,
+        };
+      })()`);
+      check(
+        'UI',
+        '列头是 columnheader、单元格是 cell，两侧数量与列头一致（A-60）',
+        cellRoles.thCount > 1
+          && cellRoles.thRoles.every((r) => r === 'columnheader')
+          && cellRoles.cellRoles.length === cellRoles.thCount
+          && cellRoles.cellRoles.every((r) => r === 'cell'),
+        JSON.stringify(cellRoles),
+      );
+      // A-61：列是可开关的（列菜单），位置语义必须从启用列派生，写死常量一开关列就失真。
+      const colPos = await evaluate(`(() => {
+        const t = document.querySelector('[role="table"]');
+        const ths = [...document.querySelectorAll('.thead .th')];
+        const cs = [...(document.querySelector('.tbody .trow')?.querySelectorAll('.cell') || [])];
+        return {
+          colcount: t ? t.getAttribute('aria-colcount') : null,
+          thIdx: ths.map((e) => e.getAttribute('aria-colindex')),
+          cellIdx: cs.map((e) => e.getAttribute('aria-colindex')),
+          n: ths.length,
+        };
+      })()`);
+      await evaluate(`document.querySelector('[data-testid="col-settings"]')?.click()`);
+      await sleep(200);
+      const beforeToggle = Number(await evaluate(`document.querySelector('[role="table"]')?.getAttribute('aria-colcount') || '0'`));
+      await evaluate(`document.querySelector('[data-testid="col-toggle-modified"]')?.click()`);
+      await sleep(260);
+      const afterToggle = Number(await evaluate(`document.querySelector('[role="table"]')?.getAttribute('aria-colcount') || '0'`));
+      await evaluate(`document.querySelector('[data-testid="col-toggle-modified"]')?.click()`);
+      await sleep(260);
+      await evaluate(`document.querySelector('[data-testid="col-settings"]')?.click()`);
+      await sleep(200);
+      check(
+        'UI',
+        '表格把列位置写进 aria-colcount / aria-colindex，且随列开关变化（A-61）',
+        Number(colPos.colcount) === colPos.n
+          && colPos.thIdx.every((v, i) => Number(v) === i + 1)
+          && colPos.cellIdx.every((v, i) => Number(v) === i + 1)
+          && Math.abs(afterToggle - beforeToggle) === 1,
+        JSON.stringify({ ...colPos, beforeToggle, afterToggle }),
+      );
+      // A-62：点列头排序是纯视觉变化——排序方向没进 aria-sort，读屏不知道按哪列、升还是降。
+      const sortAttrs = () => evaluate(`(() => {
+        const out = {};
+        ['name', 'size', 'modified', 'location'].forEach((k) => {
+          const th = document.querySelector('.thead .th[data-col="' + k + '"]');
+          out[k] = th ? th.getAttribute('aria-sort') : 'NO-TH';
+        });
+        return out;
+      })()`);
+      const sortIdle = await sortAttrs();
+      await evaluate(`document.querySelector('.thead .th[data-col="name"]')?.click()`);
+      await sleep(260);
+      const sortAsc = await sortAttrs();
+      await evaluate(`document.querySelector('.thead .th[data-col="name"]')?.click()`);
+      await sleep(260);
+      const sortDesc = await sortAttrs();
+      await evaluate(`document.querySelector('[data-testid="sort-reset"]')?.click()`);
+      await sleep(300);
+      const sortReset = await sortAttrs();
+      const orderBack = (await evaluate(`[...document.querySelectorAll('.trow')].map((r) => r.dataset.id)`))
+        .every((id, i) => id === rowIds0[i]);
+      check(
+        'UI',
+        '排序方向写进 aria-sort：未排序 none、升序 ascending、降序 descending、重置回 none（A-62）',
+        ['name', 'size', 'modified'].every((k) => sortIdle[k] === 'none')
+          && sortIdle.location === null
+          && sortAsc.name === 'ascending'
+          && sortDesc.name === 'descending'
+          && ['name', 'size', 'modified'].every((k) => sortReset[k] === 'none')
+          && orderBack,
+        JSON.stringify({ sortIdle, sortAsc, sortDesc, sortReset, orderBack }),
+      );
     }
 
     const upByName = () => evaluate(`[...document.querySelectorAll('.trow')].map((r) => ({
