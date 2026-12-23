@@ -401,16 +401,16 @@ app/
 
 数据目录：默认每用户的 `%APPDATA%\app.renomio.desktop`（Tauri `app_data_dir`，随 identifier 变化），不随安装目录走；**切换安装范围不会迁移配置、日志与撤销历史**（同一用户的同一数据目录，两者共享）。**便携模式（alpha13 起）**：程序旁边放 `renomio.portable` 标记文件即改用 `<程序目录>\data`；另有 `--data-dir <路径>` 与 `RENOMIO_DATA_DIR` 环境变量的更高优先级覆盖，四级优先级与回落原因由 `renomio-core::datadir` 唯一解析并在「设置 › 运行环境」显示；覆盖生效时跳过跨目录自动迁移。**自动更新（alpha5 起）**：设置页「检查更新」读取源码仓库 `yunyu697/renomio` 滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；以 minisign 签名校验为准，支持镜像回退、仅下载与安装后重启。源码仓库已公开，安装包与更新清单与源码同仓发布；旧发行仓库 `renomio-releases` 已归档，仅保留历史下载。
 
-## 产物（1.7.3，三平台由 CI 构建）
+## 产物（1.7.4，三平台由 CI 构建）
 
-| 安装包 | 文件 | 大小 | SHA-256（tag `v1.7.3` CI 产物） |
+| 安装包 | 文件 | 大小 | SHA-256（tag `v1.7.4` CI 产物） |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.7.3_x64-setup.exe` | 3,446,052 字节（3.29 MiB） | `8fa2619533a13dc5cb2246004f99c2b291ebdf6fea4e17c769e9f9f921c7297f` |
-| MSI | `Renomio_1.7.3_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `32f7776e2d511a670a12c24a3978d70cb93355910f845b40b4f90930f33f9889` |
+| NSIS | `Renomio_1.7.4_x64-setup.exe` | 3,443,148 字节（3.28 MiB） | `56001e489a709c0be31b9f7c2cbd738120285e5f2f786fe2aca3b5eb5a7a80b7` |
+| MSI | `Renomio_1.7.4_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `3e70d0237b0f6ef88cdeab536cc04559d7cb3c1da9c30cf94677dda6254dac52` |
 
-上表是 tag `v1.7.3` 的 CI 构建产物（run 51427842672，workflow_dispatch 在 tag ref 上触发，产物 job 九项全绿；同 run 的 `cross-os(macos)` 因 GitHub macOS arm64 池容量不足被平台取消，属环境事故、与构建无关），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（重签后 macOS 归档改名为 `Renomio_1.7.3_aarch64.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+上表是 tag `v1.7.4` 的 CI 构建产物（tag push 的 run 51437323427 里两个 macOS job 15 分钟未分到机器被取消，改在 tag ref 上 `workflow_dispatch` 得 run 51440638886，`bundle-macos` 落位 17 步 success、其余八 job 全绿；同 run 的 `cross-os(macos)` 仍因 GitHub macOS arm64 池容量不足排队未落位，属环境事故、与构建无关），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（重签后 macOS 归档改名为 `Renomio_1.7.4_aarch64.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
-- **本版变更**：表格列语义补齐——表头 7 列统一 `role="columnheader"`、行内 7 个单元格统一 `role="cell"`（读屏可进表格模式并按列导航），表格补 `aria-colcount`（启用列 + 1）、列头与单元格各写 `aria-colindex`（首列 1、数据列从 2 起，关掉一列立刻 7→6），名称 / 大小 / 修改时间三列补 `aria-sort`（`none → ascending → descending → none`，不可排序列留空不假报）。无新增功能、无视觉变化；验收三皮肤 E2E 各 637/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
+- **本版变更**：右键菜单语义补齐——排序方式与行高密度的勾选项改为 `role="menuitemradio"` + `aria-checked`（读屏能报当前选中项，选另一项跟着转移），带子菜单的两项补 `aria-haspopup="menu"` 与 `aria-expanded`（并加 `ctx-trigger-*` 锚点），`.ctx-list` 退回布局容器、`.ctx-sub` 拿 `role="menu"` + `aria-labelledby`（菜单只声明一层、子菜单有名字）。无新增功能、无视觉变化；验收三皮肤 E2E 各 640/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
 
 逐版的完整产物表（含 dmg / AppImage / deb 与历史版本）、签名口径与真机升级实测，见 [`docs/releases`](../docs/releases/README.md)；本文件不再逐版累积。
 
