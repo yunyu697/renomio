@@ -2,7 +2,7 @@
 
 每个 tag 对应一份 `Renomio-<版本>-RELEASE-NOTES.md`，正文即当时 Release 的内容（1.5.3 起含完整产物表：字节与 SHA-256）。
 
-- 当前最新：**1.7.5**（2026-12-24）
+- 当前最新：**1.7.6**（2026-12-24）
 - 下载与校验：Release 页 <https://github.com/yunyu697/renomio/releases>；滚动更新清单在 `updates` release 的 `latest.json`
 - 版本号唯一来源是仓库根 `VERSION`，发版流程见 [`docs/签名与打包流程.md`](../签名与打包流程.md)
 
@@ -10,6 +10,7 @@
 
 | 版本 | 主题 | 说明 |
 | --- | --- | --- |
+| [1.7.6](Renomio-1.7.6-RELEASE-NOTES.md) | 执行那几秒钟的语义：进度条没数值、变化不播报、弹窗不说自己在忙 | 预览里点执行之后，进度条只是普通 `div`（`barRole:null`），读屏拿不到「第几个 / 一共几个」；阶段、计数、当前文件名三块纯文本没有 live region（`liveRole:null`）；执行中的 `preview-dialog` 没有 `aria-busy`（`busy:null`）。改：进度条 `role="progressbar"` + min/max/now + `aria-valuetext`（阶段 · x/y）+ 名字、新增**常驻**视觉隐藏播报区（`role=status` + `aria-live=polite` + `aria-atomic=true`，节点常驻只在执行时换文本，口径只放阶段与计数、不念文件名）、弹窗执行中 `aria-busy="true"` 结束即撤。判据 +3 另加 1 条反证，三皮肤 E2E 各 648/0 |
 | [1.7.5](Renomio-1.7.5-RELEASE-NOTES.md) | 字段出错那一层语义：红字不播报、不标 invalid、不挂原因 | 规则编辑器里规则不成立时那段 `.rule-error` 只是普通 `div`，无 `role` 无 `aria-live`，读屏一声不响；出错字段 `aria-invalid` 全为 `null`，错误消失也不留口径；`aria-describedby` 计数 0，读屏停在字段上听不到原因。改：错误节点 `role="alert"` + 稳定 id、新增 `RuleErrorContext`/`useRuleErrorAria()` 给文本·数字·多行输入标 `aria-invalid` 并回指错误 id、合法时属性全撤（反证钉住）。判据 +3 另加 1 条反证，三皮肤 E2E 各 644/0 |
 | [1.7.4](Renomio-1.7.4-RELEASE-NOTES.md) | 右键菜单那一层语义：勾选只在图标里、子菜单没声明、menu 套了两层 | 1.6.8 只量了子菜单摆在哪儿。排序方式（名称/修改时间/大小/手动）与行高密度（舒适/紧凑）是互斥单选，勾只画在对勾图标上、角色仍是 `menuitem`；「排序方式」「行高密度」展开子菜单却没有 `aria-haspopup`/`aria-expanded`；`role="menu"` 同时写在外层 `.ctx-menu` 与每层 `.ctx-list`，真正那层 `.ctx-sub` 反而无角色无名。改：`checked` 项转 `menuitemradio` + `aria-checked`、触发项 `aria-haspopup="menu"` + `aria-expanded` + `id="ctx-trigger-…"`、`.ctx-list` 退回布局容器、`.ctx-sub` 拿 `role="menu"` + `aria-labelledby`。判据 +3，三皮肤 E2E 各 640/0 |
 | [1.7.3](Renomio-1.7.3-RELEASE-NOTES.md) | 行之外那一维：表头与单元格没有表格角色、列位置缺失、排序方向不进 aria-sort | 1.7.2 只修了「第几行」。`role=table` 下的列头与单元格是裸 `div`，读屏不进表格模式、按列导航一步就掉出；列可在列菜单开关但表没写 `aria-colcount`、列没写 `aria-colindex`；点列头排序只有画出来的箭头，`aria-sort` 一个没有。改：7 个列头 `columnheader` + 7 个单元格 `cell`、`aria-colcount` 从启用列派生（关一列立刻 7→6）、`aria-colindex` 首列 1 数据列从 2、名称/大小/修改三列 `aria-sort` 走 none→ascending→descending→none（不可排序列留空不假报）。判据 +3，三皮肤 E2E 各 637/0 |

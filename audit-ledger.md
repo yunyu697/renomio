@@ -310,3 +310,16 @@ A-41～A-43 量过子菜单的几何，语义层一直空着。三处都在 `Con
 **复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过；三皮肤 E2E 各 **644 通过 / 0 失败**（1.7.4 基线 640，+4 条）；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。本版无视觉变化。
 
 **发布（1.7.5）**：功能 `7f49da4`、文档 `a6eeb98`、升版 `22b9378`，tag `v1.7.5` → `22b9378`。**DP-33 连空转两轮**：tag push run `51447530745` 两个 macOS job 15 分钟 `steps=0` 被 cancel，第一次 dispatch run `51449304766` 同样双 cancel，第三次 dispatch run `51452316762` 才落位（`bundle-macos` 17 步 success，仅 `cross-os(macos)` 仍 `queued/steps=0`）；产物统一取自 run `51452316762`（`release\1.7.5\raw` 16 文件 108,092,797 B）。Release **15 资产**（7 包 + 6 sig + `SHA256SUMS` + `latest.json`）、非预发布、已 latest；`SHA256SUMS` **14 行 1,324 B**，六 `.sig` 离线验签 6/6（keyid `a1d8edb60bbc50fd`），macOS 归档改名后按 `--app-version 1.7.5` 重签（444 B），`updates` 的 `latest.json` **2,235 B** 已 `--clobber`，脱缓存回读 `version=1.7.5` 且三档 size 与本地一致（windows 3,445,083 / darwin 4,629,359 / linux 82,807,288）。产物：NSIS 3,445,083、MSI **4,337,664**、dmg 4,629,359、app.tar.gz 4,181,031、app.zip 4,052,857、AppImage 82,807,288、deb 4,437,246——**MSI 连续十二版 4,333,568 的记录本版被打破**（源码多了 `aria-*` 属性），抽样下载 NSIS 3,445,083 B、SHA-256 `c1844aab…5880e2ac` 与 `SHA256SUMS` 一致。三皮肤 E2E 各 **644/0**（1.7.4 基线 640，+3 条判据 +1 条反证）。台账 DT-1729（E2E 跑 dist 产物）已入库，`未推送提交数：0`，1698 条 DT。
+### 2026-12-24 · A-69 ～ A-71 执行进度的可播报性：进度条没数值、变化不播报、弹窗不说自己在忙
+
+§9 / §20 / §21 量过弹层焦点、菜单角色与校验错误，「点了执行之后读屏听得到什么」一直空白。取证走真实执行链（预览 → 确认执行），**在点下确认之前**挂逐帧采样器（rAF，状态真变才落样本）：mock 后端三个条目几帧就跑完，事后补测读到的是「弹窗都没了」的 null，等于没测（与 DT-1729 同源）。
+
+- **A-69（P1）进度条没有数值**：`.progress-bar` 只是普通 `div`（实测 `barRole:null`），改 `role="progressbar"` + `aria-valuemin=0` / `aria-valuemax=total` / `aria-valuenow=done` / `aria-valuetext`（「阶段 B · 落到目标 2/3」）/ `aria-label`。
+- **A-70（P1）进度变化没人播报**：执行区只有阶段、计数、当前文件名三块纯文本，无 live region（实测 `liveRole:null`）。新增**常驻**视觉隐藏播报区（`role="status"` + `aria-live="polite"` + `aria-atomic="true"`），节点常驻、只在执行时换文本——跟着 `applying` 一起插入的 live region 插入那一帧不会播报；播报口径只放阶段与计数，当前文件名刻意不进（每步念长文件名会淹掉「到第几个了」）。
+- **A-71（P2）执行中弹窗不说自己在忙**：`[data-testid="preview-dialog"]` 无 `aria-busy`（实测 `busy:null`），改为执行中 `aria-busy="true"`、结束即撤掉。
+
+三处全在 `PreviewDialog.tsx`，视觉零变化。
+
+**判据（+3，另加 1 条反证）**：① 进度条 `role=progressbar` 且 min=0、max≥1、now 落在区间内、`aria-valuetext` 含「x/y」、有名字（A-69）；② 播报区 `role=status` / `aria-live=polite` / `aria-atomic=true`、文本含「x/y」且**不含当前文件名**（A-70）；③ 执行中弹窗 `aria-busy=true`（A-71）；④ 反证：执行结束后 busy 不为 true、播报区文本为空、progressbar 随进度区一起消失。判据先行读数 `barRole:null` / `liveRole:null` / 采样 4 帧无 `busy=true`，hig 645 通过 / 3 失败。
+
+**复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过；三皮肤 E2E 各 **648 通过 / 0 失败**（1.7.5 基线 644，+4 条判据）；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。仍未覆盖：`PlanRunDialog` 的 `plan-run-progress` 未加 `aria-atomic`（E2E 只跑到预演，缺真跑多目录的进度样本）；执行期间主列表未标 `aria-busy`；真机 NVDA 实听未做。
