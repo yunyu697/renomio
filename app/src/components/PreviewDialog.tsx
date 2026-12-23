@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { formatSize } from '../lib/format';
 import { saveTextFile } from '../lib/bridge';
 import { buildCsv } from '../lib/csv';
@@ -21,6 +22,22 @@ const PHASE_KEY: Record<string, string> = {
   apply: 'phase.apply',
   done: 'phase.done',
   cancelled: 'phase.cancelled',
+};
+
+/**
+ * 视觉隐藏但留在无障碍树里。
+ * 播报区必须「常驻」：跟着 executing 一起插入的 live region，插入那一帧读屏不会念（A-70）。
+ */
+const SR_ONLY: CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  border: 0,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
 };
 
 export function PreviewDialog() {
@@ -65,6 +82,14 @@ export function PreviewDialog() {
     return Math.round(ratio * 100);
   })();
 
+  /**
+   * 播报口径：阶段 + 已处理/总数。
+   * 当前文件名刻意不进播报——批量改名时每步念一遍长文件名，会把「到第几个了」整个淹没（A-70）。
+   */
+  const progressText = applying
+    ? `${t(PHASE_KEY[applyProgress?.phase ?? 'prepare'] ?? 'phase.prepare')} ${applyProgress?.done ?? 0}/${applyProgress?.total ?? 0}`
+    : '';
+
   const exportList = async () => {
     const summary = t('preview.exportSummary', {
       total: preview.counts.total,
@@ -89,7 +114,19 @@ export function PreviewDialog() {
 
   return (
     <div className="modal-mask" onClick={closePreview}>
-      <div className="dialog dialog-wide" role="dialog" aria-modal="true" aria-label={t('preview.title')} data-testid="preview-dialog" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="dialog dialog-wide"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('preview.title')}
+        data-testid="preview-dialog"
+        /* 执行中弹窗内容在整块刷新：标 busy，读屏不会把「半截的旧列表」当成最新结果（A-71） */
+        aria-busy={applying || undefined}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div role="status" aria-live="polite" aria-atomic="true" data-testid="apply-live" style={SR_ONLY}>
+          {progressText}
+        </div>
         <div className="dialog-head">
           <h4><Icon name="alert" size={16} style={{ color: 'var(--ds-color-warn)' }} />{t('preview.title')}</h4>
           <p>
@@ -196,7 +233,17 @@ export function PreviewDialog() {
                 {t('preview.cancel')}
               </button>
             </div>
-            <div className="progress-bar"><span style={{ width: `${progressPercent}%` }} /></div>
+            <div
+              className="progress-bar"
+              role="progressbar"
+              aria-label={t('preview.executing')}
+              aria-valuemin={0}
+              aria-valuemax={applyProgress?.total ?? 0}
+              aria-valuenow={applyProgress?.done ?? 0}
+              aria-valuetext={progressText}
+            >
+              <span style={{ width: `${progressPercent}%` }} />
+            </div>
           </div>
         )}
         <div className="dialog-foot">

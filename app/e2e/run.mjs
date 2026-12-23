@@ -1741,6 +1741,43 @@ async function main() {
     check('UI', '冲突策略切回（跳过）', skipOn);
 
     // 应用（skip），mock 后端记录批次
+    // A-69～A-71：mock 后端三个文件瞬间跑完，属性值只在一两帧内成立——点下去之前先挂逐帧采样器，
+    // 执行结束后读样本里那一瞬的真值；事后补测会读到「弹窗都没了」的 null，等于没测（DT-1729 同源）。
+    await evaluate(`(() => {
+      window.__E2E_ARIA__ = { samples: [] };
+      let last = '';
+      const tick = () => {
+        if (window.__E2E_ARIA__.samples.length >= 600) return;
+        const el = document.querySelector('[data-testid="apply-progress"]');
+        const dlg = document.querySelector('[data-testid="preview-dialog"]');
+        const live = document.querySelector('[data-testid="apply-live"]');
+        const bar = el ? el.querySelector('.progress-bar') : null;
+        const sample = {
+          busy: dlg ? dlg.getAttribute('aria-busy') : 'no-dialog',
+          hasDialog: Boolean(dlg),
+          liveRole: live ? live.getAttribute('role') : null,
+          liveAria: live ? live.getAttribute('aria-live') : null,
+          liveAtomic: live ? live.getAttribute('aria-atomic') : null,
+          liveText: (((live && live.textContent) || '')).replace(/\\s+/g, ' ').trim(),
+          barRole: bar ? bar.getAttribute('role') : null,
+          barMin: bar ? bar.getAttribute('aria-valuemin') : null,
+          barMax: bar ? bar.getAttribute('aria-valuemax') : null,
+          barNow: bar ? bar.getAttribute('aria-valuenow') : null,
+          barText: bar ? bar.getAttribute('aria-valuetext') : null,
+          barLabel: bar ? bar.getAttribute('aria-label') : null,
+          name: el ? (((el.querySelector('[data-testid="apply-progress-name"]')) || {}).textContent || '').replace(/\\s+/g, ' ').trim() : '',
+        };
+        // 只在状态真的变了才落样本：执行 → 完成 → 弹窗关闭，每一档都留痕
+        const sig = [sample.busy, sample.liveText, sample.barRole, sample.barNow].join('|');
+        if (sig !== last) {
+          last = sig;
+          window.__E2E_ARIA__.samples.push(sample);
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      return true;
+    })()`);
     await click('[data-testid="preview-confirm"]');
     // ---- 批次执行进度：进度条随批次推进变化（已处理/总数 + 当前文件名 + 可取消）----
     let sawProgressUi = false;
@@ -1762,8 +1799,54 @@ async function main() {
       };
     })()`);
     if (sawProgressUi) await shot('04b-apply-progress.png');
+    // ---- A-69～A-71 执行进度对读屏可见：进度条自报数值、常驻原子播报区、弹窗执行中 busy ----
+    const ariaSamples = await evaluate(`(window.__E2E_ARIA__ && window.__E2E_ARIA__.samples) || []`);
+    const execSample = [...ariaSamples].reverse().find((s) => s.barRole || s.liveRole) || null;
+    const busySample = [...ariaSamples].reverse().find((s) => s.busy === 'true') || null;
+    check(
+      'UI',
+      'A-69 进度条自报数值（role=progressbar + min/max/now + 文字口径 + 名字）',
+      !!execSample && execSample.barRole === 'progressbar' && execSample.barMin === '0'
+        && Number(execSample.barMax) >= 1 && Number(execSample.barNow) >= 0
+        && Number(execSample.barNow) <= Number(execSample.barMax)
+        && /\d+\s*\/\s*\d+/.test(execSample.barText || '') && (execSample.barLabel || '').length > 0,
+      JSON.stringify(execSample),
+    );
+    check(
+      'UI',
+      'A-70 进度落在常驻原子播报区，只念阶段与计数、不复读文件名',
+      !!execSample && execSample.liveRole === 'status' && execSample.liveAria === 'polite'
+        && execSample.liveAtomic === 'true' && /\d+\s*\/\s*\d+/.test(execSample.liveText || '')
+        && !(execSample.name.length > 1 && (execSample.liveText || '').includes(execSample.name)),
+      JSON.stringify(execSample),
+    );
+    check(
+      'UI',
+      'A-71 执行中预览弹窗标 aria-busy=true（读屏知道内容在刷新）',
+      !!busySample,
+      `${ariaSamples.length} 帧 / ${JSON.stringify(busySample)}`,
+    );
     await waitFor(`!document.querySelector('[data-testid="preview-confirm"]')`, '应用完成');
     await waitFor(`[...document.querySelectorAll('.trow')].some((r) => r.textContent.includes('旅行_001'))`, '应用后列表刷新');
+    const progressAfter = await evaluate(`(() => {
+      const dlg = document.querySelector('[data-testid="preview-dialog"]');
+      const live = document.querySelector('[data-testid="apply-live"]');
+      const samples = (window.__E2E_ARIA__ && window.__E2E_ARIA__.samples) || [];
+      return {
+        busy: dlg ? dlg.getAttribute('aria-busy') : 'no-dialog',
+        liveText: (((live && live.textContent) || '')).replace(/\\s+/g, ' ').trim(),
+        bar: Boolean(document.querySelector('.progress-bar[role="progressbar"]')),
+        lastBusy: samples.length ? samples[samples.length - 1].busy : 'no-samples',
+        frames: samples.length,
+      };
+    })()`);
+    check(
+      'UI',
+      'A-71 反证：执行结束后 busy 不再为 true、播报区不留「执行中」旧话',
+      progressAfter.busy !== 'true' && progressAfter.liveText === '' && progressAfter.bar === false
+        && progressAfter.lastBusy !== 'true',
+      JSON.stringify(progressAfter),
+    );
     const applyOrder = await evaluate(`window.__E2E__.applyOrder`);
     check(
       'UI-triggered mock',
