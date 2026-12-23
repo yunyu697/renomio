@@ -2,7 +2,7 @@
 
 每个 tag 对应一份 `Renomio-<版本>-RELEASE-NOTES.md`，正文即当时 Release 的内容（1.5.3 起含完整产物表：字节与 SHA-256）。
 
-- 当前最新：**1.6.10**（2026-12-23）
+- 当前最新：**1.6.11**（2026-12-23）
 - 下载与校验：Release 页 <https://github.com/yunyu697/renomio/releases>；滚动更新清单在 `updates` release 的 `latest.json`
 - 版本号唯一来源是仓库根 `VERSION`，发版流程见 [`docs/签名与打包流程.md`](../签名与打包流程.md)
 
@@ -10,6 +10,7 @@
 
 | 版本 | 主题 | 说明 |
 | --- | --- | --- |
+| [1.6.11](Renomio-1.6.11-RELEASE-NOTES.md) | 规则卡拖拽的三个坑：手在卡上抖一下落点消失、拖回原位仍亮落点、卡间缝隙里没有落点 | 规则卡走原生 HTML5 拖放，与文件行的 pointer 实现是两条路：`dragleave` 不看 `relatedTarget`，指针移到卡内子元素就把落点清掉，改为卡内不清；`dragover` 自身也置落点但松手 `from === index` 直接返回，落点标记收口 `markOver()` 且等于被拖卡时不画；卡间 6px 缝里 target 是 `.rule-list`，落点整块消失，列表按 `clientY` 取第一张中线不低于指针的卡、缝隙里松手也按该落点落位。判据 +3，三皮肤 E2E 各 624/0 |
 | [1.6.10](Renomio-1.6.10-RELEASE-NOTES.md) | 拖放族的三个坑：源列看不出谁在动、拖到列表外仍乱序、拖回原位被甩到末尾 | 列头拖拽只有落点列高亮，源列改 `data-dragging` + `opacity:.55`；行拖到右栏规则区时插入线仍在表格里、松手真按表内槽位改顺序，改 `insideBox()` 越界即收掉提示、松手等同取消；落点等于被拖行自身时 `beforeId` 指向它，`moveEntriesTo` 在剔除后的 `rest` 里找不到 → 追加到末尾，改 `moving.has(beforeId)` 直接返回空操作。判据 +3，三皮肤 E2E 各 621/0 |
 | [1.6.9](Renomio-1.6.9-RELEASE-NOTES.md) | 拖动过程看得见：拖列宽光标不再中途变箭头，拖规则卡能看出会落在第几条 | 拖列宽此前一离开 7px 手柄光标就落回普通箭头、拖动期不禁选文本、被调列无标记，改 `body.col-resize-active` 接管全窗光标与禁选 + 列头 `resizing` 整块换底；规则卡拖拽换序的 `dragOver` 存在 `useRef` 里不触发渲染且 CSS 无对应规则，导致零落点反馈，改两个 state + `data-dragging`/`data-drag-over`。无新增功能 |
 | [1.6.8](Renomio-1.6.8-RELEASE-NOTES.md) | 右键菜单与规则菜单的边界收口 | 子菜单此前恒贴父菜单顶端，第 4 项「排序方式」展开的首项实际对齐第 1 项，改按触发项定位并纵向收敛；翻转后箭头仍是 ›，改随翻转取 ‹；规则类型菜单在 1100×640 下底边 670 > 视口 640，定位判据用 min(height,320) 兜底 + 死值 max-height，改量自然高再比上下空间、按可用空间收敛并内部滚动。无新增功能 |

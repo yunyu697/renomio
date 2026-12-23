@@ -223,3 +223,18 @@
 **判据（+3）**：① 列头 dragstart + dragover → 判 `源列 data-dragging==='true' && opacity<1 && marks===1 && 落点列 col-drop`，dragend 后判两项复位（A-46）；② 行按下 → 拖到 `.rules` 中心 → 判 `!line && !ghost && grabbing`，松手判顺序不变（A-47）；③ 行按下 → 微移回到本行上半 → 松手判顺序不变（A-48）。
 
 **复核**：`npm run build` 通过；三皮肤 E2E 各 **621 通过 / 0 失败**（1.6.9 基线 618，+3 条判据；判据先行时 618 通过 / 3 失败）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。
+### 2026-12-23 · A-49 ～ A-51 规则卡落点族：卡内移动、自身落点与卡间缝隙
+
+1.6.10 修的是「行」拖拽的越界与自身落点，规则卡走的是原生 HTML5 拖放，另一条实现路径，同三族缺陷原样存在。本轮扩 `probe-drop.mjs` 加场景 S6（`rule-drag-*`，八态）与 `RULEDRAG_AUDIT`，量 `data-dragging` / `data-drag-over` 的计数与索引。
+
+- **A-49（P1）指针在落点卡内部移动时落点消失**：`onDragLeave` 无条件清 `dragOverIndex`。浏览器从卡面移到卡内的 `.rule-name` 时会在卡上派发 `dragleave`（`relatedTarget` 是子元素），落点被清掉——用户手在卡上抖一下就看不到要插到哪。实测 `rule-drag-over-2` 有 `overIdx=[1]`，紧接着 `rule-drag-leave-inner` 变 `overCount=0`。修法：`relatedTarget` 仍在 `currentTarget` 内则不清。
+- **A-50（P2）拖到自己这张卡上仍画落点高亮**：`onDragOver` 不看被拖的是谁，`dragover` 自身也置 `dragOverIndex=index`，而 `onDrop` 里 `from === index` 直接 return——高亮承诺了一次不会发生的移动。实测 `rule-drag-self` 的 `overIdx=[0]` 且 `dragIdx=[0]`。修法：落点标记收口到 `markOver()`，`index === dragFromIndex` 时不画；源卡的 `data-dragging` 保留。
+- **A-51（P1）卡与卡之间的缝隙里没有落点**：落点只由「命中的卡」决定，卡间有 6px gap（实测 `gaps=[6,6]`），指针落进缝里时 target 是 `.rule-list`，`dragOverIndex` 停在空——连续拖过三张卡会闪两次。修法：`.rule-list` 加 `dragover`，命中卡的交回卡处理，否则按 `clientY` 取第一张中线不低于指针的卡（即「插到它前面」，与卡上 hover 语义一致）；`drop` 同样落到列表，缝隙里松手按当前落点落位，不再「有高亮但松手取消」。
+
+**取证后明确不改**：拖出面板到表格时源卡保持 `opacity=.55`（进行态仍在，正确），落点随 `dragleave` 清空、松手由 `dragend` 复位（实测 `overCount=0 / dragCount=1` → `0/0`）；这是 1.6.10 行拖拽越界判定的同义行为，不需要额外提示。
+
+**取证踩坑**：① 合成 `dragover` 不带 `clientY` 时是 0，若落点按 y 计算会把合成事件全判到第一张卡——所以卡上的 `dragover` 只认命中卡，只有非卡目标才走 y 计算；② 探针「拖出面板」只对源卡派发 `dragleave` 会看到落点残留，那是场景不完整（真实会同时对落点卡与列表各发一次 `dragleave`），补齐后才与真机一致；③ 右缘浮层展开要先落一次普通坐标再贴边，直接 `mouseMoved` 到 `innerWidth-4` 在新建页面上不触发。
+
+**判据（+3）**：① 落点卡 `dragover` → 在卡内子元素上派发 `dragleave`（`relatedTarget`=子元素）→ 判落点仍在（A-49）；② 对被拖卡自身 `dragover` → 判自身与其它卡都无 `data-drag-over`、源卡 `data-dragging` 仍在（A-50）；③ 各卡 `dragleave` 后向 `.rule-list` 在缝隙中线派发 `dragover` → 判落点恰好一处且不在被拖卡（A-51）。
+
+**复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过；三皮肤 E2E 各 **624 通过 / 0 失败**（1.6.10 基线 621，+3 条判据；判据先行时 621 通过 / 3 失败）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。

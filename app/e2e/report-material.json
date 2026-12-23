@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-23T10:40:30.287Z",
-  "generatedAtLocal": "2026-12-23 18:40（UTC+08:00）",
+  "generatedAt": "2026-12-23T12:34:17.416Z",
+  "generatedAtLocal": "2026-12-23 20:34（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：material",
-  "passed": 621,
+  "passed": 624,
   "failed": 0,
   "results": [
     {
@@ -168,6 +168,24 @@
       "name": "规则卡拖拽换序进行态：源行与落点行都有可见标记，落点底色区别常态（A-45）",
       "ok": true,
       "detail": "{\"cards\":2,\"dragOver\":\"true\",\"dragging\":\"true\",\"marked\":true,\"sourceMarked\":true,\"idleBg\":\"rgb(247, 242, 250)\",\"targetBg\":\"rgb(237, 241, 255)\",\"changed\":true}"
+    },
+    {
+      "layer": "UI",
+      "name": "规则卡拖拽：指针从卡面移进卡内子元素（dragleave 冒泡）落点不丢（A-49）",
+      "ok": true,
+      "detail": "{\"before\":\"true\",\"after\":\"true\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "规则卡拖拽：落点等于被拖卡自身时不显示落点高亮，源卡进行态保留（A-50）",
+      "ok": true,
+      "detail": "{\"self\":null,\"others\":[null],\"dragging\":\"true\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "规则卡拖拽：指针落在两卡之间的缝隙里仍有落点（归到最近的一张卡）（A-51）",
+      "ok": true,
+      "detail": "{\"gapY\":333,\"over\":[1],\"count\":1}"
     },
     {
       "layer": "UI",
@@ -515,13 +533,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-23 18:36 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-23 20:30 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-23 18:36 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-23 20:30 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -1079,7 +1097,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"2px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.851087,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"2px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.851137,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1151,7 +1169,7 @@
       "layer": "UI",
       "name": "1100 添加规则菜单比浮层宽：指针停在面板矩形之外、菜单之内 → 母面板与菜单都保持显示（修复前会被判失焦一起收走）",
       "ok": true,
-      "detail": "{\"menuGeom\":{\"x\":592,\"y\":330,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
+      "detail": "{\"menuGeom\":{\"x\":720,\"y\":330,\"outsidePanel\":true,\"menuW\":600,\"panelW\":320},\"holdState\":{\"open\":\"true\",\"menu\":true}}"
     },
     {
       "layer": "UI",
@@ -1179,9 +1197,9 @@
     },
     {
       "layer": "UI",
-      "name": "1100 收起先播退场再卸载：逐帧采到 8 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
+      "name": "1100 收起先播退场再卸载：逐帧采到 6 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":8,\"last\":{\"t\":197,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.98,\"tx\":29,\"pe\":\"none\"},\"frames\":13}"
+      "detail": "{\"midFrames\":6,\"last\":{\"t\":182,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.95,\"tx\":39,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
@@ -2393,7 +2411,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmy0024u66\",\"jumpState\":{\"openId\":\"rmy0024u66\",\"detail\":1,\"focused\":\"rmy0024u66\"}}"
+      "detail": "{\"firstRuleId\":\"rmy044hu56\",\"jumpState\":{\"openId\":\"rmy044hu56\",\"detail\":1,\"focused\":\"rmy044hu56\"}}"
     },
     {
       "layer": "UI",
@@ -2921,7 +2939,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/23, 06:39 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/23, 08:33 PM\"}"
     },
     {
       "layer": "UI",
@@ -2999,7 +3017,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798022364511.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798029195585.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3257,7 +3275,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/23 18:39:383 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/23 20:33:293 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3341,7 +3359,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-23 18:39 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-23 20:33 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -3768,6 +3786,7 @@
     "12b-more-menu-narrow.png",
     "13-columns-resized.png",
     "13b-rule-drop-over.png",
+    "13c-rule-drop-gap.png",
     "14-min-1100x640-150dpi.png",
     "14-min-settings-1100x640-150dpi.png",
     "14-ops-time-preview.png",
