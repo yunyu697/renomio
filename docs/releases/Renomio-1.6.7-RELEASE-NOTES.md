@@ -32,12 +32,12 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.6.7_x64-setup.exe` | 待填 | 待填 |
-| Windows | `Renomio_1.6.7_x64_en-US.msi` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.6.7_aarch64.dmg` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.6.7_aarch64.app.tar.gz` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.6.7_arm64.app.zip` | 待填 | 待填 |
-| Linux | `Renomio_1.6.7_amd64.AppImage` | 待填 | 待填 |
-| Linux | `Renomio_1.6.7_amd64.deb` | 待填 | 待填 |
+| Windows | `Renomio_1.6.7_x64-setup.exe` | 3,442,657 | `B71AD9435F73757B…B861F580BBC` |
+| Windows | `Renomio_1.6.7_x64_en-US.msi` | 4,333,568 | `59086EAAB1236AB2…38484D6B8C4` |
+| macOS (arm64) | `Renomio_1.6.7_aarch64.dmg` | 4,623,628 | `4DB66DCBF17BE357…457B65AFB11` |
+| macOS (arm64) | `Renomio_1.6.7_aarch64.app.tar.gz` | 4,176,384 | `7D7B2C325D486E01…435BA3129BB` |
+| macOS (arm64) | `Renomio_1.6.7_arm64.app.zip` | 4,048,789 | `FBEECB0B9D3BF0E8…AC22E0F709E` |
+| Linux | `Renomio_1.6.7_amd64.AppImage` | 82,807,288 | `1EA749BEFDFD934A…078F94A3F36` |
+| Linux | `Renomio_1.6.7_amd64.deb` | 4,434,210 | `3103BFB352DC599A…4FDB5B06DC8` |
 
-Windows 构建无代码签名证书，SmartScreen 会提示未知发布者；macOS 为 ad-hoc 签名、未公证，首次打开需右键「打开」。更新签名 keyid `a1d8edb60bbc50fd`。
+Windows 构建无代码签名证书，SmartScreen 会提示未知发布者；macOS 为 ad-hoc 签名、未公证，首次打开需右键「打开」。更新签名 keyid `a1d8edb60bbc50fd`，六个 `.sig` 离线验签 6/6 通过；macOS 归档改名为 `Renomio_1.6.7_aarch64.app.tar.gz` 后按 `--app-version 1.6.7` 重签，trusted comment 的文件名与版本已对齐。滚动更新清单在 `updates` release 的 `latest.json`。

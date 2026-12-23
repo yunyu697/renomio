@@ -401,14 +401,14 @@ app/
 
 数据目录：默认每用户的 `%APPDATA%\app.renomio.desktop`（Tauri `app_data_dir`，随 identifier 变化），不随安装目录走；**切换安装范围不会迁移配置、日志与撤销历史**（同一用户的同一数据目录，两者共享）。**便携模式（alpha13 起）**：程序旁边放 `renomio.portable` 标记文件即改用 `<程序目录>\data`；另有 `--data-dir <路径>` 与 `RENOMIO_DATA_DIR` 环境变量的更高优先级覆盖，四级优先级与回落原因由 `renomio-core::datadir` 唯一解析并在「设置 › 运行环境」显示；覆盖生效时跳过跨目录自动迁移。**自动更新（alpha5 起）**：设置页「检查更新」读取源码仓库 `yunyu697/renomio` 滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；以 minisign 签名校验为准，支持镜像回退、仅下载与安装后重启。源码仓库已公开，安装包与更新清单与源码同仓发布；旧发行仓库 `renomio-releases` 已归档，仅保留历史下载。
 
-## 产物（1.5.7，三平台由 CI 构建）
+## 产物（1.6.7，三平台由 CI 构建）
 
-| 安装包 | 文件 | 大小 | SHA-256（tag `v1.5.7` CI 产物） |
+| 安装包 | 文件 | 大小 | SHA-256（tag `v1.6.7` CI 产物） |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.5.7_x64-setup.exe` | 3,423,251 字节（3.26 MiB） | `4b63846642ea001e8e0e0e611d10ea00aa51bce569c4781679da3a24ee78d75a` |
-| MSI | `Renomio_1.5.7_x64_en-US.msi` | 4,313,088 字节（4.11 MiB） | `12d29074b747a173740a70c21df4c9f53399df61b5d223e88a2075911f709d75` |
+| NSIS | `Renomio_1.6.7_x64-setup.exe` | 3,442,657 字节（3.28 MiB） | `b71ad9435f73757b18f3b97aad69d998ed5106ae05672cfe1ac34b861f580bbc` |
+| MSI | `Renomio_1.6.7_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `59086eaab1236ab28a15e02ac189d5a99bf49daf751656459441638484d6b8c4` |
 
-上表是 tag `v1.5.7` 的 CI 构建产物（run 49087136809），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+上表是 tag `v1.6.7` 的 CI 构建产物（run 51249482853），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
 - **本版变更**：预览不再骗人（规则输入的前导 / 尾随空格在预览里照样占位；删除与移动规则「从尾部数」的区块改朝词首延伸，改个数预览立刻跟着变）、规则链侧栏宽度定死、八处贴边竖色条清除；验收三皮肤 E2E 各 564/0、`test:del` 77/0、`test:move` 45/0、`design:parity` 45/0。
 

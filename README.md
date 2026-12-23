@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.5.7`（2026-12-13，预览不再骗人：规则里填的前导空格照样占位、删除规则「从尾部数」改个数预览立刻跟着变；规则链侧栏宽度定死不再随窗口伸缩；状态与选中都不再画成贴边竖条）**：三平台产物由 tag `v1.5.7` 的 CI 构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release，滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.6.7`（2026-12-23，极端内容 × 极端窗口收口：长语种下底栏计数不再折行掉出底栏、「下一步」溢出时真给省略号；最小窗口 1100×640 里设置窗不再被底部提示条压住）**：三平台产物由 tag `v1.6.7` 的 CI 构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release，滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.5.7） |
+| 包 | 文件 | 大小 | SHA-256（1.6.7） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.5.7_x64-setup.exe` | 3,423,251 字节（3.26 MiB） | `4b63846642ea001e8e0e0e611d10ea00aa51bce569c4781679da3a24ee78d75a` |
-| MSI（机器级单一包） | `Renomio_1.5.7_x64_en-US.msi` | 4,313,088 字节（4.11 MiB） | `12d29074b747a173740a70c21df4c9f53399df61b5d223e88a2075911f709d75` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.6.7_x64-setup.exe` | 3,442,657 字节（3.28 MiB） | `b71ad9435f73757b18f3b97aad69d998ed5106ae05672cfe1ac34b861f580bbc` |
+| MSI（机器级单一包） | `Renomio_1.6.7_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `59086eaab1236ab28a15e02ac189d5a99bf49daf751656459441638484d6b8c4` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 
