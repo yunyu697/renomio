@@ -1,6 +1,6 @@
-# Renomio 1.6.11
+# Renomio 1.7.0
 
-1.6.11 接 1.6.10，继续修拖拽：上一版修的是文件行的拖拽，这一版修的是**右侧规则链的拖拽**。规则卡用的是浏览器原生拖放，和文件行的实现完全不同，所以上一版修过的三件事在这里原样存在。
+1.7.0 接 1.6.10，继续修拖拽：上一版修的是文件行的拖拽，这一版修的是**右侧规则链的拖拽**。规则卡用的是浏览器原生拖放，和文件行的实现完全不同，所以上一版修过的三件事在这里原样存在。
 
 ## 本版修正
 
@@ -17,12 +17,12 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.6.11_x64-setup.exe` | 待 CI | 待 CI |
-| Windows | `Renomio_1.6.11_x64_en-US.msi` | 待 CI | 待 CI |
-| macOS (arm64) | `Renomio_1.6.11_aarch64.dmg` | 待 CI | 待 CI |
-| macOS (arm64) | `Renomio_1.6.11_aarch64.app.tar.gz` | 待 CI | 待 CI |
-| macOS (arm64) | `Renomio_1.6.11_arm64.app.zip` | 待 CI | 待 CI |
-| Linux | `Renomio_1.6.11_amd64.AppImage` | 待 CI | 待 CI |
-| Linux | `Renomio_1.6.11_amd64.deb` | 待 CI | 待 CI |
+| Windows | `Renomio_1.7.0_x64-setup.exe` | 待 CI | 待 CI |
+| Windows | `Renomio_1.7.0_x64_en-US.msi` | 待 CI | 待 CI |
+| macOS (arm64) | `Renomio_1.7.0_aarch64.dmg` | 待 CI | 待 CI |
+| macOS (arm64) | `Renomio_1.7.0_aarch64.app.tar.gz` | 待 CI | 待 CI |
+| macOS (arm64) | `Renomio_1.7.0_arm64.app.zip` | 待 CI | 待 CI |
+| Linux | `Renomio_1.7.0_amd64.AppImage` | 待 CI | 待 CI |
+| Linux | `Renomio_1.7.0_amd64.deb` | 待 CI | 待 CI |
 
 两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
