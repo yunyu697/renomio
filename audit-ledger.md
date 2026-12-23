@@ -239,3 +239,18 @@
 
 **复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过；三皮肤 E2E 各 **624 通过 / 0 失败**（1.6.10 基线 621，+3 条判据；判据先行时 621 通过 / 3 失败）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。
 **发布（1.7.0）**：功能 `93580c8`、文档 `e3b406b`、升版 `5925249`，tag `v1.7.0`。升版时 `VERSION` 先写成 1.6.11，被 `version:check` 的段位规则拒（除第一段外每段 ≤10），已删本地与远端 `v1.6.11` 并整批改判 1.7.0、发布说明改名 `Renomio-1.7.0-RELEASE-NOTES.md`。tag CI `51335525611`：attempt 1 与 attempt 2（整轮 rerun）都在 `bundle-macos` 空转 15 分钟被 cancel，attempt 3 用 `gh run rerun --failed` 后 macOS 池立即分配并全绿。Release 14 资产（7 包 + 6 sig + `SHA256SUMS` 15 行 1,401 B），六个 `.sig` 验签 6/6，`latest.json` 2,355 B 已 `--clobber` 且回读 `version=1.7.0`；MSI 第八版同字节 4,333,568，COM 读到 `ProductVersion=1.7.0`。
+### 2026-12-23 · A-52 ～ A-55 键盘换序族：文件行没接、换序静默、边界装死、键位没人说
+
+1.7.0 修完规则卡拖拽的落点族，顺着同一块面板转到键盘这条线。先纠正一个前提：规则卡的 `Alt+↑/↓` **从 1.3 起就存在**（`RulesPanel.tsx` 的 `onKeyDown` 里有 `e.altKey && ArrowUp/Down` 分支，`e2e/run.mjs` 也有「Alt+↓ 键盘排序改变顺序」的断言），所以缺口不在「规则卡没有键盘换序」，而在它旁边的三件事与文件行上完全没接的那条路。新建只读探针 `app/e2e/probe-key.mjs`（真键盘事件走 `Input.dispatchKeyEvent` + `modifiers:1`，不用合成 `KeyboardEvent`，否则 `keyCode` 分支会漏），采样 `KEYORDER_AUDIT` 与 `ROWKEY_AUDIT`。
+
+- **A-52（P1）文件行没有键盘换序，Alt+↑/↓ 被当普通上下移动吃掉**：`useListKeys` 的 `ArrowDown/Up` 分支不看 `altKey`，直接 `onMove(±1)`。实测 `row-kbd-alt-down` 后行 ids 完全不变（001/002/003/logo），`tabIndex` 却从 `[0,-1,-1,-1]` 变成 `[-1,0,-1,-1]`、`focusIdx` 仍为 0——顺序没动，焦点行被挪走，选中位与 DOM 焦点分叉。修法：`useListKeys` 增 `onMoveEntry(delta)`，仅在 `altKey && !shiftKey && !ctrl/meta` 时走；MainPane 里按「DOM 焦点行的 `data-id` → 兜底 `selection.focusId`」取目标，调 `moveEntry`，补 `selection.focus(id)`，再 `requestAnimationFrame` 把焦点收回该行（行重排会先移除再插入，DOM 焦点会丢）。
+- **A-53（P2）规则卡换序后没有位置播报**：`moveRule` 换完只 `set({rules})`，没有 toast；文件行的 `moveEntry` 早就有 `toast.orderMoved`。实测 `kbd-alt-down` 的 `toasts` 只剩旧的「已添加 4 个对象」。修法：`moveRule` 复用 `toast.orderMoved`，`name` 取 `translate('ruleType.<type>')`、`index` 取新位置 +1，与文件行完全同口径。
+- **A-54（P2）到首/尾静默**：`moveRule` 边界 `return {}`、`moveEntry` 边界 `return`，用户分不清「到底了」与「按键没生效」。实测 `kbd-bound-first` 前后 ids 与 `focusIdx` 完全一致、`live` 文本不变。修法：新增 `toast.orderEdgeFirst` / `toast.orderEdgeLast`（五语言），两处在边界时各自播报。
+- **A-55（P2）Alt+↑/↓ 不可发现**：卡片 `title` 为空，手柄 `.drag` 的 `title` 只说「拖动排序」，全界面只有源码注释提过这个键。修法：`rules.drag` 五语言补「（也可以按 Alt+↑ / Alt+↓ 换序）」，卡片与文件行各补 `aria-keyshortcuts`（卡片 `Enter Space Alt+ArrowUp Alt+ArrowDown`，行在原 `Space F2 Delete` 后追加两项）。
+- **A-55b**：文件行的 `aria-keyshortcuts` 同样补齐（判据单列，避免只改卡片就收工）。
+
+**探针踩坑**：① 场景 S3 想开「键位窗」，实际快捷键不是独立弹窗，而是抽屉里的「快捷键」页签 `[data-testid="shortcuts-pane"]`，选择器没命中，读数 `opened=null`——记下来，别把它当失败判据；② 探针跑完 node 进程不退（WebSocket 未关），产物已落盘但调用会超时，需按命令行 `renomio-key-` 精准清理。
+
+**判据（+6，判据先行见红 5 条）**：① 焦点第 1 行 → Alt+↓ → 判前两行互换且焦点仍在该行（A-52）；② 再 Alt+↑ → 判顺序复原且焦点跟随（A-52）；③ 焦点第 1 张卡 → Alt+↓ → 判顺序变且出现「第 2 位」播报（A-53）；④ 焦点第 1 张卡 → Alt+↑ → 判顺序不变且出现「已经是第 1 项」（A-54）；⑤ 卡片 `aria-keyshortcuts` 含 `Alt+ArrowUp/ArrowDown` 且手柄 `title` 含 `Alt`（A-55）；⑥ 行 `aria-keyshortcuts` 同样两项（A-55b）。
+
+**复核**：`npm run build` 通过；三皮肤 E2E 各 **630 通过 / 0 失败**（1.7.0 基线 624，+6 条判据；判据先行时 625 通过 / 5 失败）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。
