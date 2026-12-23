@@ -1000,6 +1000,9 @@ export const useApp = create<AppState>((set, get) => ({
     const rest = entries.filter((e) => !moving.has(e.id));
     let at = rest.length;
     if (beforeId) {
+      // 落点指向被拖块自身（等于「插到自己原来的位置」）：空操作。
+      // 若不拦住，rest 里找不到它 → at 落到末尾，行会被甩到列表最后。
+      if (moving.has(beforeId)) return [];
       const index = rest.findIndex((e) => e.id === beforeId);
       if (index >= 0) at = index;
     }

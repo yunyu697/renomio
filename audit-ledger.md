@@ -206,3 +206,20 @@
 **判据（+2）**：① 拖动列宽：按下 → 移出 7px 手柄 → 判 `bodyCursor==='col-resize' && userSelect==='none' && 列头带 resizing && selLen===0`，松手再判两项复位（A-44）；② 规则卡 dragstart + 跨卡 dragover → 判 `源卡 data-dragging==='true' && 落点卡 data-drag-over==='true' && 两卡底色不同`，用例末尾删卡复原（A-45）。
 
 **复核**：`npm run build` 通过；三皮肤 E2E 各 **618 通过 / 0 失败**（1.6.8 基线 616，+2 条判据）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。
+### 2026-12-23 · A-46 ～ A-48 拖放族：源列、越界与自身落点
+
+1.6.9 量了「手还按着」的过程态，但只量了列宽与规则卡两类。这一轮把**拖放**这个族补全：列表头的源列、行拖到列表外、以及行落回自己原位，另外把拖入文件的遮罩放进多层叠加里核了一遍。
+
+**取证方式**：新建只读探针 `app/e2e/probe-drop.mjs`（本轮入库，产物 `app/e2e/probe-out/dd-*.png` 与 `probe-drop.json` 走 gitignore），沿用 `probe-live.mjs` 的 CDP 骨架 + `mock-backend.js`。四条采样式 `THSRC_AUDIT` / `ROWDRAG_AUDIT` / `DROP_LAYER_AUDIT`，场景 S1 列头拖拽（idle/拖拽中/dragend 后）、S2 行拖拽（表格内/拖到右栏规则区/松手后）、S3 遮罩 × 设置窗、S4 遮罩 × 右键菜单与提示条、S5 窄窗 1100 暗色。
+
+- **A-46（P2）列头拖拽只有落点、没有源**：`dragCol` 存 `useRef`，源列没有任何标记，实测拖拽中 `opacity=1`、`data-dragging=null`、`[data-dragging="true"]` 计数 0，而落点列 `.col-drop` 底色 `rgb(238,243,255)` 正常——同一族交互（规则卡）1.6.9 已给源卡压暗，列表头没跟上。修法：`MainPane.tsx` 新增 `draggingCol` state，列头输出 `data-dragging`，`dragend`/`drop` 两处都清；`app.css` 给 `.thead .th[data-dragging="true"]` `opacity: .55`（与 `.rule-card[data-dragging]` 同值同口径，不加箭头不加色条）。修后拖拽中源列 `attr=true / opacity=0.55 / marks=1`，落点列同时 `col-drop`，松手 `opacity=1 / marks=0`。
+- **A-47（P1）行拖到列表外仍在「说谎」**：`compute()` 不管指针在哪都算槽位，指针移到右栏规则区时插入线仍画在表格里（实测 `line=true`，位置落在第 1 行上沿），拖影跟着指针飘到规则栏上，松手**真的改顺序**（`001` 被移到第 2 位）。修法：`useRowDrag.ts` 的 `Session` 加 `outside`，`compute()` 先判 `insideBox(容器, x, y)`，越界即 `setDrag(null)` 收掉插入线与拖影并置 `outside`，指针回容器内自动恢复；`onUp` 只在 `active && !outside` 时落位，越界松手等同取消（但仍保留 `row-drag-active` 的光标与禁选，手感不断）。修后越界时 `line=false / ghost=null / draggingRows=0`，松手顺序不变。
+- **A-48（P1）落回自己原位会把行甩到末尾**：`handleDrop` 取 `beforeId = rows[slot]?.entry.id`，槽位等于被拖行自己的位置时 `beforeId` 就是它本身；`store.moveEntriesTo` 从 `rest`（已剔除被拖块）里找它找不到 → `at` 落到 `rest.length`，于是「插到自己前面」被执行成「追加到末尾」。实测把第 2 行拖回自身位置松手，`旧照片 001` 从第 2 位跳到第 4 位。修法：`moveEntriesTo` 里 `if (moving.has(beforeId)) return [];`——落点落在被拖块内部即空操作（与 `clampSlotOutsideBlock` 的「块内插入无意义」同一语义，把兜底补在 store 侧才覆盖所有调用方）。
+
+**取证后明确不改的两处**：① 拖入文件遮罩（`z-index: 70`）会压在设置窗（`.modal-mask` 60 / 模态自身 1）之上——遮罩 `pointer-events: none` 实测不会挡住窗内控件（`elementFromPoint` 命中 `palette-swatch`、`inOverlay:false`），且拖入是全局动作，压在最上层是有意取舍；② 遮罩与右键菜单（z=90）、提示条（`.toast-host` 80）的先后正确，遮罩在下，不改。
+
+**取证踩坑**：① `DROP_LAYER_AUDIT` 里先声明 `return` 再写 `function cs()`，靠函数提升兜住，换成常量就会 ReferenceError；② 首轮 `probe-drop.mjs` 跑完 JSON 已落盘但 node 进程不退（WebSocket 未关），需按命令行精准杀掉，别按进程名全杀浏览器；③ 遮罩的 toast 命中要读 `.toast-host` 的层级，`.toast` 自身 `z-index:auto`，只看它看不出谁在上。
+
+**判据（+3）**：① 列头 dragstart + dragover → 判 `源列 data-dragging==='true' && opacity<1 && marks===1 && 落点列 col-drop`，dragend 后判两项复位（A-46）；② 行按下 → 拖到 `.rules` 中心 → 判 `!line && !ghost && grabbing`，松手判顺序不变（A-47）；③ 行按下 → 微移回到本行上半 → 松手判顺序不变（A-48）。
+
+**复核**：`npm run build` 通过；三皮肤 E2E 各 **621 通过 / 0 失败**（1.6.9 基线 618，+3 条判据；判据先行时 618 通过 / 3 失败）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。

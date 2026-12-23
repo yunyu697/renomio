@@ -36,11 +36,19 @@ interface Session {
   pressId: string;
   active: boolean;
   slot: number;
+  /** 指针已离开列表容器：插入线与拖影收起来，松手也不落位 */
+  outside: boolean;
 }
 
 const THRESHOLD = 4;
 const SCROLL_ZONE = 40;
 const SCROLL_MAX = 18;
+
+/** 指针是否还在列表容器里：容器外没有任何落点可言，不能拿最后算出的槽位凑一个。 */
+function insideBox(el: HTMLElement, x: number, y: number): boolean {
+  const r = el.getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
 
 /** 指针正下方真实命中的行：按行中线决定插到它前面还是后面。 */
 function slotAtPoint(
@@ -113,6 +121,14 @@ export function useRowDrag(options: Options) {
     const s = session.current;
     const el = optsRef.current.containerRef.current;
     if (!s?.active || !el) return;
+    // 拖到列表外（工具栏、右栏规则区、窗口边缘）：没有落点，插入线与拖影一起收掉，
+    // 指针回到容器里再重新出现；否则会显示一个表格内的位置却在松手时改乱顺序。
+    if (!insideBox(el, s.x, s.y)) {
+      s.outside = true;
+      setDrag(null);
+      return;
+    }
+    s.outside = false;
     let slot = slotAtPoint(
       el,
       optsRef.current.rowIds,
@@ -184,13 +200,13 @@ export function useRowDrag(options: Options) {
     (event: PointerEvent) => {
       const s = session.current;
       if (!s || event.pointerId !== s.pointerId) return;
-      const { ids, pressId, slot, active } = s;
+      const { ids, pressId, slot, active, outside } = s;
       cleanup();
       setDrag(null);
-      if (active) {
+      if (active && !outside) {
         droppedAt.current = Date.now();
         optsRef.current.onDrop(ids, slot);
-      } else {
+      } else if (!active) {
         optsRef.current.onPlainClick?.(pressId);
       }
     },
@@ -226,6 +242,7 @@ export function useRowDrag(options: Options) {
         pressId: id,
         active: false,
         slot: optsRef.current.rowIds.findIndex((rowId) => rowId === id),
+        outside: false,
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);

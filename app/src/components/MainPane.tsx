@@ -193,6 +193,8 @@ export function MainPane() {
   /** 列表可用宽度（随窗口/面板变化），用于窄窗收敛列。 */
   const [listWidth, setListWidth] = useState(0);
   const dragCol = useRef<ColumnKey | null>(null);
+  /** 正在被拖走的列头：拖拽源列也要压暗，与规则卡同口径（1.6.9 只做了落点列） */
+  const [draggingCol, setDraggingCol] = useState<ColumnKey | null>(null);
   const [dropCol, setDropCol] = useState<ColumnKey | null>(null);
   /** 正在被拖宽的那一列：拖动期间指针早就离开 7px 手柄，得靠这个状态把「还在拖」画出来 */
   const [resizingKey, setResizingKey] = useState<ColumnKey | null>(null);
@@ -1011,8 +1013,9 @@ export function MainPane() {
             const common = {
               'data-col': key,
               draggable: key !== 'name',
-              onDragStart: () => { dragCol.current = key; },
-              onDragEnd: () => { dragCol.current = null; setDropCol(null); },
+              'data-dragging': draggingCol === key ? 'true' : undefined,
+              onDragStart: () => { dragCol.current = key; setDraggingCol(key); },
+              onDragEnd: () => { dragCol.current = null; setDraggingCol(null); setDropCol(null); },
               onDragOver: (event: ReactDragEvent<HTMLDivElement>) => {
                 if (key === 'name') return;
                 event.preventDefault();
@@ -1023,6 +1026,7 @@ export function MainPane() {
                 event.preventDefault();
                 const from = dragCol.current;
                 dragCol.current = null;
+                setDraggingCol(null);
                 setDropCol(null);
                 if (from) reorderColumn(from, key);
               },

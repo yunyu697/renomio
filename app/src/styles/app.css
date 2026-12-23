@@ -1446,6 +1446,13 @@ html[data-theme="dark"] .brand-mark {
   background: var(--ds-color-surface-selected);
 }
 
+/* 拖拽源列同样压暗：落点只有「会落到哪」，源列回答「谁在动」；
+   与 .rule-card[data-dragging] 同一口径，不额外画箭头或色条。 */
+
+.thead .th[data-dragging="true"] {
+  opacity: 0.55;
+}
+
 /* 冲突/警告只由「执行状态」列的圆点与文字表达，行容器不带任何侧边色条（DPP §7.9 ED2）；
    悬停、选中的底色由 .trow:hover / .trow.selected 统一负责，状态不再另开一条通道。 */
 

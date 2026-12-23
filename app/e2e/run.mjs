@@ -9362,6 +9362,96 @@ async function main() {
     const cancelClean = await evaluate(`!document.querySelector('[data-testid="drop-line"]') && !document.body.classList.contains('row-drag-active')`);
     check('UI', 'Esc 取消拖动：不改变顺序且清掉插入线与拖拽态', JSON.stringify(beforeCancel) === JSON.stringify(afterCancel) && cancelClean, JSON.stringify({ beforeCancel, afterCancel, cancelClean }));
 
+    // A-48：落点与自身重合（指针回到本行上半）时必须是空操作。
+    // 此前 handleDrop 把 beforeId 传成「被拖行自己」，store 在 rest 里找不到它 → at=rest.length，行被甩到末尾。
+    const selfBefore = await visibleNames();
+    const selfPt = await pointOf('.trow', 1);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: selfPt.x, y: selfPt.y, button: 'left', buttons: 1, clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: selfPt.x + 6, y: selfPt.y + 9, button: 'left', buttons: 1 });
+    await sleep(130);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: selfPt.x, y: selfPt.y - 6, button: 'left', buttons: 1 });
+    await sleep(160);
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: selfPt.x, y: selfPt.y - 6, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(340);
+    const selfAfter = await visibleNames();
+    check(
+      'UI',
+      '拖回本行位置松手是空操作：落点与被拖行重合时顺序不变（A-48）',
+      JSON.stringify(selfBefore) === JSON.stringify(selfAfter),
+      JSON.stringify({ selfBefore, selfAfter }),
+    );
+
+    // A-47：指针拖到表格容器之外（右栏规则区）时，插入线与拖影都不该继续显示；松手不得改顺序。
+    const outBefore = await visibleNames();
+    const outFrom = await pointOf('.trow', 0);
+    const outTo = await evaluate(`(() => {
+      const r = document.querySelector('.rules')?.getBoundingClientRect();
+      return r ? { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) } : null;
+    })()`);
+    let outDuring = null;
+    if (outTo) {
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: outFrom.x, y: outFrom.y, button: 'left', buttons: 1, clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: outFrom.x, y: outFrom.y + 10, button: 'left', buttons: 1 });
+      await sleep(130);
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: outFrom.x + 120, y: outFrom.y + 60, button: 'left', buttons: 1 });
+      await sleep(120);
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: outTo.x, y: outTo.y, button: 'left', buttons: 1 });
+      await sleep(220);
+      outDuring = await evaluate(`(() => {
+        const line = document.querySelector('[data-testid="drop-line"]');
+        return {
+          line: !!line,
+          ghost: !!document.querySelector('[data-testid="drag-ghost"]'),
+          grabbing: document.body.classList.contains('row-drag-active'),
+          cursor: getComputedStyle(document.body).cursor,
+        };
+      })()`);
+      await shot('14-row-drag-outside.png');
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: outTo.x, y: outTo.y, button: 'left', buttons: 0, clickCount: 1 });
+      await sleep(340);
+    }
+    const outAfter = await visibleNames();
+    check(
+      'UI',
+      '行拖到表格外：插入线与拖影不再显示、松手不改顺序（A-47）',
+      !!outDuring && !outDuring.line && !outDuring.ghost && outDuring.grabbing
+        && JSON.stringify(outBefore) === JSON.stringify(outAfter),
+      JSON.stringify({ outDuring, outBefore, outAfter }),
+    );
+
+    // A-46：列头拖拽换序的源列进行态（1.6.9 只给落点列做了 .col-drop，源列此前没有任何标记）
+    const thSrc = await evaluate(`(async () => {
+      const cs = (el, p) => (el ? getComputedStyle(el).getPropertyValue(p) : null);
+      const from = document.querySelector('.thead .th[data-col="size"]');
+      const to = document.querySelector('.thead .th[data-col="status"]');
+      if (!from || !to) return { missing: true };
+      const idle = { opacity: cs(from, 'opacity'), attr: from.getAttribute('data-dragging') };
+      const dt = new DataTransfer();
+      from.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      to.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const during = {
+        opacity: cs(from, 'opacity'),
+        attr: from.getAttribute('data-dragging'),
+        dropMarked: to.classList.contains('col-drop'),
+        marks: document.querySelectorAll('.thead .th[data-dragging="true"]').length,
+      };
+      from.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() }));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const after = { opacity: cs(from, 'opacity'), attr: from.getAttribute('data-dragging') };
+      return { idle, during, after };
+    })()`);
+    check(
+      'UI',
+      '列头拖拽换序：源列压暗并带进行态标记，落点列同时高亮，松手后源列复位（A-46）',
+      !thSrc.missing
+        && thSrc.idle.attr === null && Number(thSrc.idle.opacity) === 1
+        && thSrc.during.attr === 'true' && Number(thSrc.during.opacity) < 1 && thSrc.during.marks === 1
+        && thSrc.during.dropMarked
+        && thSrc.after.attr === null && Number(thSrc.after.opacity) === 1,
+      JSON.stringify(thSrc),
+    );
+
     // 虚拟滚动（>200 行）：End / Home 跳转必须把焦点行滚进视口（行还没渲染时按索引换算滚动位置）
     await evaluate(`(() => {
       const base = window.__E2E__.files[0];
