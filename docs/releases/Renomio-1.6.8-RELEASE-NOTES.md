@@ -29,6 +29,14 @@
 
 ## 产物
 
-<!-- ARTIFACTS_TABLE -->
+| 平台 | 文件 | 字节 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows | `Renomio_1.6.8_x64-setup.exe` | 3,443,467 | `db80357195111131…7aa7a7f3f45fc` |
+| Windows | `Renomio_1.6.8_x64_en-US.msi` | 4,333,568 | `e973fcfa809cca66…804206b6d272f` |
+| macOS (arm64) | `Renomio_1.6.8_aarch64.dmg` | 4,623,952 | `cbb8408ec8307c6a…16ea35d833724c` |
+| macOS (arm64) | `Renomio_1.6.8_aarch64.app.tar.gz` | 4,176,501 | `5e3d7a17fb74ae5a…ac5c213c0705ed` |
+| macOS (arm64) | `Renomio_1.6.8_arm64.app.zip` | 4,048,921 | `f49e3f59713b1af5…ebd40d0e3d4e8d` |
+| Linux | `Renomio_1.6.8_amd64.AppImage` | 82,807,288 | `c57a54f73d4fd0db…b15cf20d634bfa5` |
+| Linux | `Renomio_1.6.8_amd64.deb` | 4,435,056 | `13328b70e3e8bf73…b03329739640eccd` |
 
 Windows 构建无代码签名证书，SmartScreen 会提示未知发布者；macOS 为 ad-hoc 签名、未公证，首次打开需右键「打开」。更新签名 keyid `a1d8edb60bbc50fd`，六个 `.sig` 离线验签 6/6 通过；macOS 归档改名为 `Renomio_1.6.8_aarch64.app.tar.gz` 后按 `--app-version 1.6.8` 重签。滚动更新清单在 `updates` release 的 `latest.json`。
