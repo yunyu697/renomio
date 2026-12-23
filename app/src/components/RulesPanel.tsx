@@ -21,7 +21,7 @@ interface AddMenuItem {
 
 type MenuGroupKey = AddMenuItem['group'];
 
-type MenuPos = { top: number; left: number; width: number };
+type MenuPos = { top: number; left: number; width: number; maxHeight: number };
 
 /**
  * 规则链模块：单栏纵向排列，每条规则可折叠展开（状态随设置持久化）；
@@ -202,7 +202,7 @@ export function RulesPanel() {
     if (!rect) return;
     const width = Math.min(600, window.innerWidth - 16);
     // 先给一个临时位置，挂载后按真实高度上下翻转并夹到窗口内
-    setMenuPos({ top: rect.bottom + 6, left: Math.max(8, rect.left), width });
+    setMenuPos({ top: rect.bottom + 6, left: Math.max(8, rect.left), width, maxHeight: 520 });
     setActiveItem(0);
     setMenu(true);
   };
@@ -212,15 +212,29 @@ export function RulesPanel() {
     const rect = triggerRef.current?.getBoundingClientRect();
     const el = menuRef.current;
     if (!rect || !el) return;
-    const height = el.offsetHeight;
+    const pad = 8;
+    const gap = 6;
+    const cap = 520;
     const width = Math.min(600, window.innerWidth - 16);
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-    const below = window.innerHeight - rect.bottom - 8;
-    const above = rect.top - 8;
-    const top = below >= Math.min(height, 320) || below >= above
-      ? rect.bottom + 6
-      : Math.max(8, rect.top - height - 6);
-    setMenuPos({ top, left, width });
+    const left = Math.max(pad, Math.min(rect.left, window.innerWidth - width - pad));
+    // 先量这份自然高度（临时摘掉可能残留的 max-height），再决定放上方还是下方
+    const prevMax = el.style.maxHeight;
+    el.style.maxHeight = 'none';
+    const natural = el.offsetHeight;
+    el.style.maxHeight = prevMax;
+    const want = Math.min(natural, cap);
+    const spaceBelow = window.innerHeight - rect.bottom - pad - gap;
+    const spaceAbove = rect.top - pad - gap;
+    let top: number;
+    let maxHeight: number;
+    if (spaceBelow >= want || spaceBelow >= spaceAbove) {
+      maxHeight = Math.max(160, Math.min(cap, spaceBelow));
+      top = rect.bottom + gap;
+    } else {
+      maxHeight = Math.max(160, Math.min(cap, spaceAbove));
+      top = Math.max(pad, rect.top - gap - Math.min(want, maxHeight));
+    }
+    setMenuPos({ top, left, width, maxHeight });
     // 菜单自身获得焦点，方向键/回车即可选择，无需先点一下菜单
     el.focus({ preventScroll: true });
   }, [ruleMenuOpen]);
@@ -550,7 +564,7 @@ export function RulesPanel() {
           tabIndex={-1}
           /* 菜单比悬浮面板宽，且传送到 body：挂上 data-peek-hold 告诉 RulesPeek「这是子浮层，母面板别收」 */
           data-peek-hold="true"
-          style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width }}
+          style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width, maxHeight: menuPos.maxHeight }}
           onKeyDown={onMenuKeyDown}
         >
           {menuGroups.map((group) => (

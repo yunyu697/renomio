@@ -30,6 +30,8 @@ export function ContextMenu({ x, y, items, onPick, onClose }: Props) {
   const [pos, setPos] = useState({ left: x, top: y, flipSub: false });
   const [active, setActive] = useState(-1);
   const [openSub, setOpenSub] = useState<string | null>(null);
+  /** 子菜单顶端对齐「被展开的那一项」，而不是父菜单顶端（A-41） */
+  const [subTop, setSubTop] = useState(0);
 
   const sub = openSub ? items.find((item) => item.id === openSub)?.children ?? [] : [];
   const level = openSub ? sub : items;
@@ -82,10 +84,17 @@ export function ContextMenu({ x, y, items, onPick, onClose }: Props) {
     [level],
   );
 
+  /** 触发项相对菜单顶端的偏移：子菜单贴这一行展开，并把底边收进菜单内。 */
+  const subTopOf = useCallback((id: string) => {
+    const el = rootRef.current?.querySelector(`[data-menu-id="${id}"]`) as HTMLElement | null;
+    return el ? el.offsetTop : 0;
+  }, []);
+
   const pick = useCallback(
     (item: MenuItem) => {
       if (item.disabled) return;
       if (item.children) {
+        setSubTop(subTopOf(item.id));
         setOpenSub(item.id);
         setActive(0);
         return;
@@ -93,8 +102,18 @@ export function ContextMenu({ x, y, items, onPick, onClose }: Props) {
       onPick(item.id);
       onClose();
     },
-    [onPick, onClose],
+    [subTopOf, onPick, onClose],
   );
+
+  // 子菜单比菜单余量还高时（项多 / 窗口矮），把它的底边收进菜单内，别探出视口
+  useLayoutEffect(() => {
+    if (!openSub) return;
+    const root = rootRef.current;
+    const box = root?.querySelector('.ctx-sub') as HTMLElement | null;
+    if (!root || !box) return;
+    const maxTop = Math.max(0, root.offsetHeight - box.offsetHeight);
+    if (subTop > maxTop) setSubTop(maxTop);
+  }, [openSub, subTop]);
 
   const onKey = (event: React.KeyboardEvent) => {
     if (event.key === 'ArrowDown') {
@@ -111,6 +130,7 @@ export function ContextMenu({ x, y, items, onPick, onClose }: Props) {
       const item = level[active];
       if (item?.children) {
         event.preventDefault();
+        setSubTop(subTopOf(item.id));
         setOpenSub(item.id);
         setActive(0);
       }
@@ -156,7 +176,7 @@ export function ContextMenu({ x, y, items, onPick, onClose }: Props) {
             <span className="ctx-ico">{item.icon ? <Icon name={item.icon} size={12} /> : null}</span>
             <span className="ctx-label">{item.label}</span>
             {item.checked && <Icon name="check" size={11} />}
-            {item.children && <span className="ctx-arrow">›</span>}
+            {item.children && <span className="ctx-arrow">{pos.flipSub ? '‹' : '›'}</span>}
           </div>
         </div>
       ))}
@@ -176,7 +196,7 @@ export function ContextMenu({ x, y, items, onPick, onClose }: Props) {
     >
       {renderLevel(items, false, openSub ? -1 : active)}
       {openSub && (
-        <div className="ctx-sub">
+        <div className="ctx-sub" style={{ top: `${subTop}px` }}>
           {renderLevel(sub, true, active)}
         </div>
       )}

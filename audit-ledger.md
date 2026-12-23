@@ -172,3 +172,21 @@
 **判据（扩 1 / 改 1 / 新 1）**：① 扩写既有「多语言长文案溢出度量」段（ja/es/en × 1.25/1.5 @1100），加「底栏计数单行不断、下一步溢出必带省略号且不纵向溢出（A-39）」，判 `selectionDy<=1 && nextDy<=1 && countWrapped===false && (nextClipped===false || nextEllipsis===true)`——把量测对象从「按钮族」扩到「底栏两段文本」，A-39 才无处可逃。② 改口径：原「设置弹窗固定 980×600 且居中」改为「水平居中、四边在视口内；vh<720 时高度收敛到 `vh-84`，否则取 `SETTINGS_TOKENS.global.height`」。这是**一次有意的设计口径变更**：640 视口里「600 高 + 完全居中 + 提示条不进窗」三条数学上不可能同真，让的是高度。③ 新增窄窗相交判据（`overlap===0 && dlgInside && gap>=8`）。
 
 **复核**：`npm run build` 通过；三皮肤 E2E 各 **613 通过 / 0 失败**（1.6.6 基线 606，+7 条新判据）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 6 套配色 × 2 基调 720 对全过。
+
+### 2026-12-23 · A-41 ～ A-43 浮层与菜单的边界
+
+接上一轮的「极端内容 × 极端窗口」，这一轮换成**从未被系统量过的浮层族**：右键菜单及其子菜单、规则链面板与规则类型菜单。窗口两档（1100×640 / 1440×900）× 各落点，全部只读取证后再决定改不改。
+
+**取证方式**：新建只读探针 `app/e2e/probe-overlay.mjs`（不入库，产物在 `app/e2e/probe-out/`），沿用 `probe-dialogs.mjs` 的 `pickPort`/`findBrowser`/`serveDist`/最小 CDP 骨架。场景 S1 空白右键→「排序方式」子菜单、S2 贴右缘/贴底边右键（含展开子菜单）、S3 最后一行右键、S4 选中行 + 检查器抽屉、S5 规则链（窄窗浮层 / 宽窗常驻）、S5b 规则类型菜单、S6 暗色三皮肤。三条采样式 `MENU_AUDIT`/`DRAWER_AUDIT`/`PEEK_AUDIT` 分别量矩形、越界、翻转、子菜单与父菜单的重叠宽高、`elementFromPoint` 命中层级、抽屉与底栏/表格的间隙、列表可视行数、浮层与底栏相交面积。
+
+**取证踩坑（均已解决）**：① 用真实 `Input.dispatchMouseEvent` 贴边右键多次「打不开菜单」，实为落点压在 12px 滚动条与右下角提示条上，不是产品缺陷；改为向 `[data-testid="file-table"]` 派发 `contextmenu` 精确指定 `clientX/clientY`。② `DRAWER_AUDIT` 找 `.table-scroll/.table-wrap`（不存在）导致 `viewH=null`、假阳性「列表可视不足两行」；真实滚动容器就是 `.table`，减掉 `.thead` 后 1100 可视 4.5 行、1440 可视 10.7 行。③ 暗色三皮肤首轮截图三张相同，因设置窗关闭后 `[data-testid="ui-*"]` 不存在；改为「开设置→点皮肤→关设置→重新导航」。④ S5 分支提前 Esc 把浮层收掉，`add-rule` 已卸载。另证实旧疑点：窄窗（<1180）规则链折叠为右缘热区浮层（`rules-peek`），DOM 里本无常驻 `.rules`，「`paneW=null`」是按设计而非取证失效。
+
+- **A-41（P2）子菜单顶端错位**：`.ctx-sub { top: 0 }` 使子菜单顶端恒贴父菜单顶端。两档实测 `sub.y = menu.y + 1`，而触发项「排序方式」在父菜单第 4 项（`trigger.topDelta=101`），视觉上子菜单首项「名称」对齐的是「全部选中」，用户根本没停在那一项上。修法：`ContextMenu.tsx` 新增 `subTop` state 与 `subTopOf(id)`（读 `[data-menu-id]` 的 `offsetTop`），`pick()` 与键盘 `ArrowRight` 都写入；`useLayoutEffect` 在子菜单高于菜单余量时把 `subTop` 收进 `menuH - subH`；`.ctx-sub` 改 inline `top`；`left/right: 100%` 改 `calc(100% + 1px)` 消除 1px 边线重叠。修后 `subOverlapW=0`、子菜单首项与触发项平齐。
+- **A-42（P3）翻转后箭头方向没跟着翻**：`flipSub=true` 时子菜单整体翻到父菜单左侧，箭头字符仍是 `›`。修法：`renderLevel` 内改为 `{pos.flipSub ? '‹' : '›'}`。实测贴右缘时 `arrow='‹'`、`subOnLeft=true`。
+- **A-43（P1）规则类型菜单在矮窗出视口**：1100×640 下 `.rule-menu-pop` 实测 `{x:492,y:193,w:600,h:478,b:670}`，底边 670 > 视口 640，最后一项**完全看不见也点不到**。根因是 `RulesPanel.tsx` 的定位 effect 判据为 `below >= Math.min(height, 320)`（320 硬兜底），height=478 > below=446 仍判「放下方」，且 `.rule-menu-pop` 的 `max-height:520` 是死值。修法：`MenuPos` 加 `maxHeight`，effect 先临时清掉 `max-height` 量自然高，再比较 `spaceBelow/spaceAbove`（`spaceBelow >= want || spaceBelow >= spaceAbove` 才放下方），`maxHeight` 取可用空间并 clamp 到 `[160, 520]`，`top` 反算。修后 1100 为 600×440（底边 632 在视口内，内部可滚 `sh=476 > ch=438`），1440 维持 600×478 不变。
+
+**取证后明确不改的两项**：① 检查器抽屉展开时提示条抬到抽屉上方会压住列表最后一行——`Toast.tsx` 的 `useDockLift` 注释写明「抬到检查器上面，不许压住抽屉右下角」，是既定取舍；② 子菜单与提示条几何重叠但菜单在上层——`elementFromPoint` 实测子菜单首项中心命中 `.ctx-label`（`inMenu:true, inToast:false`），`.ctx-menu` z=90 > `.toast-host` z=80，层级正确。
+
+**判据（同轮加 3 条）**：① 右键 →「排序方式」判 `|dy|<=1 && overlapW===0 && inside && items>=3`（A-41），再贴右缘右键重开判 `flip && subOnLeft && arrow==='‹' && inside`（A-42）；② 打开规则类型菜单判 `inside && (scrollHeight <= clientHeight+1 || scrollable)`（A-43）。
+
+**复核**：`npm run build` 通过；三皮肤 E2E 各 **616 通过 / 0 失败**（1.6.7 基线 613，+3 条）；`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。

@@ -3446,6 +3446,26 @@ async function main() {
     );
     await click('[data-testid="add-rule"]');
     await waitFor(`document.querySelector('.rule-menu-pop')`, '添加规则菜单弹出', 3000);
+    // A-43：矮窗里菜单自己收进视口（底边不出窗口），内容超高时菜单内部滚动
+    const ruleMenuFit = await evaluate(`(() => {
+      const el = document.querySelector('.rule-menu-pop');
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return {
+        inside: b.top >= -1 && b.bottom <= innerHeight + 1 && b.left >= -1 && b.right <= innerWidth + 1,
+        bottom: Math.round(b.bottom),
+        vh: innerHeight,
+        sh: el.scrollHeight,
+        ch: el.clientHeight,
+        scrollable: el.scrollHeight > el.clientHeight + 1,
+      };
+    })()`);
+    check(
+      'UI',
+      '1100 添加规则菜单收进视口（底边不出窗口），超高时菜单内部可滚（A-43）',
+      ruleMenuFit?.inside === true && (ruleMenuFit.sh <= ruleMenuFit.ch + 1 || ruleMenuFit.scrollable === true),
+      JSON.stringify(ruleMenuFit),
+    );
     const menuGeom = await evaluate(`(() => {
       const menu = document.querySelector('.rule-menu-pop');
       const panel = document.querySelector('[data-testid="rules-peek-panel"]');
@@ -8929,6 +8949,66 @@ async function main() {
       open: !!document.querySelector('[data-testid="context-menu"]'),
       ids: [...document.querySelectorAll('[data-menu-id]')].map((e) => e.getAttribute('data-menu-id')),
     }))()`);
+    // A-41：子菜单贴「被展开的那一项」，而不是父菜单顶端
+    await click('[data-menu-id="sort"]');
+    await sleep(240);
+    const subGeom = await evaluate(`(() => {
+      const menu = document.querySelector('[data-testid="context-menu"]');
+      const item = document.querySelector('[data-menu-id="sort"]');
+      const sub = document.querySelector('.ctx-sub');
+      if (!menu || !item || !sub) return null;
+      const m = menu.getBoundingClientRect(), i = item.getBoundingClientRect(), s = sub.getBoundingClientRect();
+      return {
+        dy: Math.round(s.top - i.top),
+        overlapW: Math.round(Math.max(0, Math.min(m.right, s.right) - Math.max(m.left, s.left))),
+        inside: s.top >= -1 && s.bottom <= innerHeight + 1 && s.left >= -1 && s.right <= innerWidth + 1,
+        items: sub.querySelectorAll('.ctx-item').length,
+      };
+    })()`);
+    check(
+      'UI',
+      '子菜单顶端贴被展开的那一项（不是父菜单顶端），与父菜单边线不相压（A-41）',
+      subGeom && Math.abs(subGeom.dy) <= 1 && subGeom.overlapW === 0 && subGeom.inside === true && subGeom.items >= 3,
+      JSON.stringify(subGeom),
+    );
+    await typeKey('Escape', 'Escape', 27);
+    await typeKey('Escape', 'Escape', 27);
+    await sleep(150);
+
+    // A-42：贴右缘时子菜单向左翻，箭头同步指向左
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="file-table"]');
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: innerWidth - 30, clientY: 300 }));
+      return true;
+    })()`);
+    await waitFor(`document.querySelector('[data-testid="context-menu"]')`, '贴右缘右键菜单');
+    await click('[data-menu-id="sort"]');
+    await sleep(240);
+    const flipGeom = await evaluate(`(() => {
+      const menu = document.querySelector('[data-testid="context-menu"]');
+      const sub = document.querySelector('.ctx-sub');
+      const arrow = document.querySelector('[data-menu-id="sort"] .ctx-arrow');
+      if (!menu || !sub) return null;
+      const m = menu.getBoundingClientRect(), s = sub.getBoundingClientRect();
+      return {
+        flip: menu.classList.contains('flip-sub'),
+        arrow: arrow ? arrow.textContent : null,
+        subOnLeft: s.right <= m.left + 2,
+        inside: s.left >= -1 && s.right <= innerWidth + 1,
+      };
+    })()`);
+    check(
+      'UI',
+      '贴右缘时子菜单向左翻、箭头同步指向左、不出视口（A-42）',
+      flipGeom && flipGeom.flip === true && flipGeom.subOnLeft === true && flipGeom.arrow === '‹' && flipGeom.inside === true,
+      JSON.stringify(flipGeom),
+    );
+    await typeKey('Escape', 'Escape', 27);
+    await typeKey('Escape', 'Escape', 27);
+    await sleep(150);
+    // 回到空白菜单，继续「显示方式 → 紧凑」的原用例
+    await rightClick(blank.x, blank.y);
+    await sleep(200);
     await click('[data-menu-id="density"]');
     await sleep(200);
     await click('[data-menu-id="density-compact"]');
