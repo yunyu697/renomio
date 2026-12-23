@@ -401,16 +401,16 @@ app/
 
 数据目录：默认每用户的 `%APPDATA%\app.renomio.desktop`（Tauri `app_data_dir`，随 identifier 变化），不随安装目录走；**切换安装范围不会迁移配置、日志与撤销历史**（同一用户的同一数据目录，两者共享）。**便携模式（alpha13 起）**：程序旁边放 `renomio.portable` 标记文件即改用 `<程序目录>\data`；另有 `--data-dir <路径>` 与 `RENOMIO_DATA_DIR` 环境变量的更高优先级覆盖，四级优先级与回落原因由 `renomio-core::datadir` 唯一解析并在「设置 › 运行环境」显示；覆盖生效时跳过跨目录自动迁移。**自动更新（alpha5 起）**：设置页「检查更新」读取源码仓库 `yunyu697/renomio` 滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；以 minisign 签名校验为准，支持镜像回退、仅下载与安装后重启。源码仓库已公开，安装包与更新清单与源码同仓发布；旧发行仓库 `renomio-releases` 已归档，仅保留历史下载。
 
-## 产物（1.6.9，三平台由 CI 构建）
+## 产物（1.6.10，三平台由 CI 构建）
 
-| 安装包 | 文件 | 大小 | SHA-256（tag `v1.6.9` CI 产物） |
+| 安装包 | 文件 | 大小 | SHA-256（tag `v1.6.10` CI 产物） |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.6.9_x64-setup.exe` | 3,445,299 字节（3.29 MiB） | `f04741cfedfd3507e0c352398843a94377379219a50576f531e6bf476b7296a1` |
-| MSI | `Renomio_1.6.9_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `c54cba9b1b3e5d2beeb208613c24e0169ab61fdbd38aaf4b575ef508208da828` |
+| NSIS | `Renomio_1.6.10_x64-setup.exe` | 3,442,780 字节（3.28 MiB） | `b40f7725dae038a83edfb1661f49e4bd19206ff5e55a35b825b18c7c152dc632` |
+| MSI | `Renomio_1.6.10_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `4d1f17a9570615ac60e17d1374064fb11d28fa8256072135010b3c701d387356` |
 
-上表是 tag `v1.6.9` 的 CI 构建产物（run 51292356009），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（重签后 macOS 归档改名为 `Renomio_1.6.9_aarch64.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+上表是 tag `v1.6.10` 的 CI 构建产物（run 51312838394），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（重签后 macOS 归档改名为 `Renomio_1.6.10_aarch64.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
-- **本版变更**：拖动过程看得见——拖列宽时指针离开分隔手柄不再变回箭头、拖动期不选中文本、被调列头整块换底；规则卡拖拽换序时源卡变淡、落点卡换底加边框，松开前就能看出会插到第几条。无新增功能；验收三皮肤 E2E 各 618/0、`test:css` 0 孤儿、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
+- **本版变更**：拖动反馈成对——拖列宽换序时被调那一列的列头整块压暗、落点列仍高亮；行拖到表格外（右栏规则区等）不再画假的插入线、拖影也不再跟着指针飘，松手等同取消；拖回自己原位松手不再被甩到末尾。无新增功能；验收三皮肤 E2E 各 621/0、`test:css` 0 孤儿、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
 
 逐版的完整产物表（含 dmg / AppImage / deb 与历史版本）、签名口径与真机升级实测，见 [`docs/releases`](../docs/releases/README.md)；本文件不再逐版累积。
 

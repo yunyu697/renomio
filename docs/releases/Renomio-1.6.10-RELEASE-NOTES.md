@@ -15,13 +15,14 @@
 
 ## 产物
 
-| 平台 | 文件 | 大小 | SHA-256 |
+| 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.6.10_x64-setup.exe` | 待 CI | 待 CI |
-| Windows | `Renomio_1.6.10_x64_en-US.msi` | 待 CI | 待 CI |
-| macOS | `Renomio_1.6.10_aarch64.dmg` | 待 CI | 待 CI |
-| macOS | `Renomio_1.6.10_aarch64.app.tar.gz` | 待 CI | 待 CI |
-| Linux | `renomio_1.6.10_amd64.AppImage` | 待 CI | 待 CI |
-| Linux | `renomio_1.6.10_amd64.deb` | 待 CI | 待 CI |
+| Windows | `Renomio_1.6.10_x64-setup.exe` | 3,442,780 | `b40f7725dae038a8…b18c7c152dc632` |
+| Windows | `Renomio_1.6.10_x64_en-US.msi` | 4,333,568 | `4d1f17a9570615ac…0b3c701d387356` |
+| macOS (arm64) | `Renomio_1.6.10_aarch64.dmg` | 4,624,385 | `e4a0e0dadb879d3b…33070caf129b81` |
+| macOS (arm64) | `Renomio_1.6.10_aarch64.app.tar.gz` | 4,176,867 | `01acd69a8696f0f6…8a12379c5e2448` |
+| macOS (arm64) | `Renomio_1.6.10_arm64.app.zip` | 4,049,184 | `6321eb0204ed816a…670fc0b1ed318f` |
+| Linux | `Renomio_1.6.10_amd64.AppImage` | 82,803,192 | `8639ad517990da32…62a2f9418cb052` |
+| Linux | `Renomio_1.6.10_amd64.deb` | 4,435,252 | `b4dd17e19c76e70a…289fb9615a3993` |
 
 两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
