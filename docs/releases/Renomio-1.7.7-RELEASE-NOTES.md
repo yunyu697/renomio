@@ -21,12 +21,14 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.7.7_x64-setup.exe` | 待 CI | 待 CI |
-| Windows | `Renomio_1.7.7_x64_en-US.msi` | 待 CI | 待 CI |
-| macOS (arm64) | `Renomio_1.7.7_aarch64.dmg` | 待 CI | 待 CI |
-| macOS (arm64) | `Renomio_1.7.7_aarch64.app.tar.gz` | 待 CI | 待 CI |
-| macOS (arm64) | `Renomio_1.7.7_arm64.app.zip` | 待 CI | 待 CI |
-| Linux | `Renomio_1.7.7_amd64.AppImage` | 待 CI | 待 CI |
-| Linux | `Renomio_1.7.7_amd64.deb` | 待 CI | 待 CI |
+| Windows | `Renomio_1.7.7_x64-setup.exe` | 3443244 | `b3210b35f36de5fc560cd0026ef26f6c3ed813974c043dec379a151d9431bdab` |
+| Windows | `Renomio_1.7.7_x64_en-US.msi` | 4333568 | `8f2bde5880247bf09dedc8fbda3add89436e772b2aca64fa61985c286a6c29ab` |
+| macOS (arm64) | `Renomio_1.7.7_aarch64.dmg` | 4626988 | `302ad5204118e9fcbcba632a47c111c4a20da6c603a8c5f6d2a965b98a53aa33` |
+| macOS (arm64) | `Renomio_1.7.7_aarch64.app.tar.gz` | 4179821 | `2e149f1e359f3a4ef11e34ba6ae9e43c7ec89a115f409df4e4fe70564d50e9e8` |
+| macOS (arm64) | `Renomio_1.7.7_arm64.app.zip` | 4051769 | `f0e14db2a3f0c1f1e4e1ab2ca9c009c4d1670febfef93ed9e50006cfdcc88cd4` |
+| Linux | `Renomio_1.7.7_amd64.AppImage` | 82807288 | `5271b63669fecb66d1f1f0a5bc8df4ef7d76212fad0e96c59de5095c64f1322f` |
+| Linux | `Renomio_1.7.7_amd64.deb` | 4437654 | `0ca34d622417092c05acc0efb911e33ca83113f65ca0abe84806718f35bf8c98` |
+
+产物取自 tag CI run `51472986733`（tag run `51470368195` 的 `bundle-macos` 空转到 15 分钟窗口被平台取消，改 `gh workflow run ci.yml --ref v1.7.7` 换 run 后 `bundle-macos` 17 步正常）；`SHA256SUMS` 14 行 1,324 B，六个 `.sig` 离线验签 6/6（keyid `a1d8edb60bbc50fd`）。
 
 两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
