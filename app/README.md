@@ -401,16 +401,16 @@ app/
 
 数据目录：默认每用户的 `%APPDATA%\app.renomio.desktop`（Tauri `app_data_dir`，随 identifier 变化），不随安装目录走；**切换安装范围不会迁移配置、日志与撤销历史**（同一用户的同一数据目录，两者共享）。**便携模式（alpha13 起）**：程序旁边放 `renomio.portable` 标记文件即改用 `<程序目录>\data`；另有 `--data-dir <路径>` 与 `RENOMIO_DATA_DIR` 环境变量的更高优先级覆盖，四级优先级与回落原因由 `renomio-core::datadir` 唯一解析并在「设置 › 运行环境」显示；覆盖生效时跳过跨目录自动迁移。**自动更新（alpha5 起）**：设置页「检查更新」读取源码仓库 `yunyu697/renomio` 滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；以 minisign 签名校验为准，支持镜像回退、仅下载与安装后重启。源码仓库已公开，安装包与更新清单与源码同仓发布；旧发行仓库 `renomio-releases` 已归档，仅保留历史下载。
 
-## 产物（1.7.9，三平台由 CI 构建）
+## 产物（1.8.0，三平台由 CI 构建）
 
-| 安装包 | 文件 | 大小 | SHA-256（tag `v1.7.9` CI 产物） |
+| 安装包 | 文件 | 大小 | SHA-256（tag `v1.8.0` CI 产物） |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.7.9_x64-setup.exe` | 3,446,516 字节（3.29 MiB） | `e64a846c7d59054a4deca39b867e80c8e0ab3e6bf7e5a0049a4785a9653990e5` |
-| MSI | `Renomio_1.7.9_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `f0bbd5e44b41856437a8c84429c34c7f3160a2801250acf01648c408a6209dd9` |
+| NSIS | `Renomio_1.8.0_x64-setup.exe` | 3,443,945 字节（3.28 MiB） | `23f315cbc0dae159aeb2aff9b3444fe4925f8f766913a65d567e514f09713405` |
+| MSI | `Renomio_1.8.0_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `07a5e83fe29f6b0995388c274781b5fd3502e0fca914a583bc0590815ac41edf` |
 
-上表是 tag `v1.7.9` 的 CI 构建产物（tag push 的 run 51493020197 一次跑通、11 个 job 全 success，`bundle-macos` 正常分到机器），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（macOS 归档仍名为 `Renomio.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+上表是 tag `v1.8.0` 的 CI 构建产物（tag push run 51505259409 的 `bundle-macos` 空转 15 分钟被取消，`gh workflow run ci.yml --ref v1.8.0` 换 run 51507780166 后 10 个 job 全 success），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（macOS 归档仍名为 `Renomio.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
-- **本版变更**：加入结果的播报不再被后写的信息顶掉——`addPaths` 把新增 / 已存在 / 扫描截断 / 读取告警按「；」合成一句、严重级取最高，`scanDuplicates` 这类后台顺带结论改走新增的 `appendToast` 接在现有提示条后面，`role="status"` 容器补 `aria-atomic="true"` 整句朗读。测试侧给 mock 加了两个默认不启用的开关（`dirPicks` / `dirMap`），「一次选多个目录」的路径首次被验证。无视觉变化；验收三皮肤 E2E 各 657/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
+- **本版变更**：换一把尺子量无障碍——判据从「读 HTML 属性」改为「读 Windows 无障碍接口（UIA）」。真机读数显示设置页六页签 11 个开关全部有名（1.7.8 的修复在真机层生效），但主界面 11 个开关里有 5 个 `name='`（PathBar 的遍历 / 目录 / 隐藏、规则编辑器的两个开关），规则卡启用开关念的是动作词而不是规则摘要。改：三处补 `aria-label`（与可见文字同词条）、规则卡改念规则摘要，读数变成 22 个开关 / 无名 0。同时把这次取证固化成 `app/scripts/uia-readout.ps1` + `npm run test:uia`（无名非 0 退出码 2），E2E 补 A-80。边界：WebView2 不支持 `LiveSetting`，播报类仍只能真读屏。无视觉变化；验收三皮肤 E2E 各 658/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
 
 逐版的完整产物表（含 dmg / AppImage / deb 与历史版本）、签名口径与真机升级实测，见 [`docs/releases`](../docs/releases/README.md)；本文件不再逐版累积。
 

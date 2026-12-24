@@ -27,12 +27,20 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.8.0_x64-setup.exe` | 待填 | 待填 |
-| Windows | `Renomio_1.8.0_x64_en-US.msi` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.8.0_aarch64.dmg` | 待填 | 待填 |
-| macOS (arm64) | `Renomio.app.tar.gz`（1.8.0） | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.8.0_arm64.app.zip` | 待填 | 待填 |
-| Linux | `Renomio_1.8.0_amd64.AppImage` | 待填 | 待填 |
-| Linux | `Renomio_1.8.0_amd64.deb` | 待填 | 待填 |
+| Windows | `Renomio_1.8.0_x64-setup.exe` | 3443945 | `23f315cbc0dae159aeb2aff9b3444fe4925f8f766913a65d567e514f09713405` |
+| Windows | `Renomio_1.8.0_x64_en-US.msi` | 4333568 | `07a5e83fe29f6b0995388c274781b5fd3502e0fca914a583bc0590815ac41edf` |
+| macOS (arm64) | `Renomio_1.8.0_aarch64.dmg` | 4627745 | `3bec25734567919da5b59111d5aa013f173da4699a0fa0274d28f0a65447df3f` |
+| macOS (arm64) | `Renomio.app.tar.gz`（1.8.0） | 4180838 | `637bab5897af77190252e2f6ff4a4ef8b6083249a923963f179f0537fc902cb4` |
+| macOS (arm64) | `Renomio_1.8.0_arm64.app.zip` | 4052801 | `c5c105d32d1614a1891d854bacede05c91e3ac42caf9bfc09ffd523eba052fc6` |
+| Linux | `Renomio_1.8.0_amd64.AppImage` | 82807288 | `365f62d31e02aa56414141dbe1645b56f14b49325086a1c983a85faab9a49c26` |
+| Linux | `Renomio_1.8.0_amd64.deb` | 4436444 | `7104391920de09b07711a06857310d0c638ca85897c1a9d23032244c4e2ffe33` |
+
+产物取自 tag `v1.8.0` 的 push run `51505259409` + `workflow_dispatch` run `51507780166`（见下方 CI 事实）；`SHA256SUMS` 14 行 1,296 B，六个 `.sig` 离线验签 6/6（keyid `a1d8edb60bbc50fd`，macOS 归档仍名 `Renomio.app.tar.gz`、天然绑定无需改名重签），`latest.json` 2,240 B 已指向本版三个平台。
+
+## CI
+
+- tag push run `51505259409`：九个 job 全 success，只有 `bundle-macos` 排队满 15 分钟仍 `steps=0` 被平台取消（老问题 DP-33），整轮判 failure。
+- 未在旧 run 上 rerun，直接 `gh workflow run ci.yml --ref v1.8.0` 换 run **`51507780166`**：十个 job 全 success（`bundle-macos` 17 步、`cross-os(macos)` 23 步都跑完），产物统一取自这一轮。
+- main push run `51505248897` 已 `gh run cancel`。
 
 两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。

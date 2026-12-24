@@ -360,6 +360,8 @@ A-41～A-43 量过子菜单的几何，语义层一直空着。三处都在 `Con
 
 仍未覆盖：真机 NVDA / 讲述人实听（`LiveSetting` 读不到，只能人工）；规则卡内非开关控件（下拉、文本输入）的真机名字未逐条读；UIA 读数只在 MS-7B18 单机做过，未在 Windows 10 上复验；主界面读数是在「有 2 条规则」的现场取的，空态与多规则长列表未分别取样。
 
+**发布（1.8.0）**：功能 `ff0521c`、文档 `7ddddf4`、升版 `315ad14`、说明 `e65abd2`，tag `v1.8.0` → `e65abd2`。**DP-33 照旧**：tag push run `51505259409` 九 job 全绿，`bundle-macos` 排队 15 分钟 `steps=0` 被取消（同 run 的 `cross-os(macos)` 反而 success），未 rerun，`gh workflow run ci.yml --ref v1.8.0` 换 run `51507780166` 后十 job 全 success。产物取自 `51507780166`（`release\1.8.0\raw` 16 文件；下载前必须清空 raw——首个 run 留下的 linux smoke 同名文件会让 `gh run download` 报 `file exists`）。Release **15 资产**、非预发布、已 latest；`SHA256SUMS` **14 行 1,296 B**，六 `.sig` 验签 6/6（keyid `a1d8edb60bbc50fd`），macOS 归档仍为 `Renomio.app.tar.gz`；`latest.json` **2,240 B** 已 `--clobber`，回读与本地逐字节一致、`version=1.8.0`、三档 size 与包一致（windows 3,443,945 / darwin 4,627,745 / linux 82,807,288）。产物：NSIS 3,443,945、MSI 4,333,568、dmg 4,627,745、app.tar.gz 4,180,838、app.zip 4,052,801、AppImage 82,807,288、deb 4,436,444。**NSIS 构建非确定性**：首个 run 出 3,446,637、全绿 run 出 3,443,945，文档只能用最终取用那一轮的数字。抽样下载 NSIS 3,443,945 B、SHA-256 `23f315cb…13405` 与 `SHA256SUMS` 一致。三皮肤 E2E 各 **658/0**。台账 **DT-1782**。
+
 **1.7.9 加入结果播报的完整性（A-78～A-79）**
 
 §23 末尾自己记过「E2E 只有一个目录（mock 选择器每次返回同一路径并去重），多目录播报累积性没有样本」；本节先补这条基础设施，再问「一次加多个目录、其中一部分已存在时，最终留在屏上的那句说了几件事」。mock 的 `plugin:dialog|open` 目录分支过去固定返回同一个字符串、`scan_paths` 对解析不出的路径回落成全部文件，新增两个**默认不启用**的开关 `dirPicks`（目录选择一次返回哪些路径）/ `dirMap`（目录 → 子集），既有用例零改动。判据先行读数：hig 654 通过 / 3 失败，`{"text":"发现 1 组疑似重复（仅列出，未删除文件）","atomic":null,"live":"polite"}`。
