@@ -324,3 +324,20 @@ A-41～A-43 量过子菜单的几何，语义层一直空着。三处都在 `Con
 
 **复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过；三皮肤 E2E 各 **648 通过 / 0 失败**（1.7.5 基线 644，+4 条判据）；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。仍未覆盖：`PlanRunDialog` 的 `plan-run-progress` 未加 `aria-atomic`（E2E 只跑到预演，缺真跑多目录的进度样本）；执行期间主列表未标 `aria-busy`；真机 NVDA 实听未做。
 **发布（1.7.6）**：功能 `51ccf31`、文档 `025ea4d`、升版 `2088cf2`，tag `v1.7.6` → `2088cf2`。**一次落位**：tag push run `51461241690` 直接 success（`bundle-macos` 17 步、`cross-os(macos)` 23 步均正常），main push run `51461210096` 已取消。产物取自该 run（`release\1.7.6\raw` 16 文件 108,089,357 B）。Release **15 资产**（7 包 + 6 sig + `SHA256SUMS` + `latest.json`）、非预发布、已 latest；`SHA256SUMS` **14 行 1,324 B**，六 `.sig` 离线验签 6/6（keyid `a1d8edb60bbc50fd`），macOS 归档改名后按 `--app-version 1.7.6` 重签（444 B），`updates` 的 `latest.json` **2,172 B** 已 `--clobber`，脱缓存回读 `version=1.7.6` 且三档 size 与本地一致（windows 3,445,569 / darwin 4,629,704 / linux 82,807,288）。产物：NSIS 3,445,569、MSI **4,333,568**、dmg 4,629,704、app.tar.gz 4,181,300、app.zip 4,053,423、AppImage 82,807,288、deb 4,436,236——MSI 从 1.7.5 的 4,337,664 回到 4,333,568（本版同样改了 `PreviewDialog` 的属性，体积却回落到基线，说明 wix 体积不能反推是否改过代码）。抽样下载 NSIS 3,445,569 B、SHA-256 `3b2f0d37…db6f70e` 与 `SHA256SUMS` 一致。三皮肤 E2E 各 **648/0**。
+**1.7.7 批量执行的可播报性与结果表语义（A-72～A-74）**
+
+§22 只覆盖单目录预览的执行态；「用方案跑多个目录」在 E2E 里一直跑到预演就收工，执行态零样本。本节把这条链真正跑起来（选文件夹 → 预演 → 执行改名，mock 每个条目留 30ms），同样在点执行之前挂逐帧采样器（rAF，状态真变才落样本）。
+
+- **A-72（P1）进行中没有任何可播报区域**：`.plan-run-progress` 写了 `role="status"`，但它是条件渲染——跟着 `busy` 一起插入，插入那一帧不播报；也没有 `aria-atomic`，区内「计数 + 目录路径」两段各自变化会被拆成两次念。实测采样 3 帧、`live:null`。改为**常驻**视觉隐藏 live region（`role="status"` / `aria-live="polite"` / `aria-atomic="true"`），文本只放「阶段 · 第几 / 共几」，目录路径刻意不进（多目录逐条念路径会淹没计数）；视觉进度区不再兼任 live region，否则同一句被念两遍。
+- **A-73（P1）执行中弹窗不说自己忙**：`plan-run-dialog` 无 `aria-busy`（实测 `busySeen:false`），读屏无法判断结果表是「最终结果」还是「正在被逐目录重写」。改为执行中 `aria-busy="true"`、结束即撤（反证钉住不留 true）。
+- **A-74（P2）结果表没有表格语义**：5 列表格是纯 `div` 网格（实测 `tableRole:null` / `rowcount:null` / `headRoles:[null×5]`），读屏只得到一长串裸数字，分不清哪个数属于哪一列、一共几个目录。改为 `role="table"` + `aria-label` + `aria-rowcount`（含表头）/ `aria-colcount`，表头 5 个 `columnheader`、数据行 `row`、每格 `cell`；汇总条与阻塞提示留在卡片容器内、不参与表格结构。
+
+三处全在 `PlanRunDialog.tsx`，另把只看不排版的 `SR_ONLY` 提到 `lib/a11y.ts` 与预览弹窗共用（同一份语义，不再复制常量），视觉零变化。新增文案键 `planRun.resultsAria` 已落五语种。
+
+**判据（+3）**：① 常驻 live region 三属性齐全且进行中文本带「第几 / 共几」（A-72）；② 执行中 `aria-busy=true`、跑完复位（A-73）；③ 表格 `role=table` / `aria-rowcount` 等于行数加表头 / 5 个 `columnheader` / 每行 `row` 且 5 个 `cell`（A-74）。判据先行读数 `live:null` / `busySeen:false` / `tableRole:null,rowcount:null,headRoles:[null×5],cells:[0]`，hig 648 通过 / 3 失败。
+
+**一处判据自身的缺陷（已修）**：第一版从采样里 `find` 第一个带 live 角色的样本，取到的是「还没开始执行、文本为空」的首帧——属性齐了却判红。改为播报区属性直接读结束时的 DOM（常驻节点跑完仍在，这本身就是常驻性的证据），文本取第一份非空样本。
+
+**复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过（vite 3.88s）；三皮肤 E2E 各 **651 通过 / 0 失败**（1.7.6 基线 648，+3 条判据）；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。material 首跑有一条既有用例「1100 面板按钮获焦后指针离开浮动层照旧收起」瞬时失败（`active:"replace-find"`），单跑复现为 651/0，判为悬停/焦点时序 flaky，未改判据。
+
+仍未覆盖：批量执行期间主列表未标 `aria-busy`；真机 NVDA / 讲述人实听整段批量流程未做；E2E 只有一个目录（mock 选择器每次返回同一路径并去重），多目录播报累积性没有样本。
