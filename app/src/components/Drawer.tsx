@@ -1,4 +1,7 @@
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import {
+  Children, cloneElement, createContext, isValidElement, useContext, useEffect, useId, useState,
+  type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode,
+} from 'react';
 import { formatSize, formatTime } from '../lib/format';
 import { useTranslation } from '../i18n';
 import { PRODUCT_NAME } from '../lib/branding';
@@ -1533,24 +1536,63 @@ function AboutPane() {
   );
 }
 
+/** 1.7.8：设置行的标题与说明过去是纯 div，控件与它们没有任何关联——读屏到开关只念「开关，关」，
+ *  到下拉只念选项。这里把 id 交给控件，改名（标题）与解释（说明）都跟着控件一起被念出来。
+ *  只注入「自己说不出名字」的控件：switch 是空 span、select/input 只有值；带可见文本的 radio/checkbox
+ *  与自带 aria-label 的（盘面卡片）一律不动，否则三个选项会一起念成同一个标题。 */
+const NAMELESS_ROLES = ['switch', 'slider', 'spinbutton', 'combobox'];
+
+/** 自绘组件（Switch）不是原生元素，拿不到 Row 注入的属性，所以走 context 认领自己行的标题与说明。 */
+const RowA11yContext = createContext<{ labelId: string; hintId?: string } | null>(null);
+
+function injectRowIds(node: ReactNode, ids: { labelId: string; hintId?: string }): ReactNode {
+  return Children.map(node, (child) => {
+    if (!isValidElement(child)) return child;
+    const type = typeof child.type === 'string' ? child.type : '';
+    const props = child.props as Record<string, unknown>;
+    const role = typeof props.role === 'string' ? props.role : '';
+    const isControl = type === 'select' || type === 'input' || type === 'textarea'
+      || NAMELESS_ROLES.includes(role);
+    let next: ReactElement = child;
+    if (isControl && !props['aria-labelledby'] && !props['aria-label']) {
+      const aria: Record<string, string> = { 'aria-labelledby': ids.labelId };
+      if (ids.hintId && !props['aria-describedby']) aria['aria-describedby'] = ids.hintId;
+      next = cloneElement(child, aria);
+    }
+    const kids = (next.props as { children?: ReactNode }).children;
+    if (kids !== undefined && kids !== null && kids !== false) {
+      next = cloneElement(next, {}, injectRowIds(kids, ids));
+    }
+    return next;
+  });
+}
+
 function Row({ label, hint, children, stacked }: { label: string; hint?: string; children: ReactNode; stacked?: boolean }) {
+  const uid = useId();
+  const labelId = `${uid}-label`;
+  const hintId = hint ? `${uid}-hint` : undefined;
   return (
-    <div className={`settings-row${stacked ? ' stacked' : ''}`}>
-      <div>
-        <div className="settings-label">{label}</div>
-        {hint && <div className="settings-hint">{hint}</div>}
+    <RowA11yContext.Provider value={{ labelId, hintId }}>
+      <div className={`settings-row${stacked ? ' stacked' : ''}`}>
+        <div>
+          <div className="settings-label" id={labelId}>{label}</div>
+          {hint && <div className="settings-hint" id={hintId}>{hint}</div>}
+        </div>
+        {injectRowIds(children, { labelId, hintId })}
       </div>
-      {children}
-    </div>
+    </RowA11yContext.Provider>
   );
 }
 
 function Switch({ on, onChange, testId }: { on: boolean; onChange: (v: boolean) => void; testId?: string }) {
+  const a11y = useContext(RowA11yContext);
   return (
     <span
       className={`switch ${on ? 'on' : ''}`}
       role="switch"
       aria-checked={on}
+      aria-labelledby={a11y?.labelId}
+      aria-describedby={a11y?.hintId}
       data-testid={testId}
       onClick={() => onChange(!on)}
       style={{ flex: '0 0 auto' }}

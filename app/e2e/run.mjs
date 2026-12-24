@@ -2262,6 +2262,70 @@ async function main() {
       visible: !document.querySelector('#settings-pane-vars')?.hasAttribute('hidden'),
     })`);
     check('UI', '设置分类支持键盘：↓ 从命名安全移到用户变量并同步焦点', keyboardNav.active === 'vars' && keyboardNav.focused === 'vars' && keyboardNav.visible, JSON.stringify(keyboardNav));
+    /* 1.7.8 A-75～A-77：设置页六类面板里的开关与下拉是否「有名字、有说明」。
+       Row 的标题与说明过去是纯 div，控件与它们没有任何关联——读屏到开关只念「开关，关」，
+       到下拉只念选项，标题与说明全丢。逐页收样本，不用单页代表六页。 */
+    const settingsA11yPages = [];
+    for (const tab of ['appearance', 'names', 'vars', 'data', 'updates', 'system']) {
+      await openSettingsTab(tab);
+      settingsA11yPages.push(await evaluate(`(() => {
+        const pane = document.querySelector('#settings-pane-${tab}');
+        if (!pane) return { tab: '${tab}', missing: true, rows: [], polluted: 0 };
+        const textOfId = (el, attr) => {
+          const id = el.getAttribute(attr);
+          if (!id) return null;
+          const node = document.getElementById(id);
+          return node ? (node.textContent || '').trim() : '';
+        };
+        const rows = [...pane.querySelectorAll('[role="switch"], select')].map((el) => ({
+          kind: el.matches('select') ? 'select' : 'switch',
+          testid: el.getAttribute('data-testid') || '',
+          labelled: textOfId(el, 'aria-labelledby'),
+          described: textOfId(el, 'aria-describedby'),
+          hasHint: (() => {
+            const row = el.closest('.settings-row');
+            return !!(row && row.querySelector('.settings-hint'));
+          })(),
+        }));
+        return {
+          tab: '${tab}',
+          missing: false,
+          rows,
+          polluted: [...pane.querySelectorAll('option[aria-labelledby], .settings-hint[aria-labelledby], .settings-label[aria-labelledby]')].length,
+        };
+      })()`));
+    }
+    const allA11y = settingsA11yPages.flatMap((p) => p.rows || []);
+    const unnamedSwitch = allA11y.filter((r) => r.kind === 'switch' && !(r.labelled && r.labelled.length > 0));
+    const unnamedSelect = allA11y.filter((r) => r.kind === 'select' && !(r.labelled && r.labelled.length > 0));
+    const noHintWired = allA11y.filter((r) => r.hasHint && !(r.described && r.described.length > 0));
+    const a11yRead = {
+      pages: settingsA11yPages.map((p) => `${p.tab}:${(p.rows || []).length}`).join(' '),
+      switches: allA11y.filter((r) => r.kind === 'switch').length,
+      selects: allA11y.filter((r) => r.kind === 'select').length,
+      unnamedSwitch: unnamedSwitch.map((r) => `${r.testid || '?'}`).slice(0, 8),
+      unnamedSelect: unnamedSelect.map((r) => `${r.testid || '?'}`).slice(0, 8),
+      noHintWired: noHintWired.map((r) => `${r.testid || '?'}`).slice(0, 8),
+      polluted: settingsA11yPages.reduce((n, p) => n + (p.polluted || 0), 0),
+    };
+    check(
+      'UI',
+      '设置页每个开关都念得出名字：role=switch 的 aria-labelledby 都指向非空标题（A-75）',
+      a11yRead.switches > 0 && unnamedSwitch.length === 0,
+      JSON.stringify(a11yRead),
+    );
+    check(
+      'UI',
+      '设置页每个下拉都念得出名字与说明：select 的 aria-labelledby 非空、有说明行时 aria-describedby 也非空（A-76）',
+      a11yRead.selects > 0 && unnamedSelect.length === 0 && noHintWired.length === 0,
+      JSON.stringify(a11yRead),
+    );
+    check(
+      'UI',
+      '命名只落在控件上：option / 标题 / 说明节点自身不带 aria-labelledby，且六页都有样本（A-77）',
+      a11yRead.polluted === 0 && settingsA11yPages.every((p) => !p.missing) && a11yRead.switches + a11yRead.selects >= 8,
+      JSON.stringify(a11yRead),
+    );
     await click('[data-testid="settings-nav-appearance"]');
     await sleep(160);
     await clickText('.drawer .seg-ctrl span', '深色');
@@ -3769,7 +3833,19 @@ async function main() {
     const focusedOnButton = await evaluate(`document.activeElement?.getAttribute('data-testid') ?? 'none'`);
     check('UI', '1100 面板按钮获焦用例：焦点确实落在「添加规则」按钮上', focusedOnButton === 'add-rule', focusedOnButton);
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 320, y: 430, button: 'none', buttons: 0 });
-    await sleep(750);
+    /* 收起是「指针离开后的延时 + 退场动画」两段串联，时长跟皮肤走（--peek-exit-*）。
+       固定 750ms 后采样会把「动画还没播完」误判成「没收起」——1.7.7 material、1.7.8 hig 各踩一次。
+       判据改成等：3s 内 data-open 变 false 即算收起，等不到才算没收起。 */
+    let peekCollapsed = true;
+    try {
+      await waitFor(
+        `document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'false'`,
+        '指针离开后浮层自动收起（按钮获焦场景）',
+        3000,
+      );
+    } catch {
+      peekCollapsed = false;
+    }
     const buttonFocusCollapse = await evaluate(`(() => ({
       open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',
       active: document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName ?? 'none',
@@ -3777,7 +3853,7 @@ async function main() {
     check(
       'UI',
       '1100 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起',
-      buttonFocusCollapse.open === 'false',
+      peekCollapsed,
       JSON.stringify(buttonFocusCollapse),
     );
     // 子浮层比母面板宽：点开「添加规则」菜单后，鼠标移到菜单里（面板矩形之外）不得收走母面板
