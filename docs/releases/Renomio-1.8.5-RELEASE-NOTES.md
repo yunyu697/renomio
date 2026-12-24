@@ -34,3 +34,21 @@
 - 设置页仍未接 `aria-errormessage`（错误文本随 `aria-describedby` 一并读出）。
 - 批量执行期间主列表未加 `aria-busy`。
 - 原生「选择目录」对话框在自动化会话里打不开，读数脚本改用启动参数造现场。
+
+## 产物（tag `v1.8.5`，CI run [51596083190](https://github.com/yunyu697/renomio/actions/runs/51596083190)）
+
+| 平台 | 文件 | 大小 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows NSIS | `Renomio_1.8.5_x64-setup.exe` | 3,448,959 字节（3.29 MiB） | `176a1b4d15c6a442b427992c07ffb3675c435b206f53479b6cb961d611a7784a` |
+| Windows MSI | `Renomio_1.8.5_x64_en-US.msi` | 4,341,760 字节（4.14 MiB） | `076a3f08197a8ac053b8a451194c5e111396383ae5553a7a456c4155fae14173` |
+| macOS dmg | `Renomio_1.8.5_aarch64.dmg` | 4,633,009 字节（4.42 MiB） | `6e73ad453db335ea82274b94bf11a7a084530460175b99392228ad05cd1ce9c4` |
+| macOS app.zip | `Renomio_1.8.5_arm64.app.zip` | 4,056,341 字节（3.87 MiB） | `f96bf9f2436b5aca0b478c63486995eacb695a6809ec813435af3a41a4934d41` |
+| macOS 更新归档 | `Renomio.app.tar.gz` | 4,185,702 字节（3.99 MiB） | `45c0a1c976593071455fa2734fb4fd2a95d4fd7516a0de4e1e42431860787a7c` |
+| Linux AppImage | `Renomio_1.8.5_amd64.AppImage` | 82,807,288 字节（78.97 MiB） | `0dc0a0962de78da39746180139f67eab1f2232bf557ab24d52e4629a0a31c414` |
+| Linux deb | `Renomio_1.8.5_amd64.deb` | 4,440,632 字节（4.23 MiB） | `d16741dfbdfbb2ce0f6fa3245ef6f140785fc21cb0ae25708c758fcb00749284` |
+
+Release 共 15 个资产、合计 107,919,765 字节（102.9 MiB），另含六个 `.sig`、`SHA256SUMS`（1,218 字节）与滚动 `latest.json`（2,260 字节）。六个签名已用 `release/1.8.5/verify-sigs.mjs` 离线验签全部 PASS（keyid `a1d8edb60bbc50fd`，trusted comment 绑定 `file:` 与 `version:1.8.5` 逐字相符）。`latest.json` 同时传 Release 与 `updates`（`--clobber`），回读 HTTP 200 / 2,260 字节 / SHA-256 与本地一致，`gh api .../releases/latest` 已指 `v1.8.5`，九个下载地址（七包 + `SHA256SUMS` + `latest.json`）HEAD 全 200 且字节数与本地逐个相符。macOS 归档名仍是 `Renomio.app.tar.gz`。两个 Windows 包未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+
+## CI
+
+tag `v1.8.5` 指向 `6762836`，push 自动触发 run [51596083190](https://github.com/yunyu697/renomio/actions/runs/51596083190)。`version` / `frontend` / `backend` / `bundle-checks` / `bundle-windows` / `bundle-linux` / `bundle-macos` / `cross-os` ubuntu + windows **八个 job 全 success 一次过**（这一版 macOS 构建首轮就拿到机器，没有再出现 `steps=0` 被取消的情况）；`cross-os (macos-latest)` 只是契约用例、不产生产物，仍在排队。**取产物以各 bundle job 的 success 为准，不必等整个 run 变绿**——七个包在 `bundle-*` 三 job 全部 success 后即下载（`release\1.8.5\raw`，`gh run download` 会按 artifact 名分子目录，取件要按文件名递归找）。同一 push 顺带触发的 main 分支 run 51596055899 已 `gh run cancel`。
