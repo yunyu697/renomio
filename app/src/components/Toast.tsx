@@ -95,6 +95,7 @@ export function Toast() {
       className="toast-host"
       role="status"
       aria-live="polite"
+      aria-atomic="true"
       data-drawer={drawer === 'info' ? '1' : '0'}
       data-over-modal={overModal ? '1' : '0'}
       data-over-settings={overSettings ? '1' : '0'}

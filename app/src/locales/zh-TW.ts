@@ -1330,6 +1330,7 @@ export const zhTW: Dict = {
   'toast.scanTruncated': '已達到掃描上限，僅載入 {count} 個物件',
   'toast.scanFailed': '掃描失敗：{message}',
   'toast.added': '已加入 {count} 個物件',
+  'toast.addedWithExisting': '已加入 {count} 個物件，另有 {existed} 項已在清單中',
   'toast.noSelection': '沒有勾選的物件',
   'toast.removed': '已從清單移除 {count} 個物件（未修改磁碟）',
   'toast.needPattern': '請先填寫保留或排除的萬用字元',

@@ -1330,6 +1330,7 @@ export const esES: Dict = {
   'toast.scanTruncated': 'Límite de escaneo alcanzado; solo {count} elementos cargados',
   'toast.scanFailed': 'Error de escaneo: {message}',
   'toast.added': 'Añadidos {count} elementos',
+  'toast.addedWithExisting': 'Añadidos {count} elementos; {existed} ya estaban en la lista',
   'toast.noSelection': 'No hay nada seleccionado',
   'toast.removed': 'Quitados {count} elementos de la lista (disco intacto)',
   'toast.needPattern': 'Introduzca primero un comodín de inclusión o exclusión',

@@ -10558,6 +10558,71 @@ async function main() {
     await closeSettings();
     await sleep(220);
 
+    /* 1.7.9 A-78～A-79：一次「加目录」选中多个目录时的结果播报。
+       mock 过去在目录分支固定返回同一个字符串，这条路径从未被真正验证：两个目录各有文件时
+       计数是否按两目录之和累加、以及「新增 + 已存在」同时出现时提示条会不会只播最后一句。
+       放在全流程末尾：这里附加新目录不会再影响任何既有断言对行数的假设。 */
+    const setupDirs = (spec, picks) => evaluate(`(() => {
+      const s = window.__E2E__;
+      const spec = ${JSON.stringify(spec)};
+      s.dirMap = {};
+      Object.keys(spec).forEach((dir) => {
+        s.dirMap[dir.toLowerCase()] = spec[dir].map((n) => dir + '/' + n);
+        spec[dir].forEach((n) => {
+          const p = dir + '/' + n;
+          if (!s.files.some((f) => f.path.toLowerCase() === p.toLowerCase())) {
+            s.files.push({ path: p, size: 1200, modified: 1766000000000, readonly: false, hidden: false, creation: 1766000000000 });
+          }
+        });
+      });
+      s.dirPicks = ${JSON.stringify(picks)};
+      return { dirs: Object.keys(s.dirMap) };
+    })()`);
+    const toastState = () => evaluate(`(() => {
+      const host = document.querySelector('.toast-host');
+      return {
+        text: (document.querySelector('[data-testid=toast-text]')?.textContent || '').trim(),
+        atomic: host ? host.getAttribute('aria-atomic') : null,
+        live: host ? host.getAttribute('aria-live') : null,
+      };
+    })()`);
+    const dismissAnyToast = async () => {
+      await evaluate(`document.querySelector('[data-testid=toast]')?.click()`);
+      await waitFor(`!document.querySelector('.toast-host')`, '提示条已关掉', 5000);
+    };
+    await dismissAnyToast();
+    // 第一次：两个目录各有文件 → 计数必须是 3（2+1），而不是某个目录的数
+    await setupDirs({ 'D:/e2e/甲目录': ['甲一.txt', '甲二.txt'], 'D:/e2e/乙目录': ['乙一.txt'] }, ['D:/e2e/甲目录', 'D:/e2e/乙目录']);
+    await click('[data-testid="add-folder"]');
+    await waitFor(`Boolean(document.querySelector('[data-testid=toast-text]'))`, '两目录加入播报', 15000);
+    await sleep(300);
+    const multiFirst = await toastState();
+    check(
+      'UI',
+      '一次选两个目录：加入计数按两目录之和累加（2+1=3，A-78）',
+      /已添加\s*3/.test(multiFirst.text),
+      JSON.stringify(multiFirst),
+    );
+    check(
+      'UI',
+      '结果播报的 role=status 区域整句朗读：aria-atomic=true（A-79）',
+      multiFirst.atomic === 'true' && multiFirst.live === 'polite',
+      JSON.stringify(multiFirst),
+    );
+    // 第二次：一个目录整批已存在 + 一个新目录 → 「已添加 1」与「已存在 1」必须同时在一句里
+    await dismissAnyToast();
+    await setupDirs({ 'D:/e2e/乙目录': ['乙一.txt'], 'D:/e2e/丙目录': ['丙一.txt'] }, ['D:/e2e/乙目录', 'D:/e2e/丙目录']);
+    await click('[data-testid="add-folder"]');
+    await waitFor(`Boolean(document.querySelector('[data-testid=toast-text]'))`, '部分重复的加入播报', 15000);
+    await sleep(300);
+    const multiSecond = await toastState();
+    check(
+      'UI',
+      '一次加入同时有「新增」与「已存在」：一句里两个数都在，不被后写的覆盖（A-78）',
+      /已添加\s*1/.test(multiSecond.text) && /(已在列表|已存在)/.test(multiSecond.text),
+      JSON.stringify(multiSecond),
+    );
+
     cdp.close();
   } finally {
     killTree(child.pid);

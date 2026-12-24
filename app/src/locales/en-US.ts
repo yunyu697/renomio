@@ -1330,6 +1330,7 @@ export const enUS: Dict = {
   'toast.scanTruncated': 'Scan limit reached; only {count} items loaded',
   'toast.scanFailed': 'Scan failed: {message}',
   'toast.added': 'Added {count} items',
+  'toast.addedWithExisting': 'Added {count} items; {existed} were already in the list',
   'toast.noSelection': 'Nothing is selected',
   'toast.removed': 'Removed {count} items from the list (disk untouched)',
   'toast.needPattern': 'Enter an include or exclude glob first',

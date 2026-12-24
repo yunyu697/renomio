@@ -1330,6 +1330,7 @@ export const jaJP: Dict = {
   'toast.scanTruncated': 'スキャン上限に達し、{count} 件のみ読み込みました',
   'toast.scanFailed': 'スキャンに失敗：{message}',
   'toast.added': '{count} 件を追加しました',
+  'toast.addedWithExisting': '{count} 件を追加しました（{existed} 件は既に一覧にあります）',
   'toast.noSelection': '選択された項目がありません',
   'toast.removed': '{count} 件を一覧から削除しました（ディスクは未変更）',
   'toast.needPattern': '包含または除外ワイルドカードを入力してください',

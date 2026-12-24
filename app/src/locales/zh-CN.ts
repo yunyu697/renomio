@@ -1332,6 +1332,7 @@ export const zhCN: Dict = {
   'toast.scanTruncated': '已达到扫描上限，仅载入 {count} 个对象',
   'toast.scanFailed': '扫描失败：{message}',
   'toast.added': '已添加 {count} 个对象',
+  'toast.addedWithExisting': '已添加 {count} 个对象，另有 {existed} 项已在列表中',
   'toast.noSelection': '没有勾选的对象',
   'toast.removed': '已从列表移除 {count} 个对象（未改动磁盘）',
   'toast.needPattern': '请先填写保留或排除的通配符',

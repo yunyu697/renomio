@@ -31,6 +31,19 @@
     dragEmits: [],
     progressEvents: [],
     snapshotProgressEvents: [],
+    /**
+     * 目录选择的可控返回值（判据基础设施）：
+     * - 默认空 → 与历史行为完全一致，回落到固定的 'D:\\e2e\\旅行'；
+     * - 设成非空数组 → 「加目录」对话框一次返回数组里的全部路径（模拟多选多个目录）。
+     * 之前在目录分支固定返回同一个字符串，导致「一次加多个目录」的计数累积无法验证。
+     */
+    dirPicks: [],
+    /**
+     * 目录 → 文件路径列表的映射（判据基础设施）：设了它，scan_paths 按目录返回各自子集，
+     * 从而能验证「两个目录各有 N 个文件」时的累加，而不是每次都回落成全部文件。
+     * 默认 null，此时走历史逻辑。
+     */
+    dirMap: null,
   };
   // 通过 URL 参数模拟「首次启动已从 Renomio 之前的版本迁移数据」：?migration=migrated
   const query = new URLSearchParams(location.search);
@@ -335,11 +348,34 @@
       const includeHidden = (args.options || {}).includeHidden !== false;
       const byKey = indexByPath();
       const picked = [];
-      for (const p of requested) {
-        const index = byKey.get(key(p));
-        if (index !== undefined) picked.push(state.files[index]);
+      // dirMap 存在时按「目录 → 子集」解析：只有路径解析不出来时才退回历史行为（全部文件），
+      // 这样既能让多目录用例看到各自的子集，也不改变任何没设 dirMap 的既有用例。
+      const dirMap = state.dirMap;
+      let resolvedByDir = false;
+      if (dirMap) {
+        for (const p of requested) {
+          const index = byKey.get(key(p));
+          if (index !== undefined) {
+            picked.push(state.files[index]);
+            resolvedByDir = true;
+            continue;
+          }
+          const children = dirMap[key(p)] || dirMap[p];
+          if (children) {
+            resolvedByDir = true;
+            for (const child of children) {
+              const childIndex = byKey.get(key(child));
+              if (childIndex !== undefined) picked.push(state.files[childIndex]);
+            }
+          }
+        }
+      } else {
+        for (const p of requested) {
+          const index = byKey.get(key(p));
+          if (index !== undefined) picked.push(state.files[index]);
+        }
       }
-      const entries = (picked.length ? picked : state.files)
+      const entries = (picked.length || resolvedByDir ? picked : state.files)
         .filter((f) => includeHidden || !f.hidden)
         .map(entryOf);
       return { entries, warnings: [], truncated: false, visitedDirs: 2 };
@@ -1088,7 +1124,11 @@
 
     'plugin:dialog|open': (args) => {
       const opts = args.options || {};
-      if (opts.directory) return 'D:\\e2e\\旅行';
+      if (opts.directory) {
+        const picks = state.dirPicks;
+        if (Array.isArray(picks) && picks.length) return opts.multiple ? picks.slice() : picks[0];
+        return 'D:\\e2e\\旅行';
+      }
       const filters = (opts.filters || []).flatMap((f) => f.extensions || []);
       if (filters.includes('json')) return 'D:\\e2e\\plans\\plan.json';
       const paths = state.files.map((f) => f.path);

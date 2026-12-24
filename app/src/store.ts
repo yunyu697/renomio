@@ -362,6 +362,7 @@ interface AppState {
   resetShortcuts: () => void;
   finishOps: (outcome: OpsOutcome, mode: OpsMode) => Promise<void>;
   showToast: (kind: Toast['kind'], text: string) => void;
+  appendToast: (text: string) => void;
   dismissToast: () => void;
   setTheme: (theme: ThemeSetting) => void;
   setPalette: (palette: PaletteId) => void;
@@ -916,23 +917,29 @@ export const useApp = create<AppState>((set, get) => ({
           );
           if (isDir) void pushRecentDir(path);
         }
+        // 一次加入可能同时产生「新增 / 已存在 / 截断 / 告警」四种结果，而提示条只有一个槽位：
+        // 依次 showToast 会让后写的顶掉先写的（读屏最终只念到最后一句，新增数直接丢失），
+        // 所以这里合成一句，严重级取最高的那个（A-78）。
+        const parts: string[] = [];
+        if (added && existed) {
+          parts.push(translate('toast.addedWithExisting', { count: added, existed }));
+        } else if (added) {
+          parts.push(translate('toast.added', { count: added }));
+        } else if (existed) {
+          parts.push(translate('toast.duplicateIgnored', { count: existed, updated }));
+        }
+        let kind: 'success' | 'info' | 'warn' = added && !existed ? 'success' : 'info';
         if (res.truncated) {
-          get().showToast('warn', translate('toast.scanTruncated', { count: res.entries.length }));
-        }
-        if (existed) {
-          get().showToast(
-            'info',
-            translate('toast.duplicateIgnored', { count: existed, updated }),
-          );
-        }
-        if (added) {
-          if (!res.truncated && !res.warnings.length) {
-            get().showToast('success', translate('toast.added', { count: added }));
-          }
-          void get().scanDuplicates();
+          parts.push(translate('toast.scanTruncated', { count: res.entries.length }));
+          kind = 'warn';
         }
         if (res.warnings.length) {
-          get().showToast('warn', res.warnings[0]);
+          parts.push(res.warnings[0]);
+          kind = 'warn';
+        }
+        if (parts.length) get().showToast(kind, parts.join('；'));
+        if (added) {
+          void get().scanDuplicates();
         }
         logger.info('scan.done', `新增 ${added} 个对象，已存在 ${existed}（更新 ${updated}）`, {
           total: merged.length,
@@ -1198,10 +1205,8 @@ export const useApp = create<AppState>((set, get) => ({
       }
       set({ duplicates: report, dupBusy: false });
       if (report.groups.length) {
-        get().showToast(
-          'info',
-          translate('toast.duplicatesFound', { groups: report.groups.length }),
-        );
+        // 重复扫描是加入之后的附带结论：接在现有提示条后面，不顶掉「已添加 N 个」
+        get().appendToast(translate('toast.duplicatesFound', { groups: report.groups.length }));
       }
     } catch (err) {
       set({ dupBusy: false });
@@ -1894,6 +1899,20 @@ export const useApp = create<AppState>((set, get) => ({
     window.setTimeout(() => {
       if (get().toast?.id === id) set({ toast: null });
     }, 4500);
+  },
+  /**
+   * 把一条附带结论接到当前提示条后面：同一轮操作的主结果（例如「已添加 3 个对象」）
+   * 不能被后台顺带得出的结论（重复扫描、体积统计…）顶掉，否则读屏用户只听到最后一句。
+   * 没有在用提示条时退化成普通提示。
+   */
+  appendToast: (text) => {
+    const current = get().toast;
+    if (!current) {
+      get().showToast('info', text);
+      return;
+    }
+    if (current.text.includes(text)) return;
+    get().showToast(current.kind, `${current.text}；${text}`);
   },
   dismissToast: () => set({ toast: null }),
 
