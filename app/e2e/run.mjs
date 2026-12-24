@@ -10276,6 +10276,100 @@ async function main() {
     await shot('90b-plan-run-narrow.png');
     await viewport(1440, 900, 1);
     await sleep(240);
+
+    /* A-72～A-74：批量执行的可播报性。
+       mock 的 apply_plan 每个条目只留 30ms（三个文件 ≈ 100ms 进行态），
+       事后再 evaluate 一定读到「已经跑完」的空页面，所以必须点执行之前挂逐帧采样器。 */
+    await evaluate(`(() => {
+      const sig = () => {
+        const d = document.querySelector('[data-testid="plan-run-dialog"]');
+        const live = d ? d.querySelector('[data-testid="plan-run-live"]') : null;
+        const prog = d ? d.querySelector('[data-testid="plan-run-progress"]') : null;
+        return {
+          busy: d ? d.getAttribute('aria-busy') : null,
+          liveRole: live ? live.getAttribute('role') : null,
+          liveLive: live ? live.getAttribute('aria-live') : null,
+          liveAtomic: live ? live.getAttribute('aria-atomic') : null,
+          text: live ? (live.textContent || '').trim() : null,
+          prog: prog ? (prog.textContent || '').trim() : null,
+        };
+      };
+      const box = { samples: [], frames: 0, stop: false };
+      window.__E2E_PLAN__ = box;
+      let last = null;
+      const tick = () => {
+        const s = sig();
+        const key = JSON.stringify(s);
+        if (key !== last) {
+          last = key;
+          box.samples.push(s);
+        }
+        box.frames += 1;
+        if (box.frames < 900 && !box.stop) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      return true;
+    })()`);
+    await shot('90c-plan-run-before-apply.png');
+    await click('[data-testid="plan-run-apply"]');
+    await waitFor(
+      `(() => { const rows = [...document.querySelectorAll('[data-testid="plan-run-row"]')]; return rows.length > 0 && rows.every((r) => r.dataset.error !== '1') && rows.some((r) => (r.children[4]?.textContent || '').trim() !== '—'); })()`,
+      '批量执行写完盘（批次列出现）',
+      20000,
+    );
+    await sleep(260);
+    const runApply = await evaluate(`(() => {
+      const box = window.__E2E_PLAN__ || { samples: [], frames: 0, stop: false };
+      box.stop = true;
+      const samples = box.samples || [];
+      const busy = samples.map((s) => s.busy);
+      /* 播报区是常驻节点：属性在跑完之后仍应读得到（这本身也是「常驻」的证据）；
+         文本只在进行中才有值，所以取样本里第一份非空文本 */
+      const liveEl = document.querySelector('[data-testid="plan-run-live"]');
+      const textSample = samples.find((s) => (s.text || '').length > 0) || null;
+      const progSample = samples.find((s) => s.prog);
+      const t = document.querySelector('[data-testid="plan-run-results"]');
+      const rows = [...document.querySelectorAll('[data-testid="plan-run-row"]')];
+      return {
+        frames: box.frames,
+        samples: samples.length,
+        busySeen: busy.includes('true'),
+        lastBusy: busy.length ? busy[busy.length - 1] : undefined,
+        live: liveEl
+          ? { role: liveEl.getAttribute('role'), live: liveEl.getAttribute('aria-live'), atomic: liveEl.getAttribute('aria-atomic') }
+          : null,
+        liveText: textSample ? textSample.text : null,
+        progText: progSample ? progSample.prog : null,
+        tableRole: t ? t.getAttribute('role') : null,
+        rowcount: t ? t.getAttribute('aria-rowcount') : null,
+        headRoles: t ? [...t.querySelectorAll('.plan-run-head > span')].map((s) => s.getAttribute('role')) : [],
+        rowRoles: rows.map((r) => r.getAttribute('role')),
+        cells: rows.map((r) => [...r.children].filter((c) => c.getAttribute('role') === 'cell').length),
+        sum: (document.querySelector('[data-testid="plan-run-sum"]')?.textContent || '').trim(),
+      };
+    })()`);
+    check(
+      'A-72',
+      '批量执行进行中：进度由一个常驻 live region 播报（role=status + aria-live=polite + aria-atomic），文本带阶段与「第几 / 共几」',
+      Boolean(runApply.live) && runApply.live.role === 'status' && runApply.live.live === 'polite' && runApply.live.atomic === 'true'
+        && Math.max(runApply.samples, runApply.frames) > 0 && /\d+\s*\/\s*\d+/.test(runApply.liveText || ''),
+      JSON.stringify({ live: runApply.live, text: runApply.liveText, prog: runApply.progText, samples: runApply.samples, frames: runApply.frames }),
+    );
+    check(
+      'A-73',
+      '批量执行期间弹窗标 aria-busy，跑完复位（读屏器能判断「正在批量改名」而不是「一成不变的表单」）',
+      runApply.busySeen === true && runApply.lastBusy !== 'true',
+      JSON.stringify({ busySeen: runApply.busySeen, lastBusy: runApply.lastBusy, samples: runApply.samples, frames: runApply.frames }),
+    );
+    check(
+      'A-74',
+      '结果表是表格语义：role=table + aria-rowcount（含表头）、5 个 columnheader、每行 5 个 cell',
+      runApply.tableRole === 'table' && Number(runApply.rowcount) === runApply.rowRoles.length + 1
+        && runApply.headRoles.filter((r) => r === 'columnheader').length === 5
+        && runApply.rowRoles.every((r) => r === 'row') && runApply.cells.length > 0 && runApply.cells.every((c) => c === 5),
+      JSON.stringify({ tableRole: runApply.tableRole, rowcount: runApply.rowcount, headRoles: runApply.headRoles, rowRoles: runApply.rowRoles, cells: runApply.cells, sum: runApply.sum }),
+    );
+    await shot('90d-plan-run-applied.png');
     await click('[data-testid="plan-run-close"]');
     await waitFor(`!document.querySelector('[data-testid="plan-run-dialog"]')`, '跑多目录弹层关闭');
 

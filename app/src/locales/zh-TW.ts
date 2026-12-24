@@ -882,6 +882,7 @@ export const zhTW: Dict = {
   'planRun.colSkipped': '跳過',
   'planRun.colFailed': '失敗',
   'planRun.colBatch': '批次',
+  'planRun.resultsAria': '逐目錄結果',
   'planRun.scanned': '掃描 {count} 條',
   'planRun.blockedHint': '有「{reason}」這類問題，整目錄都改不了；回規則鏈處理後再預演。',
   'planRun.error': '讀取失敗',

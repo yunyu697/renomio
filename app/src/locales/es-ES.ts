@@ -882,6 +882,7 @@ export const esES: Dict = {
   'planRun.colSkipped': 'Omitidos',
   'planRun.colFailed': 'Fallidos',
   'planRun.colBatch': 'Lote',
+  'planRun.resultsAria': 'Resultados por carpeta',
   'planRun.scanned': '{count} analizados',
   'planRun.blockedHint': 'Hay un bloqueo del tipo «{reason}»: en esta carpeta no se puede cambiar nada hasta corregir la cadena de reglas.',
   'planRun.error': 'Error de lectura',

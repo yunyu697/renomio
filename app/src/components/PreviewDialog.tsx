@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { formatSize } from '../lib/format';
 import { saveTextFile } from '../lib/bridge';
 import { buildCsv } from '../lib/csv';
+import { SR_ONLY } from '../lib/a11y';
 import { useTranslation } from '../i18n';
 import type { ConflictPolicy } from '../lib/types';
 import { useApp } from '../store';
@@ -25,20 +25,9 @@ const PHASE_KEY: Record<string, string> = {
 };
 
 /**
- * 视觉隐藏但留在无障碍树里。
+ * 视觉隐藏但留在无障碍树里的播报区样式见 lib/a11y.ts（SR_ONLY）。
  * 播报区必须「常驻」：跟着 executing 一起插入的 live region，插入那一帧读屏不会念（A-70）。
  */
-const SR_ONLY: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  margin: -1,
-  padding: 0,
-  border: 0,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-};
 
 export function PreviewDialog() {
   const { t } = useTranslation();

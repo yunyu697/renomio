@@ -3,6 +3,7 @@ import { useApp } from '../store';
 import { useTranslation } from '../i18n';
 import { isDesktop, pickFolders } from '../lib/bridge';
 import { baseName } from '../lib/format';
+import { SR_ONLY } from '../lib/a11y';
 import { totalOf } from '../lib/planRun';
 import { Icon } from './Icon';
 
@@ -52,6 +53,14 @@ export function PlanRunDialog() {
   const canApply = scanned && total.ready > 0;
   const mode: 'scan' | 'apply' = phase === 'apply' ? 'apply' : 'scan';
 
+  /**
+   * 播报文本刻意不带目录路径：批量跑多目录时路径逐条变，念出来只是一串刷屏；
+   * 阶段 + 「第几 / 共几」已经回答了「跑到哪了、还剩几个」（A-72）。
+   */
+  const progressText = busy
+    ? `${mode === 'apply' ? t('planRun.applying') : t('planRun.scanning')} · ${t('planRun.progress', { done, total: dirs.length })}`
+    : '';
+
   return (
     <div className="modal-mask" onClick={() => (busy ? undefined : close())}>
       <div
@@ -59,9 +68,13 @@ export function PlanRunDialog() {
         role="dialog"
         aria-modal="true"
         aria-label={t('planRun.title')}
+        aria-busy={busy || undefined}
         data-testid="plan-run-dialog"
         onClick={(e) => e.stopPropagation()}
       >
+        <div role="status" aria-live="polite" aria-atomic="true" data-testid="plan-run-live" style={SR_ONLY}>
+          {progressText}
+        </div>
         <div className="dialog-head">
           <h4>
             <Icon name="folder" size={16} style={{ color: 'var(--ds-color-accent)' }} />
@@ -119,7 +132,8 @@ export function PlanRunDialog() {
           </div>
 
           {busy && (
-            <div className="plan-run-progress" data-testid="plan-run-progress" role="status">
+            /* 视觉进度条不再兼任 live region：播报统一交给上面那个常驻节点，避免同一句被念两遍 */
+            <div className="plan-run-progress" data-testid="plan-run-progress">
               <span className="plan-run-progress-text">
                 {mode === 'apply' ? t('planRun.applying') : t('planRun.scanning')}
                 {' · '}
@@ -130,41 +144,50 @@ export function PlanRunDialog() {
           )}
 
           {results.length > 0 && (
-            <div className="plan-run-table" data-testid="plan-run-results">
-              <div className="plan-run-row plan-run-head">
-                <span>{t('planRun.colDir')}</span>
-                <span>{t('planRun.colReady')}</span>
-                <span>{t('planRun.colSkipped')}</span>
-                <span>{t('planRun.colFailed')}</span>
-                <span>{t('planRun.colBatch')}</span>
-              </div>
-              {results.map((item) => (
-                <div
-                  className="plan-run-row"
-                  key={item.dir}
-                  data-testid="plan-run-row"
-                  data-error={item.error ? '1' : '0'}
-                  data-total={item.total}
-                  data-selected={item.selected}
-                  data-unchanged={item.unchanged}
-                  data-blocked={item.blocked}
-                  title={item.note}
-                >
-                  <span title={`${item.dir} · ${t('planRun.scanned', { count: item.total })}`}>{baseName(item.dir) || item.dir}</span>
-                  <span>{item.ready}</span>
-                  <span>{item.error ? '—' : item.skipped}</span>
-                  <span>{item.error ? '—' : item.failed}</span>
-                  <span>
-                    {item.error ? (
-                      <span className="plan-run-err" title={item.error}>{t('planRun.error')}</span>
-                    ) : item.batch ? (
-                      <span title={item.batch}>{item.batch}</span>
-                    ) : (
-                      '—'
-                    )}
-                  </span>
+            <div className="plan-run-table">
+              <div
+                role="table"
+                aria-label={t('planRun.resultsAria')}
+                aria-rowcount={results.length + 1}
+                aria-colcount={5}
+                data-testid="plan-run-results"
+              >
+                <div className="plan-run-row plan-run-head" role="row">
+                  <span role="columnheader">{t('planRun.colDir')}</span>
+                  <span role="columnheader">{t('planRun.colReady')}</span>
+                  <span role="columnheader">{t('planRun.colSkipped')}</span>
+                  <span role="columnheader">{t('planRun.colFailed')}</span>
+                  <span role="columnheader">{t('planRun.colBatch')}</span>
                 </div>
-              ))}
+                {results.map((item) => (
+                  <div
+                    className="plan-run-row"
+                    key={item.dir}
+                    role="row"
+                    data-testid="plan-run-row"
+                    data-error={item.error ? '1' : '0'}
+                    data-total={item.total}
+                    data-selected={item.selected}
+                    data-unchanged={item.unchanged}
+                    data-blocked={item.blocked}
+                    title={item.note}
+                  >
+                    <span role="cell" title={`${item.dir} · ${t('planRun.scanned', { count: item.total })}`}>{baseName(item.dir) || item.dir}</span>
+                    <span role="cell">{item.ready}</span>
+                    <span role="cell">{item.error ? '—' : item.skipped}</span>
+                    <span role="cell">{item.error ? '—' : item.failed}</span>
+                    <span role="cell">
+                      {item.error ? (
+                        <span className="plan-run-err" title={item.error}>{t('planRun.error')}</span>
+                      ) : item.batch ? (
+                        <span title={item.batch}>{item.batch}</span>
+                      ) : (
+                        '—'
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
               <div className="plan-run-sum" data-testid="plan-run-sum">
                 {phase === 'apply'
                   ? t('planRun.done', { dirs: total.dirs, applied: total.applied, skipped: total.skipped, failed: total.failed })

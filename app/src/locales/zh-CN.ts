@@ -877,6 +877,7 @@ export const zhCN: Dict = {
   'planRun.colSkipped': '跳过',
   'planRun.colFailed': '失败',
   'planRun.colBatch': '批次',
+  'planRun.resultsAria': '逐目录结果',
   'planRun.scanned': '扫描 {count} 条',
   'planRun.blockedHint': '有「{reason}」这类问题，整目录都改不了；回规则链处理后再预演。',
   'planRun.error': '读取失败',

@@ -882,6 +882,7 @@ export const jaJP: Dict = {
   'planRun.colSkipped': 'スキップ',
   'planRun.colFailed': '失敗',
   'planRun.colBatch': 'バッチ',
+  'planRun.resultsAria': 'フォルダー別の結果',
   'planRun.scanned': '{count} 件をスキャン',
   'planRun.blockedHint': '「{reason}」などの問題で、このフォルダーは 1 件も変更できません。ルールを直してから再プレビューしてください。',
   'planRun.error': '読み込み失敗',

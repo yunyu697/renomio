@@ -882,6 +882,7 @@ export const enUS: Dict = {
   'planRun.colSkipped': 'Skipped',
   'planRun.colFailed': 'Failed',
   'planRun.colBatch': 'Batch',
+  'planRun.resultsAria': 'Results by folder',
   'planRun.scanned': '{count} scanned',
   'planRun.blockedHint': 'Blocked by an issue like “{reason}”: nothing in this folder can change until the rule chain is fixed.',
   'planRun.error': 'Read failed',
