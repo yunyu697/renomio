@@ -341,6 +341,25 @@ A-41～A-43 量过子菜单的几何，语义层一直空着。三处都在 `Con
 **复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过（vite 3.88s）；三皮肤 E2E 各 **651 通过 / 0 失败**（1.7.6 基线 648，+3 条判据）；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。material 首跑有一条既有用例「1100 面板按钮获焦后指针离开浮动层照旧收起」瞬时失败（`active:"replace-find"`），单跑复现为 651/0，判为悬停/焦点时序 flaky，未改判据。
 
 仍未覆盖：批量执行期间主列表未标 `aria-busy`；真机 NVDA / 讲述人实听整段批量流程未做；E2E 只有一个目录（mock 选择器每次返回同一路径并去重），多目录播报累积性没有样本。
+
+### 2026-12-24 · A-80 真机读屏读数：主界面开关在 UIA 里没有名字
+
+§9～§25 的判据读的全是 HTML 属性。本节换尺子：不问 DOM 上写了什么，直接问 Windows 的无障碍接口（UIA）——读屏实际会念出什么。可行性先验证：Tauri 窗口 `class=Tauri Window`、`Document aid=RootWebArea`、126 个后代元素可读，按钮名完整（`设置` / `添加文件` / `快照` / `方案库`），`Edit` 的 Name 来自 placeholder（`搜索文件` / `保留通配符`）；`InvokePattern` 与 `SelectionItemPattern` 能驱动界面，所以「点开设置 → 逐页签切换 → 读开关」可以脚本化。
+
+判据先行读数（**1.7.9 已发布 exe**，MS-7B18）：主界面 11 个带 `TogglePattern` 的元素里 **5 个 `name=''`** ——PathBar 的「遍历 / 目录 / 隐藏」、规则编辑器里的两个开关；规则卡的启用开关名字来自 `title`，念出来是「启用此规则 / 停用此规则」这个**动作**，不是「哪条规则」，一屏十几条规则时分不清。同一份读数里设置页六页签 11 个开关全部有名，说明 1.7.8 的命名在真机层是生效的（这是 1.7.x 系列第一次拿到真机读屏层证据）。对照 2026-12-18 的旧构建，设置页开关也全空，这条判据确实能拦住回归。
+
+- **A-80（P1）主界面开关念不出名字**：`PathBar.tsx` 三处 `role="switch"` 补 `aria-label`（与屏上可见文字同一词条，不另写字）；`RuleEditor.tsx` 的 `Toggle` 补 `aria-label={label}`；`RulesPanel.tsx` 规则启用开关改 `aria-label={ruleSummary(rule) || undefined}`，动作词退回 `title` 只做悬停提示。
+
+实现后同一脚本读数：**22 个开关、无名 0**；主界面 11 个名字依次是 `规则链 2` / `遍历` / `目录` / `隐藏` / `全选 / 取消全选` / `取消固定展开` / `“” 从 1 起，步长 1，2 位 · 按目录` / `“” → “”` / `区分大小写` / `正则表达式` / `说明`。
+
+**一条无法自动化的边界（已否证两条路）**：WebView2 的 UIA provider 不支持 `LiveSetting` 属性——直接 `GetCurrentPropertyValue` 抛「不支持的属性。」，用 `AutomationElementIdentifiers.LiveSettingProperty` 构造 `PropertyCondition` 同样抛「不支持的属性。」。所以「提示条会不会被念出来」这一支不能靠 UIA 验，只能真读屏（NVDA / 讲述人）人工确认；脚本里把这条固定写成 `liveSettingSupported: false`，不假装能验。
+
+**工具化**：新增 `app/scripts/uia-readout.ps1`（`-Exe` / `-Out` / `-KeepOpen` / `-WaitMs`），启动 exe、点开设置、逐页签读所有开关，输出 JSON；**存在无名开关即退出码 2**，可用 `npm run test:uia` 一行跑。E2E 补 A-80 对应判据：设置窗之外的每个 `role="switch"` 都要有 `aria-label` 或非空的 `aria-labelledby`，并且样本不少于 3 个——防的是「DOM 有名字、真机仍为空」。
+
+**复核**：三皮肤 E2E 各 **658 通过 / 0 失败**（1.7.9 基线 657，+1 条判据）；`npx tsc --noEmit` 无输出、`npm run build` 通过；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。本版无视觉变化。
+
+仍未覆盖：真机 NVDA / 讲述人实听（`LiveSetting` 读不到，只能人工）；规则卡内非开关控件（下拉、文本输入）的真机名字未逐条读；UIA 读数只在 MS-7B18 单机做过，未在 Windows 10 上复验；主界面读数是在「有 2 条规则」的现场取的，空态与多规则长列表未分别取样。
+
 **1.7.9 加入结果播报的完整性（A-78～A-79）**
 
 §23 末尾自己记过「E2E 只有一个目录（mock 选择器每次返回同一路径并去重），多目录播报累积性没有样本」；本节先补这条基础设施，再问「一次加多个目录、其中一部分已存在时，最终留在屏上的那句说了几件事」。mock 的 `plugin:dialog|open` 目录分支过去固定返回同一个字符串、`scan_paths` 对解析不出的路径回落成全部文件，新增两个**默认不启用**的开关 `dirPicks`（目录选择一次返回哪些路径）/ `dirMap`（目录 → 子集），既有用例零改动。判据先行读数：hig 654 通过 / 3 失败，`{"text":"发现 1 组疑似重复（仅列出，未删除文件）","atomic":null,"live":"polite"}`。
