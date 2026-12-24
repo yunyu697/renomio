@@ -25,12 +25,14 @@
 
 | 平台 | 文件 | 字节 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows | `Renomio_1.7.9_x64-setup.exe` | 待填 | 待填 |
-| Windows | `Renomio_1.7.9_x64_en-US.msi` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.7.9_aarch64.dmg` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.7.9_aarch64.app.tar.gz` | 待填 | 待填 |
-| macOS (arm64) | `Renomio_1.7.9_arm64.app.zip` | 待填 | 待填 |
-| Linux | `Renomio_1.7.9_amd64.AppImage` | 待填 | 待填 |
-| Linux | `Renomio_1.7.9_amd64.deb` | 待填 | 待填 |
+| Windows | `Renomio_1.7.9_x64-setup.exe` | 3446516 | `e64a846c7d59054a4deca39b867e80c8e0ab3e6bf7e5a0049a4785a9653990e5` |
+| Windows | `Renomio_1.7.9_x64_en-US.msi` | 4333568 | `f0bbd5e44b41856437a8c84429c34c7f3160a2801250acf01648c408a6209dd9` |
+| macOS (arm64) | `Renomio_1.7.9_aarch64.dmg` | 4630586 | `ac688f63232df1c083101bd77c63c893bff64e94dc5f21189e67fe46bce2ab0e` |
+| macOS (arm64) | `Renomio.app.tar.gz`（1.7.9） | 4181880 | `4ea9ba10d08f3263ef322f44b90d67e03fbc41733d13256eb71b751a4c60fef1` |
+| macOS (arm64) | `Renomio_1.7.9_arm64.app.zip` | 4053949 | `a24b6b062271d2e5d5c0d09c2ddeef86da60aaf3b2e615a7710035a43d67491a` |
+| Linux | `Renomio_1.7.9_amd64.AppImage` | 82807288 | `761bf293ea4b2b412f22f9f5b294f2a353af7e9286a564f108cc52be8ff8b02b` |
+| Linux | `Renomio_1.7.9_amd64.deb` | 4436502 | `f87f7184f6d1ed919ae5cc9de671b1bd00d5cfaf38ce2224559d244ed34e141e` |
+
+产物取自 tag CI run `51493020197`（11 个 job 全 success，`bundle-macos` 正常分到机器）；`SHA256SUMS` 14 行 1,296 B，六个 `.sig` 离线验签 6/6（keyid `a1d8edb60bbc50fd`），`latest.json` 2,211 B 已指向本版三个平台。
 
 两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。

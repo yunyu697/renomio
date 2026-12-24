@@ -2,7 +2,7 @@
 
 每个 tag 对应一份 `Renomio-<版本>-RELEASE-NOTES.md`，正文即当时 Release 的内容（1.5.3 起含完整产物表：字节与 SHA-256）。
 
-- 当前最新：**1.7.8**（2026-12-24）
+- 当前最新：**1.7.9**（2026-12-24）
 - 下载与校验：Release 页 <https://github.com/yunyu697/renomio/releases>；滚动更新清单在 `updates` release 的 `latest.json`
 - 版本号唯一来源是仓库根 `VERSION`，发版流程见 [`docs/签名与打包流程.md`](../签名与打包流程.md)
 
@@ -10,6 +10,7 @@
 
 | 版本 | 主题 | 说明 |
 | --- | --- | --- |
+| [1.7.9](Renomio-1.7.9-RELEASE-NOTES.md) | 加入结果那一层语义：多目录播报被顶掉、整句不朗读 | 1.7.8 补的是「读到控件时它叫什么」，这一版回到「做完一件事，读屏听见了什么」。`addPaths` 把「已存在 N 项」「已添加 M 个对象」分两次弹，提示条只有一个槽位，后写覆盖先写，紧接着自动跑的重复扫描又播一条把加入结果整条顶掉（判据先行实测连加第二批只剩 `已添加 1 个对象`、`aria-atomic:null`）。改：新增 / 已存在 / 扫描截断 / 读取告警按「；」合成一句、严重级取最高；`scanDuplicates` 改走新增的 `appendToast` 接在现有提示条后面；`role="status"` 容器补 `aria-atomic="true"`。测试侧给 mock 加 `dirPicks`/`dirMap` 两个默认不启用的开关，「一次选多个目录」首次可验。判据 +3，三皮肤 E2E 各 657/0 |
 | [1.7.8](Renomio-1.7.8-RELEASE-NOTES.md) | 设置页那一层语义：开关念不出名字、下拉的说明读不到 | 1.7.6 / 1.7.7 补的是「事情发生那一刻读屏听见什么」，这一版补更靠前的一步。设置页六页签所有行都由 `Row` 渲染，标题与说明是纯 `div`、与控件零关联，开关是空 `span role="switch"`，五个下拉同样无声（判据先行实测 `unnamedSwitch` 5 项 / `unnamedSelect` 5 项 / `noHintWired` 8 项）。改：`Row` 用 `useId()` 生成 `-label`/`-hint` 两个 id，`injectRowIds()` 递归给原生 `select`/`input`/`textarea` 与 `switch`/`slider`/`spinbutton`/`combobox` 角色挂 `aria-labelledby`/`aria-describedby`；自绘开关不是原生元素，改走 `RowA11yContext` 认领同一对 id；分段控件与盘面卡片（自带可见文本）及已带 `aria-label` 的元素一律跳过。判据 +3，三皮肤 E2E 各 654/0 |
 | [1.7.7](Renomio-1.7.7-RELEASE-NOTES.md) | 批量执行那一层：进行中没人播报、执行中不说自己忙、结果表没有表格语义 | 1.7.6 只覆盖单目录预览的执行态，「用方案跑多目录」在 E2E 里一直跑到预演就收工。批量进度区写了 `role="status"` 却是条件渲染（插入那一帧不播报）且缺 `aria-atomic`（实测采样 3 帧 `live:null`）；`plan-run-dialog` 无 `aria-busy`（`busySeen:false`）；结果表是纯 `div` 网格（`tableRole:null` / `headRoles:[null×5]`）。改：常驻视觉隐藏播报区（`role=status` + `aria-live=polite` + `aria-atomic=true`，口径「阶段 · 第几/共几」、目录路径不进）、视觉进度区不再兼任 live region、弹窗执行中 `aria-busy="true"` 结束即撤、结果表补 `role=table` + `aria-rowcount`（含表头）/`aria-colcount` + 5 个 `columnheader` + `row` + `cell`（汇总条与阻塞提示不参与表格结构）。判据 +3，三皮肤 E2E 各 651/0 |
 | [1.7.6](Renomio-1.7.6-RELEASE-NOTES.md) | 执行那几秒钟的语义：进度条没数值、变化不播报、弹窗不说自己在忙 | 预览里点执行之后，进度条只是普通 `div`（`barRole:null`），读屏拿不到「第几个 / 一共几个」；阶段、计数、当前文件名三块纯文本没有 live region（`liveRole:null`）；执行中的 `preview-dialog` 没有 `aria-busy`（`busy:null`）。改：进度条 `role="progressbar"` + min/max/now + `aria-valuetext`（阶段 · x/y）+ 名字、新增**常驻**视觉隐藏播报区（`role=status` + `aria-live=polite` + `aria-atomic=true`，节点常驻只在执行时换文本，口径只放阶段与计数、不念文件名）、弹窗执行中 `aria-busy="true"` 结束即撤。判据 +3 另加 1 条反证，三皮肤 E2E 各 648/0 |

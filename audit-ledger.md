@@ -341,6 +341,23 @@ A-41～A-43 量过子菜单的几何，语义层一直空着。三处都在 `Con
 **复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过（vite 3.88s）；三皮肤 E2E 各 **651 通过 / 0 失败**（1.7.6 基线 648，+3 条判据）；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。material 首跑有一条既有用例「1100 面板按钮获焦后指针离开浮动层照旧收起」瞬时失败（`active:"replace-find"`），单跑复现为 651/0，判为悬停/焦点时序 flaky，未改判据。
 
 仍未覆盖：批量执行期间主列表未标 `aria-busy`；真机 NVDA / 讲述人实听整段批量流程未做；E2E 只有一个目录（mock 选择器每次返回同一路径并去重），多目录播报累积性没有样本。
+**1.7.9 加入结果播报的完整性（A-78～A-79）**
+
+§23 末尾自己记过「E2E 只有一个目录（mock 选择器每次返回同一路径并去重），多目录播报累积性没有样本」；本节先补这条基础设施，再问「一次加多个目录、其中一部分已存在时，最终留在屏上的那句说了几件事」。mock 的 `plugin:dialog|open` 目录分支过去固定返回同一个字符串、`scan_paths` 对解析不出的路径回落成全部文件，新增两个**默认不启用**的开关 `dirPicks`（目录选择一次返回哪些路径）/ `dirMap`（目录 → 子集），既有用例零改动。判据先行读数：hig 654 通过 / 3 失败，`{"text":"发现 1 组疑似重复（仅列出，未删除文件）","atomic":null,"live":"polite"}`。
+
+- **A-78（P1）同一次加入的多种结果互相顶掉**：`addPaths` 依次 `showToast`「已存在 N 项」「已添加 M 个对象」，提示条只有一个槽位，后写替换先写；紧接着 `scanDuplicates()` 的「发现 K 组疑似重复」又把加入结果整条换掉。实测「1 项已存在 + 1 项新增」后屏上只剩 `已添加 1 个对象`，那 1 项为什么没进来全丢。改为 `addPaths` 内合成一句（新增 / 已存在 / 截断 / 告警按「；」拼接，严重级取最高），store 增 `appendToast()` 让附带结论接在当前提示条后面，`scanDuplicates` 改用它。
+- **A-79（P2）播报区不是原子的**：`toast-host` 只有 `role="status"` + `aria-live="polite"`，`aria-atomic` 实测 `null`（默认 false），一句里两个数字会被拆成两次念。补 `aria-atomic="true"`。
+
+实现落在 `store.ts`（`addPaths` 尾部、新增 `appendToast`、`scanDuplicates` 改用它）与 `Toast.tsx`（一个属性），文案新增 `toast.addedWithExisting` 五语种。视觉零变化。
+
+**一处判据位置的返工**：A-78 最初插在设置页判据之后（流程中段），加进去的目录文件改变了后续断言对行数的假设，`时间预览 4 行` 立刻红；挪到全流程末尾后稳定。判据表达的是「屏上那句有没有丢信息」，与既有用例的行数假设无关，不该插在会改变数据的地方。
+
+**复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过；三皮肤 E2E 各 **657 通过 / 0 失败**（1.7.8 基线 654，+3 条判据）；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。
+
+仍未覆盖：真机 NVDA / 讲述人实听一次加多目录的播报节奏未做；跨目录同名文件的冲突播报未验；`appendToast` 只在提示条存续期（4.5s）内追加，附带结论若晚于此会另起一条（重复扫描目前远快于此，未触发）。
+
+**发布（1.7.9）**：功能 `992e36e`、文档 `dd061e1`、升版 `a548b5d`、说明 `e671544`，tag `v1.7.9` → `e671544`。**这一版一次落位**：tag push run `51493020197` 十一个 job 全 success（`bundle-macos` 17 步正常跑完，`bundle-linux` 的依赖安装一步耗时约二十分钟、整轮仍稳定收工），main push run `51492995812` 已取消。产物取自 run `51493020197`（`release\1.7.9\raw` 16 文件）。Release **15 资产**（7 包 + 6 sig + `SHA256SUMS` + `latest.json`）、非预发布、已 latest；`SHA256SUMS` **14 行 1,296 B**，六 `.sig` 离线验签 6/6（keyid `a1d8edb60bbc50fd`）——**这一版 macOS 归档没改名**，CI 产物本就是 `Renomio.app.tar.gz`，签名天然绑定它，省掉了前几版的 `--app-version` 重签一步；`updates` 的 `latest.json` **2,211 B** 已 `--clobber`，回读与本地逐字节一致、`version=1.7.9`、三档 size 与包一致（windows 3,446,516 / darwin 4,630,586 / linux 82,807,288），v1.7.9 Release 内的同名资产也是 2,211 B 且同样逐字节一致。产物：NSIS 3,446,516、MSI **4,333,568**、dmg 4,630,586、app.tar.gz 4,181,880、app.zip 4,053,949、AppImage 82,807,288、deb 4,436,502。抽样 `gh release download` NSIS 3,446,516 B、SHA-256 `e64a846c…9653990e5` 与 `SHA256SUMS` 一致，抽样文件取完即删。三皮肤 E2E 各 **657/0**。
+
 **1.7.8 设置页控件的可命名性（A-75～A-77）**
 
 §9～§23 补的都是「读屏能不能听见变化」；本节补更靠前的一步——读到设置页某个开关或下拉时，它叫什么、是干什么的。设置页六页签的所有行都由 `Drawer.tsx` 的 `Row` 渲染，标题与说明是纯 `div`（无 id、与控件零关联），开关是空 `span role="switch"`，五个 `<select>` 同样无声。判据先行读数：`pages: appearance:1 names:7 vars:0 data:0 updates:1 system:1`、`switches:5`、`selects:5`、`unnamedSwitch:["?","?","switch-replace-invalid","switch-skip-system-hidden","switch-always-admin"]`、`unnamedSelect:5`、`noHintWired:8`、`polluted:0`，hig 651 通过 / 3 失败。
