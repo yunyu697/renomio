@@ -179,13 +179,13 @@ class CDP {
     return new CDP(ws);
   }
 
-  send(method, params = {}, sessionId) {
+  send(method, params = {}, sessionId, timeoutMs = 12000) {
     const id = (this.nextId += 1);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error(`CDP 超时：${method}`));
-      }, 12000);
+      }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
@@ -278,7 +278,7 @@ async function main() {
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
 
-    const send = (method, params = {}) => cdp.send(method, params, sessionId);
+    const send = (method, params = {}, timeoutMs) => cdp.send(method, params, sessionId, timeoutMs);
     // 本机 Windows 关掉「显示动画」时，无头 Chrome 会跟随系统报 prefers-reduced-motion: reduce，
     // 规则浮层的过渡整段变 none，动效用例就白测了。显式固定成 no-preference；
     // 跨进程导航会丢掉这层覆盖，所以每次导航后都要重设一次（见 navigate）。
@@ -438,11 +438,22 @@ async function main() {
       })()`);
     const textOf = (selector) => evaluate(`(document.querySelector(${JSON.stringify(selector)})?.textContent || '')`);
     const countOf = (selector) => evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+    // 截图是旁证、不是判据：机器忙时合成帧会排队，单次 20s 超时曾把整轮跑废（fluent 连挂两次）。
+    // 这里重试三次、逐次加长等待，三次都拿不到才判红。
     const shot = async (name) => {
-      const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-      const file = path.join(SHOTS, name);
-      fs.writeFileSync(file, Buffer.from(data, 'base64'));
-      return path.relative(APP_ROOT, file).replace(/\\/g, '/');
+      let lastErr;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await sleep(200 * attempt);
+          const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, undefined, 60000);
+          const file = path.join(SHOTS, name);
+          fs.writeFileSync(file, Buffer.from(data, 'base64'));
+          return path.relative(APP_ROOT, file).replace(/\\/g, '/');
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr;
     };
     const viewport = (width, height, scale = 1) =>
       send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
@@ -455,18 +466,51 @@ async function main() {
         await viewport(1440, 900, 1);
         await sleep(400);
       }
-      await send('Input.dispatchMouseEvent', {
-        type: 'mouseMoved',
-        x: (await evaluate('window.innerWidth')) - 4,
-        y: 320,
-        button: 'none',
-        buttons: 0,
-      });
-      await waitFor(`document.querySelector('[data-testid="rules-peek-panel"]')`, '右缘浮层展开', 5000);
-      await evaluate(`document.querySelector('[data-testid="pin-rules"]')?.click()`);
-      await waitFor(`document.querySelector('.panes > .rules')`, '规则链转常驻分栏', 5000);
-      // 固定后指针已在面板外：补一次 pointermove，让浮层的折叠倒计时不会误留
-      await evaluate(`window.dispatchEvent(new PointerEvent('pointermove', { clientX: 300, clientY: 320, bubbles: true }))`);
+      const hoverEdge = async () => {
+        await send('Input.dispatchMouseEvent', {
+          type: 'mouseMoved',
+          x: (await evaluate('window.innerWidth')) - 4,
+          y: 320,
+          button: 'none',
+          buttons: 0,
+        });
+      };
+      // 从右缘浮层点「固定」：留一条「已经并排就成功」的出口，重试时不会等一个永远不开的浮层
+      const tryPin = async () => {
+        if (await evaluate(`!!document.querySelector('.panes > .rules')`)) return true;
+        await hoverEdge();
+        const peeked = await evaluate(`Boolean(document.querySelector('[data-testid="rules-peek-panel"]'))`)
+          || await (async () => { await sleep(600); return evaluate(`Boolean(document.querySelector('[data-testid="rules-peek-panel"]'))`); })();
+        if (!peeked) return false;
+        await evaluate(`document.querySelector('[data-testid="pin-rules"]')?.click()`);
+        await sleep(350);
+        return evaluate(`!!document.querySelector('.panes > .rules')`);
+      };
+      if (await tryPin() || await retryAfterResize()) {
+        // 固定后指针已在面板外：补一次 pointermove，让浮层的折叠倒计时不会误留
+        await evaluate(`window.dispatchEvent(new PointerEvent('pointermove', { clientX: 300, clientY: 320, bubbles: true }))`);
+        return;
+      }
+      const diag = await evaluate(`(() => ({
+        innerWidth: window.innerWidth,
+        clientWidth: document.documentElement.clientWidth,
+        workspaceW: Math.round(document.querySelector('.workspace')?.getBoundingClientRect().width || 0),
+        docked: !!document.querySelector('.panes > .rules'),
+        peek: !!document.querySelector('[data-testid="rules-peek-panel"]'),
+        pinPressed: document.querySelector('[data-testid="pin-rules"]')?.getAttribute('aria-pressed') ?? null,
+        panes: [...document.querySelectorAll('.panes > *')].map((el) => el.className),
+      }))()`);
+      throw new Error(`规则链转常驻分栏失败：${JSON.stringify(diag)}`);
+
+      /** 窄窗回滞（<1150 进、≥1230 出）可能没跟上宽度切换：显式再走一档，让 ResizeObserver 重新量一次 */
+      async function retryAfterResize() {
+        await viewport(1439, 900, 1);
+        await sleep(250);
+        await viewport(1440, 900, 1);
+        await evaluate(`window.dispatchEvent(new Event('resize'))`);
+        await sleep(500);
+        return tryPin();
+      }
     };
     /** 取消固定：回到「未固定 = 贴右缘浮出」的默认态（窄窗里按钮不存在，点不到就不点） */
     const unpinRules = async () => {
@@ -3842,17 +3886,11 @@ async function main() {
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 400, y: 400, button: 'none', buttons: 0 });
     // 复位后必须等到浮层真的收回（open=false 且未 armed）再进热区：
     // 只 sleep 固定毫秒会在「收起动画还没跑完」时采样，读到的是淡出中途的 opacity 与残留的 open=true
-    for (let i = 0; i < 20; i += 1) {
-      await sleep(100);
-      const peekIdle = await evaluate(`(() => {
-        const w = document.querySelector('[data-testid="rules-peek"]');
-        return { armed: w?.getAttribute('data-armed') ?? 'none', open: w?.getAttribute('data-open') ?? 'none' };
-      })()`);
-      if (peekIdle.open === 'false' && peekIdle.armed !== 'true') break;
-    }
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
-    await sleep(120);
-    const armedCue = await evaluate(`(() => {
+    // 复位后必须等到浮层真的收回（open=false 且未 armed）再进热区：
+    // 只 sleep 固定毫秒会在「收起动画还没跑完」时采样，读到的是淡出中途的 opacity 与残留的 open=true。
+    // 收回是**前置条件**、不是被测对象：material 上曾因浮层没收回就进热区，整条读成
+    // 「armed=true 但 open=true、提示线已隐藏」而假红。前置条件不成立时重试整段，不拿它判红。
+    const ARMED_CUE = `(() => {
       const wrap = document.querySelector('[data-testid="rules-peek"]');
       const edge = document.querySelector('[data-testid="rules-edge"]');
       const table = document.querySelector('.main .table');
@@ -3875,7 +3913,59 @@ async function main() {
         cueMask: cs ? (cs.maskImage || cs.webkitMaskImage || '') : '',
         innerHeight: window.innerHeight,
       };
+    })()`;
+    const peekState = () => evaluate(`(() => {
+      const w = document.querySelector('[data-testid="rules-peek"]');
+      return { armed: w?.getAttribute('data-armed') ?? 'none', open: w?.getAttribute('data-open') ?? 'none' };
     })()`);
+    /** 「离开浮层」的落点必须按**应用自己的判据**取：RulesPeek 用 elementFromPoint 命中
+     *  「面板本身或任何 [data-peek-hold] 子浮层」就算仍在场内。写死的 320/400 在 material、
+     *  fluent 上面板更宽、添加规则菜单更宽，落点要么在面板里、要么落在菜单里（菜单挂了
+     *  data-peek-hold），等于根本没离开，用例白等 1200ms 再判红。 */
+    const peekOutsidePoint = async () => {
+      const box = await evaluate(`(() => {
+        const el = document.querySelector('[data-testid="rules-peek-panel"]');
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) };
+      })()`);
+      const candidates = [
+        ...(box ? [{ x: Math.max(16, box.l - 120), y: box.t + 120 }, { x: Math.max(16, Math.round(box.l / 2)), y: box.t + 120 }] : []),
+        { x: 24, y: 140 },
+        { x: 200, y: 600 },
+        { x: 24, y: 700 },
+      ];
+      for (const pt of candidates) {
+        const outside = await evaluate(`(() => {
+          const el = document.elementFromPoint(${pt.x}, ${pt.y});
+          if (!el) return false;
+          return !el.closest('[data-peek-hold]') && !el.closest('[data-testid="rules-edge"]');
+        })()`);
+        if (outside) return pt;
+      }
+      throw new Error('找不到浮层外的落点（整屏都被面板/子浮层占住）');
+    };
+    let armedCue = null;
+    for (let attempt = 0; attempt < 3 && !armedCue; attempt += 1) {
+      const leave = await peekOutsidePoint();
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: leave.x, y: leave.y, button: 'none', buttons: 0 });
+      let closed = false;
+      for (let i = 0; i < 30; i += 1) {
+        await sleep(100);
+        const st = await peekState();
+        if (st.open === 'false' && st.armed !== 'true') {
+          closed = true;
+          break;
+        }
+      }
+      if (!closed) continue;
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1096, y: 420, button: 'none', buttons: 0 });
+      await sleep(120);
+      const sample = await evaluate(ARMED_CUE);
+      // 只在「确实停在未展开的 armed 态」时采纳这次读数；已展开说明这一次进热区没抓住那一瞬
+      if (sample.open === 'false' && sample.armed === 'true') armedCue = sample;
+      else armedCue = armedCue && armedCue.open === 'false' ? armedCue : sample;
+    }
     check(
       'UI',
       `1100 进热区即亮提示线：宽 ${PEEK.cueWidth}px、高 min(${PEEK.cueHeight}, ${Math.round(PEEK.cueMaxHeightRatio * 100)}% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）`,
@@ -4153,12 +4243,15 @@ async function main() {
       JSON.stringify({ menuGeom, holdState }),
     );
     // 指针彻底离开（不点任何东西，避免误改列表勾选）→ 浮层收起，挂在上面的菜单一起卸载
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 320, y: 430, button: 'none', buttons: 0 });
+    // 落点按面板实测矩形取：material 面板更宽，写死的 (320,430) 会落在面板内，用例永远等不到收起
+    const leavePoint = await peekOutsidePoint();
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: leavePoint.x, y: leavePoint.y, button: 'none', buttons: 0 });
     await sleep(1200);
     check(
       'UI',
       '1100 指针彻底离开后浮层收起，菜单随之卸载（不留孤儿浮层）',
       await evaluate(`!document.querySelector('.rule-menu-pop') && document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'false'`),
+      JSON.stringify({ leavePoint }),
     );
 
     // 清掉这条临时规则，避免影响后续用例的规则数（面板已收起，先贴边展开再删）
@@ -5627,6 +5720,37 @@ async function main() {
     );
     await shot('15-min-tabs-1100x640-150dpi.png');
     await sleep(300);
+
+    // ---- 列表头四颗浮层的收起（A-86）----
+    // 这四处原先只在「再点触发器 / 选中项 / 确认取消」时收起，点到浮层外就一直挂在列表上，
+    // 而且再点别的触发器会叠第二层。判据按用户实际动作取：点外面要收、按 Esc 也要收，
+    // Esc 收起后焦点必须回到触发器（不然键盘用户掉回文档开头）。三皮肤同一套代码，逐皮肤各跑一遍。
+    const HEAD_POPOVERS = [
+      { trigger: '[data-testid="status-filter"]', panel: '[data-testid="status-filter-menu"]', label: '状态筛选' },
+      { trigger: '[data-testid="col-settings"]', panel: '[data-testid="col-menu"]', label: '列设置' },
+      { trigger: '[data-testid="more-actions"]', panel: '[data-testid="more-menu"]', label: '列表头「⋯」' },
+      { trigger: '[data-testid="clear-all"]', panel: '[data-testid="clear-confirm"]', label: '清空列表' },
+    ];
+    for (const p of HEAD_POPOVERS) {
+      // ① 打开后真点浮层外（列表标题处，点它没有副作用）→ 必须收起
+      await clickReal(p.trigger, p.label);
+      await waitFor(`document.querySelector(${JSON.stringify(p.panel)})`, `${p.label}展开`, 4000);
+      await clickReal('.list-head h1', '列表标题（浮层外）');
+      await sleep(260);
+      const stillOpen = await countOf(p.panel);
+      check('UI', `${p.label}：点浮层外自动收起（A-86）`, stillOpen === 0, `stillOpen=${stillOpen}`);
+
+      // ② 重新打开后按 Esc → 收起且焦点回到触发器
+      await clickReal(p.trigger, p.label);
+      await waitFor(`document.querySelector(${JSON.stringify(p.panel)})`, `${p.label}重新展开`, 4000);
+      await evaluate(`document.querySelector(${JSON.stringify(p.trigger)}).focus()`);
+      await pressKey('Escape');
+      await sleep(200);
+      const afterEsc = await countOf(p.panel);
+      const focusBack = await evaluate(`document.activeElement === document.querySelector(${JSON.stringify(p.trigger)})`);
+      check('UI', `${p.label}：Esc 收起并把焦点还给触发器（A-86）`, afterEsc === 0 && focusBack === true, JSON.stringify({ afterEsc, focusBack }));
+      await sleep(120);
+    }
 
     // ---- 页头「清空列表」：二次确认，只清列表不动磁盘 ----
     const filesBeforeClear = await evaluate(`window.__E2E__.files.length`);
@@ -8375,6 +8499,29 @@ async function main() {
     const filesOnDisk = await evaluate(`window.__E2E__.files.length`);
     const countBeforeDedupe = await countOf('.trow');
     check('UI', '内容相同的不同路径进入「疑似重复」分组，未静默删除', dupPanelBefore === 1 && dupGroups === 1, JSON.stringify({ dupPanelBefore, dupGroups }));
+    // 告示条几何（A-87）：它挂在列表头上方，左右内缩必须跟列表头内距同源、盒左缘落在标题那条竖线上，
+    // 上下各留一档间距。此前左右 0 内缩、下边 0——整条贴着卡片圆角与表头，像从卡片里溢出来。
+    // 量的是折叠态（发现重复后的默认形态，用户最先看到的就是它），量完再展开回去给后面的去重用例。
+    await evaluate(`document.querySelector('[data-testid="dup-toggle"]')?.click()`);
+    await sleep(200);
+    const dupCollapsed = await evaluate(`document.querySelector('[data-testid="dup-panel"]')?.dataset.expanded`);
+    const dupGeom = await evaluate(`(() => {
+      const box = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom) }; };
+      return { dup: box('[data-testid="dup-panel"]'), head: box('.list-head'), table: box('.table'), title: box('.list-head h1'), gutter: getComputedStyle(document.documentElement).getPropertyValue('--list-gutter').trim() };
+    })()`);
+    const dupPadL = dupGeom.dup.l - dupGeom.head.l;
+    const dupPadR = dupGeom.head.r - dupGeom.dup.r;
+    const dupGapHead = dupGeom.dup.t - dupGeom.head.b;
+    const dupGapTable = dupGeom.table.t - dupGeom.dup.b;
+    const dupAlign = Math.abs(dupGeom.dup.l - dupGeom.title.l);
+    check(
+      'UI',
+      '疑似重复告示条（折叠态）：左右内缩相等且与列表头同源、盒左缘对齐标题，与列表头/表格各留 8（A-87）',
+      dupCollapsed === 'false' && dupAlign <= 2 && Math.abs(dupPadL - dupPadR) <= 1 && dupGapHead >= 8 && dupGapTable >= 8 && Math.abs(dupGapHead - dupGapTable) <= 4,
+      JSON.stringify({ dupCollapsed, dupAlign, dupPadL, dupPadR, dupGapHead, dupGapTable, gutter: dupGeom.gutter }),
+    );
+    await evaluate(`document.querySelector('[data-testid="dup-toggle"]')?.click()`);
+    await sleep(160);
     await click('[data-testid="dup-dedupe"]');
     await sleep(400);
     const countAfterDedupe = await countOf('.trow');

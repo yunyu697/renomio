@@ -193,6 +193,11 @@ html[data-ui="fluent"] .main {
   border-radius: 0;
 }
 
+/* 列表内容缘：标题、表头首列与列表上方的告示条共用这一条竖线；列表头内距与告示条内缩同源 */
+html[data-ui="fluent"] {
+  --list-gutter: 12px;
+}
+
 html[data-ui="fluent"] .rules {
   background: var(--fluent-chrome-rules);
   border-left: 0;
@@ -212,7 +217,7 @@ html[data-ui="fluent"] .list-head,
 html[data-ui="fluent"] .page-head {
   height: 44px;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--list-gutter);
   background: var(--ds-color-surface);
   border-bottom: 1px solid var(--ds-color-line);
 }

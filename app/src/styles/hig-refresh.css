@@ -100,6 +100,12 @@ html[data-ui="hig"] .workbench {
   padding: 8px;
 }
 
+/* 列表内容缘：标题左缘、表头首列与列表上方的告示条共用这一条竖线。
+   `.list-head` 的左右内距与 `.dup-panel` 的左右内缩都取它，两者不会再各写一套而错位。 */
+html[data-ui="hig"] {
+  --list-gutter: 14px;
+}
+
 html[data-ui="hig"] .main {
   background: var(--ds-color-surface);
   border: 1px solid var(--ds-color-line);
@@ -124,7 +130,7 @@ html[data-ui="hig"] .rules.collapsed {
 html[data-ui="hig"] .list-head {
   height: 44px;
   gap: 8px;
-  padding: 0 14px;
+  padding: 0 var(--list-gutter);
 }
 
 html[data-ui="hig"] .list-head .page-head {

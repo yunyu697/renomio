@@ -207,6 +207,12 @@ html[data-ui="material"] .main {
   box-shadow: none;
 }
 
+/* 列表内容缘：白卡上的标题、表头首列与列表上方的告示条共用这一条竖线；
+   列表头内距与告示条左右内缩同源，不再一处 14px、一处 0 */
+html[data-ui="material"] {
+  --list-gutter: 14px;
+}
+
 /* 文件列表是设计稿里的白色卡：标题条上圆角、表体下圆角，
    两者连成一块，外面露出 #fef7ff 工作区。 */
 html[data-ui="material"] .list-head {
@@ -258,7 +264,7 @@ html[data-ui="material"] .list-head,
 html[data-ui="material"] .page-head {
   height: 48px;
   min-height: 48px;
-  padding: 0 14px;
+  padding: 0 var(--list-gutter);
   background: var(--ds-color-surface);
   border-bottom: 0;
 }

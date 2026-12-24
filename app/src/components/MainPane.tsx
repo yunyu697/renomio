@@ -5,6 +5,7 @@ import { useListSelection } from '../hooks/useListSelection';
 import { useRowDrag } from '../hooks/useRowDrag';
 import { useMarquee } from '../hooks/useMarquee';
 import { useListKeys } from '../hooks/useListKeys';
+import { usePopoverDismiss } from '../hooks/usePopoverDismiss';
 import { formatSize, formatTime, baseName } from '../lib/format';
 import { edgeSpace } from '../lib/preview';
 import { NameDiff } from './NameDiff';
@@ -186,6 +187,26 @@ export function MainPane() {
   const [filterOpen, setFilterOpen] = useState(false);
   /** 清空列表要二次确认：这是唯一会让人「列表空了」的动作 */
   const [clearOpen, setClearOpen] = useState(false);
+  /**
+   * 四处列表头浮层的收起：根节点包住触发器与面板（点外部收起、点触发器仍走自己的
+   * toggle），触发器单独留引用，Esc 收起后把焦点还回去。
+   */
+  const filterRootRef = useRef<HTMLDivElement | null>(null);
+  const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const colRootRef = useRef<HTMLDivElement | null>(null);
+  const colTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const moreRootRef = useRef<HTMLDivElement | null>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const clearRootRef = useRef<HTMLDivElement | null>(null);
+  const clearTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeFilter = useCallback(() => setFilterOpen(false), []);
+  const closeColMenu = useCallback(() => setColMenuOpen(false), []);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  const closeClear = useCallback(() => setClearOpen(false), []);
+  usePopoverDismiss(filterOpen, closeFilter, filterRootRef, filterTriggerRef);
+  usePopoverDismiss(colMenuOpen, closeColMenu, colRootRef, colTriggerRef);
+  usePopoverDismiss(moreOpen, closeMore, moreRootRef, moreTriggerRef);
+  usePopoverDismiss(clearOpen, closeClear, clearRootRef, clearTriggerRef);
   const [dupExpanded, setDupExpanded] = useState(false);
   const [dragWidths, setDragWidths] = useState<Partial<Record<ColumnKey, number>>>({});
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
@@ -697,11 +718,12 @@ export function MainPane() {
   /** 页头动作：清空列表、检查器开关。列表非空时与筛选、列设置合并到同一条 44px 面板头。 */
   const pageActions = (
     <div className="page-actions">
-      <div className="clear-wrap">
+      <div className="clear-wrap" ref={clearRootRef}>
         <button
           className="btn btn-ghost clear-btn"
           type="button"
           data-testid="clear-all"
+          ref={clearTriggerRef}
           disabled={!entries.length}
           aria-expanded={clearOpen}
           title={t('main.clearHint')}
@@ -758,11 +780,12 @@ export function MainPane() {
           </span>
         </div>
         <div className="list-filters">
-          <div className="filter-wrap">
+          <div className="filter-wrap" ref={filterRootRef}>
             <button
               className={`mini filter-trigger${statusFilter === 'all' ? '' : ' on'}`}
               type="button"
               data-testid="status-filter"
+              ref={filterTriggerRef}
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((open) => !open)}
             >
@@ -813,7 +836,7 @@ export function MainPane() {
           }} title={t('meta.editSubtitle')}>
             <Icon name="tag" />{t('meta.editAction')}
           </button>
-          <div className="col-wrap">
+          <div className="col-wrap" ref={colRootRef}>
             <button
               type="button"
               className={`mini icon-mini ${colMenuOpen ? 'on' : ''}`}
@@ -821,6 +844,7 @@ export function MainPane() {
               aria-label={t('main.columnsHint')}
               aria-expanded={colMenuOpen}
               data-testid="col-settings"
+              ref={colTriggerRef}
               onClick={() => setColMenuOpen((open) => !open)}
             >
               <Icon name="columns" />
@@ -884,11 +908,12 @@ export function MainPane() {
               </div>
             )}
           </div>
-          <div className="more-wrap">
+          <div className="more-wrap" ref={moreRootRef}>
             <button
               className={`mini icon-mini ${moreOpen ? 'on' : ''}`}
               type="button"
               data-testid="more-actions"
+              ref={moreTriggerRef}
               title={t('main.more')}
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((open) => !open)}

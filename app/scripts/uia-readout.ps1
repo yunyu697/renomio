@@ -48,6 +48,11 @@ param(
   [switch]$UseRealProfile,
   [switch]$KeepOpen,
   [switch]$KeepDataDir,
+  # 前台交互总闸（1.8.6）：默认关。关着时脚本只用 UIA 的 Invoke/Expand/Toggle 读与操作，
+  # 绝不 SetForegroundWindow、绝不动真鼠标真键盘——跑测试不许把用户正在打的东西顶掉。
+  # 行内改名、F2/Esc、右键菜单这些只能靠真实按键的现场，关闸时一律跳过并记进
+  # foregroundSkipped，不拿来充「无名 0」的分母。
+  [switch]$AllowForeground,
   [int]$WaitMs = 18000
 )
 
@@ -62,6 +67,15 @@ if ($stale.Count -gt 0) {
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+
+# 前台交互总闸：关着（默认）时，需要 SetForegroundWindow 或真实鼠标键盘的步骤直接跳过，
+# 跳过的现场记进 foregroundSkipped，在汇总里明写「没读」，绝不因为没点过就判绿。
+$fg = $AllowForeground.IsPresent
+$script:foregroundSkipped = @()
+if (-not $fg) {
+  Write-Host '前台交互：关（默认）。只用 UIA 的 Invoke/Expand/Toggle 读，不抢前台、不动真鼠标真键盘；'
+  Write-Host '            行内改名 / F2·Esc / 右键菜单等按键现场会跳过，要跑它们请显式加 -AllowForeground。'
+}
 
 $AE = [System.Windows.Automation.AutomationElement]
 $TS = [System.Windows.Automation.TreeScope]
@@ -172,7 +186,8 @@ function Invoke-Click($el) {
       }
     } catch {}
   }
-  # 图标按钮（顶栏「信息」）三种模式全不支持，只能照它的矩形真点一下。
+  # 图标按钮（顶栏「信息」）三种模式全不支持，只能照它的矩形真点一下——那要抢前台，关闸时放弃
+  if (-not $fg) { return '' }
   $r = $el.Current.BoundingRectangle
   if (-not [double]::IsNaN($r.X) -and $r.Width -gt 0) {
     [UiaKeys]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
@@ -363,13 +378,16 @@ public class UiaKeys {
 # 三套皮肤都把列表动作区的 [data-testid=edit-meta] 写成 display:none，
 # 「属性/详细信息」只在右键菜单里，所以这两步必须走菜单，不能照 1.8.4 之前的「点按钮」。
 function Click-Row([int]$x, [int]$y) {
+  if (-not $fg) { return $false }
   [UiaKeys]::SetForegroundWindow([IntPtr]$win.Current.NativeWindowHandle) | Out-Null
   Start-Sleep -Milliseconds 200
   [UiaKeys]::Click($x, $y)
   Start-Sleep -Milliseconds 500
+  return $true
 }
 
 function Invoke-RowMenu([string]$name) {
+  if (-not $fg) { return $false }
   [UiaKeys]::SetForegroundWindow([IntPtr]$win.Current.NativeWindowHandle) | Out-Null
   Start-Sleep -Milliseconds 200
   [UiaKeys]::ShiftF10()
@@ -391,14 +409,17 @@ function Invoke-RowMenu([string]$name) {
   return $true
 }
 
-# 发一个功能键（Esc / F2）：UIA 没有「按键」模式，键盘态只能用真实按键走一遍
+# 发一个功能键（Esc / F2）：UIA 没有「按键」模式，键盘态只能用真实按键走一遍；
+# 关闸时直接放弃（返回值 false），调用方据此把现场记成「没读到」而不是「读到了没问题」
 function Send-Key([int]$vk) {
+  if (-not $fg) { return $false }
   [UiaKeys]::SetForegroundWindow([IntPtr]$win.Current.NativeWindowHandle) | Out-Null
   Start-Sleep -Milliseconds 220
   [UiaKeys]::keybd_event([byte]$vk, 0, 0, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 60
   [UiaKeys]::keybd_event([byte]$vk, 0, 2, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 600
+  return $true
 }
 
 # 在某块区域（弹窗）里找按钮：整窗找「关闭」会命中标题栏那个，直接把程序关掉
@@ -486,18 +507,21 @@ if ($OpenPath) {
         $clickPoint = @([int]($rr.X + 160), [int]($rr.Y + $rr.Height / 2))
       }
     }
-    if ($clickPoint) {
+    if ($clickPoint -and $fg) {
       Click-Row $clickPoint[0] $clickPoint[1]
       Send-Key 0x71
       Start-Sleep -Milliseconds 700
-    }
-    $renameFields = @((Get-Fields) | Where-Object { $_.name -match '^(重命名|Rename|名前を変更|Renombrar|重新命名)' })
-    if ($renameFields.Count -gt 0) {
-      $samples += Get-Sample 'rename-inline'
-      Send-Key 0x1B
-      Start-Sleep -Milliseconds 500
+      $renameFields = @((Get-Fields) | Where-Object { $_.name -match '^(重命名|Rename|名前を変更|Renombrar|重新命名)' })
+      if ($renameFields.Count -gt 0) {
+        $samples += Get-Sample 'rename-inline'
+        Send-Key 0x1B
+        Start-Sleep -Milliseconds 500
+      } else {
+        Write-Host '提示：F2 没打开行内改名框，rename-inline 现场跳过'
+      }
     } else {
-      Write-Host '提示：F2 没打开行内改名框，rename-inline 现场跳过'
+      $script:foregroundSkipped += 'rename-inline（要真实点行 + F2 才能上屏）'
+      Write-Host '提示：前台交互已关，rename-inline 现场跳过（要读它请加 -AllowForeground）'
     }
 
     # 行元数据编辑器：列表头「检查器 N」→ 面板「元数据」页签 → 内联元数据编辑器。
@@ -530,7 +554,7 @@ if ($OpenPath) {
           $tabEl = $win.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition(
             (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::TabItem)),
             (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, '元数据')))))
-          if ($tabEl) {
+          if ($tabEl -and $fg) {
             $tr = $tabEl.Current.BoundingRectangle
             if (-not [double]::IsNaN($tr.X) -and $tr.Width -gt 0) {
               [UiaKeys]::Click([int]($tr.X + $tr.Width / 2), [int]($tr.Y + $tr.Height / 2))
@@ -546,7 +570,8 @@ if ($OpenPath) {
       } else {
         Write-Host '提示：检查器里没找到「元数据」页签，元数据编辑现场跳过'
       }
-      Send-Key 0x1B
+      # 关检查器：前台可用按 Esc；关着闸就只能再点回那颗开关（UIA 的 Invoke 不抢前台）
+      if (-not (Send-Key 0x1B) -and $insp) { Invoke-Click $insp | Out-Null }
       Start-Sleep -Milliseconds 1200
     } else {
       Write-Host '提示：列表头没有「检查器」入口，元数据编辑现场跳过'
@@ -561,7 +586,12 @@ if ($OpenPath) {
     Start-Sleep -Milliseconds 1500
     if (Find-Dialog '方案库与最近记录') {
       $samples += Get-Sample 'plans-dialog'
-      Send-Key 0x1B
+      # 同上：关着闸时用弹窗自己的「关闭」按钮收起，不按 Esc
+      if (-not (Send-Key 0x1B)) {
+        $dlg = Find-Dialog '方案库与最近记录'
+        $closeBtn = Find-In $dlg '关闭'
+        if ($closeBtn) { Invoke-Click $closeBtn | Out-Null }
+      }
       Start-Sleep -Milliseconds 700
     } else {
       Write-Host '提示：方案库弹窗没出现，plans-dialog 现场跳过'
@@ -655,6 +685,9 @@ if ($OpenPath) {
 } else {
   $required = @('empty')
 }
+# 关着前台闸时不把「靠真实按键才上屏」的现场算进必读清单：它们根本读不到，
+# 算进去就永远红；不算进去又容易被当成「全绿」，所以单独记进 foregroundSkipped 并在收尾打印。
+if (-not $fg) { $required = @($required | Where-Object { $_ -ne 'rename-inline' }) }
 $haveIds = @($samples | ForEach-Object { $_.id })
 $missing = @()
 foreach ($need in $required) {
@@ -683,6 +716,8 @@ $result = [pscustomobject]@{
   unnamedSwitches      = $unnamedSwitches
   unnamedFields        = $unnamedFields
   duplicateSwitchNames = @($dupes | Select-Object -Unique)
+  foregroundAllowed    = $fg       # 是否允许抢前台/动真鼠标键盘（默认 false）
+  foregroundSkipped    = @($script:foregroundSkipped)
   liveSettingSupported = $false   # 实测：WebView2 provider 不支持，播报类只能真读屏
   readAt               = (Get-Date).ToString('s')
 }
@@ -730,5 +765,8 @@ if ($red.Count -gt 0) {
   Write-Host ("判据见红：" + ($red -join '；'))
   exit 2
 }
-Write-Host "判据通过：$($samples.Count) 个现场 / $totalSwitch 个开关 + $totalField 个字段全部有可访问名，无同名开关，场景无缺口"
+$skippedNote = if ($script:foregroundSkipped.Count -gt 0) {
+  "；前台交互已关，跳过 $($script:foregroundSkipped.Count) 个现场（$($script:foregroundSkipped -join ' / ')），它们没算进本次分母"
+} else { '' }
+Write-Host "判据通过：$($samples.Count) 个现场 / $totalSwitch 个开关 + $totalField 个字段全部有可访问名，无同名开关，场景无缺口$skippedNote"
 exit 0

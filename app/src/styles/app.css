@@ -4150,8 +4150,11 @@ body.col-resize-active * {
   white-space: nowrap;
 }
 
+/* 列表上方的告示条：左右内缩取 --list-gutter（与列表头内距同源，盒左缘落在标题与
+   表头首列那条竖线上），上下各留一档间距。此前左右 0 内缩、下边 0，整条贴着卡片
+   圆角与表头，读起来像从卡片里溢出来。 */
 .dup-panel {
-  margin: var(--ds-space-4) 0 0; border: 1px solid color-mix(in srgb, var(--ds-color-warn) 30%, transparent);
+  margin: var(--ds-space-4) var(--list-gutter, var(--ds-space-4)) var(--ds-space-4); border: 1px solid color-mix(in srgb, var(--ds-color-warn) 30%, transparent);
   background: var(--ds-color-warn-weak); border-radius: var(--ds-radius-role-card); padding: var(--ds-space-4);
   max-height: none; overflow: visible;
 }
