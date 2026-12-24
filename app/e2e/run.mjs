@@ -279,17 +279,18 @@ async function main() {
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
 
     const send = (method, params = {}, timeoutMs) => cdp.send(method, params, sessionId, timeoutMs);
-    // 本机 Windows 关掉「显示动画」时，无头 Chrome 会跟随系统报 prefers-reduced-motion: reduce，
-    // 规则浮层的过渡整段变 none，动效用例就白测了。显式固定成 no-preference；
+    // 功能断言一律跑在 prefers-reduced-motion: reduce 档（1.9.0 起的口径）：
+    // 界面在 reduce 下必须瞬时到位，于是「点完立刻读状态」的判据再也不受过渡时长影响；
+    // 真正要测动效的那一段（规则浮层开合）自己临时切回 no-preference，测完切回来。
     // 跨进程导航会丢掉这层覆盖，所以每次导航后都要重设一次（见 navigate）。
-    const noReduceMotion = () => send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+    const reduceMotion = () => send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
     });
     const navigate = async (url) => {
       await send('Page.navigate', { url });
-      await noReduceMotion();
+      await reduceMotion();
     };
-    await noReduceMotion();
+    await reduceMotion();
     const evaluate = async (expression) => {
       const out = await send('Runtime.evaluate', {
         expression,
@@ -1612,7 +1613,7 @@ async function main() {
     // 不点任何控件、不改应用状态，注入的元素照样进渲染树、照样吃强制调色。
     const forcedMedia = (on) => send('Emulation.setEmulatedMedia', {
       features: [
-        { name: 'prefers-reduced-motion', value: 'no-preference' },
+        { name: 'prefers-reduced-motion', value: 'reduce' },
         { name: 'prefers-color-scheme', value: 'light' },
         ...(on ? [{ name: 'forced-colors', value: 'active' }] : []),
       ],
@@ -1839,7 +1840,7 @@ async function main() {
         phase: el.querySelector('[data-testid="apply-progress-phase"]')?.textContent || '',
         current: el.querySelector('[data-testid="apply-progress-name"]')?.textContent || '',
         cancel: !!el.querySelector('[data-testid="apply-cancel"]'),
-        barWidth: el.querySelector('.progress-bar span')?.style.width || '',
+        barWidth: (() => { const b = el.querySelector('.progress-bar span'); return b ? getComputedStyle(b).getPropertyValue('--bar').trim() : ''; })(),
       };
     })()`);
     if (sawProgressUi) await shot('04b-apply-progress.png');
@@ -2619,10 +2620,10 @@ async function main() {
     await click('[data-testid="theme-system"]');
     await sleep(250);
     const storedTheme = await evaluate(`JSON.parse(localStorage.getItem('rename-studio.settings')).data.theme`);
-    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
     await sleep(300);
     const sysDark = await evaluate(`document.documentElement.dataset.theme`);
-    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
     await sleep(300);
     const sysLight = await evaluate(`document.documentElement.dataset.theme`);
     check(
@@ -4424,6 +4425,9 @@ async function main() {
 
     // 开合动效：进/退是一对方向相反的同一段过渡，时长与曲线按皮肤取自 tokens.motion.skins
     // （收起此前是条件渲染直接删元素，只有一个 keyframes 的进场，读作「展开浮出、收起瞬没」）
+    // 动效专项：这一段要读真实过渡，先临时切回 no-preference（其余功能断言仍在 reduce 档）
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await sleep(180);
     const peekMotion = await evaluate(`(() => {
       const wrap = document.querySelector('[data-testid="rules-peek"]');
       const panel = document.querySelector('[data-testid="rules-peek-panel"]');
@@ -4502,6 +4506,7 @@ async function main() {
         && lastFrame.t >= Math.round(motionSkin.exitMs * 0.6),
       JSON.stringify({ midFrames: midFrames.length, last: lastFrame, first: exitFrames[0], frames: exitFrames.length }),
     );
+    await reduceMotion();
     await sleep(120);
     const escState = await evaluate(`({
       open: document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') ?? 'none',

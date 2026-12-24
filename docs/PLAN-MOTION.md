@@ -8,7 +8,7 @@
 1. **动效只交代两件事**：状态变了（按下、选中、勾上、失败）、层级变了（浮层/抽屉/对话框盖在谁上面）。不做入场表演（首屏淡入、逐项飞入），不做装饰性循环。
 2. **只动不触发布局的属性**：`transform`、`opacity`、`background-color`、`border-color`、`box-shadow`。`width / height / left / right / top / bottom / flex-basis` 上的过渡属缺陷，一律改掉（现状有 6 处，见 §二）。
 3. **时长与曲线只取令牌**，不新造数值；`cubic-bezier` 手写视同硬编码。
-4. **三皮肤共用一套时长与曲线**：DPP 的 `motion` 段本就是三套规范的公共最小集，官方 kit 里没有可直接取值的 motion 组件条目——按 §7.2 这就不能「声称按 HIG/Fluent/M3 各自的动效规范」，只能登记为**共用值**。将来若要按皮肤分叉，必须先从对应官方 kit 取到值并登记 kit 名/版本/取件，不许凭记忆。
+4. **三皮肤共用一套时长与曲线**：DPP 的 `motion` 段本就是三套规范的公共最小集，官方 kit 里没有可直接取值的 motion 组件条目——按 §7.2 这就不能「声称按 HIG/Fluent/M3 各自的动效规范」，只能登记为**共用值**。将来若要按皮肤分叉，必须先从对应官方 kit 取到值并登记 kit 名/版本/取件，不许凭记忆。**已有例外**：规则链右缘浮层的开合动效早在 1.7.x 就按实机反馈登记为三皮肤各自一套（值在 `app/design/rules-peek.tokens.json` 的 `motion.skins`，被 `tokens:check` 与 E2E 判据锁住），不在本方案的重定值范围内，详见 §十。
 5. **必须认 `prefers-reduced-motion`**，且每一族都有降级：时长归 `--ds-dur-0`，但状态仍然可见（换色/立即出现），不能因为关动画就丢失反馈。
 6. **动画不参与交互**：不移动焦点、不拦截 `pointer-events`、不改变 Tab 序与点击热区；动画期间控件必须已经可点。
 7. **不加「动画强度」设置项**：默认跟随系统开关即可。设置页已有六个页签，为一个开关再加一页不划算；系统级「减少动态效果」已是标准出口。
@@ -59,29 +59,33 @@
 
 ## 五、判据与门禁（先红后绿）
 
-### 5.1 静态门禁 `npm run test:motion`（第 12 项检查）
+### 5.1 静态门禁 `npm run test:motion`（第 12 项检查，已落地）
 
-1. **时长必须令牌化**：`transition` / `animation` 里出现的时长必须匹配 `var(--ds-dur-{0..6})`；白名单仅两条——`rule-flash` 的 `1.4s`（一次性强调，语义是「闪一下」不是过渡）、`0s`。
-2. **禁止 layout 属性动画**：`transition-property` 与 `@keyframes` 内不得出现 `width/height/left/right/top/bottom/margin/padding/flex-basis/grid-template-rows`；白名单为空，§二 那 6 处必须清零。
-3. **每个 `@keyframes` 必须有 reduced 兜底**：同文件 media 块或全局兜底覆盖到，脚本按选择器求交集判定。
-4. **曲线白名单**：只允许 `var(--ds-ease-standard|enter|exit)` 与 `linear`（linear 仅限进度类，脚本按选择器白名单校验）。
+实现：`app/scripts/test-motion.mjs`（含 `--self-test` 夹具自证，`npm run test:motion:selftest`）。五条判据：
 
-### 5.2 真渲染探针 `app/e2e/probe-motion.mjs`（第 9 个探针，UFA 上限 18 之内）
+1. **时长必须令牌化**：`transition` / `animation` 里的时长必须匹配 `var(--ds-dur-{0..6})`、`0s`、或已登记的项目动效变量 `var(--peek-*ms, …)`；白名单仅 `rule-flash` 的 `1.4s`（一次性强调，语义是「闪一下」不是过渡）。
+2. **禁止 layout 属性动画**：`transition-property` 与 `@keyframes` 内不得出现 `width/height/left/right/top/bottom/margin/padding/flex-basis/grid-template-*/inset`，也不许 `transition-property: all`；白名单为空。
+3. **曲线白名单**：只允许 `var(--ds-ease-standard|enter|exit)` 与已登记的 `var(--peek-*ease, …)`；`linear` 仅限进度类选择器（脚本按选择器白名单校验），手写 `cubic-bezier` 视同硬编码。
+4. **reduced 全局兜底**：必须存在 `@media (prefers-reduced-motion: reduce)` 里选择器为 `*, *::before, *::after` 的块，同时把 `animation-duration` 与 `transition-duration` 归零且 `!important`。
+5. **`@keyframes` 存在性**：`animation` 引用到的名字必须真有定义（跨文件算数），防改名后留下死动画。
 
-- 矩阵：**3 皮肤 × 2 明暗 × 3 档（正常 / `reducedMotion:reduce` / forced-colors）× 16 族**，格数 = 三者之积，报告逐格给「应用值 / 期望值 / 差值」。
-- 读法：`getComputedStyle` 的 `transitionProperty / transitionDuration / transitionTimingFunction`，位移族另用 `getAnimations()` 取关键帧两端确认是 `transform` 而非布局属性。
-- 反证：任取一族把期望值改坏，探针必须变红（不允许「新写的总是绿」）。
-- 帧证据：每族取 t0 / 中段 / 末帧三张无头截图（`app/e2e/probe-out/motion-<skin>-<family>-{0,1,2}.png`），**不占前台**；报告注明「无头渲染序列帧」，不冒充机侧原图，也不拼对照板。
+### 5.2 真渲染探针 `app/e2e/probe-motion.mjs`（第 9 个探针，UFA 上限 18 之内，已落地）
+
+- 矩阵：**3 皮肤 × 2 明暗 × 3 档（正常 / `prefers-reduced-motion:reduce` / `forced-colors:active`）= 18 个现场**，每个现场全量扫 `document` 元素（含 `.switch::after` 这类只在伪元素上动的），报告逐条给读数。
+- 读法：`getComputedStyle` 的 `transitionProperty / transitionDuration / animationDuration`；`reduce` 与 `forced` 档先断言 `matchMedia` 真的生效（防「档没切过去」），再判行为。
+- M1 的五类断言：① 抽样不失真（正常档必须有 ≥5 个真在动的对象，否则「全 0」是空断言）；② 无布局属性过渡；③ 正常/forced 档里每一段时长都等于令牌值；④ reduce 档全文档时长归零；⑤ 明暗两档确实是两套配色。
+- 族级进场断言按批开（M2 起逐族 `active`），避免「全 pending = 恒绿」的假门禁；逐族序列帧截图同批补上，报告注明「无头渲染序列帧」，不冒充机侧原图，也不拼对照板。
+- 反证：给构建产物注入 `body{transition-duration:150ms!important}`，探针必须变红（见 §十）。
 
 ### 5.3 功能断言与动画解耦
 
-现有 694 条功能判据里有多处在「点完立刻读状态」。加动效后这类断言必然变脆。处理方式：`run.mjs` 与既有探针统一加 `page.emulateMedia({ reducedMotion: 'reduce' })` 跑功能断言（动画归零，时序回到 1.8.7 水平），动效本身只由 `probe-motion.mjs` 负责。这条是 M1 的硬前提——不先做，后面每一批都会红。
+现有 694 条功能判据里有多处在「点完立刻读状态」。加动效后这类断言必然变脆。处理方式：`run.mjs` 与既有探针统一用 CDP `Emulation.setEmulatedMedia({features:[{name:'prefers-reduced-motion',value:'reduce'}]})` 跑功能断言（动画归零，时序回到 1.8.7 水平），动效本身只由 `probe-motion.mjs` 负责；真要读真实过渡的个别段落自己临时切回 `no-preference`。这条是 M1 的硬前提——不先做，后面每一批都会红。**已落地**（见 §十.5）。
 
 ## 六、分批（一批一次出包）
 
 | 批 | 版本 | 内容 | 出口 |
 | --- | --- | --- | --- |
-| **M1 门禁与合规** | 1.9.0 | 新增 `test:motion` + `probe-motion.mjs`（先跑 1.8.7 源码必须见红）；8 处硬编码改令牌；6 处 layout 动画换 `transform`；补全局 reduced 兜底；`run.mjs` 加 `reducedMotion` 仿真 | 门禁能红；`test:motion` 0 违规；功能断言仍 694+/0；**本批不加任何新动效** |
+| **M1 门禁与合规** | 1.9.0 | 新增 `test:motion` + `probe-motion.mjs`（先跑 1.8.7 源码必须见红）；8 处硬编码改令牌；6 处 layout 动画换 `transform`；补全局 reduced 兜底；`run.mjs` 加 `reducedMotion` 仿真 | 门禁能红；`test:motion` 0 违规；功能断言仍 694+/0；**本批不加任何新动效** —— **已发版 1.9.0**，读数见 §十 |
 | **M2 高频反馈族** | 1.9.1 | 悬停/聚焦、按下、开关、复选框、页签、分段、下拉气泡菜单、Toast | 8 族在 3 皮肤 × 2 明暗 × 3 档全绿 |
 | **M3 容器族** | 1.9.2 | 抽屉、对话框+遮罩、检查器展开折叠、行出现 | 4 族全绿；折叠态仍是「不渲染」而非高度动画 |
 | **M4 过程族** | 1.9.3 | 批量执行进度、拖放线索、撤销倒计时、空态切换 | 4 族全绿；进度类为 linear 且与真实进度等比 |
@@ -112,3 +116,35 @@
 | 动画让既有 E2E 时序变脆 | M1 先做 `reducedMotion` 仿真，功能断言与动效彻底解耦 |
 | 皮肤差异被抹平 | 时长共用是**登记口径**而非忽略差异；颜色端点仍逐皮肤取值 |
 | 用户觉得「动画太多」 | 口径已限制在状态与层级两类，且出场瞬时；系统「减少动态效果」是唯一总闸 |
+
+## 十、M1 落地记录（1.9.0，2026-12-25）
+
+### 10.1 口径上唯一要补充的一句
+
+§一.4 的「三皮肤共用」只管**本方案新定义的族**。规则链右缘浮层 `.rules-peek-panel` 的开合动效在 1.7.x 就按实机反馈登记为三皮肤各自一套（进/退时长与曲线逐皮肤取值，`app/design/rules-peek.tokens.json` 的 `motion.skins`），已经被 `tokens:check` 与 E2E「1100 开合动效成对」判据锁住。它不进本方案的重定值范围：静态门禁按 `var(--peek-*)` 识别为已登记令牌放行，要改它的时长必须改那份令牌文件，不许在 CSS 里写数。
+
+### 10.2 判据先行（在 1.8.7 源码上先见红）
+
+| 门禁 | 1.8.7 源码读数 | 修后 |
+| --- | --- | --- |
+| `npm run test:motion`（本版新增） | **39 处违规**：曲线关键字 23、字面量时长 7、布局动画 8、无全局 reduced 兜底 1 | **0 违规**（5 条判据） |
+| `npm run test:motion:selftest` | 10 组夹具，规则可红可绿 | 10 / 10 |
+| `node e2e/probe-motion.mjs`（本版新增） | **30 通过 / 25 失败**（55 条判据，18 个现场） | **55 / 0** |
+
+### 10.3 这一批改了什么（全部是把已有动效拉回令牌，没有新增一族）
+
+1. **时长**：`.kbd` / `.filter-remove` / `.loc-reveal` 的 `.12s` → `var(--ds-dur-2)`；`.rules-cue` 的 `150ms` → `var(--cue-fade-ms, 150ms)`、展开态切换的 `120ms` → `var(--cue-fade-out-ms, 120ms)`（两个值登记在 `rules-peek.tokens.json` 的 `cueFadeMs` / `cueFadeOutMs`）；`.edge-hint` 的 `260ms` / `420ms` → `var(--ds-dur-5)` / `var(--ds-dur-6)`（420ms 超 320ms 上限，收回令牌顶格）。`rule-flash 1.4s` 保留，登记为唯一豁免：一次性强调，不是过渡。
+2. **曲线**：23 处 `ease` / `ease-out` / 手写 `cubic-bezier` 全部换令牌——默认位移与颜色变化用 `var(--ds-ease-standard)`，出现/展开类（`drawer-in`、`view-in`、`fade-in`、`slide-in`、`settings-pop-in`、`edge-hint-in`、`rule-flash`）用 `var(--ds-ease-enter)`。
+3. **布局动画 6 处清零**：`.switch::after` 的 `left` → `transform: translateX()`；`.hash-bar span` / `.progress-bar span` / `.update-bar span` 的 `width` 过渡 → `width:100%` + `transform: scaleX(var(--bar))`，三个组件改为写 `--bar` 比例（不再写行内宽度），E2E 读数同步改读计算后的 `--bar`；`.panes > .rules` 的 `width`+`flex-basis` 与 `.toast-host` 的 `right`+`width` 过渡**直接删**——分栏宽度与 toast 让位不该有过渡，删掉后瞬时到位，不留半途帧。
+4. **全局 reduced 兜底**：`app.css` 末尾新增 `@media (prefers-reduced-motion: reduce)` 的 `*, *::before, *::after` 块（`animation-duration` / `transition-duration` 归零、`animation-iteration-count: 1`、`scroll-behavior: auto`）。原有 5 块组件级 media 块保留，它们负责语义侧收尾（peek 的卸载与 `pointer-events`）。
+5. **功能断言与动效解耦**：`run.mjs` 所有导航与强制色现场固定 `prefers-reduced-motion: reduce`；唯一要读真实过渡的「规则浮层开合」两段自己临时切回 `no-preference`，采完立刻切回 reduce。
+
+### 10.4 这一批的读数
+
+- 三皮肤 E2E 各 **694 / 0**（HIG / Fluent / M3，全部跑在 reduce 档）；十二项静态检查全绿（新增 `test:motion` 为第 12 项）。
+- `probe-motion` 18 现场 55 判据 **55 / 0**。
+- **反证**：给构建产物的 CSS 注入 `body{transition-duration:150ms!important}`，探针立刻 **37 / 18** 见红（令牌值判据与 reduce 归零判据同时命中），撤掉复绿。
+
+### 10.5 留给 M2 的
+
+§三 的 16 族进场动效一条都还没加（本批只做合规）。`probe-motion.mjs` 现有的五类断言是各族进场断言的地基：M2 逐族把期望值写进探针并配「期望值改坏就变红」的反证，再补逐族序列帧截图。

@@ -1,6 +1,6 @@
 import {
   Children, cloneElement, createContext, isValidElement, useContext, useEffect, useId, useState,
-  type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode,
+  type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { formatSize, formatTime } from '../lib/format';
 import { useTranslation } from '../i18n';
@@ -558,7 +558,7 @@ function UpdateSection() {
           </div>
           {progress.phase !== 'manual' && (
             <div className="update-bar">
-              <span style={{ width: `${Math.min(100, Math.max(2, progress.percent))}%` }} />
+              <span style={{ '--bar': Math.min(100, Math.max(2, progress.percent)) / 100 } as CSSProperties} />
             </div>
           )}
           <div className="update-progress-meta">

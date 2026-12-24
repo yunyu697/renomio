@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { formatSize } from '../lib/format';
 import { saveTextFile } from '../lib/bridge';
 import { buildCsv } from '../lib/csv';
@@ -232,7 +232,7 @@ export function PreviewDialog() {
               aria-valuenow={applyProgress?.done ?? 0}
               aria-valuetext={progressText}
             >
-              <span style={{ width: `${progressPercent}%` }} />
+              <span style={{ '--bar': progressPercent / 100 } as CSSProperties} />
             </div>
           </div>
         )}

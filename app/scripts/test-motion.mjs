@@ -1,0 +1,389 @@
+/* 动效守卫（第 12 项静态检查）：界面里每一段过渡/动画都必须可追溯到令牌，且不许动布局。
+ *
+ * 判据（docs/PLAN-MOTION.md 门禁层一）：
+ *   ① 时长令牌化：transition / animation 里的时长只能是 var(--ds-dur-0..6)，或 0s/0ms，
+ *      或已登记的项目动效变量 var(--peek-*ms, …)。唯一豁免：一次性强调动画 rule-flash 的 1.4s。
+ *   ② 禁止布局动画：过渡属性与 @keyframes 里不许出现 width/height/left/right/top/bottom、
+ *      各方向 margin 与 padding、flex-basis、grid-template、max-height/min-height/inset，
+ *      也不许 transition-property: all（动布局必然每帧重排，reduced 档也就谈不上瞬时）。
+ *   ③ 曲线白名单：缓动只能是 var(--ds-ease-standard|enter|exit) 或已登记的 var(--peek-*ease, …)；
+ *      linear 只允许落在进度类选择器上（进度是线性读数，不是过渡）。
+ *   ④ reduced 兜底：整个项目必须有一处全局 @media (prefers-reduced-motion: reduce) 块，
+ *      选择器为 *, *::before, *::after，同时把 animation-duration 与 transition-duration 归零。
+ *   ⑤ @keyframes 存在性：animation 引用到的名字必须在某个样式文件里有定义（跨文件算数）。
+ *
+ * 反向自证：`node scripts/test-motion.mjs --self-test` 用 10 组夹具验证规则本身会红会绿，
+ * 避免「老是绿的门禁等于没有门禁」。默认扫描 src/styles 下全部 CSS。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const APP = path.resolve(HERE, '..');
+const CSS_DIR = path.join(APP, 'src', 'styles');
+
+/** 纯令牌定义文件：只有自定义属性声明，没有过渡/动画 */
+const SKIP_FILES = new Set(['design-system-tokens.css']);
+
+const LAYOUT_PROPS = new Set([
+  'width', 'height', 'left', 'right', 'top', 'bottom', 'inset',
+  'inset-inline-start', 'inset-inline-end', 'inline-size', 'block-size',
+  'margin', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom',
+  'padding', 'padding-left', 'padding-right', 'padding-top', 'padding-bottom',
+  'flex-basis', 'flex-grow', 'grid-template-columns', 'grid-template-rows',
+  'max-height', 'min-height', 'max-width', 'min-width', 'font-size', 'line-height',
+]);
+
+const EASE_KEYWORDS = new Set([
+  'linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'step-start', 'step-end',
+]);
+
+/** animation 简写里允许出现的非名字词 */
+const ANIM_WORDS = new Set([
+  'none', 'both', 'forwards', 'backwards', 'infinite', 'normal', 'alternate',
+  'alternate-reverse', 'reverse', 'paused', 'running', 'initial', 'inherit',
+]);
+
+const ALLOWED_EASE_VAR = /^var\(--ds-ease-(standard|enter|exit)\)$/;
+const PROJ_EASE_VAR = /^var\(--peek-[a-z-]*-ease,\s*[^)]*\)$/;
+const PROJ_DUR_VAR = /^var\(--peek-[a-z-]*-ms,\s*\d+ms\)$/;
+
+/** linear 只在这些进度/读数类选择器上合法 */
+const LINEAR_SELECTOR = /(hash-bar|progress-bar|update-bar|count-bar|meter-bar|undo-timer)/;
+
+/** 一次性强调动画豁免：rule-flash 1.4s（规则命中闪光，播完即静止） */
+const FLASH_EXEMPT = /rule-flash\s+1\.4s/;
+
+const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+
+/** 把 var(...) 整体抹成空格：里面的 180ms 之类兜底值由项目令牌文件登记，不参与字面量判据 */
+function stripVarCalls(value) {
+  let out = '';
+  let depth = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (value.startsWith('var(', i)) { depth = 1; i += 3; out += ' '; continue; }
+    if (depth > 0) {
+      if (ch === '(') depth += 1;
+      else if (ch === ')') depth -= 1;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/** 把函数调用的括号内容抹掉（cubic-bezier/steps 里的逗号不该被当分隔符） */
+function stripFnBodies(value, fnNames) {
+  let out = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const hit = fnNames.find((n) => value.startsWith(`${n}(`, i));
+    if (!hit) { out += value[i]; continue; }
+    let depth = 1;
+    let j = i + hit.length + 1;
+    while (j < value.length && depth > 0) {
+      if (value[j] === '(') depth += 1;
+      else if (value[j] === ')') depth -= 1;
+      j += 1;
+    }
+    out += `${hit}()`;
+    i = j - 1;
+  }
+  return out;
+}
+
+/** 顶层按分隔符切（不切进括号里） */
+function splitTop(value, sep) {
+  const parts = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of value) {
+    if (ch === '(') depth += 1;
+    else if (ch === ')') depth -= 1;
+    if (ch === sep && depth === 0) { parts.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  parts.push(cur);
+  return parts;
+}
+
+function lineIndex(text) {
+  const starts = [0];
+  for (let i = 0; i < text.length; i += 1) if (text[i] === '\n') starts.push(i + 1);
+  return (pos) => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= pos) lo = mid; else hi = mid - 1;
+    }
+    return lo + 1;
+  };
+}
+
+/** 括号扫描：返回叶子块（body 里不再含 {）+ @keyframes 定义 */
+function parseCss(raw) {
+  const text = stripComments(raw);
+  const lineOf = lineIndex(text);
+  const leaves = [];
+  const keyframes = [];
+  const stack = [];
+  let buf = '';
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '{') {
+      const sel = buf.trim().replace(/\s+/g, ' ');
+      buf = '';
+      const parents = stack.map((s) => s.sel);
+      const kf = sel.match(/^@keyframes\s+([\w-]+)$/);
+      if (kf) {
+        let depth = 1;
+        let j = i + 1;
+        while (j < text.length && depth > 0) {
+          if (text[j] === '{') depth += 1;
+          else if (text[j] === '}') depth -= 1;
+          j += 1;
+        }
+        const body = text.slice(i + 1, j - 1);
+        const frames = [];
+        const fre = /([^{}]+)\{([^{}]*)\}/g;
+        let fm;
+        while ((fm = fre.exec(body))) frames.push({ sel: fm[1].trim().replace(/\s+/g, ' '), body: fm[2] });
+        keyframes.push({ name: kf[1], frames, line: lineOf(i) });
+        i = j;
+        continue;
+      }
+      stack.push({ sel, bodyStart: i + 1, parents });
+      i += 1;
+      continue;
+    }
+    if (ch === '}') {
+      const top = stack.pop();
+      if (top) leaves.push({ sel: top.sel, body: text.slice(top.bodyStart, i), line: lineOf(top.bodyStart), parents: top.parents });
+      buf = '';
+      i += 1;
+      continue;
+    }
+    buf += ch;
+    i += 1;
+  }
+  return { leaves, keyframes };
+}
+
+function declarations(body) {
+  const out = [];
+  for (const part of splitTop(body, ';')) {
+    const idx = part.indexOf(':');
+    if (idx < 0) continue;
+    const name = part.slice(0, idx).trim().toLowerCase();
+    const value = part.slice(idx + 1).trim();
+    if (!name || !value || value.includes('{')) continue;
+    out.push({ name, value });
+  }
+  return out;
+}
+
+const isReducedMedia = (parents) => parents.some((p) => /prefers-reduced-motion\s*:\s*reduce/i.test(p));
+const normSel = (sel) => sel.replace(/\s+/g, '');
+
+/** 单文件审计：返回违规 + 该文件定义的 keyframes + 该文件引用的动画名 + 是否含全局兜底 */
+function auditCss(raw, file) {
+  const { leaves, keyframes } = parseCss(raw);
+  const violations = [];
+  const seen = new Set();
+  const push = (line, rule, msg) => {
+    const key = `${rule}|${line}|${msg}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    violations.push({ file, line, rule, msg });
+  };
+
+  const referenced = new Set();
+  let globalFallback = false;
+
+  for (const rule of leaves) {
+    const sel = rule.sel;
+    if (isReducedMedia(rule.parents) && normSel(sel) === '*,*::before,*::after') {
+      const decls = declarations(rule.body);
+      const zeroImportant = (prop) => decls.some((d) => d.name === prop
+        && /^\s*0(s|ms)\s*!important\s*$/.test(d.value));
+      if (zeroImportant('transition-duration') && zeroImportant('animation-duration')) globalFallback = true;
+    }
+
+    for (const { name, value } of declarations(rule.body)) {
+      const isTransition = name === 'transition' || name === 'transition-property' || name === 'transition-duration';
+      const isAnimation = name === 'animation' || name === 'animation-name' || name === 'animation-duration';
+      if (!isTransition && !isAnimation) continue;
+
+      const bare = stripFnBodies(stripVarCalls(value), ['cubic-bezier', 'steps']);
+
+      // ① 时长令牌化
+      if (name !== 'transition-property' && name !== 'animation-name') {
+        for (const m of bare.matchAll(/-?\d*\.?\d+(ms|s)\b/g)) {
+          const lit = m[0];
+          if (lit === '0s' || lit === '0ms') continue;
+          if (isAnimation && FLASH_EXEMPT.test(value)) continue;
+          push(rule.line, 'duration-token', `${sel} 的 ${name} 用了字面量时长 ${lit}，必须换成 var(--ds-dur-N)`);
+        }
+        for (const m of value.matchAll(/var\((--[\w-]+)([^)]*)\)/g)) {
+          const varName = m[1];
+          const whole = m[0];
+          if (/^--ds-dur-[0-6]$/.test(varName)) continue;
+          if (PROJ_DUR_VAR.test(whole)) continue;
+          if (/ease/.test(varName)) continue; // 曲线变量交给 ③
+          if (/^--ds-(color|space|radius|font|shadow|border|size)/.test(varName)) continue; // 非时长变量
+          if (/^--(sw|peek|cue|edge)-/.test(varName)) continue; // 组件几何/动效变量，另由组件令牌文件登记
+          push(rule.line, 'duration-token', `${sel} 的 ${name} 用了未登记的时长变量 ${whole}`);
+        }
+      }
+
+      // ② 禁止布局动画
+      if (isTransition) {
+        for (const part of splitTop(bare, ',')) {
+          for (const tok of part.trim().split(/\s+/)) {
+            const t = tok.toLowerCase();
+            if (LAYOUT_PROPS.has(t)) push(rule.line, 'layout-prop', `${sel} 用过渡动了布局属性 ${t}（位置/尺寸只能走 transform）`);
+            if (name === 'transition-property' && t === 'all') push(rule.line, 'layout-prop', `${sel} 的 transition-property: all 会把布局属性一起过渡掉`);
+          }
+        }
+      }
+
+      // ③ 曲线白名单
+      if (isTransition || isAnimation) {
+        for (const part of splitTop(bare, ',')) {
+          for (const tok of part.trim().split(/\s+/)) {
+            const t = tok.toLowerCase();
+            if (!EASE_KEYWORDS.has(t)) continue;
+            if (t === 'linear' && LINEAR_SELECTOR.test(sel)) continue;
+            push(rule.line, 'ease-token', `${sel} 的 ${name} 用了关键字曲线 ${tok}，必须换成 var(--ds-ease-*)`);
+          }
+        }
+        if (/cubic-bezier\(|steps\(/.test(bare)) {
+          push(rule.line, 'ease-token', `${sel} 的 ${name} 直接写了贝塞尔/阶梯字面量，必须换成 var(--ds-ease-*)`);
+        }
+        for (const m of value.matchAll(/var\((--[\w-]+[^)]*)\)/g)) {
+          if (/-ease$/.test(m[1].split(',')[0]) && !ALLOWED_EASE_VAR.test(m[0]) && !PROJ_EASE_VAR.test(m[0])) {
+            push(rule.line, 'ease-token', `${sel} 的 ${name} 用了未登记的曲线变量 ${m[0]}`);
+          }
+        }
+      }
+
+      // ⑤ 动画名存在性（跨文件汇总后判定）
+      if ((name === 'animation' || name === 'animation-name') && !/^\s*none\b/.test(bare)) {
+        for (const tok of bare.trim().split(/[\s,]+/)) {
+          const t = tok.trim();
+          if (!t || /^-?\d/.test(t)) continue;
+          if (EASE_KEYWORDS.has(t) || ANIM_WORDS.has(t)) continue;
+          if (/^[a-z][\w-]*$/i.test(t)) referenced.add(t);
+        }
+      }
+    }
+  }
+
+  for (const kf of keyframes) {
+    for (const frame of kf.frames) {
+      for (const { name } of declarations(frame.body)) {
+        if (LAYOUT_PROPS.has(name)) push(kf.line, 'layout-prop', `@keyframes ${kf.name} 在 ${frame.sel} 动了布局属性 ${name}`);
+      }
+    }
+  }
+
+  return { violations, keyframes, referenced, globalFallback };
+}
+
+function scanAll(dir) {
+  const files = fs.readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith('.css') && !SKIP_FILES.has(e.name))
+    .map((e) => path.join(dir, e.name))
+    .sort();
+  const violations = [];
+  const definedKf = new Set();
+  const referenced = new Map(); // name -> file
+  let globalFallback = false;
+  for (const f of files) {
+    const base = path.basename(f);
+    const r = auditCss(fs.readFileSync(f, 'utf8'), base);
+    violations.push(...r.violations);
+    for (const k of r.keyframes) definedKf.add(k.name);
+    for (const n of r.referenced) if (!referenced.has(n)) referenced.set(n, base);
+    globalFallback = globalFallback || r.globalFallback;
+  }
+  for (const [name, file] of referenced) {
+    if (!definedKf.has(name)) violations.push({ file, line: 0, rule: 'keyframes', msg: `animation 引用了不存在的 @keyframes ${name}` });
+  }
+  if (!globalFallback) {
+    violations.push({
+      file: 'src/styles',
+      line: 0,
+      rule: 'reduced-fallback',
+      msg: `整个项目没有全局 prefers-reduced-motion 兜底（*, *::before, *::after 同时归零 animation-duration 与 transition-duration 且 !important）；现有 ${definedKf.size} 条 @keyframes 与全部过渡在 reduce 档不会被统一归零`,
+    });
+  }
+  return { files, violations, definedKf };
+}
+
+const RULE_LABEL = {
+  'duration-token': '时长必须令牌化',
+  'layout-prop': '禁止布局动画',
+  'ease-token': '曲线白名单',
+  'reduced-fallback': 'reduced 全局兜底',
+  keyframes: '@keyframes 存在性',
+};
+
+const REDUCED_FIXTURE = '\n@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }';
+
+const SELF_TEST = [
+  { name: '字面量时长 + 关键字曲线', css: `.a { transition: opacity .12s ease; }${REDUCED_FIXTURE}`, expect: ['duration-token', 'ease-token'] },
+  { name: '合规过渡（全令牌）', css: `.a { transition: transform var(--ds-dur-3) var(--ds-ease-standard); }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '过渡动 width', css: `.a { transition: width var(--ds-dur-3) var(--ds-ease-standard); }${REDUCED_FIXTURE}`, expect: ['layout-prop'] },
+  { name: 'keyframes 动 left', css: `@keyframes fly { from { left: 0 } to { left: 10px } }\n.a { animation: fly var(--ds-dur-4) var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: ['layout-prop', 'layout-prop'] },
+  { name: '引用不存在的动画名', css: `.a { animation: ghost var(--ds-dur-4) var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: ['keyframes'] },
+  { name: '无全局兜底', css: '.a { transition: transform var(--ds-dur-3) var(--ds-ease-standard); }', expect: ['reduced-fallback'] },
+  { name: '进度类选择器允许 linear', css: `.hash-bar span { transition: transform var(--ds-dur-4) linear; }${REDUCED_FIXTURE}`, expect: [] },
+  { name: 'rule-flash 1.4s 豁免', css: `@keyframes rule-flash { from { opacity: .4 } to { opacity: 1 } }\n.rule.flash { animation: rule-flash 1.4s var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: [] },
+  { name: 'transition-property: all', css: `.a { transition-property: all; }${REDUCED_FIXTURE}`, expect: ['layout-prop'] },
+  { name: '项目动效变量（peek）放行', css: `.p { transition: transform var(--peek-enter-ms, 260ms) var(--peek-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)); }${REDUCED_FIXTURE}`, expect: [] },
+];
+
+function selfTest() {
+  let failed = 0;
+  for (const t of SELF_TEST) {
+    const raw = auditCss(t.css, 'fixture.css');
+    const defined = new Set(raw.keyframes.map((k) => k.name));
+    const missing = [...raw.referenced].filter((n) => !defined.has(n)).map(() => 'keyframes');
+    const got = [...raw.violations.map((v) => v.rule), ...missing].filter((r) => r !== 'reduced-fallback');
+    const withFallback = t.expect.includes('reduced-fallback');
+    const expect = t.expect.filter((r) => r !== 'reduced-fallback');
+    const ok = got.length === expect.length && got.every((r, i) => r === expect[i])
+      && (!withFallback || !raw.globalFallback);
+    if (!ok) {
+      failed += 1;
+      console.log(`  ✗ ${t.name}：期望 [${t.expect.join(', ')}]，实际 [${[...raw.violations.map((v) => v.rule), ...missing].join(', ')}]`);
+    }
+  }
+  console.log(`夹具有效性 ${SELF_TEST.length - failed}/${SELF_TEST.length}`);
+  console.log(failed ? 'RESULT motion-selftest 规则本身失真' : 'RESULT motion-selftest 规则本身可红可绿');
+  process.exit(failed ? 1 : 0);
+}
+
+if (process.argv.includes('--self-test')) selfTest();
+
+const { files, violations, definedKf } = scanAll(CSS_DIR);
+console.log(`扫描 ${files.length} 个样式文件：${files.map((f) => path.basename(f)).join(' / ')}；@keyframes ${definedKf.size} 条`);
+if (!violations.length) {
+  console.log(`RESULT motion 0 违规（${Object.keys(RULE_LABEL).length} 条判据全过）`);
+  process.exit(0);
+}
+const grouped = new Map();
+for (const v of violations) {
+  if (!grouped.has(v.rule)) grouped.set(v.rule, []);
+  grouped.get(v.rule).push(v);
+}
+for (const [rule, list] of grouped) {
+  console.log(`\n[${RULE_LABEL[rule] || rule}] ${list.length} 处`);
+  for (const v of list) console.log(`  - ${v.file}${v.line ? `:${v.line}` : ''}  ${v.msg}`);
+}
+console.log(`\nRESULT motion ${violations.length} 处违规`);
+process.exit(1);

@@ -17,7 +17,7 @@ body {
   font-size: var(--ds-type-role-body);
   line-height: var(--ds-leading-base);
   -webkit-font-smoothing: antialiased;
-  transition: background-color var(--ds-dur-4) ease, color var(--ds-dur-4) ease;
+  transition: background-color var(--ds-dur-4) var(--ds-ease-standard), color var(--ds-dur-4) var(--ds-ease-standard);
 }
 
 a {
@@ -372,7 +372,7 @@ html[data-theme="dark"] .brand-mark {
 
 .kbd {
   opacity: 0;
-  transition: opacity .12s ease;
+  transition: opacity var(--ds-dur-2) var(--ds-ease-standard);
 }
 
 :is(button, label, .menuitem, .trow):hover .kbd,
@@ -818,7 +818,7 @@ html[data-theme="dark"] .brand-mark {
   font-size: var(--ds-font-size-11);
   white-space: nowrap;
   cursor: pointer;
-  transition: background .12s ease;
+  transition: background var(--ds-dur-2) var(--ds-ease-standard);
 }
 
 .filter-remove:hover {
@@ -851,7 +851,7 @@ html[data-theme="dark"] .brand-mark {
   border-radius: 50%;
   background: var(--ds-color-on-accent);
   box-shadow: 0 1px 2px rgba(0,0,0,.2);
-  transition: left var(--ds-dur-3);
+  transition: transform var(--ds-dur-3) var(--ds-ease-standard);
 }
 
 .switch.on {
@@ -860,6 +860,7 @@ html[data-theme="dark"] .brand-mark {
 
 .switch.on::after {
   left: calc(var(--sw-w) - var(--sw-h) + var(--sw-pad));
+  transform: translateX(calc(var(--sw-w) - var(--sw-h)));
 }
 
 .switch-row {
@@ -959,8 +960,7 @@ html[data-theme="dark"] .brand-mark {
   flex: 0 0 auto;
   flex-basis: var(--rules-w, 312px);
   width: var(--rules-w, 312px);
-  min-width: 0;
-  transition: width var(--ds-dur-3) ease, flex-basis var(--ds-dur-3) ease;
+  min-width: 0;
 }
 
 .panes > .rules.collapsed {
@@ -990,7 +990,7 @@ html[data-theme="dark"] .brand-mark {
   min-height: 0;
   border-top: 1px solid var(--ds-color-line);
   background: var(--ds-color-surface);
-  animation: drawer-in var(--ds-dur-3) ease;
+  animation: drawer-in var(--ds-dur-3) var(--ds-ease-enter);
 }
 
 .inspector-drawer[data-collapsed="true"] {
@@ -1424,7 +1424,7 @@ html[data-theme="dark"] .brand-mark {
   overflow-x: auto;
   min-height: 0;
   background: transparent;
-  animation: view-in var(--ds-dur-3) ease;
+  animation: view-in var(--ds-dur-3) var(--ds-ease-enter);
   --cols: 34px minmax(120px, 1.2fr) minmax(88px, .8fr) 56px 84px minmax(150px, 1.1fr) 84px;
 }
 
@@ -1599,7 +1599,7 @@ html[data-theme="dark"] .brand-mark {
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .12s ease, color .12s ease;
+  transition: opacity var(--ds-dur-2) var(--ds-ease-standard), color var(--ds-dur-2) var(--ds-ease-standard);
 }
 
 .trow:hover .location-cell .loc-reveal,
@@ -1807,7 +1807,7 @@ html[data-theme="dark"] .brand-mark {
 
 /* 被定位到的规则卡：闪一下再退回常态，避免只在很深的地方默默展开 */
 .rule-card.flash {
-  animation: rule-flash 1.4s ease-out;
+  animation: rule-flash 1.4s var(--ds-ease-enter);
 }
 
 @keyframes rule-flash {
@@ -1882,7 +1882,7 @@ html[data-theme="dark"] .brand-mark {
   padding-right: 3px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 150ms ease;
+  transition: opacity var(--cue-fade-ms, 150ms) var(--ds-ease-standard);
 }
 
 .rules-cue i {
@@ -1902,7 +1902,7 @@ html[data-theme="dark"] .brand-mark {
 
 .rules-peek.open .rules-cue {
   opacity: 0;
-  transition-duration: 120ms;
+  transition-duration: var(--cue-fade-out-ms, 120ms);
 }
 
 .rules-edge:focus {
@@ -1938,7 +1938,7 @@ html[data-theme="dark"] .brand-mark {
   transition:
     transform var(--peek-exit-ms, 180ms) var(--peek-exit-ease, cubic-bezier(0.4, 0, 1, 1)),
     opacity var(--peek-exit-fade-ms, 120ms) var(--peek-exit-ease, cubic-bezier(0.4, 0, 1, 1)),
-    box-shadow var(--ds-dur-2) ease;
+    box-shadow var(--ds-dur-2) var(--ds-ease-standard);
   will-change: transform, opacity;
 }
 
@@ -1948,7 +1948,7 @@ html[data-theme="dark"] .brand-mark {
   transition:
     transform var(--peek-enter-ms, 260ms) var(--peek-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)),
     opacity var(--peek-enter-fade-ms, 160ms) var(--peek-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    box-shadow var(--ds-dur-2) ease;
+    box-shadow var(--ds-dur-2) var(--ds-ease-standard);
 }
 
 /* 收起期间只让眼睛看：退回的半块面板不能再接指针、不能再抢焦点 */
@@ -1983,7 +1983,7 @@ html[data-theme="dark"] .brand-mark {
   top: var(--rules-panel-r);
   bottom: var(--rules-panel-r);
   opacity: 0;
-  transition: opacity var(--ds-dur-2) ease;
+  transition: opacity var(--ds-dur-2) var(--ds-ease-standard);
 }
 
 .rules-peek-panel::before {
@@ -2369,7 +2369,7 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .hash-bar span {
-  display: block; height: 100%; background: var(--ds-color-accent); transition: width var(--ds-dur-4) ease;
+  display: block; height: 100%; background: var(--ds-color-accent); width: 100%; transform-origin: left center; transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-4) linear;
 }
 
 .hash-progress button {
@@ -3211,7 +3211,7 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .progress-bar span {
-  display: block; height: 100%; width: 78%; background: linear-gradient(90deg, var(--ds-color-accent), var(--ds-color-accent-hover)); border-radius: var(--ds-radius-role-pill); transition: width var(--ds-dur-2) linear;
+  display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(var(--bar, .78)); background: linear-gradient(90deg, var(--ds-color-accent), var(--ds-color-accent-hover)); border-radius: var(--ds-radius-role-pill); transition: transform var(--ds-dur-2) linear;
 }
 
 /* 批次执行进度：已处理/总数 · 当前文件名 · 取消 */
@@ -4721,8 +4721,8 @@ body.marquee-active * {
   margin-left: var(--ds-space-4);
   color: var(--ds-color-text-2);
   font-size: var(--ds-font-size-12);
-  animation: edge-hint-in 260ms ease both;
-  transition: opacity 420ms ease;
+  animation: edge-hint-in var(--ds-dur-5) var(--ds-ease-enter) both;
+  transition: opacity var(--ds-dur-6) var(--ds-ease-exit);
 }
 
 .edge-hint.leaving {
@@ -4799,3 +4799,15 @@ body.marquee-active * {
 /* ── 对照表导入按钮：规则卡里的一枚次动作，比主按钮矮一档、不抢视觉 ──
    尺寸只从控件高度令牌取（sm=24），三皮肤共用；颜色由 .btn-ghost 给，不在这里另起一套。 */
 .map-import-btn { height: var(--ds-control-h-sm); padding: 0 var(--ds-space-5); }
+
+/* 动效兜底：系统要求「减少动态效果」时，全站过渡与动画一律瞬时。
+   出场瞬时、不做退场动画的口径落在这里（docs/PLAN-MOTION.md 口径 ①④）；
+   各组件自己的 @media (prefers-reduced-motion: reduce) 块继续保留，负责语义侧收尾。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

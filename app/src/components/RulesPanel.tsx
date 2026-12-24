@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { analyzeConflicts, conflictsOfRule } from '../lib/conflicts';
 import { RULE_TYPES } from '../lib/ruleDefaults';
@@ -584,7 +584,7 @@ export function RulesPanel() {
               {t('hash.progress', { done: hashProgress.done, total: hashProgress.total })}
             </span>
             <div className="hash-bar">
-              <span style={{ width: `${Math.round((hashProgress.done / Math.max(1, hashProgress.total)) * 100)}%` }} />
+              <span style={{ '--bar': hashProgress.done / Math.max(1, hashProgress.total) } as CSSProperties} />
             </div>
             <button type="button" onClick={() => void cancelLoadFileFacts()}>{t('hash.cancel')}</button>
           </div>

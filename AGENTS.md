@@ -245,6 +245,19 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 5. 提交 → `git tag -a v<版本>` → 推 `main` 与 tag → `gh release create <tag>` 上传三平台包、`SHA256SUMS` 与 `latest.json`；正式版不加 `--prerelease`，再把 `latest.json` 覆盖到滚动 channel release `updates`。
 6. 完整步骤与签名说明见 `docs/archive/交接说明-1.1.0-alpha7.md` 第 7 节与 `docs/签名与打包流程.md`；前者为历史快照，现行口径以 `docs/签名与打包流程.md` 为准。
 
+## 动效口径与门禁（1.9.0 起，M1 已落地）
+
+改任何过渡/动画前先看 `docs/PLAN-MOTION.md`（口径、16 族定义、分批、停止条件）。四条硬约束：
+
+1. **时长与曲线只取令牌**：`var(--ds-dur-0..6)`、`var(--ds-ease-standard|enter|exit)`；`rule-flash` 的 `1.4s` 是唯一豁免（一次性强调），`linear` 只给进度类选择器。手写 `cubic-bezier` 视同硬编码。
+2. **不许动布局属性**：`width/height/left/right/top/bottom/margin/padding/flex-basis/grid-template-*` 上的过渡一律算缺陷；位置尺寸走 `transform`。进度条统一 `width:100%` + `transform: scaleX(var(--bar))`，**组件写 `--bar` 比例，不写行内宽度**（E2E 也是读 `--bar`）。
+3. **出场瞬时、不做退场动画**：只有进场有动画；不为出场延迟卸载 DOM。
+4. **reduced 兜底不许拆**：`app.css` 末尾那段 `@media (prefers-reduced-motion: reduce)` 的 `*, *::before, *::after` 块是全站总闸；组件级 media 块保留，负责语义侧收尾。
+
+验收命令：`npm run test:motion`（第 12 项静态检查，含 `test:motion:selftest` 夹具自证）+ `node e2e/probe-motion.mjs`（3 皮肤 × 2 明暗 × 3 档真渲染，无头、不占前台）。
+E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`；只有「规则浮层开合」两段临时切回 `no-preference`——新加的动效用例照此办理，别把整跑切回 no-preference。
+例外：规则链右缘浮层 `.rules-peek-panel` 的开合动效由 `app/design/rules-peek.tokens.json` 的 `motion.skins` 决定（三皮肤各自一套，已被 `tokens:check` 与 E2E 判据锁住），门禁按已登记令牌放行，不许在 CSS 里写数。
+
 ## 常见坑
 
 - E2E 对导航与预览文案有断言：`nav-plan` 现在打开**方案库**（`plans-dialog`），方案导入导出在工具栏 `plan-export`；属性取反预览行包含「非系统 / 未存档」列。改行为要同步改 `e2e/run.mjs`。

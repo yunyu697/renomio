@@ -328,7 +328,7 @@ body {
   overflow: auto;
   overscroll-behavior: contain;
   outline: none;
-  animation: fade-in var(--ds-dur-2) ease;
+  animation: fade-in var(--ds-dur-2) var(--ds-ease-enter);
 }
 
 .rule-menu-group + .rule-menu-group {
@@ -418,7 +418,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: var(--ds-space-8);
-  animation: fade-in var(--ds-dur-3) ease;
+  animation: fade-in var(--ds-dur-3) var(--ds-ease-enter);
 }
 
 .modal-mask.drawer-mask {
@@ -524,7 +524,7 @@ body {
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  animation: slide-in var(--ds-dur-3) ease;
+  animation: slide-in var(--ds-dur-3) var(--ds-ease-enter);
 }
 
 /* 记录 / 关于是浮层卡片，不是贴边侧板：留 16px 外边距，按皮肤令牌取圆角与描边 */
@@ -642,7 +642,7 @@ body {
   background: color-mix(in srgb, var(--ds-color-overlay) 58%, transparent);
   backdrop-filter: blur(2px);
   pointer-events: auto;
-  animation: fade-in var(--ds-dur-3) ease;
+  animation: fade-in var(--ds-dur-3) var(--ds-ease-enter);
 }
 
 .drawer.settings-dialog {
@@ -670,7 +670,7 @@ body {
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34), 0 3px 12px rgba(0, 0, 0, 0.16);
   overflow: hidden;
   resize: none;
-  animation: settings-pop-in var(--ds-dur-3) cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: settings-pop-in var(--ds-dur-3) var(--ds-ease-enter);
 }
 
 .drawer.settings-dialog:focus {
@@ -780,7 +780,7 @@ body {
   font-size: var(--ds-type-role-body);
   text-align: left;
   cursor: default;
-  transition: background-color var(--ds-dur-2) ease, color var(--ds-dur-2) ease;
+  transition: background-color var(--ds-dur-2) var(--ds-ease-standard), color var(--ds-dur-2) var(--ds-ease-standard);
 }
 
 .settings-nav-item svg {
@@ -827,7 +827,7 @@ body {
 }
 
 .settings-pane {
-  animation: fade-in var(--ds-dur-2) ease;
+  animation: fade-in var(--ds-dur-2) var(--ds-ease-enter);
 }
 
 .settings-dialog .settings-section {
@@ -1072,8 +1072,7 @@ body {
   right: var(--ds-space-6);
   bottom: 84px;
   z-index: 80;
-  width: min(420px, calc(100vw - 40px));
-  transition: right var(--ds-dur-3) ease, width var(--ds-dur-3) ease;
+  width: min(420px, calc(100vw - 40px));
 }
 
 /* 抽屉（440px 侧栏）展开时 toast 让位到抽屉左侧，不再压住抽屉右下角（§1.17）
@@ -1347,7 +1346,10 @@ html[data-toast-over-modal="1"] .modal-mask[data-drawer="history"] {
   height: 100%;
   border-radius: var(--ds-radius-role-tag);
   background: var(--ds-color-accent);
-  transition: width var(--ds-dur-4);
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--bar, 0));
+  transition: transform var(--ds-dur-4) linear;
 }
 
 .update-progress-meta {

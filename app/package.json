@@ -1,7 +1,7 @@
 {
   "name": "rename-studio",
   "private": true,
-  "version": "1.8.7",
+  "version": "1.9.0",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -39,6 +39,8 @@
     "test:regex:real": "node scripts/test-regex-real.mjs",
     "test:case": "node scripts/test-case-protect.mjs",
     "test:css": "node scripts/test-css-orphans.mjs",
+    "test:motion": "node scripts/test-motion.mjs",
+    "test:motion:selftest": "node scripts/test-motion.mjs --self-test",
     "test:meta": "node scripts/test-meta-fields.mjs",
     "test:move": "node scripts/test-move.mjs",
     "test:movecounter": "node scripts/test-movecounter.mjs",
