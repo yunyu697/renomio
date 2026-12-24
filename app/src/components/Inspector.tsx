@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from '../i18n';
 import type { InspectorMode, RowStatus } from '../lib/types';
 import { useApp } from '../store';
@@ -79,8 +79,7 @@ export function Inspector() {
       ? `${ext} · ${t('type.file')}`
       : t('type.file');
 
-  const applicable = mode === 'exif' ? imageTargets : mode === 'encoding' ? textTargets : targets;
-  const emptyMessage =
+  const applicable = mode === 'exif' ? imageTargets : mode === 'encoding' ? textTargets : targets;  const emptyMessage =
     targets.length === 0
       ? t('inspector.empty')
       : !applicable.length
@@ -88,6 +87,22 @@ export function Inspector() {
           ? t('inspector.exifEmpty', { count: targets.length })
           : t('inspector.encodingEmpty', { count: targets.length })
         : null;
+
+  // 页签键盘：左右 / Home / End 切页且焦点跟着走，与设置页、信息窗的 tablist 同一套预期
+  const modeIndex = Math.max(0, TABS.findIndex((item) => item.id === mode));
+  const onTabKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const go = (delta: number) => {
+      const index = (modeIndex + delta + TABS.length) % TABS.length;
+      setInspectorMode(TABS[index].id);
+      setCollapsed(false);
+      const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+      buttons[index]?.focus();
+    };
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') { e.preventDefault(); go(-modeIndex); }
+    else if (e.key === 'End') { e.preventDefault(); go(TABS.length - 1 - modeIndex); }
+  };
 
   return (
     <section
@@ -116,13 +131,16 @@ export function Inspector() {
         >
           {t('inspector.details')}
         </span>
-        <div className="dw-seg" role="tablist" aria-label={t('inspector.title')}>
+        <div className="dw-seg" role="tablist" aria-label={t('inspector.title')} onKeyDown={onTabKey}>
           {TABS.map((tab) => (
             <button
               key={tab.id}
               role="tab"
               type="button"
+              id={`insp-tab-${tab.id}`}
               aria-selected={mode === tab.id}
+              aria-controls={collapsed ? undefined : `insp-panel-${tab.id}`}
+              tabIndex={mode === tab.id ? 0 : -1}
               className={`dw-seg-item${mode === tab.id ? ' on' : ''}`}
               data-testid={`inspector-tab-${tab.id}`}
               title={t(tab.labelKey)}
@@ -160,7 +178,13 @@ export function Inspector() {
       </header>
 
       {!collapsed && (
-        <div className="dw-body">
+        <div
+          className="dw-body"
+          role="tabpanel"
+          id={`insp-panel-${mode}`}
+          aria-labelledby={`insp-tab-${mode}`}
+          data-testid="inspector-body"
+        >
           {emptyMessage ? (
             <div className="inspector-empty" data-testid="inspector-empty">
               <Icon name="info" size={22} />

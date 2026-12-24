@@ -3721,6 +3721,84 @@ async function main() {
       await waitFor(`!document.querySelector('[data-testid="inspector"]')`, `关闭检查器 ${mode}`, 3000);
     }
 
+    // A-88 / A-90 检查器页签必须是完整 tablist：面板有 tabpanel 角色并回指选中页签、页签用 aria-controls 指回面板、只有选中项在 Tab 序里
+    for (const mode of ['attrs', 'meta', 'time', 'organize', 'exif', 'encoding', 'trace']) {
+      await openInspectorMode(mode);
+      const tabState = await evaluate(`(() => {
+        const seg = document.querySelector('[data-testid="inspector-tab-${mode}"]');
+        const panel = document.querySelector('[data-testid="inspector"] [role="tabpanel"], .inspector-drawer [role="tabpanel"]');
+        const tabs = [...document.querySelectorAll('[data-testid^="inspector-tab-"][role="tab"]')];
+        const zeroAt = tabs.findIndex((t) => t.getAttribute('tabindex') === '0');
+        const selectedAt = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+        return {
+          tabRole: seg?.getAttribute('role'),
+          selected: seg?.getAttribute('aria-selected'),
+          controls: seg?.getAttribute('aria-controls'),
+          tabId: seg?.getAttribute('id'),
+          panelRole: panel?.getAttribute('role'),
+          panelId: panel?.getAttribute('id'),
+          panelLabelled: panel?.getAttribute('aria-labelledby'),
+          tabs: tabs.length,
+          zeroAt,
+          selectedAt,
+        };
+      })()`);
+      check(
+        'UI',
+        `检查器页签 ${mode}：面板带 tabpanel 角色并回指选中页签、页签 aria-controls 指回面板、只有选中项在 Tab 序`,
+        tabState.tabRole === 'tab' &&
+          tabState.selected === 'true' &&
+          tabState.selectedAt >= 0 &&
+          tabState.zeroAt === tabState.selectedAt &&
+          tabState.panelRole === 'tabpanel' &&
+          Boolean(tabState.panelId) &&
+          tabState.panelLabelled === tabState.tabId &&
+          tabState.controls === tabState.panelId,
+        JSON.stringify(tabState),
+      );
+      await click('[data-testid="inspector-close"]');
+      await waitFor(`!document.querySelector('[data-testid="inspector"]')`, `页签语义 ${mode} 后关闭`, 3000);
+    }
+
+    // A-88 页签键盘：→ / End / Home / ← 切页，且焦点跟着选中项走
+    await openInspectorMode('attrs');
+    const tabKeyboard = await evaluate(`(async () => {
+      const modeOf = () => document.querySelector('[data-testid="inspector"]')?.getAttribute('data-mode') || null;
+      const focusOf = () => document.activeElement?.getAttribute('data-testid') || document.activeElement?.tagName || null;
+      const press = async (key) => {
+        const el = document.activeElement || document.querySelector('[data-testid^="inspector-tab-"]');
+        el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      };
+      document.querySelector('[data-testid="inspector-tab-attrs"]')?.focus();
+      const start = { mode: modeOf(), focus: focusOf() };
+      await press('ArrowRight');
+      const right = { mode: modeOf(), focus: focusOf() };
+      await press('End');
+      const end = { mode: modeOf(), focus: focusOf() };
+      await press('Home');
+      const home = { mode: modeOf(), focus: focusOf() };
+      await press('ArrowLeft');
+      const wrap = { mode: modeOf(), focus: focusOf() };
+      return { start, right, end, home, wrap };
+    })()`);
+    check(
+      'UI',
+      '检查器页签键盘：→ / End / Home / ← 切页，焦点跟着选中项走（含首尾回绕）',
+      tabKeyboard.start.mode === 'attrs' &&
+        tabKeyboard.right.mode === 'meta' &&
+        tabKeyboard.right.focus === 'inspector-tab-meta' &&
+        tabKeyboard.end.mode === 'trace' &&
+        tabKeyboard.end.focus === 'inspector-tab-trace' &&
+        tabKeyboard.home.mode === 'attrs' &&
+        tabKeyboard.home.focus === 'inspector-tab-attrs' &&
+        tabKeyboard.wrap.mode === 'trace' &&
+        tabKeyboard.wrap.focus === 'inspector-tab-trace',
+      JSON.stringify(tabKeyboard),
+    );
+    await click('[data-testid="inspector-close"]');
+    await waitFor(`!document.querySelector('[data-testid="inspector"]')`, '页签键盘检查后关闭', 3000);
+
     // 「文件」组的入口已并入命令条：切回工作台视图 / 打开历史、快照、方案，都不离开工作台
     const renameActive = await evaluate(`(() => {
       const main = document.querySelector('.panes > .main');
@@ -8873,6 +8951,26 @@ async function main() {
     await sleep(500);
     const failed = await updateButtons();
     check('UI', '检查失败：只给错误说明与重试', failed.phase === 'error' && failed.error === 1 && failed.retry === 1 && failed.check === 0 && failed.action === 0 && failed.save === 0 && failed.home === 0, JSON.stringify(failed));
+
+    // A-89 失败那一刻要播报：错误块是 alert 活区（或 assertive + 整块一次读）
+    const errorAlert = await evaluate(`(() => {
+      const el = document.querySelector('[data-testid="update-error"]');
+      if (!el) return null;
+      const live = el.getAttribute('role') === 'alert' ? el : el.querySelector('[role="alert"], [aria-live="assertive"], [aria-live="polite"]');
+      return {
+        role: el.getAttribute('role'),
+        hostTag: live ? live.tagName.toLowerCase() : null,
+        hostRole: live ? live.getAttribute('role') : null,
+        hostLive: live ? live.getAttribute('aria-live') : null,
+        text: live ? (live.textContent || '').trim().length : 0,
+      };
+    })()`);
+    check(
+      'UI',
+      '检查更新失败当场播报（错误文本挂在 alert 活区上，且能读出整句）',
+      Boolean(errorAlert) && (errorAlert.role === 'alert' || errorAlert.hostRole === 'alert' || errorAlert.hostLive === 'assertive') && errorAlert.text > 0,
+      JSON.stringify(errorAlert),
+    );
 
     // 重试 → 已是最新
     await evaluate(`window.__E2E__.updateMode = 'latest'`);

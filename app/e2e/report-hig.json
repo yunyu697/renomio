@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-24T14:27:01.049Z",
-  "generatedAtLocal": "2026-12-24 22:27（UTC+08:00）",
+  "generatedAt": "2026-12-24T16:27:37.930Z",
+  "generatedAtLocal": "2026-12-25 00:27（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：hig",
-  "passed": 685,
+  "passed": 694,
   "failed": 0,
   "results": [
     {
@@ -191,13 +191,13 @@
       "layer": "UI",
       "name": "规则卡键盘换序后有位置播报（第 2 位）（A-53）",
       "ok": true,
-      "detail": "{\"cardsK0\":[\"rmy1nicwa1\",\"rmy1nicyk2\"],\"cardsK1\":[\"rmy1nicyk2\",\"rmy1nicwa1\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
+      "detail": "{\"cardsK0\":[\"rmy1rtd4w1\",\"rmy1rtd5q2\"],\"cardsK1\":[\"rmy1rtd5q2\",\"rmy1rtd4w1\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
     },
     {
       "layer": "UI",
       "name": "规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）",
       "ok": true,
-      "detail": "{\"cardsEdgeBefore\":[\"rmy1nicyk2\",\"rmy1nicwa1\"],\"cardsEdgeAfter\":[\"rmy1nicyk2\",\"rmy1nicwa1\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
+      "detail": "{\"cardsEdgeBefore\":[\"rmy1rtd5q2\",\"rmy1rtd4w1\"],\"cardsEdgeAfter\":[\"rmy1rtd5q2\",\"rmy1rtd4w1\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
     },
     {
       "layer": "UI",
@@ -527,25 +527,25 @@
       "layer": "UI",
       "name": "A-69 进度条自报数值（role=progressbar + min/max/now + 文字口径 + 名字）",
       "ok": true,
-      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 1/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"1\",\"barText\":\"阶段 B · 落到目标 1/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_001.jpg\"}"
+      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 2/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"2\",\"barText\":\"阶段 B · 落到目标 2/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_002.jpg\"}"
     },
     {
       "layer": "UI",
       "name": "A-70 进度落在常驻原子播报区，只念阶段与计数、不复读文件名",
       "ok": true,
-      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 1/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"1\",\"barText\":\"阶段 B · 落到目标 1/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_001.jpg\"}"
+      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 2/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"2\",\"barText\":\"阶段 B · 落到目标 2/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_002.jpg\"}"
     },
     {
       "layer": "UI",
       "name": "A-71 执行中预览弹窗标 aria-busy=true（读屏知道内容在刷新）",
       "ok": true,
-      "detail": "4 帧 / {\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 1/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"1\",\"barText\":\"阶段 B · 落到目标 1/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_001.jpg\"}"
+      "detail": "5 帧 / {\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 2/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"2\",\"barText\":\"阶段 B · 落到目标 2/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_002.jpg\"}"
     },
     {
       "layer": "UI",
       "name": "A-71 反证：执行结束后 busy 不再为 true、播报区不留「执行中」旧话",
       "ok": true,
-      "detail": "{\"busy\":\"no-dialog\",\"liveText\":\"\",\"bar\":false,\"lastBusy\":\"no-dialog\",\"frames\":4}"
+      "detail": "{\"busy\":\"no-dialog\",\"liveText\":\"\",\"bar\":false,\"lastBusy\":\"no-dialog\",\"frames\":5}"
     },
     {
       "layer": "UI-triggered mock",
@@ -581,13 +581,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-24 22:22 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-25 00:23 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-24 22:22 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-25 00:23 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -1125,6 +1125,54 @@
     },
     {
       "layer": "UI",
+      "name": "检查器页签 attrs：面板带 tabpanel 角色并回指选中页签、页签 aria-controls 指回面板、只有选中项在 Tab 序",
+      "ok": true,
+      "detail": "{\"tabRole\":\"tab\",\"selected\":\"true\",\"controls\":\"insp-panel-attrs\",\"tabId\":\"insp-tab-attrs\",\"panelRole\":\"tabpanel\",\"panelId\":\"insp-panel-attrs\",\"panelLabelled\":\"insp-tab-attrs\",\"tabs\":7,\"zeroAt\":0,\"selectedAt\":0}"
+    },
+    {
+      "layer": "UI",
+      "name": "检查器页签 meta：面板带 tabpanel 角色并回指选中页签、页签 aria-controls 指回面板、只有选中项在 Tab 序",
+      "ok": true,
+      "detail": "{\"tabRole\":\"tab\",\"selected\":\"true\",\"controls\":\"insp-panel-meta\",\"tabId\":\"insp-tab-meta\",\"panelRole\":\"tabpanel\",\"panelId\":\"insp-panel-meta\",\"panelLabelled\":\"insp-tab-meta\",\"tabs\":7,\"zeroAt\":1,\"selectedAt\":1}"
+    },
+    {
+      "layer": "UI",
+      "name": "检查器页签 time：面板带 tabpanel 角色并回指选中页签、页签 aria-controls 指回面板、只有选中项在 Tab 序",
+      "ok": true,
+      "detail": "{\"tabRole\":\"tab\",\"selected\":\"true\",\"controls\":\"insp-panel-time\",\"tabId\":\"insp-tab-time\",\"panelRole\":\"tabpanel\",\"panelId\":\"insp-panel-time\",\"panelLabelled\":\"insp-tab-time\",\"tabs\":7,\"zeroAt\":2,\"selectedAt\":2}"
+    },
+    {
+      "layer": "UI",
+      "name": "检查器页签 organize：面板带 tabpanel 角色并回指选中页签、页签 aria-controls 指回面板、只有选中项在 Tab 序",
+      "ok": true,
+      "detail": "{\"tabRole\":\"tab\",\"selected\":\"true\",\"controls\":\"insp-panel-organize\",\"tabId\":\"insp-tab-organize\",\"panelRole\":\"tabpanel\",\"panelId\":\"insp-panel-organize\",\"panelLabelled\":\"insp-tab-organize\",\"tabs\":7,\"zeroAt\":3,\"selectedAt\":3}"
+    },
+    {
+      "layer": "UI",
+      "name": "检查器页签 exif：面板带 tabpanel 角色并回指选中页签、页签 aria-controls 指回面板、只有选中项在 Tab 序",
+      "ok": true,
+      "detail": "{\"tabRole\":\"tab\",\"selected\":\"true\",\"controls\":\"insp-panel-exif\",\"tabId\":\"insp-tab-exif\",\"panelRole\":\"tabpanel\",\"panelId\":\"insp-panel-exif\",\"panelLabelled\":\"insp-tab-exif\",\"tabs\":7,\"zeroAt\":4,\"selectedAt\":4}"
+    },
+    {
+      "layer": "UI",
+      "name": "检查器页签 encoding：面板带 tabpanel 角色并回指选中页签、页签 aria-controls 指回面板、只有选中项在 Tab 序",
+      "ok": true,
+      "detail": "{\"tabRole\":\"tab\",\"selected\":\"true\",\"controls\":\"insp-panel-encoding\",\"tabId\":\"insp-tab-encoding\",\"panelRole\":\"tabpanel\",\"panelId\":\"insp-panel-encoding\",\"panelLabelled\":\"insp-tab-encoding\",\"tabs\":7,\"zeroAt\":5,\"selectedAt\":5}"
+    },
+    {
+      "layer": "UI",
+      "name": "检查器页签 trace：面板带 tabpanel 角色并回指选中页签、页签 aria-controls 指回面板、只有选中项在 Tab 序",
+      "ok": true,
+      "detail": "{\"tabRole\":\"tab\",\"selected\":\"true\",\"controls\":\"insp-panel-trace\",\"tabId\":\"insp-tab-trace\",\"panelRole\":\"tabpanel\",\"panelId\":\"insp-panel-trace\",\"panelLabelled\":\"insp-tab-trace\",\"tabs\":7,\"zeroAt\":6,\"selectedAt\":6}"
+    },
+    {
+      "layer": "UI",
+      "name": "检查器页签键盘：→ / End / Home / ← 切页，焦点跟着选中项走（含首尾回绕）",
+      "ok": true,
+      "detail": "{\"start\":{\"mode\":\"attrs\",\"focus\":\"inspector-tab-attrs\"},\"right\":{\"mode\":\"meta\",\"focus\":\"inspector-tab-meta\"},\"end\":{\"mode\":\"trace\",\"focus\":\"inspector-tab-trace\"},\"home\":{\"mode\":\"attrs\",\"focus\":\"inspector-tab-attrs\"},\"wrap\":{\"mode\":\"trace\",\"focus\":\"inspector-tab-trace\"}}"
+    },
+    {
+      "layer": "UI",
       "name": "更名列表即主视图（无独立「重命名」入口）：页头标题在、页签条已彻底消失",
       "ok": true,
       "detail": "{\"main\":true,\"head\":\"重命名列表\",\"tabs\":0,\"navRenameGone\":true}"
@@ -1193,7 +1241,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":195,\"edgeH\":380,\"edgeW\":32,\"tableTop\":195,\"tableH\":380,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.850756,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":195,\"edgeH\":415,\"edgeW\":32,\"tableTop\":195,\"tableH\":415,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.850876,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1271,7 +1319,7 @@
       "layer": "UI",
       "name": "1100 指针彻底离开后浮层收起，菜单随之卸载（不留孤儿浮层）",
       "ok": true,
-      "detail": ""
+      "detail": "{\"leavePoint\":{\"x\":386,\"y\":270}}"
     },
     {
       "layer": "UI",
@@ -1295,7 +1343,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":7,\"last\":{\"t\":157,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.95,\"tx\":36,\"pe\":\"none\"},\"frames\":11}"
+      "detail": "{\"midFrames\":7,\"last\":{\"t\":171,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":30,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
@@ -1349,7 +1397,7 @@
       "layer": "UI",
       "name": "底部检查器展开：提示条与检查器矩形不相交",
       "ok": true,
-      "detail": "pill=[1004,625,1424,663] dock=[9,675,1431,839]"
+      "detail": "pill=[1004,691,1424,729] dock=[9,741,1431,839]"
     },
     {
       "layer": "UI",
@@ -2591,7 +2639,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmy1nl7o26\",\"jumpState\":{\"openId\":\"rmy1nl7o26\",\"detail\":1,\"focused\":\"rmy1nl7o26\"}}"
+      "detail": "{\"firstRuleId\":\"rmy1rw64q6\",\"jumpState\":{\"openId\":\"rmy1rw64q6\",\"detail\":1,\"focused\":\"rmy1rw64q6\"}}"
     },
     {
       "layer": "UI",
@@ -3143,7 +3191,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/24, 10:25 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/25, 12:26 AM\"}"
     },
     {
       "layer": "UI",
@@ -3233,7 +3281,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798122352201.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798129588933.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3318,6 +3366,12 @@
       "name": "检查失败：只给错误说明与重试",
       "ok": true,
       "detail": "{\"phase\":\"error\",\"check\":0,\"action\":0,\"save\":0,\"home\":0,\"retry\":1,\"latest\":0,\"install\":0,\"size\":0,\"error\":1}"
+    },
+    {
+      "layer": "UI",
+      "name": "检查更新失败当场播报（错误文本挂在 alert 活区上，且能读出整句）",
+      "ok": true,
+      "detail": "{\"role\":null,\"hostTag\":\"span\",\"hostRole\":\"alert\",\"hostLive\":null,\"text\":25}"
     },
     {
       "layer": "UI",
@@ -3491,7 +3545,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/24 22:26:053 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/25 00:26:433 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3575,7 +3629,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-24 22:26 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-25 00:26 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",

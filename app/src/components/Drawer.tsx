@@ -590,7 +590,7 @@ function UpdateSection() {
 
       {error && (
         <div className="update-error" data-testid="update-error">
-          <span className="update-error-text">{error.includes('DEMO') ? t('update.demo') : t('update.failed', { message: error })}</span>
+          <span className="update-error-text" role="alert">{error.includes('DEMO') ? t('update.demo') : t('update.failed', { message: error })}</span>
           {lastAction && (
             <button className="btn btn-outline" type="button" data-testid="update-retry" disabled={locked || isDemo} onClick={retry}>
               {t('update.retry')}
