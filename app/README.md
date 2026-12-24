@@ -401,14 +401,14 @@ app/
 
 数据目录：默认每用户的 `%APPDATA%\app.renomio.desktop`（Tauri `app_data_dir`，随 identifier 变化），不随安装目录走；**切换安装范围不会迁移配置、日志与撤销历史**（同一用户的同一数据目录，两者共享）。**便携模式（alpha13 起）**：程序旁边放 `renomio.portable` 标记文件即改用 `<程序目录>\data`；另有 `--data-dir <路径>` 与 `RENOMIO_DATA_DIR` 环境变量的更高优先级覆盖，四级优先级与回落原因由 `renomio-core::datadir` 唯一解析并在「设置 › 运行环境」显示；覆盖生效时跳过跨目录自动迁移。**自动更新（alpha5 起）**：设置页「检查更新」读取源码仓库 `yunyu697/renomio` 滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；以 minisign 签名校验为准，支持镜像回退、仅下载与安装后重启。源码仓库已公开，安装包与更新清单与源码同仓发布；旧发行仓库 `renomio-releases` 已归档，仅保留历史下载。
 
-## 产物（1.8.2，三平台由 CI 构建）
+## 产物（1.8.3，三平台由 CI 构建）
 
-| 安装包 | 文件 | 大小 | SHA-256（tag `v1.8.2` CI 产物） |
+| 安装包 | 文件 | 大小 | SHA-256（tag `v1.8.3` CI 产物） |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.8.2_x64-setup.exe` | 3,447,726 字节（3.29 MiB） | `aa45e23da341c50e206e0eca3276e5466080940034d3fad98045c36826d16aae` |
-| MSI | `Renomio_1.8.2_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `c74b8787dae97325362d404f5d911f281877fa2a1d77f9a14e6ed9c794ef11a3` |
+| NSIS | `Renomio_1.8.3_x64-setup.exe` | 3,445,459 字节（3.29 MiB） | `344e47e6946ecd81d208cfb0efbfef1387b6ed7894d53819aefad9e7a742c83d` |
+| MSI | `Renomio_1.8.3_x64_en-US.msi` | 4,337,664 字节（4.14 MiB） | `1998a354ea2c4faf63046d991a3fe03032b54386cfc6a441ce50ebd8bdbe7118` |
 
-上表是 tag `v1.8.2` 的 CI 构建产物（run 51535387672，tag push 触发；首轮 `cross-os (macos-latest)` 排队 15m02s `steps=0` 被取消属上游 macOS arm64 runner 容量不足，`gh run rerun --failed` 第一次重排队即拿到机器，run 最终十 job 全 success），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（keyid `a1d8edb60bbc50fd`，trusted comment 绑定 `file:` 与 `version:1.8.2`；macOS 归档仍名为 `Renomio.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+上表是 tag `v1.8.3` 的 CI 构建产物（run 51547097999，tag push 触发，十 job 一次全 success / 14m21s，无 macOS 排队取消），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（keyid `a1d8edb60bbc50fd`，trusted comment 绑定 `file:` 与 `version:1.8.3`；macOS 归档仍名为 `Renomio.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
 - **本版变更（1.8.3）**：下拉框那一层——规则编辑器里 5 个 `<select>` 从来没被量过。设置窗的下拉由 `Drawer` 自动命名、文本页的由 `<label>` 包着，规则编辑器的 `Field` 只渲染裸 `<label>`，与控件零关联；下拉又没有 placeholder 可退，读屏念成「组合框，NFC」，编号规则 8 个控件里更有 6 个完全无名。判据先行（同一份 E2E 跑 1.8.2 源码）**666/4** 见红，同轮文本页那条见绿。改：`Field` 标签订 `id`、新增 `FieldIdContext` 与递归 `injectFieldIds()`（原生元素补 `aria-labelledby`、已带 aria-label 的不覆盖），`TextInput` / `NumberInput` 从 context 认领；E2E 补 5 条判据共用 `fieldNameScan()`，**placeholder 只算弱名不算合格**。真机读数 118 开关 + 82 字段、无名 0 同名 0，五个下拉念出「计数分组 / 序号写入变量 / 字段 / 转换方式 / 内码方式」；读数脚本补四类编辑区现场并加进程守卫。无视觉变化；验收三皮肤 E2E 各 670/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
 - **上版变更（1.8.2）**：几选一那一层——界面上十二组分段控件（界面风格 / 主题 / 配色方案 / 冲突策略 / 规则编辑器十来处方式 / 属性写回四行 / 时间方式 / 编码与内容）全是一排 `<span onClick>`，选中态只写在 `.on` 类上：读屏听到几个孤立词、听不出组与当前项，键盘按 Tab 进不到组里（主题只能用鼠标切）。判据先行（同一份 E2E 跑 1.8.1 源码）**659/3** 见红。改：新增 `app/src/components/RadioGroup.ts`——容器 `role="radiogroup"` + 名字、子项 `role="radio"` + `aria-checked` + 穿梭 `tabIndex`（整组一个 Tab 位）、组内方向键/Home/End 即时选中；一处组件覆盖十二组，调色板从 `button aria-pressed` 改成单选；五语种补 4 个组名键。真机读数 39 开关 + 48 字段、无名 0 同名 0（字段多出的 13 个就是新暴露的单选按钮，开关少了 6 个是调色板不再按开关读）。无视觉变化，Tab 序按设计变成整组一位。验收三皮肤 E2E 各 665/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
