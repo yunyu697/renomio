@@ -1534,6 +1534,7 @@ export const esES: Dict = {
   'list.customNameHint': 'El nombre personalizado solo afecta a la vista previa, exportación y ejecución; no se escribe en el disco',
   'list.renameEmpty': 'El nombre no puede estar vacío',
   'list.renameSlash': 'El nombre no puede contener separadores de ruta',
+  'list.renameAria': 'Renombrar, nombre actual {name}',
   'list.dragOne': '1 elemento',
   'list.dragCount': '{count} elementos',
   'menu.open': 'Abrir',

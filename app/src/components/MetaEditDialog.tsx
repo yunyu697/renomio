@@ -384,10 +384,11 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
                       data-testid={`meta-field-${id}-check`}
                       onChange={(e) => toggleField(id, e.target.checked)}
                     />
-                    <span>{t(`meta.field.${id}`)}</span>
+                    <span id={`meta-field-${id}-label`}>{t(`meta.field.${id}`)}</span>
                     {!shared && (
                       <span
                         className="meta-support"
+                        id={`meta-field-${id}-support`}
                         data-testid={`meta-field-${id}-support`}
                         data-level={support.level}
                         title={supportNote}
@@ -408,6 +409,8 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
                       value={clearing ? '' : values[id] ?? ''}
                       disabled={!on || clearing}
                       placeholder={placeholder}
+                      aria-labelledby={`meta-field-${id}-label`}
+                      aria-describedby={shared ? undefined : `meta-field-${id}-support`}
                       data-testid={`meta-field-${id}-input`}
                       onChange={(e) => setValue(id, e.target.value)}
                     />
@@ -418,6 +421,8 @@ export function MetaEditorBody({ paths, note, compact = false, onClose, onReques
                       value={clearing ? '' : values[id] ?? ''}
                       disabled={!on || clearing}
                       placeholder={placeholder}
+                      aria-labelledby={`meta-field-${id}-label`}
+                      aria-describedby={shared ? undefined : `meta-field-${id}-support`}
                       data-testid={`meta-field-${id}-input`}
                       onChange={(e) => setValue(id, e.target.value)}
                     />

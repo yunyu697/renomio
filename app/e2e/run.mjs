@@ -2473,6 +2473,64 @@ async function main() {
       };
     })()`);
 
+    /* 1.8.4 A-84：对话框与内联输入念不念得出「这一格填什么」。
+       A-76 收的是设置页 Row、A-83 收的是规则编辑区 Field，剩下三类没人管：
+       属性编辑弹窗里逐字段的文本框与歌词框（只有 placeholder 兜底）、路径栏的排除框
+       （同样只有 placeholder）、行内改名框与工具栏搜索框（名字靠外层 label，可能为空）。
+       这里扫整页可见的文本类控件，只认 aria-label / aria-labelledby / label 包裹，
+       placeholder 一律算弱名——能念出个示例值不等于念得出字段名。 */
+    const formNameAudit = (scopeSel) => evaluate(`(() => {
+      const sel = ${JSON.stringify(scopeSel || '')};
+      const root = sel ? document.querySelector(sel) : document;
+      if (!root) return { missing: true, count: 0, rows: [], bad: [], weak: [] };
+      const nameOf = (el) => {
+        const al = (el.getAttribute('aria-label') || '').trim();
+        if (al) return { name: al, from: 'aria-label' };
+        const ref = el.getAttribute('aria-labelledby');
+        if (ref) {
+          const text = ref.split(/\\s+/).map((x) => {
+            const n = document.getElementById(x);
+            return n ? (n.textContent || '').trim() : '';
+          }).filter(Boolean).join(' ');
+          if (text) return { name: text, from: 'labelledby' };
+        }
+        if (el.labels && el.labels.length) {
+          const text = [...el.labels].map((l) => (l.textContent || '').trim()).filter(Boolean).join(' ');
+          if (text) return { name: text, from: 'label' };
+        }
+        const ph = (el.getAttribute('placeholder') || '').trim();
+        if (ph) return { name: ph, from: 'placeholder' };
+        return { name: '', from: '' };
+      };
+      const skipTypes = ['checkbox', 'radio', 'hidden', 'file', 'range', 'color', 'submit', 'button', 'reset'];
+      const controls = [...root.querySelectorAll('input, textarea, select')].filter((el) => {
+        const type = (el.type || '').toLowerCase();
+        if (skipTypes.includes(type)) return false;
+        if (el.getAttribute('aria-hidden') === 'true') return false;
+        if (el.closest('[aria-hidden="true"]')) return false;
+        const style = getComputedStyle(el);
+        if (style.visibility === 'hidden' || style.display === 'none') return false;
+        return el.getClientRects().length > 0;
+      });
+      const rows = controls.map((el) => {
+        const read = nameOf(el);
+        return {
+          at: el.getAttribute('data-testid') || (el.className || '').trim().split(/\\s+/)[0] || el.tagName.toLowerCase(),
+          tag: el.tagName.toLowerCase(),
+          amount: (el.textContent || el.value || '').length,
+          name: read.name,
+          from: read.from,
+        };
+      });
+      return {
+        missing: false,
+        count: rows.length,
+        rows,
+        bad: rows.filter((r) => !r.name || r.from === 'placeholder'),
+        weak: rows.filter((r) => r.from === 'placeholder'),
+      };
+    })()`);
+
     const focusSegItem = (selector) => evaluate(`(() => {
       const el = document.querySelector(${JSON.stringify(selector)});
       if (!el) return false;
@@ -3485,6 +3543,15 @@ async function main() {
     await sleep(250);
     const timeAfter = await evaluate(`document.querySelector('[data-testid="ops-change"]')?.textContent || ''`);
     check('UI', '时间预览随偏移量实时变化', timeAfter !== timeBefore[0], `${timeBefore[0]} → ${timeAfter}`);
+    // 时间面板的三个时间字段（偏移量 / 单位 / 固定时间 / 随机区间）都是写进文件的值，
+    // 读屏必须念得出是哪一格（A-84）。
+    const opsFormNames = await formNameAudit('[data-testid="inspector"]');
+    check(
+      'UI',
+      '时间面板：偏移量、单位、固定时间等输入都念得出字段名（A-84）',
+      opsFormNames.count >= 2 && opsFormNames.bad.length === 0,
+      JSON.stringify({ count: opsFormNames.count, bad: opsFormNames.bad }),
+    );
 
     // 随机模式：区间内按「路径+种子」取确定值，四个文件应落在 2020-01 且互不相同
     await click('[data-testid="ops-time-mode-random"]');
@@ -5283,6 +5350,15 @@ async function main() {
     check('UI', 'Space 再按一次回到原勾选状态', (await countOf('.trow.selected')) === selBefore, `before=${selBefore} after=${await countOf('.trow.selected')}`);
     await keyOn('.trow', 'F2');
     check('UI', 'F2 打开行内改名输入框并聚焦', (await evaluate(`(() => { const el = document.querySelector('[data-testid^="rename-input-"]'); return !!el && document.activeElement === el; })()`)), ``);
+    // 行内改名是唯一一次「主界面上有可编辑文本框」的现场：改名框、工具栏搜索框、
+    // 路径栏保留/排除框同时在场，一次扫全（A-84）。
+    const mainFormNames = await formNameAudit();
+    check(
+      'UI',
+      '主界面的文本框念得出出处：行内改名框 / 工具栏搜索框 / 路径栏保留与排除框都有名（A-84）',
+      mainFormNames.count >= 3 && mainFormNames.bad.length === 0,
+      JSON.stringify({ count: mainFormNames.count, bad: mainFormNames.bad }),
+    );
     await keyOn('[data-testid^="rename-input-"]', 'Escape');
     check('UI', 'Esc 退出行内改名', (await evaluate(`document.querySelectorAll('[data-testid^="rename-input-"]').length`)) === 0, ``);
     check('UI', '切回更名列表', (await countOf('.trow')) === 9, `rows=${await countOf('.trow')}`);
@@ -8019,6 +8095,13 @@ async function main() {
     await waitFor(`document.querySelector('[data-testid="commands-pane"]')`, '命令页签', 6000);
     const cmdEmpty = await countOf('[data-testid="commands-empty"]');
     check('UI', '命令列表首次打开为空态（提示先排规则链再保存）', cmdEmpty === 1, `empty=${cmdEmpty}`);
+    const cmdFormNames = await formNameAudit('[data-testid="commands-pane"]');
+    check(
+      'UI',
+      '命令页的命名框念得出是「命令名」（label htmlFor 关联，A-84）',
+      cmdFormNames.count >= 1 && cmdFormNames.bad.length === 0,
+      JSON.stringify({ count: cmdFormNames.count, bad: cmdFormNames.bad, rows: cmdFormNames.rows }),
+    );
 
     await setInput('[data-testid="commands-name"]', 'logo 大写归档');
     await click('[data-testid="commands-save"]');
@@ -8319,6 +8402,15 @@ async function main() {
       return { shown: !!el, text: el?.textContent?.trim() || '' };
     })()`);
     check('UI', 'JPEG 属性编辑：显示 IPTC-IIM 双写说明', iptcNote.shown && iptcNote.text.includes('IPTC-IIM') && iptcNote.text.length > 20, JSON.stringify(iptcNote));
+    // 属性编辑弹窗里每个字段一格文本/多行框，行首只有复选框 + 字段名，控件本身
+    // 以前只靠 placeholder（A-84）；这里按「每格都能念出字段名」卡。
+    const metaFormNames = await formNameAudit('[data-testid="meta-edit-dialog"]');
+    check(
+      'UI',
+      '属性编辑弹窗：逐字段的文本框都念得出字段名，不靠 placeholder 兜底（A-84）',
+      metaFormNames.count >= 5 && metaFormNames.bad.length === 0,
+      JSON.stringify({ count: metaFormNames.count, bad: metaFormNames.bad }),
+    );
     await click('[data-testid="meta-field-title-check"]');
     await setInput('[data-testid="meta-field-title-input"]', 'E2E 新标题');
     await click('[data-testid="meta-apply"]');
@@ -9232,6 +9324,13 @@ async function main() {
     await waitFor(`document.querySelector('[data-testid="inspector"][data-mode="encoding"] [data-testid="text-target-0"]')`, '选择文件后出现文本目标', 8000);
     await waitFor(`document.querySelector('[data-testid="inspector"] [data-testid="text-confirmed"]')`, '文本编码探测完成', 8000);
     check('UI', '勾选一个文本文件后编码检查器按勾选文件真实探测', textChecked === 1, String(textChecked));
+    const textFormNames = await formNameAudit('[data-testid="inspector"]');
+    check(
+      'UI',
+      '编码检查器：源/目标编码与替换框都念得出字段名（A-84）',
+      textFormNames.count >= 2 && textFormNames.bad.length === 0,
+      JSON.stringify({ count: textFormNames.count, bad: textFormNames.bad }),
+    );
     const textDetectState = await evaluate(`(() => {
       const sel = document.querySelector('[data-testid="text-source"]');
       return {
@@ -10712,6 +10811,13 @@ async function main() {
     await waitFor(`document.querySelector('[data-testid="plans-params"]')`, '方案卡上的「参数」入口（规则引用了 USER1）', 4000);
     await click('[data-testid="plans-params"]');
     await waitFor(`document.querySelector('[data-testid="plans-params-editor"]')`, '参数内联编辑器', 4000);
+    const planFormNames = await formNameAudit('[data-testid="plans-dialog"]');
+    check(
+      'UI',
+      '方案库：命名框与参数槽的输入框都念得出填什么（A-84）',
+      planFormNames.count >= 2 && planFormNames.bad.length === 0,
+      JSON.stringify({ count: planFormNames.count, bad: planFormNames.bad }),
+    );
     const paramShell = await evaluate(`(() => {
       const ed = document.querySelector('[data-testid="plans-params-editor"]');
       if (!ed) return null;

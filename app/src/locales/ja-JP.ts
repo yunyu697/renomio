@@ -1534,6 +1534,7 @@ export const jaJP: Dict = {
   'list.customNameHint': 'カスタム名はプレビュー・書き出し・実行にのみ使われ、ディスクには書き込みません',
   'list.renameEmpty': '名前を空にはできません',
   'list.renameSlash': '名前にパス区切り文字は使えません',
+  'list.renameAria': '名前を変更、現在の名前 {name}',
   'list.dragOne': '1 件',
   'list.dragCount': '{count} 件',
   'menu.open': '開く',

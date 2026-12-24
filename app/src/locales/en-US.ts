@@ -1534,6 +1534,7 @@ export const enUS: Dict = {
   'list.customNameHint': 'Custom names apply to preview, export and execution only; nothing is written to disk',
   'list.renameEmpty': 'Name cannot be empty',
   'list.renameSlash': 'Name cannot contain path separators',
+  'list.renameAria': 'Rename, current name {name}',
   'list.dragOne': '1 item',
   'list.dragCount': '{count} items',
   'menu.open': 'Open',

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-24T08:18:15.375Z",
-  "generatedAtLocal": "2026-12-24 16:18（UTC+08:00）",
+  "generatedAt": "2026-12-24T10:30:36.984Z",
+  "generatedAtLocal": "2026-12-24 18:30（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：material",
-  "passed": 670,
+  "passed": 676,
   "failed": 0,
   "results": [
     {
@@ -191,13 +191,13 @@
       "layer": "UI",
       "name": "规则卡键盘换序后有位置播报（第 2 位）（A-53）",
       "ok": true,
-      "detail": "{\"cardsK0\":[\"rmy1ac7vr1\",\"rmy1ac7wh2\"],\"cardsK1\":[\"rmy1ac7wh2\",\"rmy1ac7vr1\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
+      "detail": "{\"cardsK0\":[\"rmy1f2ckp1\",\"rmy1f2clp2\"],\"cardsK1\":[\"rmy1f2clp2\",\"rmy1f2ckp1\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
     },
     {
       "layer": "UI",
       "name": "规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）",
       "ok": true,
-      "detail": "{\"cardsEdgeBefore\":[\"rmy1ac7wh2\",\"rmy1ac7vr1\"],\"cardsEdgeAfter\":[\"rmy1ac7wh2\",\"rmy1ac7vr1\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
+      "detail": "{\"cardsEdgeBefore\":[\"rmy1f2clp2\",\"rmy1f2ckp1\"],\"cardsEdgeAfter\":[\"rmy1f2clp2\",\"rmy1f2ckp1\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
     },
     {
       "layer": "UI",
@@ -581,13 +581,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-24 16:14 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-24 18:26 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-24 16:14 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-24 18:26 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -1041,6 +1041,12 @@
     },
     {
       "layer": "UI",
+      "name": "时间面板：偏移量、单位、固定时间等输入都念得出字段名（A-84）",
+      "ok": true,
+      "detail": "{\"count\":2,\"bad\":[]}"
+    },
+    {
+      "layer": "UI",
       "name": "随机预览 → 每个文件落在所选区间且取值不同",
       "ok": true,
       "detail": "2020-01-06 07:19 | 2020-01-03 02:33 | 2020-01-09 13:58 | 2020-01-02 21:57"
@@ -1187,7 +1193,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"2px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.850649,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":212,\"edgeH\":340,\"edgeW\":32,\"tableTop\":212,\"tableH\":340,\"cueW\":\"2px\",\"cueH\":\"258.391px\",\"cueOpacity\":0.85075,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1289,7 +1295,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":7,\"last\":{\"t\":186,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.96,\"tx\":38,\"pe\":\"none\"},\"frames\":13}"
+      "detail": "{\"midFrames\":7,\"last\":{\"t\":209,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":22,\"pe\":\"none\"},\"frames\":14}"
     },
     {
       "layer": "UI",
@@ -1710,6 +1716,12 @@
       "name": "F2 打开行内改名输入框并聚焦",
       "ok": true,
       "detail": ""
+    },
+    {
+      "layer": "UI",
+      "name": "主界面的文本框念得出出处：行内改名框 / 工具栏搜索框 / 路径栏保留与排除框都有名（A-84）",
+      "ok": true,
+      "detail": "{\"count\":4,\"bad\":[]}"
     },
     {
       "layer": "UI",
@@ -2531,7 +2543,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmy1aexed6\",\"jumpState\":{\"openId\":\"rmy1aexed6\",\"detail\":1,\"focused\":\"rmy1aexed6\"}}"
+      "detail": "{\"firstRuleId\":\"rmy1f54pn6\",\"jumpState\":{\"openId\":\"rmy1f54pn6\",\"detail\":1,\"focused\":\"rmy1f54pn6\"}}"
     },
     {
       "layer": "UI",
@@ -3039,6 +3051,12 @@
     },
     {
       "layer": "UI",
+      "name": "命令页的命名框念得出是「命令名」（label htmlFor 关联，A-84）",
+      "ok": true,
+      "detail": "{\"count\":1,\"bad\":[],\"rows\":[{\"at\":\"commands-name\",\"tag\":\"input\",\"amount\":0,\"name\":\"Command name\",\"from\":\"label\"}]}"
+    },
+    {
+      "layer": "UI",
       "name": "保存命令：列表出现该命令，带规则数、冲突策略与运行次数",
       "ok": true,
       "detail": "{\"name\":\"logo 大写归档\",\"runs\":\"0\",\"policy\":\"skip\",\"meta\":\"1 rule · Skip conflicting rows · run 0 times · Never run\"}"
@@ -3077,7 +3095,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/24, 04:16 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/24, 06:29 PM\"}"
     },
     {
       "layer": "UI",
@@ -3153,9 +3171,15 @@
     },
     {
       "layer": "UI",
+      "name": "属性编辑弹窗：逐字段的文本框都念得出字段名，不靠 placeholder 兜底（A-84）",
+      "ok": true,
+      "detail": "{\"count\":16,\"bad\":[]}"
+    },
+    {
+      "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798100224424.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798108164939.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3413,7 +3437,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/24 16:17:183 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/24 18:29:393 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3497,7 +3521,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-24 16:17 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-24 18:29 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -3558,6 +3582,12 @@
       "name": "勾选一个文本文件后编码检查器按勾选文件真实探测",
       "ok": true,
       "detail": "1"
+    },
+    {
+      "layer": "UI",
+      "name": "编码检查器：源/目标编码与替换框都念得出字段名（A-84）",
+      "ok": true,
+      "detail": "{\"count\":2,\"bad\":[]}"
     },
     {
       "layer": "UI",
@@ -3959,19 +3989,25 @@
       "layer": "A-72",
       "name": "批量执行进行中：进度由一个常驻 live region 播报（role=status + aria-live=polite + aria-atomic），文本带阶段与「第几 / 共几」",
       "ok": true,
-      "detail": "{\"live\":{\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\"},\"text\":\"正在改名 · 0 / 1\",\"prog\":\"正在改名 · 0 / 1D:\\\\e2e\\\\旅行\",\"samples\":3,\"frames\":28}"
+      "detail": "{\"live\":{\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\"},\"text\":\"正在改名 · 0 / 1\",\"prog\":\"正在改名 · 0 / 1D:\\\\e2e\\\\旅行\",\"samples\":3,\"frames\":30}"
     },
     {
       "layer": "A-73",
       "name": "批量执行期间弹窗标 aria-busy，跑完复位（读屏器能判断「正在批量改名」而不是「一成不变的表单」）",
       "ok": true,
-      "detail": "{\"busySeen\":true,\"lastBusy\":null,\"samples\":3,\"frames\":28}"
+      "detail": "{\"busySeen\":true,\"lastBusy\":null,\"samples\":3,\"frames\":30}"
     },
     {
       "layer": "A-74",
       "name": "结果表是表格语义：role=table + aria-rowcount（含表头）、5 个 columnheader、每行 5 个 cell",
       "ok": true,
       "detail": "{\"tableRole\":\"table\",\"rowcount\":\"2\",\"headRoles\":[\"columnheader\",\"columnheader\",\"columnheader\",\"columnheader\",\"columnheader\"],\"rowRoles\":[\"row\"],\"cells\":[5],\"sum\":\"共 1 个目录，7 条可改。\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "方案库：命名框与参数槽的输入框都念得出填什么（A-84）",
+      "ok": true,
+      "detail": "{\"count\":2,\"bad\":[]}"
     },
     {
       "layer": "UI",

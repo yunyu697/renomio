@@ -1219,6 +1219,7 @@ export function MainPane() {
                             <input
                               className="rename-input"
                               data-testid={`rename-input-${entryIdx}`}
+                              aria-label={t('list.renameAria', { name: row.entry.name })}
                               autoFocus
                               value={renaming.value}
                               onFocus={(event) => event.currentTarget.select()}

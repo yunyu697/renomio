@@ -1534,6 +1534,7 @@ export const zhTW: Dict = {
   'list.customNameHint': '自訂名稱只用於預覽、匯出與執行，不寫入磁碟',
   'list.renameEmpty': '名稱不能為空',
   'list.renameSlash': '名稱不能包含路徑分隔符號',
+  'list.renameAria': '重新命名，目前名稱 {name}',
   'list.dragOne': '1 項',
   'list.dragCount': '{count} 項',
   'menu.open': '開啟',
