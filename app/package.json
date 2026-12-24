@@ -1,7 +1,7 @@
 {
   "name": "rename-studio",
   "private": true,
-  "version": "1.7.9",
+  "version": "1.8.0",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -65,6 +65,7 @@
     "test:platform-ui": "node scripts/test-platform-ui.mjs",
     "test:bundle": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/check-bundle.ps1",
     "test:cli": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test-cli.ps1",
+    "test:uia": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/uia-readout.ps1 -Exe src-tauri/target/release/renomio.exe -Out e2e/probe-out/uia-readout.json",
     "foundation:build": "tsc -p packages/foundation/tsconfig.json",
     "test:encrypt": "node scripts/test-encrypt.mjs"
   },
