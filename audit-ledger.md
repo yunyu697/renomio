@@ -341,4 +341,24 @@ A-41～A-43 量过子菜单的几何，语义层一直空着。三处都在 `Con
 **复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过（vite 3.88s）；三皮肤 E2E 各 **651 通过 / 0 失败**（1.7.6 基线 648，+3 条判据）；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。material 首跑有一条既有用例「1100 面板按钮获焦后指针离开浮动层照旧收起」瞬时失败（`active:"replace-find"`），单跑复现为 651/0，判为悬停/焦点时序 flaky，未改判据。
 
 仍未覆盖：批量执行期间主列表未标 `aria-busy`；真机 NVDA / 讲述人实听整段批量流程未做；E2E 只有一个目录（mock 选择器每次返回同一路径并去重），多目录播报累积性没有样本。
+**1.7.8 设置页控件的可命名性（A-75～A-77）**
+
+§9～§23 补的都是「读屏能不能听见变化」；本节补更靠前的一步——读到设置页某个开关或下拉时，它叫什么、是干什么的。设置页六页签的所有行都由 `Drawer.tsx` 的 `Row` 渲染，标题与说明是纯 `div`（无 id、与控件零关联），开关是空 `span role="switch"`，五个 `<select>` 同样无声。判据先行读数：`pages: appearance:1 names:7 vars:0 data:0 updates:1 system:1`、`switches:5`、`selects:5`、`unnamedSwitch:["?","?","switch-replace-invalid","switch-skip-system-hidden","switch-always-admin"]`、`unnamedSelect:5`、`noHintWired:8`、`polluted:0`，hig 651 通过 / 3 失败。
+
+- **A-75（P1）开关念不出名字**：`role="switch"` 无任何可命名来源。改为 `Row` 用 `useId()` 生成 `${uid}-label`，控件 `aria-labelledby` 指向它。
+- **A-76（P1）下拉的说明读不到**：`select` 的标题与说明都拿不到。改为 `Row` 另生成 `${uid}-hint`，有说明行时控件再挂 `aria-describedby`。
+- **A-77（P2）命名只许落在控件上**：注入对象限定原生 `select`/`input`/`textarea` 与 `switch`/`slider`/`spinbutton`/`combobox` 角色；`radio`/`checkbox` 刻意排除（分段控件与盘面卡片的选项自带可见文本，注入会把三个选项念成同一标题），已带 `aria-label`/`aria-labelledby` 的跳过。判据同时反证 `option` / `.settings-label` / `.settings-hint` 自身不带 `aria-labelledby`。
+
+实现两处都在 `Drawer.tsx`：`Row` 生成两个 id 并交给 `injectRowIds()`（`Children.map` 递归、对原生控件 `cloneElement` 注入）；自绘 `Switch` 不是原生元素、拿不到注入属性，改走 `RowA11yContext` 从所在行认领同一对 id。视觉零变化。
+
+**一处返工（本族唯一）**：第一版只做原生元素注入，首跑仍是 652 通过 / 2 失败、五个开关全哑——`<Switch>` 是 React 组件，`isValidElement` 为真但 `type` 不是字符串，`isControl` 不成立、children 也是 undefined，属性注入整个绕过。补 context 后 `unnamedSwitch` / `noHintWired` 同时归零。
+
+**两处判据自身的缺陷（已修）**：① A-77 的样本下限原写「开关+下拉 ≥20」，六页实测只有 10 个（变量页与数据页没有此类控件是正常结构），按 20 判会因样本量而非缺陷红，降到 8；② `1100 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起` 原来固定 `sleep(750)` 后采样，而收起是「延时 + 退场动画」两段串联、时长跟皮肤走（`--peek-exit-*`），1.7.7 material 与 1.7.8 hig 各误红一次；改为 `waitFor` 等 3s 内 `data-open` 变 false，等不到才红——判据表达的是「会不会收起」，不是「多久收起」。
+
+**复核**：`npx tsc --noEmit` 无输出、`npm run build` 通过；三皮肤 E2E 各 **654 通过 / 0 失败**（1.7.7 基线 651，+3 条判据）；`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过。
+
+仍未覆盖：设置页没有就地校验错误，未接 `aria-errormessage`；分段控件与盘面卡片的命名依赖可见文本，`role="radiogroup"` 之类的分组语义未验证；真机 NVDA / 讲述人实听六个页签的朗读顺序未做。
+
+**发布（1.7.8）**：功能 `fb52b2a`、文档 `ff68fcd`、升版 `8549db6`、说明 `f2e22c8`，tag `v1.7.8` → `f2e22c8`。**这一版一次落位**：tag push run `51484171174` 的 `bundle-macos` 首查 `queued/steps=0`，约 5 分钟后再查已落位并跑到第 16 步，最终 success、其余九 job 全绿；main push run `51484162685` 已取消。产物取自 run `51484171174`（`release\1.7.8\raw` 16 文件）。Release **15 资产**（7 包 + 6 sig + `SHA256SUMS` + `latest.json`）、非预发布、已 latest；`SHA256SUMS` **14 行 1,324 B**，六 `.sig` 离线验签 6/6（keyid `a1d8edb60bbc50fd`），macOS 归档改名后按 `--app-version 1.7.8` 重签（444 B），`updates` 的 `latest.json` **2,217 B** 已 `--clobber`，回读 `version=1.7.8` 且三档 size 与本地一致（windows 3,447,160 / darwin 4,628,223 / linux 82,807,288）。产物：NSIS 3,447,160、MSI **4,333,568**、dmg 4,628,223、app.tar.gz 4,180,742、app.zip 4,052,975、AppImage 82,807,288、deb 4,437,058。抽样 `gh release download` NSIS 3,447,160 B、SHA-256 `a568dc68…ec71d86` 与 `SHA256SUMS` 一致。三皮肤 E2E 各 **654/0**。**两条新操作纪律**：`verify-sigs.mjs` / `make-latest.mjs` 按 cwd 读 `VERSION`，必须从仓库根跑（在 `release\<ver>\` 里跑会 `ENOENT` 找 `release\<ver>\VERSION`）；`gh release create` 用 `upload` 目录里除 `latest.json` 外的文件建，创建后要再 `gh release upload v<ver> …\latest.json` 补第 15 件，才会与 1.7.5～1.7.7 的资产口径一致。
+
 **发布（1.7.7）**：功能 `ba1f129`、文档 `fb7c2cc`、升版 `54df916`，tag `v1.7.7` → `54df916`。**DP-33 又是「tag run 空转 + 一次 dispatch」**：tag push run `51470368195` 的 `bundle-macos` 15 分钟 `steps=0` 被平台取消（其余八 job 全绿），`gh workflow run ci.yml --ref v1.7.7` 换 run `51472986733` 后 `bundle-macos` 17 步 success、其余 job 全绿（`cross-os(macos)` 仍 queued，不产生产物）；main push run `51470338509` 已取消。产物取自 run `51472986733`（`release\1.7.7\raw` 16 文件 108,082,601 B）。Release **15 资产**（7 包 + 6 sig + `SHA256SUMS` + `latest.json`）、非预发布、已 latest；`SHA256SUMS` **14 行 1,324 B**，六 `.sig` 离线验签 6/6（keyid `a1d8edb60bbc50fd`），macOS 归档改名后按 `--app-version 1.7.7` 重签（444 B），`updates` 的 `latest.json` **2,259 B** 已 `--clobber`，回读 `version=1.7.7` 且三档 size 与本地一致（windows 3,443,244 / darwin 4,626,988 / linux 82,807,288）。产物：NSIS 3,443,244、MSI **4,333,568**、dmg 4,626,988、app.tar.gz 4,179,821、app.zip 4,051,769、AppImage 82,807,288、deb 4,437,654。抽样下载 NSIS 3,443,244 B、SHA-256 `b3210b35…1bdab` 与 `SHA256SUMS` 一致。三皮肤 E2E 各 **651/0**。发布说明产物表回填提交 `670792e`。**一条新坑**：`latest.json` 是滚动 release `updates` 的资产，回读地址为 `releases/download/updates/latest.json`；用 `raw.githubusercontent.com/.../updates/latest.json` 会 404（`updates` 是 tag 不是分支）。

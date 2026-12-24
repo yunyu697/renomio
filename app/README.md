@@ -401,16 +401,16 @@ app/
 
 数据目录：默认每用户的 `%APPDATA%\app.renomio.desktop`（Tauri `app_data_dir`，随 identifier 变化），不随安装目录走；**切换安装范围不会迁移配置、日志与撤销历史**（同一用户的同一数据目录，两者共享）。**便携模式（alpha13 起）**：程序旁边放 `renomio.portable` 标记文件即改用 `<程序目录>\data`；另有 `--data-dir <路径>` 与 `RENOMIO_DATA_DIR` 环境变量的更高优先级覆盖，四级优先级与回落原因由 `renomio-core::datadir` 唯一解析并在「设置 › 运行环境」显示；覆盖生效时跳过跨目录自动迁移。**自动更新（alpha5 起）**：设置页「检查更新」读取源码仓库 `yunyu697/renomio` 滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；以 minisign 签名校验为准，支持镜像回退、仅下载与安装后重启。源码仓库已公开，安装包与更新清单与源码同仓发布；旧发行仓库 `renomio-releases` 已归档，仅保留历史下载。
 
-## 产物（1.7.7，三平台由 CI 构建）
+## 产物（1.7.8，三平台由 CI 构建）
 
-| 安装包 | 文件 | 大小 | SHA-256（tag `v1.7.7` CI 产物） |
+| 安装包 | 文件 | 大小 | SHA-256（tag `v1.7.8` CI 产物） |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.7.7_x64-setup.exe` | 3,443,244 字节（3.28 MiB） | `b3210b35f36de5fc560cd0026ef26f6c3ed813974c043dec379a151d9431bdab` |
-| MSI | `Renomio_1.7.7_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `8f2bde5880247bf09dedc8fbda3add89436e772b2aca64fa61985c286a6c29ab` |
+| NSIS | `Renomio_1.7.8_x64-setup.exe` | 3,447,160 字节（3.29 MiB） | `a568dc6857242aad528f02d54b6cc0895d4c2fbf072a17a98d7b5c590ec71d86` |
+| MSI | `Renomio_1.7.8_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `d06576a7d4dfd26bfa2203fcf264ce28b614db862c8a025a271dd4adc50f1e0c` |
 
-上表是 tag `v1.7.7` 的 CI 构建产物（tag push 的 run 51470368195 里 `bundle-macos` 空转到 15 分钟窗口被平台取消，改 `gh workflow run ci.yml --ref v1.7.7` 换 run 51472986733 后 `bundle-macos` 17 步正常、其余 job 全绿），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（重签后 macOS 归档改名为 `Renomio_1.7.7_aarch64.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+上表是 tag `v1.7.8` 的 CI 构建产物（tag push 的 run 51484171174 一次跑通，`bundle-macos` 正常分到机器），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（重签后 macOS 归档改名为 `Renomio_1.7.8_aarch64.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
-- **本版变更**：批量执行这条链也补齐可播报性与结果表语义——方案跑多目录时进度播报改由**常驻**视觉隐藏区承担（`role="status"` + `aria-live="polite"` + `aria-atomic="true"`，口径「阶段 · 第几 / 共几」，路径不进），视觉进度区不再兼任 live region；批量弹窗执行中 `aria-busy="true"`、跑完即撤；逐目录结果表补 `role="table"` + `aria-label` + `aria-rowcount`/`aria-colcount`，表头 5 个 `columnheader`、行 `row`、格 `cell`（汇总条与阻塞提示不参与表格结构）。`SR_ONLY` 抽到 `lib/a11y.ts` 与预览弹窗共用。无视觉变化；验收三皮肤 E2E 各 651/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
+- **本版变更**：设置页的开关与下拉补齐可命名性——`Row` 用 `useId()` 为标题与说明生成 id，原生 `select`/`input`/`textarea` 与 `switch`/`slider`/`spinbutton`/`combobox` 角色经 `injectRowIds()` 挂 `aria-labelledby`（有说明行时再挂 `aria-describedby`）；自绘开关不是原生元素，改走 `RowA11yContext` 认领同一对 id。分段控件与盘面卡片自带可见文本、已带 `aria-label` 的元素一律跳过，避免多个选项被念成同一标题。无视觉变化；验收三皮肤 E2E 各 654/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
 
 逐版的完整产物表（含 dmg / AppImage / deb 与历史版本）、签名口径与真机升级实测，见 [`docs/releases`](../docs/releases/README.md)；本文件不再逐版累积。
 
