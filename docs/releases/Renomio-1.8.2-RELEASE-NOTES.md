@@ -28,10 +28,20 @@
 - 三皮肤 E2E：hig / fluent / material 各 **665 通过 / 0 失败**（1.8.1 基线 659，新增 6 条判据）。
 - 静态与单元：`test:css` 0 孤儿、`tokens:check` 69 令牌一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0、`test:contrast` 12 套配色 × 2 基调全过；`npx tsc --noEmit` 无输出。
 
-## 产物
+## 产物（tag `v1.8.2`，CI run [51535387672](https://github.com/yunyu697/renomio/actions/runs/51535387672)）
 
-待回填（CI 出包后补齐字节与 SHA-256）。
+| 平台 | 文件 | 大小 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows NSIS | `Renomio_1.8.2_x64-setup.exe` | 3,447,726 字节（3.29 MiB） | `aa45e23da341c50e206e0eca3276e5466080940034d3fad98045c36826d16aae` |
+| Windows MSI | `Renomio_1.8.2_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `c74b8787dae97325362d404f5d911f281877fa2a1d77f9a14e6ed9c794ef11a3` |
+| macOS dmg | `Renomio_1.8.2_aarch64.dmg` | 4,630,682 字节（4.42 MiB） | `29a11bc8481da0bd03023e59e3c376fc5e939ab384a5bfddc4ae20f378661943` |
+| macOS app.zip | `Renomio_1.8.2_arm64.app.zip` | 4,054,159 字节（3.87 MiB） | `ea39d6d8be4e46279f7b59d23438f9859adc173cb2860f850dda33e16882ea9d` |
+| macOS 更新归档 | `Renomio.app.tar.gz` | 4,182,536 字节（3.99 MiB） | `61f6b9205fe84d1b3d27302a4cf0f5536b8eed5cee170fc518d790f7e5674425` |
+| Linux AppImage | `Renomio_1.8.2_amd64.AppImage` | 82,803,192 字节（78.97 MiB） | `2050714fd01381cc602ce28bd4014a3ecacd95d02a29db4e47f2d22f36445e38` |
+| Linux deb | `Renomio_1.8.2_amd64.deb` | 4,439,070 字节（4.23 MiB） | `54563b6a8b997b167aacb2a7d53589451352f95ebc6372db96a2ed415b31b12e` |
+
+Release 共 15 个资产、合计 107,896,911 字节（102.9 MiB），另含六个 `.sig`、`SHA256SUMS`（1,218 字节）与滚动 `latest.json`（2,164 字节）。六个签名已用 `release/1.8.2/verify-sigs.mjs` 离线验签全部 PASS（keyid `a1d8edb60bbc50fd`，trusted comment 绑定 `file:` 与 `version:1.8.2` 逐字相符）。macOS 归档名仍是 `Renomio.app.tar.gz`（客户端自己挂载 dmg，更新清单只指 dmg）。两个 Windows 包未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
 ## CI
 
-待回填。
+tag `v1.8.2` 指向 `6791578`，push 自动触发 run [51535387672](https://github.com/yunyu697/renomio/actions/runs/51535387672)（十 job）。首轮 `cross-os (macos-latest)` 排队 15m02s、`steps=0` 即被取消（上游 macOS arm64 runner 容量不足，见 DP-33，与本版代码无关），`gh run rerun --failed` 第一次重排队就拿到机器、30 秒 success，run 最终**十 job 全 success**：`version` / `frontend` / `backend` / `bundle-checks` / `bundle-windows` / `bundle-macos` / `bundle-linux` / `cross-os`（ubuntu / windows / macos）。产物统一取自这个 run（`release/1.8.2/raw` 16 文件，含 `renomio-linux-smoke` 的两张冒烟截图与 `appimage-run.log`）。同一 push 顺带触发的 main 分支 run 51535360965 已 `gh run cancel`，不作为产物来源。
