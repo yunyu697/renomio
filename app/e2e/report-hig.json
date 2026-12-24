@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-24T04:46:04.555Z",
-  "generatedAtLocal": "2026-12-24 12:46（UTC+08:00）",
+  "generatedAt": "2026-12-24T07:09:35.232Z",
+  "generatedAtLocal": "2026-12-24 15:09（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：hig",
-  "passed": 659,
+  "passed": 665,
   "failed": 0,
   "results": [
     {
@@ -191,13 +191,13 @@
       "layer": "UI",
       "name": "规则卡键盘换序后有位置播报（第 2 位）（A-53）",
       "ok": true,
-      "detail": "{\"cardsK0\":[\"rmy12r3jz1\",\"rmy12r3kq2\"],\"cardsK1\":[\"rmy12r3kq2\",\"rmy12r3jz1\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
+      "detail": "{\"cardsK0\":[\"rmy17w3k11\",\"rmy17w3kt2\"],\"cardsK1\":[\"rmy17w3kt2\",\"rmy17w3k11\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
     },
     {
       "layer": "UI",
       "name": "规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）",
       "ok": true,
-      "detail": "{\"cardsEdgeBefore\":[\"rmy12r3kq2\",\"rmy12r3jz1\"],\"cardsEdgeAfter\":[\"rmy12r3kq2\",\"rmy12r3jz1\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
+      "detail": "{\"cardsEdgeBefore\":[\"rmy17w3kt2\",\"rmy17w3k11\"],\"cardsEdgeAfter\":[\"rmy17w3kt2\",\"rmy17w3k11\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
     },
     {
       "layer": "UI",
@@ -431,7 +431,7 @@
       "layer": "UI",
       "name": "A-28 弹层内连按 8 次 Tab，焦点仍锁在层内（不逃到背后界面）",
       "ok": true,
-      "detail": "{\"layers\":1,\"inLayer\":true,\"tag\":\"BUTTON\",\"testid\":\"preview-next\"}"
+      "detail": "{\"layers\":1,\"inLayer\":true,\"tag\":\"BUTTON\",\"testid\":\"\"}"
     },
     {
       "layer": "UI",
@@ -539,13 +539,13 @@
       "layer": "UI",
       "name": "A-71 执行中预览弹窗标 aria-busy=true（读屏知道内容在刷新）",
       "ok": true,
-      "detail": "5 帧 / {\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 2/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"2\",\"barText\":\"阶段 B · 落到目标 2/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_002.jpg\"}"
+      "detail": "4 帧 / {\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 2/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"2\",\"barText\":\"阶段 B · 落到目标 2/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_002.jpg\"}"
     },
     {
       "layer": "UI",
       "name": "A-71 反证：执行结束后 busy 不再为 true、播报区不留「执行中」旧话",
       "ok": true,
-      "detail": "{\"busy\":\"no-dialog\",\"liveText\":\"\",\"bar\":false,\"lastBusy\":\"no-dialog\",\"frames\":5}"
+      "detail": "{\"busy\":\"no-dialog\",\"liveText\":\"\",\"bar\":false,\"lastBusy\":\"no-dialog\",\"frames\":4}"
     },
     {
       "layer": "UI-triggered mock",
@@ -581,13 +581,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-24 12:41 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-24 15:05 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-24 12:41 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-24 15:05 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -696,6 +696,18 @@
       "name": "规则卡内的启用开关按位置区分：名字带「第几项」且互不相同（A-81）",
       "ok": true,
       "detail": "{\"cards\":2,\"rows\":[{\"i\":1,\"label\":\"替换 · “旧照片 ” → “旅行_” · 第 1 项 / 共 2 项\",\"hasPos\":true},{\"i\":2,\"label\":\"大小写 · 全部小写 · 第 2 项 / 共 2 项\",\"hasPos\":true}],\"missingPos\":[],\"duplicate\":[],\"distinct\":2}"
+    },
+    {
+      "layer": "UI",
+      "name": "分段单选组念得出组名与当前项：radiogroup + radio/aria-checked，组内恰一个选中、恰一个 Tab 位（A-82）",
+      "ok": true,
+      "detail": "{\"count\":3,\"bad\":[],\"names\":[\"界面风格\",\"主题\",\"配色方案\"]}"
+    },
+    {
+      "layer": "UI",
+      "name": "单选组内按 → 焦点与取值同步移动（A-82）",
+      "ok": true,
+      "detail": "{\"segFocused\":true,\"arrowMoved\":{\"key\":\"dark\",\"darkChecked\":\"true\",\"theme\":\"dark\"}}"
     },
     {
       "layer": "UI",
@@ -1175,7 +1187,7 @@
       "layer": "UI",
       "name": "1100 进热区即亮提示线：宽 2px、高 min(260, 76% 热区)、两端竖向淡出，且热区高度=文件列表高度（不含列表头/操作条）",
       "ok": true,
-      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":195,\"edgeH\":380,\"edgeW\":32,\"tableTop\":195,\"tableH\":380,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851062,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
+      "detail": "{\"armed\":\"true\",\"open\":\"false\",\"edgeTop\":195,\"edgeH\":380,\"edgeW\":32,\"tableTop\":195,\"tableH\":380,\"cueW\":\"2px\",\"cueH\":\"260px\",\"cueOpacity\":0.851024,\"cueMask\":\"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 24%, rgb(0, 0, 0) 76%, rgba(0, 0, 0, 0) 100%)\",\"innerHeight\":800}"
     },
     {
       "layer": "UI",
@@ -1277,7 +1289,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":7,\"last\":{\"t\":184,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":19,\"pe\":\"none\"},\"frames\":13}"
+      "detail": "{\"midFrames\":7,\"last\":{\"t\":170,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":0.99,\"tx\":30,\"pe\":\"none\"},\"frames\":12}"
     },
     {
       "layer": "UI",
@@ -1383,6 +1395,12 @@
     },
     {
       "layer": "UI",
+      "name": "属性写回四行都是有名有选中的单选组（A-82）",
+      "ok": true,
+      "detail": "{\"count\":4,\"bad\":[],\"names\":[\"只读\",\"隐藏\",\"系统\",\"存档\"]}"
+    },
+    {
+      "layer": "UI",
       "name": "检查器「时间」页签复用真实批量读取，行数与勾选数一致",
       "ok": true,
       "detail": "3 行 / 勾选 3"
@@ -1392,6 +1410,12 @@
       "name": "HIG 检查器「时间」页签为三列字段网格",
       "ok": true,
       "detail": "{\"cols\":3,\"fixed\":true,\"more\":true,\"fields\":4}"
+    },
+    {
+      "layer": "UI",
+      "name": "时间更多方式（相对/固定/随机）是有名有选中的单选组（A-82）",
+      "ok": true,
+      "detail": "{\"count\":1,\"bad\":[],\"names\":[\"时间属性\"]}"
     },
     {
       "layer": "UI",
@@ -1835,7 +1859,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "load_rule_history,env_info,startup_report,plugin:event|listen,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,explorer_menu_state,apply_plan,list_batches,undo_batch,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "load_rule_history,startup_report,plugin:event|listen,env_info,privilege_info,migration_info,plugin:event|unlisten,append_log,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,explorer_menu_state,apply_plan,list_batches,undo_batch,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -2495,7 +2519,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmy12twxw6\",\"jumpState\":{\"openId\":\"rmy12twxw6\",\"detail\":1,\"focused\":\"rmy12twxw6\"}}"
+      "detail": "{\"firstRuleId\":\"rmy17yq656\",\"jumpState\":{\"openId\":\"rmy17yq656\",\"detail\":1,\"focused\":\"rmy17yq656\"}}"
     },
     {
       "layer": "UI",
@@ -2736,6 +2760,12 @@
       "name": "扩展名模式分段新增「Analyze」，共 6 项",
       "ok": true,
       "detail": "{\"count\":6,\"labels\":[\"Case\",\"Replace\",\"Add\",\"Number\",\"Remove\",\"Analyze\"]}"
+    },
+    {
+      "layer": "UI",
+      "name": "规则编辑器里的分段单选组同样念得出组名与当前项（A-82）",
+      "ok": true,
+      "detail": "{\"count\":2,\"bad\":[],\"names\":[\"Mode\",\"Case mode\"]}"
     },
     {
       "layer": "UI",
@@ -3023,7 +3053,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/24, 12:44 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/24, 03:08 PM\"}"
     },
     {
       "layer": "UI",
@@ -3101,7 +3131,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798087488813.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798096108060.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3359,7 +3389,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/24 12:45:023 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/24 15:08:413 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3443,7 +3473,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-24 12:45 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-24 15:08 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -3528,6 +3558,12 @@
       "name": "文本编码结果提供「还原」按钮并走已有备份还原通路",
       "ok": true,
       "detail": "{\"restoreCallsBeforeText\":1,\"restoreCallsAfterText\":2}"
+    },
+    {
+      "layer": "UI",
+      "name": "文本页「编码 / 内容」是有名有选中的单选组（A-82）",
+      "ok": true,
+      "detail": "{\"count\":2,\"bad\":[],\"names\":[\"文本操作\",\"替换范围\"]}"
     },
     {
       "layer": "UI",
@@ -3893,13 +3929,13 @@
       "layer": "A-72",
       "name": "批量执行进行中：进度由一个常驻 live region 播报（role=status + aria-live=polite + aria-atomic），文本带阶段与「第几 / 共几」",
       "ok": true,
-      "detail": "{\"live\":{\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\"},\"text\":\"正在改名 · 0 / 1\",\"prog\":\"正在改名 · 0 / 1D:\\\\e2e\\\\旅行\",\"samples\":3,\"frames\":30}"
+      "detail": "{\"live\":{\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\"},\"text\":\"正在改名 · 0 / 1\",\"prog\":\"正在改名 · 0 / 1D:\\\\e2e\\\\旅行\",\"samples\":4,\"frames\":31}"
     },
     {
       "layer": "A-73",
       "name": "批量执行期间弹窗标 aria-busy，跑完复位（读屏器能判断「正在批量改名」而不是「一成不变的表单」）",
       "ok": true,
-      "detail": "{\"busySeen\":true,\"lastBusy\":null,\"samples\":3,\"frames\":30}"
+      "detail": "{\"busySeen\":true,\"lastBusy\":null,\"samples\":4,\"frames\":31}"
     },
     {
       "layer": "A-74",

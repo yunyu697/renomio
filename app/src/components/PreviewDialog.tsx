@@ -9,6 +9,7 @@ import { useApp } from '../store';
 import { usePreview } from '../hooks/usePreview';
 import { useVisibleRows } from '../hooks/useVisibleRows';
 import { Icon } from './Icon';
+import { radioGroup, radioItem } from './RadioGroup';
 
 const POLICY_KEY: Record<ConflictPolicy, { label: string; hint: string }> = {
   skip: { label: 'policy.skip', hint: 'policy.skipHint' },
@@ -160,9 +161,9 @@ export function PreviewDialog() {
 
           <div className="policy-row">
             <span className="policy-label">{t('preview.policy')}</span>
-            <span className="seg-ctrl">
+            <span className="seg-ctrl" {...radioGroup<ConflictPolicy>(t('preview.policy'), (p) => { setPolicy(p); setApplyPolicy(p); })}>
               {(['skip', 'suffix', 'overwrite'] as ConflictPolicy[]).map((p) => (
-                <span key={p} className={policy === p ? 'on' : ''} data-testid={`policy-${p}`} onClick={() => { setPolicy(p); setApplyPolicy(p); }}>
+                <span key={p} className={policy === p ? 'on' : ''} data-testid={`policy-${p}`} {...radioItem(p, policy === p, (next) => { setPolicy(next); setApplyPolicy(next); })}>
                   {t(POLICY_KEY[p].label)}
                 </span>
               ))}

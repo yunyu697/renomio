@@ -372,6 +372,8 @@ export const zhCN: Dict = {
 
   // 规则编辑器
   'f.mode': '方式',
+  'f.modePos': '位置',
+  'f.modeContent': '内容',
 'f.encodingMode': '转换方式',
 'f.encoding.nfc': 'NFC 合成（组合字符合并）',
 'f.encoding.nfd': 'NFD 分解（macOS 文件名常规）',
@@ -1273,6 +1275,8 @@ export const zhCN: Dict = {
   'ops.moveKindInitial': '首字母',
   'ops.moveKindRegex': '正则捕获组',
   'ops.moveKindTemplate': '变量模板',
+  'ops.moveKind': '归类依据',
+  'ops.dateGranularity': '日期精度',
   'ops.moveTemplate': '目标子目录模板',
   'ops.moveTemplateHint': '可用 <NAME> <EXT> <DOTEXT> <FILENAME> <DIR> <DATE:格式> <TIME:格式> <SIZE> <SUBSTR> <DIFNSUBSTR> <USER1-9> <#>；用 / 分多级目录。<#> 按列表顺序编号，可设起始/步长/位数/补齐；<<#>> 内可做整数四则。哈希变量不支持。',
   'ops.moveCounterStart': '起始编号',

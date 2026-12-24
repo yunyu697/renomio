@@ -3,7 +3,7 @@
  * 三块面板都遵循同一套约束：先预览「原值 → 新值」，确认后才走批次日志写入，
  * 结果里逐条列出失败原因，并可在「操作记录」中撤销。
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { applyAttrs, applyMove, applyTime, isDesktop, listAttrBackups, pathsExist, readAttrs, readTimes, restoreAttrBackup } from '../lib/bridge';
 import { formatTime } from '../lib/format';
 import { buildMoveRows, defaultMoveRoot, DEFAULT_MOVE_COUNTER, type DateGranularity, type MoveRuleKind } from '../lib/moveRules';
@@ -15,6 +15,7 @@ import { normalizePath } from '../lib/validate';
 import { explainFailure } from '../lib/permission';
 import { useApp } from '../store';
 import { Icon } from './Icon';
+import { radioGroup, radioItem } from './RadioGroup';
 
 const FIELD_KEY: Record<TimeField, string> = {
   mtime: 'lc.modified',
@@ -287,25 +288,25 @@ export function TimeBody({ onClose, targets, compact = false }: { onClose: () =>
               </div>
             ) : (
               <div className="ops-form">
-                <div className="seg-ctrl" role="group" aria-label={t('ops.timeTitle')}>
+                <div className="seg-ctrl" {...radioGroup<'shift' | 'fixed' | 'random'>(t('ops.timeTitle'), setMode)}>
                   <span
                     className={mode === 'shift' ? 'on' : ''}
                     data-testid="ops-time-mode-shift"
-                    onClick={() => setMode('shift')}
+                    {...radioItem('shift', mode === 'shift', setMode)}
                   >
                     {t('ops.shift')}
                   </span>
                   <span
                     className={mode === 'fixed' ? 'on' : ''}
                     data-testid="ops-time-mode-fixed"
-                    onClick={() => setMode('fixed')}
+                    {...radioItem('fixed', mode === 'fixed', setMode)}
                   >
                     {t('ops.fixed')}
                   </span>
                   <span
                     className={mode === 'random' ? 'on' : ''}
                     data-testid="ops-time-mode-random"
-                    onClick={() => setMode('random')}
+                    {...radioItem('random', mode === 'random', setMode)}
                   >
                     {t('ops.random')}
                   </span>
@@ -605,6 +606,23 @@ export function AttrBody({ onClose, targets }: { onClose: () => void; targets: E
     { id: 'invert', label: t('ops.invert') },
   ];
 
+  /** 四行属性选择共用一行结构：行标题当组名，四个档位是一个单选组（不是四个按钮）。 */
+  const attrRow = (
+    label: string, base: string, value: AttrChoice, setValue: (v: AttrChoice) => void, extra?: ReactNode,
+  ) => (
+    <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <span style={{ width: 62 }}>{label}</span>
+      <div className="seg-ctrl" data-testid={`${base}-ctrl`} {...radioGroup<AttrChoice>(label, setValue)}>
+        {choices.map((c) => (
+          <span key={c.id} className={value === c.id ? 'on' : ''} data-testid={`${base}-${c.id}`} {...radioItem(c.id, value === c.id, setValue)}>
+            {c.label}
+          </span>
+        ))}
+      </div>
+      {extra}
+    </div>
+  );
+
   return (
     <>
       <DialogHead title={t('ops.attrsTitle')} subtitle={t('ops.attrsSub', { count: targets.length })} />
@@ -614,67 +632,11 @@ export function AttrBody({ onClose, targets }: { onClose: () => void; targets: E
         ) : (
           <>
             <div className="ops-form">
-              <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span style={{ width: 62 }}>{t('ops.readonly')}</span>
-                <div className="seg-ctrl" data-testid="ops-readonly-ctrl">
-                  {choices.map((c) => (
-                    <span
-                      key={c.id}
-                      className={readonly === c.id ? 'on' : ''}
-                      data-testid={`ops-readonly-${c.id}`}
-                      onClick={() => setReadonly(c.id)}
-                    >
-                      {c.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span style={{ width: 62 }}>{t('ops.hidden')}</span>
-                <div className="seg-ctrl" data-testid="ops-hidden-ctrl">
-                  {choices.map((c) => (
-                    <span
-                      key={c.id}
-                      className={hidden === c.id ? 'on' : ''}
-                      data-testid={`ops-hidden-${c.id}`}
-                      onClick={() => setHidden(c.id)}
-                    >
-                      {c.label}
-                    </span>
-                  ))}
-                </div>
-                {!env.os.startsWith('windows') && <span className="ops-tag">{t('ops.hiddenOnlyWin')}</span>}
-              </div>
-              <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span style={{ width: 62 }}>{t('ops.system')}</span>
-                <div className="seg-ctrl" data-testid="ops-system-ctrl">
-                  {choices.map((c) => (
-                    <span
-                      key={c.id}
-                      className={system === c.id ? 'on' : ''}
-                      data-testid={`ops-system-${c.id}`}
-                      onClick={() => setSystem(c.id)}
-                    >
-                      {c.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span style={{ width: 62 }}>{t('ops.archive')}</span>
-                <div className="seg-ctrl" data-testid="ops-archive-ctrl">
-                  {choices.map((c) => (
-                    <span
-                      key={c.id}
-                      className={archive === c.id ? 'on' : ''}
-                      data-testid={`ops-archive-${c.id}`}
-                      onClick={() => setArchive(c.id)}
-                    >
-                      {c.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              {attrRow(t('ops.readonly'), 'ops-readonly', readonly, setReadonly)}
+              {attrRow(t('ops.hidden'), 'ops-hidden', hidden, setHidden,
+                !env.os.startsWith('windows') ? <span className="ops-tag">{t('ops.hiddenOnlyWin')}</span> : null)}
+              {attrRow(t('ops.system'), 'ops-system', system, setSystem)}
+              {attrRow(t('ops.archive'), 'ops-archive', archive, setArchive)}
             </div>
             <div className="mini-table ops-table" data-testid="ops-preview">
               <div className="mini-row head">
@@ -989,26 +951,26 @@ export function MoveBody({ onClose, targets, compact = false }: { onClose: () =>
               </div>
             ) : (
             <div className="ops-form">
-              <div className="seg-ctrl" data-testid="ops-move-kind">
+              <div className="seg-ctrl" data-testid="ops-move-kind" {...radioGroup<MoveRuleKind>(t('ops.moveKind'), setKind)}>
                 {kinds.map((k) => (
                   <span
                     key={k.id}
                     className={kind === k.id ? 'on' : ''}
                     data-testid={`ops-move-kind-${k.id}`}
-                    onClick={() => setKind(k.id)}
+                    {...radioItem(k.id, kind === k.id, setKind)}
                   >
                     {k.label}
                   </span>
                 ))}
               </div>
               {kind === 'date' && (
-                <div className="mini-radio stack-field">
+                <div className="mini-radio stack-field" {...radioGroup<DateGranularity>(t('ops.dateGranularity'), setGranularity)}>
                   {granularities.map(([id, label]) => (
                     <span
                       key={id}
                       className={granularity === id ? 'on' : ''}
                       data-testid={`ops-move-granularity-${id}`}
-                      onClick={() => setGranularity(id)}
+                      {...radioItem(id, granularity === id, setGranularity)}
                     >
                       <i />{label}
                     </span>

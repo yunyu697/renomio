@@ -12,6 +12,7 @@ import type {
 } from '../lib/types';
 import { baseName } from '../lib/format';
 import { Icon } from './Icon';
+import { radioGroup, radioItem } from './RadioGroup';
 
 const TARGETS: Array<{ id: TextEncodingId; label: string }> = [
   { id: 'utf8', label: 'UTF-8' },
@@ -315,18 +316,18 @@ export function TextEncodingBody({ targets }: { targets: Entry[] }) {
         ))}
       </div>
 
-      <div className="seg-ctrl" role="group" aria-label={t('text.modeLabel')} data-testid="text-mode-ctrl">
+      <div className="seg-ctrl" data-testid="text-mode-ctrl" {...radioGroup<'encoding' | 'content'>(t('text.modeLabel'), setMode)}>
         <span
           className={mode === 'encoding' ? 'on' : ''}
           data-testid="text-mode-encoding"
-          onClick={() => setMode('encoding')}
+          {...radioItem('encoding', mode === 'encoding', setMode)}
         >
           {t('text.modeEncoding')}
         </span>
         <span
           className={mode === 'content' ? 'on' : ''}
           data-testid="text-mode-content"
-          onClick={() => setMode('content')}
+          {...radioItem('content', mode === 'content', setMode)}
         >
           {t('text.modeContent')}
         </span>

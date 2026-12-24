@@ -2391,6 +2391,70 @@ async function main() {
 
     await click('[data-testid="settings-nav-appearance"]');
     await sleep(160);
+
+    /* 1.8.2 A-82：一排「多选一」过去是 <span onClick>，选中态只写在 .on 类上——
+       读屏听不出这是几选一、也不知道当前选了哪个，键盘连 Tab 都进不来。
+       判据分两段：先按结构查（容器 radiogroup 有名、子项 radio + aria-checked、
+       组内恰一个选中且恰一个在 Tab 序里），再从选中项按一次 →，焦点和取值都要跟着走。 */
+    const segA11yScan = () => evaluate(`(() => {
+      const groups = [...document.querySelectorAll('.seg-ctrl, .palette-grid, .mini-radio')]
+        .filter((g) => g.getClientRects().length > 0);
+      const rows = groups.map((g) => {
+        const items = [...g.querySelectorAll('[role="radio"]')];
+        const checked = items.filter((i) => i.getAttribute('aria-checked') === 'true');
+        const tabbable = items.filter((i) => i.tabIndex === 0);
+        return {
+          at: g.dataset.testid || (g.className || '').trim(),
+          role: g.getAttribute('role'),
+          name: (g.getAttribute('aria-label') || '').trim(),
+          children: g.children.length,
+          radios: items.length,
+          checked: checked.length,
+          tabbable: tabbable.length,
+          noKey: items.filter((i) => !i.dataset.radioKey).length,
+        };
+      });
+      const bad = rows.filter((r) => r.role !== 'radiogroup' || !r.name || r.radios !== r.children
+        || r.checked !== 1 || r.tabbable !== 1 || r.noKey > 0);
+      return { count: rows.length, bad, names: rows.map((r) => r.name) };
+    })()`);
+    const segA11y = await segA11yScan();
+    check(
+      'UI',
+      '分段单选组念得出组名与当前项：radiogroup + radio/aria-checked，组内恰一个选中、恰一个 Tab 位（A-82）',
+      segA11y.count >= 3 && segA11y.bad.length === 0,
+      JSON.stringify(segA11y),
+    );
+
+    const focusSegItem = (selector) => evaluate(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return false;
+      el.focus();
+      return document.activeElement === el;
+    })()`);
+    await click('[data-testid="theme-light"]');
+    await sleep(200);
+    const segFocused = await focusSegItem('[data-testid="theme-light"]');
+    const arrowInit = { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 };
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', ...arrowInit });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...arrowInit });
+    await sleep(260);
+    const arrowMoved = await evaluate(`(() => {
+      const active = document.activeElement;
+      const dark = document.querySelector('[data-testid="theme-dark"]');
+      return {
+        key: active && active.dataset ? (active.dataset.radioKey || null) : null,
+        darkChecked: dark ? dark.getAttribute('aria-checked') : null,
+        theme: document.documentElement.dataset.theme,
+      };
+    })()`);
+    check(
+      'UI',
+      '单选组内按 → 焦点与取值同步移动（A-82）',
+      segFocused && arrowMoved.key === 'dark' && arrowMoved.darkChecked === 'true' && arrowMoved.theme === 'dark',
+      JSON.stringify({ segFocused, arrowMoved }),
+    );
+
     await clickText('.drawer .seg-ctrl span', '深色');
     await sleep(250);
     const theme = await evaluate(`({
@@ -4540,6 +4604,14 @@ async function main() {
       JSON.stringify(dockWriteback),
     );
     await shot('15f-inspector-writeback.png');
+    /* 属性写回这四行（只读/隐藏/系统/归档）过去是「一行标题 + 一排裸 span」，读屏听不出是四选一（A-82）。 */
+    const segA11yAttrs = await segA11yScan();
+    check(
+      'UI',
+      '属性写回四行都是有名有选中的单选组（A-82）',
+      segA11yAttrs.count >= 4 && segA11yAttrs.bad.length === 0,
+      JSON.stringify(segA11yAttrs),
+    );
     await click('[data-testid="hig-attr-toggle"]');
     await sleep(180);
 
@@ -4575,6 +4647,13 @@ async function main() {
     );
     await click('[data-testid="ops-time-advanced"]');
     await waitFor(`document.querySelector('[data-testid="ops-time-mode-shift"]')`, '时间更多方式（复看）', 3000);
+    const segA11yTime = await segA11yScan();
+    check(
+      'UI',
+      '时间更多方式（相对/固定/随机）是有名有选中的单选组（A-82）',
+      segA11yTime.count >= 1 && segA11yTime.bad.length === 0,
+      JSON.stringify(segA11yTime),
+    );
     await shot('15k-inspector-time-advanced.png');
     await click('[data-testid="ops-time-advanced"]');
     await sleep(150);
@@ -7358,6 +7437,16 @@ async function main() {
       JSON.stringify(extSeg),
     );
 
+    /* 规则编辑器里的分段都是同一套 <Seg>：组名取所在字段的标签（删除方式按「位置 / 内容」分行另给名），
+       这里在现场再扫一遍，确认编辑态没有漏网的裸 span 组（A-82）。 */
+    const segA11yEditor = await segA11yScan();
+    check(
+      'UI',
+      '规则编辑器里的分段单选组同样念得出组名与当前项（A-82）',
+      segA11yEditor.count >= 1 && segA11yEditor.bad.length === 0,
+      JSON.stringify(segA11yEditor),
+    );
+
     // 按序点击第 n 项；点完必须重新 query —— React 会替换 DOM 节点，旧引用读到的是旧值
     const clickExtMode = async (index) => {
       await evaluate(`(() => {
@@ -9140,6 +9229,14 @@ async function main() {
     })()`);
     await click('[data-testid="text-mode-content"]');
     await waitFor(`document.querySelector('[data-testid="text-content"]')`, '切换到内容替换', 4000);
+    /* 文本页的「编码 / 内容」两档过去是 role=group 的一排裸 span，读屏念不出选了哪档（A-82）。 */
+    const segA11yText = await segA11yScan();
+    check(
+      'UI',
+      '文本页「编码 / 内容」是有名有选中的单选组（A-82）',
+      segA11yText.count >= 1 && segA11yText.bad.length === 0,
+      JSON.stringify(segA11yText),
+    );
     await evaluate(`(() => {
       const setVal = (el, v) => {
         const proto = Object.getPrototypeOf(el);

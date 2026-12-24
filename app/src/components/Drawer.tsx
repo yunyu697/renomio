@@ -10,7 +10,7 @@ import {
 } from '../lib/bridge';
 import type {
   ConflictPolicy, ExplorerMenuStateDto, LocaleSetting, PaletteId, RepairReportDto, SavedUpdate,
-  UiStyle, UpdateInfo, UpdateProgress,
+  ThemeSetting, UiStyle, UpdateInfo, UpdateProgress,
 } from '../lib/types';
 import { isDesktop } from '../lib/bridge';
 import { actionLabelKey, countReport, findingTitleKey, isClean, sortFindings, worstSeverity } from '../lib/repair';
@@ -18,6 +18,7 @@ import { resolveTheme, useApp, type InfoTab } from '../store';
 import { BrandMark } from './BrandMark';
 import { CommandsPane } from './CommandsDialog';
 import { Icon } from './Icon';
+import { radioGroup, radioItem } from './RadioGroup';
 import { ShortcutsPane } from './ShortcutDialog';
 
 // 状态词的唯一出处是行尾那枚徽章（history.undone / undoPartial / notUndoable），
@@ -911,15 +912,13 @@ function SettingsPanel() {
         <section className="settings-section">
           <h4>{t('settings.interface')}</h4>
           <Row label={t('settings.uiStyle')} hint={t('settings.uiStyleHint')}>
-            <span className="seg-ctrl" role="radiogroup" aria-label={t('settings.uiStyle')}>
+            <span className="seg-ctrl" {...radioGroup<UiStyle>(t('settings.uiStyle'), (next) => updateSettings({ uiStyle: next }))}>
               {UI_STYLES.map((style) => (
                 <span
                   key={style.id}
                   className={uiStyle === style.id ? 'on' : ''}
                   data-testid={`ui-${style.id}`}
-                  role="radio"
-                  aria-checked={uiStyle === style.id}
-                  onClick={() => updateSettings({ uiStyle: style.id })}
+                  {...radioItem<UiStyle>(style.id, uiStyle === style.id, (next) => updateSettings({ uiStyle: next }))}
                 >
                   {t(style.labelKey)}
                 </span>
@@ -927,14 +926,14 @@ function SettingsPanel() {
             </span>
           </Row>
           <Row label={t('settings.theme')}>
-            <span className="seg-ctrl">
-              <span className={settings.theme === 'light' ? 'on' : ''} data-testid="theme-light" onClick={() => setTheme('light')}>{t('settings.light')}</span>
-              <span className={settings.theme === 'dark' ? 'on' : ''} data-testid="theme-dark" onClick={() => setTheme('dark')}>{t('settings.dark')}</span>
-              <span className={settings.theme === 'system' ? 'on' : ''} data-testid="theme-system" onClick={() => setTheme('system')}>{t('settings.system')}</span>
+            <span className="seg-ctrl" {...radioGroup<ThemeSetting>(t('settings.theme'), setTheme)}>
+              <span className={settings.theme === 'light' ? 'on' : ''} data-testid="theme-light" {...radioItem('light', settings.theme === 'light', setTheme)}>{t('settings.light')}</span>
+              <span className={settings.theme === 'dark' ? 'on' : ''} data-testid="theme-dark" {...radioItem('dark', settings.theme === 'dark', setTheme)}>{t('settings.dark')}</span>
+              <span className={settings.theme === 'system' ? 'on' : ''} data-testid="theme-system" {...radioItem('system', settings.theme === 'system', setTheme)}>{t('settings.system')}</span>
             </span>
           </Row>
           <Row stacked label={t('settings.palette')} hint={t('settings.paletteHint')}>
-            <div className="palette-grid" role="radiogroup" aria-label={t('settings.palette')}>
+            <div className="palette-grid" {...radioGroup(t('settings.palette'), setPalette)}>
               {PALETTES.map((palette) => {
                 const sw = PALETTE_SWATCH[palette][previewTheme];
                 return (
@@ -944,9 +943,8 @@ function SettingsPanel() {
                     className={`palette-card${settings.palette === palette ? ' on' : ''}`}
                     data-testid={`palette-${palette}`}
                     data-palette-id={palette}
-                    aria-pressed={settings.palette === palette}
+                    {...radioItem(palette, settings.palette === palette, setPalette)}
                     aria-label={`${t(`palette.${palette}`)} · ${previewTheme}`}
-                    onClick={() => setPalette(palette)}
                   >
                     <span className="palette-preview" aria-hidden="true">
                       <span className="palette-swatch" style={{ background: sw.accent }} />

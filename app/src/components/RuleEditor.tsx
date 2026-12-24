@@ -15,6 +15,7 @@ import { csvMappingToTable, type CsvMapResult } from '../lib/csvMap';
 import { META_FIELD_GROUPS, metaFieldLabelKey } from '../lib/metaFields';
 import { runScript } from '../lib/script';
 import { SAMPLE_VARS, expandTemplate } from '../lib/vars';
+import { radioGroup, radioItem } from './RadioGroup';
 
 type Patch = (patch: Record<string, unknown>) => void;
 
@@ -35,11 +36,17 @@ function useRuleErrorAria() {
     : {};
 }
 
+/**
+ * 当前字段的标签文字。分段单选组（`Seg`）靠它给自己起名——
+ * 一个「三选一」如果只有三个词、没有组名，读屏念出来就是三句孤立的话。
+ */
+const FieldLabelContext = createContext('');
+
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="field">
       <label>{label}</label>
-      {children}
+      <FieldLabelContext.Provider value={label}>{children}</FieldLabelContext.Provider>
     </div>
   );
 }
@@ -54,12 +61,21 @@ function Toggle({ on, label, onChange, testId }: { on: boolean; label: string; o
 }
 
 function Seg<T extends string>({
-  value, options, onChange, testId,
-}: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; testId?: string }) {
+  value, options, onChange, testId, label,
+}: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; testId?: string; label?: string }) {
+  const fieldLabel = useContext(FieldLabelContext);
+  const name = label ?? fieldLabel;
   return (
-    <span className="seg-ctrl" data-testid={testId}>
-      {options.map(([key, label]) => (
-        <span key={key} className={value === key ? 'on' : ''} data-mode={key} onClick={() => onChange(key)}>{label}</span>
+    <span className="seg-ctrl" data-testid={testId} {...(name ? radioGroup<T>(name, onChange) : {})}>
+      {options.map(([key, optionLabel]) => (
+        <span
+          key={key}
+          className={value === key ? 'on' : ''}
+          data-mode={key}
+          {...(name ? radioItem(key, value === key, onChange) : { onClick: () => onChange(key) })}
+        >
+          {optionLabel}
+        </span>
       ))}
     </span>
   );
@@ -513,12 +529,14 @@ function DeleteEditor({ rule, patch }: { rule: DeleteRule; patch: Patch }) {
         <div className="seg-stack" data-testid="delete-mode">
           <Seg
             testId="delete-mode-pos"
+            label={t('f.modePos')}
             value={rule.mode}
             options={[['range', t('o.range')], ['between', t('o.between')]]}
             onChange={(mode) => patch({ mode })}
           />
           <Seg
             testId="delete-mode-content"
+            label={t('f.modeContent')}
             value={rule.mode}
             options={[['text', t('o.text')], ['charset', t('o.charset')], ['trim', t('o.trim')]]}
             onChange={(mode) => patch({ mode })}
@@ -794,6 +812,7 @@ function ExtEditor({ rule, patch }: { rule: ExtRule; patch: Patch }) {
       </Field>
       {rule.mode === 'case' && (
         <Seg
+          label={t('f.caseMode')}
           value={rule.caseMode}
           options={[['lower', t('o.lower')], ['upper', t('o.upper')]]}
           onChange={(caseMode) => patch({ caseMode })}
