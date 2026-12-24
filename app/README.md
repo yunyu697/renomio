@@ -401,14 +401,14 @@ app/
 
 数据目录：默认每用户的 `%APPDATA%\app.renomio.desktop`（Tauri `app_data_dir`，随 identifier 变化），不随安装目录走；**切换安装范围不会迁移配置、日志与撤销历史**（同一用户的同一数据目录，两者共享）。**便携模式（alpha13 起）**：程序旁边放 `renomio.portable` 标记文件即改用 `<程序目录>\data`；另有 `--data-dir <路径>` 与 `RENOMIO_DATA_DIR` 环境变量的更高优先级覆盖，四级优先级与回落原因由 `renomio-core::datadir` 唯一解析并在「设置 › 运行环境」显示；覆盖生效时跳过跨目录自动迁移。**自动更新（alpha5 起）**：设置页「检查更新」读取源码仓库 `yunyu697/renomio` 滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；以 minisign 签名校验为准，支持镜像回退、仅下载与安装后重启。源码仓库已公开，安装包与更新清单与源码同仓发布；旧发行仓库 `renomio-releases` 已归档，仅保留历史下载。
 
-## 产物（1.8.3，三平台由 CI 构建）
+## 产物（1.8.4，三平台由 CI 构建）
 
-| 安装包 | 文件 | 大小 | SHA-256（tag `v1.8.3` CI 产物） |
+| 安装包 | 文件 | 大小 | SHA-256（tag `v1.8.4` CI 产物） |
 | --- | --- | --- | --- |
-| NSIS | `Renomio_1.8.3_x64-setup.exe` | 3,445,459 字节（3.29 MiB） | `344e47e6946ecd81d208cfb0efbfef1387b6ed7894d53819aefad9e7a742c83d` |
-| MSI | `Renomio_1.8.3_x64_en-US.msi` | 4,337,664 字节（4.14 MiB） | `1998a354ea2c4faf63046d991a3fe03032b54386cfc6a441ce50ebd8bdbe7118` |
+| NSIS | `Renomio_1.8.4_x64-setup.exe` | 3,447,477 字节（3.29 MiB） | `83798ced6e1d22d3515c541c3c0765e573254edb4cdabf82bbc20962be408676` |
+| MSI | `Renomio_1.8.4_x64_en-US.msi` | 4,337,664 字节（4.14 MiB） | `158128e2012af7187b59b4c01250b02393f5fd90baefe264a042154584c26a1a` |
 
-上表是 tag `v1.8.3` 的 CI 构建产物（run 51547097999，tag push 触发，十 job 一次全 success / 14m21s，无 macOS 排队取消），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（keyid `a1d8edb60bbc50fd`，trusted comment 绑定 `file:` 与 `version:1.8.3`；macOS 归档仍名为 `Renomio.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+上表是 tag `v1.8.4` 的 CI 构建产物（run 51567782483，tag push 触发；九个 job 一次全 success，两个 macOS job 首轮 `steps=0` 被上游容量取消，`bundle-macos` 在第一次 `rerun --failed` 拿到机器、17 步 success），也就是 Release 上实际可下载的那两个包；六个平台的 `.sig` 均已按配置里的 pubkey 逐个验签通过（keyid `a1d8edb60bbc50fd`，trusted comment 绑定 `file:` 与 `version:1.8.4`；macOS 归档仍名为 `Renomio.app.tar.gz`）。两包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
 
 - **本版变更（1.8.4）**：对话框与内联输入的字段名——这一类控件的名字一直靠 `placeholder` 顶着，读屏念出来是「编辑框，旧照片 002.jpg」，那是示例值不是字段名，框里一有值就彻底哑了。判据先行（同一份 E2E 跑 1.8.3 源码）**672/2** 见红：属性编辑弹窗 16 个字段的文本框/歌词框、主界面 F2 行内改名框名字为空；同轮命令页、方案库、路径栏、工具栏搜索框见绿。改：`MetaEditDialog` 给逐字段标签补 `id`，文本控件挂 `aria-labelledby`（部分文件支持时再用 `aria-describedby` 指「支持 N/M」徽标）；`MainPane` 行内改名框加 `aria-label` 并带当前文件名（新增 `list.renameAria` 五语种）。E2E 新增 `formNameAudit()` 整页扫描 + 6 条判据（主界面 / 命令页 / 方案库 / 属性编辑 / 时间面板 / 编码检查器），**placeholder 一律算弱名**。真机读数 118 开关 + 82 字段、无名 0 同名 0（读数只覆盖主界面与设置窗，对话框字段的证据是 DOM + E2E）。无视觉变化；验收三皮肤 E2E 各 676/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`test:meta` 78/0、`test:script` 58/0、`design:parity` 45/0。
 - **上版变更（1.8.3）**：下拉框那一层——规则编辑器里 5 个 `<select>` 从来没被量过。设置窗的下拉由 `Drawer` 自动命名、文本页的由 `<label>` 包着，规则编辑器的 `Field` 只渲染裸 `<label>`，与控件零关联；下拉又没有 placeholder 可退，读屏念成「组合框，NFC」，编号规则 8 个控件里更有 6 个完全无名。判据先行（同一份 E2E 跑 1.8.2 源码）**666/4** 见红，同轮文本页那条见绿。改：`Field` 标签订 `id`、新增 `FieldIdContext` 与递归 `injectFieldIds()`（原生元素补 `aria-labelledby`、已带 aria-label 的不覆盖），`TextInput` / `NumberInput` 从 context 认领；E2E 补 5 条判据共用 `fieldNameScan()`，**placeholder 只算弱名不算合格**。真机读数 118 开关 + 82 字段、无名 0 同名 0，五个下拉念出「计数分组 / 序号写入变量 / 字段 / 转换方式 / 内码方式」；读数脚本补四类编辑区现场并加进程守卫。无视觉变化；验收三皮肤 E2E 各 670/0、`test:css` 0 孤儿、`tokens:check` 69 一致、`test:i18n` 29/0、`test:plans` 20/0、`test:planrun` 28/0、`test:preview` 65/0、`test:del` 98/0、`design:parity` 45/0。
