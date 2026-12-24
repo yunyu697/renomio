@@ -45,17 +45,17 @@
 
 ## 四、产物
 
-> 由 CI（`v1.9.0` tag）构建并签名；下表在 Release 发布时回填，`SHA256SUMS` 与 `latest.json` 同步上传。
+> 由 CI（`v1.9.0` tag，run 51661580019，10/10 job 全绿）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传，共 15 个资产。
 
 | 产物 | 大小（字节） |
 | --- | --- |
-| `Renomio_1.9.0_x64-setup.exe`（NSIS） | 待回填 |
-| `Renomio_1.9.0_x64_en-US.msi` | 待回填 |
-| `Renomio_1.9.0_aarch64.dmg` | 待回填 |
-| `Renomio_1.9.0_arm64.app.zip` | 待回填 |
-| `Renomio.app.tar.gz` | 待回填 |
-| `Renomio_1.9.0_amd64.AppImage` | 待回填 |
-| `Renomio_1.9.0_amd64.deb` | 待回填 |
+| `Renomio_1.9.0_x64-setup.exe`（NSIS） | 3,437,070 |
+| `Renomio_1.9.0_x64_en-US.msi` | 4,321,280 |
+| `Renomio_1.9.0_aarch64.dmg` | 4,611,810 |
+| `Renomio_1.9.0_arm64.app.zip` | 4,035,994 |
+| `Renomio.app.tar.gz` | 4,164,407 |
+| `Renomio_1.9.0_amd64.AppImage` | 82,790,904 |
+| `Renomio_1.9.0_amd64.deb` | 4,422,102 |
 
 ## 五、升级提示
 
