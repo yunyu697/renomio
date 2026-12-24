@@ -332,6 +332,13 @@ export function RulesPanel() {
     const error = ruleError(rule);
     const hits = conflictsOfRule(conflicts, rule.id);
     const kinds = Array.from(new Set(hits.flatMap((hit) => hit.kinds)));
+    // 卡片与卡内开关共用同一套名字：类型 · 摘要 · 第几项。开关单独念摘要时，两条空规则
+    // 或同类型同参数的规则会念成一模一样的名字，读屏按「开关」跳转就分不清是哪一条（1.8.1）。
+    const cardLabel = [
+      t(`ruleType.${rule.type}`),
+      ruleSummary(rule),
+      t('rules.posLabel', { index: index + 1, total: rules.length }),
+    ].filter(Boolean).join(' · ');
     return (
       <div
         key={rule.id}
@@ -346,11 +353,7 @@ export function RulesPanel() {
         role="button"
         // 位置语义：role=button 上 aria-posinset/setsize 不生效，读屏不会念「第几项」。
         // 位置拼进 aria-label，并随重排重算；label 会盖掉内部文本，所以类型、摘要都要自己带上。
-        aria-label={[
-          t(`ruleType.${rule.type}`),
-          ruleSummary(rule),
-          t('rules.posLabel', { index: index + 1, total: rules.length }),
-        ].filter(Boolean).join(' · ')}
+        aria-label={cardLabel}
         tabIndex={0}
         aria-expanded={open}
         aria-pressed={active}
@@ -426,7 +429,7 @@ export function RulesPanel() {
             className={`switch ${rule.enabled ? 'on' : ''}`}
             role="switch"
             aria-checked={rule.enabled}
-            aria-label={ruleSummary(rule) || undefined}
+            aria-label={cardLabel}
             title={rule.enabled ? t('rules.disable') : t('rules.enable')}
             onClick={(e) => { e.stopPropagation(); toggleRule(rule.id); }}
           />

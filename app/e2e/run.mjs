@@ -2357,6 +2357,38 @@ async function main() {
       JSON.stringify(mainSwitchA11y),
     );
 
+    /* 1.8.1 A-81：规则卡内的启用开关不能同名。
+       1.8.0 只查「有没有名字」，于是六条空规则的开关全念「“” → “”」——UIA 读数里 6 个同名，
+       读屏按「开关」跳转分不清是哪一条。修法是把卡片头那套「类型 · 摘要 · 第几项」也给开关，
+       判据按「每张卡的开关名里带位置字样，且全屏互不相同」来卡。 */
+    const ruleSwitchA11y = await evaluate(`(() => {
+      const nameOf = (el) => (el.getAttribute('aria-label') || '').trim();
+      const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+      const posRe = /(第\\s*\\d+\\s*项\\s*\\/\\s*共\\s*\\d+\\s*项|Item\\s*\\d+\\s*of\\s*\\d+)/;
+      const rows = cards.map((card, i) => {
+        const sw = card.querySelector('[role="switch"]');
+        const label = sw ? nameOf(sw) : '';
+        return { i: i + 1, label, hasPos: posRe.test(label) };
+      });
+      const labels = rows.map((r) => r.label).filter(Boolean);
+      return {
+        cards: cards.length,
+        rows,
+        missingPos: rows.filter((r) => !r.hasPos).map((r) => r.i),
+        duplicate: labels.filter((l, i) => labels.indexOf(l) !== i),
+        distinct: new Set(labels).size,
+      };
+    })()`);
+    check(
+      'UI',
+      '规则卡内的启用开关按位置区分：名字带「第几项」且互不相同（A-81）',
+      ruleSwitchA11y.cards >= 2
+        && ruleSwitchA11y.missingPos.length === 0
+        && ruleSwitchA11y.duplicate.length === 0
+        && ruleSwitchA11y.distinct === ruleSwitchA11y.cards,
+      JSON.stringify(ruleSwitchA11y),
+    );
+
     await click('[data-testid="settings-nav-appearance"]');
     await sleep(160);
     await clickText('.drawer .seg-ctrl span', '深色');
