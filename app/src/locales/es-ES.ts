@@ -1535,6 +1535,7 @@ export const esES: Dict = {
   'list.renameEmpty': 'El nombre no puede estar vacío',
   'list.renameSlash': 'El nombre no puede contener separadores de ruta',
   'list.renameAria': 'Renombrar, nombre actual {name}',
+  'list.selectRow': 'Seleccionar {name}',
   'list.dragOne': '1 elemento',
   'list.dragCount': '{count} elementos',
   'menu.open': 'Abrir',

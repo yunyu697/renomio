@@ -111,6 +111,20 @@ export async function getMigrationInfo(): Promise<MigrationInfo | null> {
   }
 }
 
+/**
+ * 取走启动时请求打开的路径（A-85）：
+ * 资源管理器右键「用 Renomio 打开」把文件夹/文件当位置参数传进来，Rust 侧只存一次，
+ * 前端取走后清空——热重载或多页初始化不会把同一个目录重复加进列表。
+ */
+export async function startupOpenPath(): Promise<string | null> {
+  if (!isDesktop) return null;
+  try {
+    return await invoke<string | null>('startup_open_request');
+  } catch {
+    return null;
+  }
+}
+
 /** 从旧版（Rename Studio）导入数据：先备份当前数据目录，再补齐旧目录独有文件。 */
 export async function importLegacyData(): Promise<LegacyImportReport> {
   return invoke<LegacyImportReport>('import_legacy_data');

@@ -1535,6 +1535,7 @@ export const jaJP: Dict = {
   'list.renameEmpty': '名前を空にはできません',
   'list.renameSlash': '名前にパス区切り文字は使えません',
   'list.renameAria': '名前を変更、現在の名前 {name}',
+  'list.selectRow': '{name} を選択',
   'list.dragOne': '1 件',
   'list.dragCount': '{count} 件',
   'menu.open': '開く',

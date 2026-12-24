@@ -1828,6 +1828,9 @@ async function main() {
     );
     await waitFor(`!document.querySelector('[data-testid="preview-confirm"]')`, '应用完成');
     await waitFor(`[...document.querySelectorAll('.trow')].some((r) => r.textContent.includes('旅行_001'))`, '应用后列表刷新');
+    // 逐帧采样器只在「值有变化」时记一帧，弹窗卸载后的那一帧要等下一次 rAF 才落地；
+    // 早读一步会拿到「最后一帧还是 busy=true」的假红（A-85 实测：frames=3、liveText 已经空了）。
+    await new Promise((r) => setTimeout(r, 400));
     const progressAfter = await evaluate(`(() => {
       const dlg = document.querySelector('[data-testid="preview-dialog"]');
       const live = document.querySelector('[data-testid="apply-live"]');

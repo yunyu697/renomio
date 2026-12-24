@@ -573,3 +573,10 @@ html[data-ui="fluent"] .meta-pending {
 html[data-ui="fluent"] .meta-result-sum { font-size: 10px; }
 html[data-ui="fluent"] .meta-untouched { padding: 8px 12px; font-size: 10px; }
 html[data-ui="fluent"] .meta-pending-note { font-size: 10px; }
+
+/* A-85：检查器曾被本文件的 display:none 连入口一起藏掉，而 store 里 inspector.open 默认 false，
+   于是七页签与「编辑元数据」在界面上整块不存在（material 处的注释还写着「保留显式开关」，与实现相反）。
+   这里统一放开列表头的开关，关闭仍由同一颗开关与面板收起箭头承担。 */
+html[data-ui="fluent"] .list-actions [data-testid="inspector-toggle"] {
+  display: inline-flex;
+}

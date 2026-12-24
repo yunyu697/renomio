@@ -1541,6 +1541,7 @@ export const zhCN: Dict = {
   'list.renameEmpty': '名称不能为空',
   'list.renameSlash': '名称不能包含路径分隔符',
   'list.renameAria': '重命名，当前名称 {name}',
+  'list.selectRow': '勾选 {name}',
   'list.dragOne': '1 项',
   'list.dragCount': '{count} 项',
   'menu.open': '打开',

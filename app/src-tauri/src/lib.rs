@@ -1551,7 +1551,7 @@ fn relaunch_elevated() -> Result<bool, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{classify_failure, window_state_visible, ScreenRect, WindowState};
+    use super::{classify_failure, parse_startup_open, window_state_visible, ScreenRect, WindowState};
 
     #[test]
     fn window_state_must_overlap_a_screen() {
@@ -1642,6 +1642,100 @@ mod tests {
         assert_eq!(classify_failure("新名称含非法字符"), "invalid-name");
         assert_eq!(classify_failure("未知问题"), "io-error");
     }
+
+    #[test]
+    fn startup_open_takes_positional_path_or_flag() {
+        let dir = std::env::temp_dir();
+        let dir_s = dir.to_string_lossy().to_string();
+        // 资源管理器右键菜单注册的就是「exe "%1"」：裸位置参数要能认出来
+        assert_eq!(
+            parse_startup_open(vec!["renomio.exe".to_string(), dir_s.clone()]),
+            Some(dir_s.clone())
+        );
+        // --data-dir 的值是数据目录，不能被当成待打开目录
+        assert_eq!(
+            parse_startup_open(vec![
+                "renomio.exe".to_string(),
+                "--data-dir".to_string(),
+                dir_s.clone(),
+            ]),
+            None
+        );
+        assert_eq!(
+            parse_startup_open(vec![
+                "renomio.exe".to_string(),
+                "--open".to_string(),
+                dir_s.clone(),
+            ]),
+            Some(dir_s.clone())
+        );
+        assert_eq!(
+            parse_startup_open(vec!["renomio.exe".to_string(), format!("--open={dir_s}")]),
+            Some(dir_s)
+        );
+        // 不存在的路径不算请求：右键菜单的 %1 也可能是被删掉的条目
+        assert_eq!(
+            parse_startup_open(vec!["renomio.exe".to_string(), "Z:\\nope\\nope".to_string()]),
+            None
+        );
+    }
+}
+
+/// 启动时请求打开的目标（A-85）。
+///
+/// 资源管理器右键菜单「用 Renomio 打开 / 用 Renomio 打开此文件夹」注册的命令行是
+/// `"<exe>" "%1"`（见 `renomio_core::integration`），但过去程序一个参数都不看，
+/// 于是右击文件夹只会弹出空窗口——菜单形同虚设。这里把位置参数（或显式 `--open <path>`）
+/// 收成一次性请求，由前端启动后取走并加进列表；取走即清空，前端热重载不会重复添加。
+struct StartupOpen(std::sync::Mutex<Option<String>>);
+
+/// 从命令行里挑出「要打开的路径」。
+///
+/// 只认两类：`--open <path>` / `--open=<path>`，以及第一个「不像参数、且在磁盘上真实存在」的
+/// 位置参数。`--data-dir` 既是参数又是路径，必须先按参数吃掉它的值，否则会把数据目录当成
+/// 待打开目录；命令行无头模式（apply/undo/help）在前面前置返回，不会走到这里。
+fn parse_startup_open(args: impl IntoIterator<Item = String>) -> Option<String> {
+    const OPEN_FLAG: &str = "--open";
+    const DATA_DIR_FLAG: &str = "--data-dir";
+
+    let mut iter = args.into_iter().skip(1).peekable();
+    let mut fallback: Option<String> = None;
+    while let Some(raw) = iter.next() {
+        let arg = raw.trim().to_string();
+        if arg.is_empty() {
+            continue;
+        }
+        if arg == OPEN_FLAG {
+            let value = iter.next()?;
+            let value = value.trim().trim_matches('"').to_string();
+            return (!value.is_empty()).then_some(value);
+        }
+        if let Some(rest) = arg.strip_prefix(OPEN_FLAG) {
+            if let Some(value) = rest.strip_prefix('=') {
+                let value = value.trim().trim_matches('"').to_string();
+                return (!value.is_empty()).then_some(value);
+            }
+        }
+        // `--data-dir` 的值是数据目录，不是待打开目标：整个吃掉
+        if arg == DATA_DIR_FLAG {
+            iter.next();
+            continue;
+        }
+        if arg.starts_with(DATA_DIR_FLAG) || arg.starts_with('-') {
+            continue;
+        }
+        let path = arg.trim_matches('"');
+        if fallback.is_none() && std::path::Path::new(path).exists() {
+            fallback = Some(path.to_string());
+        }
+    }
+    fallback
+}
+
+/// 取走启动时请求打开的路径（取一次即清空，重复调用返回 None）。
+#[tauri::command]
+fn startup_open_request(state: tauri::State<'_, StartupOpen>) -> Option<String> {
+    state.0.lock().ok().and_then(|mut slot| slot.take())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -1656,6 +1750,10 @@ pub fn run() {
         .and_then(|p| p.parent().map(|d| d.to_path_buf()))
         .unwrap_or_else(|| PathBuf::from("."));
     let cli_dir = renomio_core::datadir::parse_cli_args(std::env::args());
+    let startup_open = parse_startup_open(std::env::args());
+    if let Some(path) = startup_open.as_deref() {
+        startup_log("startup_open", path);
+    }
     let env_dir = std::env::var(renomio_core::datadir::ENV_KEY).ok();
     let root = renomio_core::datadir::resolve(
         &exe_dir,
@@ -1696,6 +1794,7 @@ pub fn run() {
         .setup(move |app| {
             startup_log("setup_begin", "");
             app.manage(migration);
+            app.manage(StartupOpen(std::sync::Mutex::new(startup_open)));
             app.manage(Core::new_at(root.clone()));
             update::cleanup_stale_parts();
             startup_log("core_ready", "Core::new done");
@@ -1793,7 +1892,8 @@ pub fn run() {
             reveal_path,
             append_log,
             migration_info,
-            import_legacy_data
+            import_legacy_data,
+            startup_open_request
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| panic!("启动 {} 失败：{e}", PRODUCT_NAME));

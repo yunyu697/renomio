@@ -1535,6 +1535,7 @@ export const enUS: Dict = {
   'list.renameEmpty': 'Name cannot be empty',
   'list.renameSlash': 'Name cannot contain path separators',
   'list.renameAria': 'Rename, current name {name}',
+  'list.selectRow': 'Select {name}',
   'list.dragOne': '1 item',
   'list.dragCount': '{count} items',
   'menu.open': 'Open',

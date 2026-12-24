@@ -1535,6 +1535,7 @@ export const zhTW: Dict = {
   'list.renameEmpty': '名稱不能為空',
   'list.renameSlash': '名稱不能包含路徑分隔符號',
   'list.renameAria': '重新命名，目前名稱 {name}',
+  'list.selectRow': '選取 {name}',
   'list.dragOne': '1 項',
   'list.dragCount': '{count} 項',
   'menu.open': '開啟',

@@ -5,7 +5,7 @@ import {
   findDuplicates, getEnvInfo,
   getMigrationInfo, getPrivilegeInfo, importLegacyData, importSnapshotFromFile, isDesktop, listBatches, listSnapshots, loadRuleHistory,
   onApplyProgress, onSnapshotProgress, pathsExist, pickFiles, pickFolders, previewSnapshot, renameFields,
-  restoreSnapshot, saveRuleHistory, scanPaths, sniffExtensions, startupReport,
+  restoreSnapshot, saveRuleHistory, scanPaths, sniffExtensions, startupOpenPath, startupReport,
 } from './lib/bridge';
 import {
   applyHistoryLimit, clampHistoryLimit, emptyHistory, pushHistoryEntry,
@@ -842,6 +842,16 @@ export const useApp = create<AppState>((set, get) => ({
         // 每次启动最多尝试一次；取消后继续以普通权限运行，不重复弹 UAC
         // 非 Windows 不做提权：macOS / Linux 没有 UAC 与管理员重启，调用只会每次启动报一次错
         void get().relaunchElevated();
+      }
+      // 「用 Renomio 打开」：命令行带了路径就先加载它（A-85）。
+      // 提权重启会把命令行原样带进新实例，所以刚触发提权时不在这里取，同一个目录才不会加两遍。
+      const relaunching = !privilege?.elevated && settings.alwaysAdmin && env.os === 'windows';
+      if (!relaunching) {
+        const openRequest = await startupOpenPath();
+        if (openRequest) {
+          logger.info('app.startupOpen', openRequest);
+          await get().addPaths([openRequest]);
+        }
       }
     } catch (err) {
       initStarted = false; // 允许用户重试

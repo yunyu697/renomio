@@ -1199,6 +1199,9 @@ export function MainPane() {
                     className={`checkbox ${row.entry.selected ? 'on' : ''}`}
                     role="checkbox"
                     aria-checked={row.entry.selected}
+                    // A-85：行复选框过去只有 role + aria-checked，读屏念「复选框 未选中」不知道是哪一行，
+                    // 一条列表十几行时按「复选框」跳转完全分不清。名字里带上该行的文件名。
+                    aria-label={t('list.selectRow', { name: row.entry.name })}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={() => toggleSelect(row.entry.id)}
                   >
