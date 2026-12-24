@@ -2326,6 +2326,37 @@ async function main() {
       a11yRead.polluted === 0 && settingsA11yPages.every((p) => !p.missing) && a11yRead.switches + a11yRead.selects >= 8,
       JSON.stringify(a11yRead),
     );
+    /* 1.8.0 A-80：主界面（设置窗之外）的开关也要念得出名字。
+       1.7.8 只收了设置页 Row 里的开关；PathBar 的遍历/目录/隐藏、规则编辑器的开关一直是
+       「切换按钮，开」，真机 UIA 读数里 5 个无名（脚本见 app/scripts/uia-readout.ps1）。 */
+    const mainSwitchA11y = await evaluate(`(() => {
+      const nameOf = (el) => {
+        const al = (el.getAttribute('aria-label') || '').trim();
+        if (al) return al;
+        const id = el.getAttribute('aria-labelledby');
+        if (!id) return '';
+        return id.split(' ').map((x) => {
+          const n = document.getElementById(x);
+          return n ? (n.textContent || '').trim() : '';
+        }).filter(Boolean).join(' ');
+      };
+      const all = [...document.querySelectorAll('[role="switch"]')];
+      const inMain = all.filter((el) => !el.closest('.drawer'));
+      return {
+        total: all.length,
+        main: inMain.length,
+        settings: all.length - inMain.length,
+        unnamedMain: inMain.filter((el) => !nameOf(el)).map((el) => el.getAttribute('data-testid') || el.className),
+        sample: inMain.map((el) => nameOf(el)).filter(Boolean).slice(0, 6),
+      };
+    })()`);
+    check(
+      'UI',
+      '主界面的开关也念得出名字：设置窗之外的 role=switch 都有 aria-label/aria-labelledby（A-80）',
+      mainSwitchA11y.main >= 3 && mainSwitchA11y.unnamedMain.length === 0,
+      JSON.stringify(mainSwitchA11y),
+    );
+
     await click('[data-testid="settings-nav-appearance"]');
     await sleep(160);
     await clickText('.drawer .seg-ctrl span', '深色');

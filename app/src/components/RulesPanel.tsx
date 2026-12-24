@@ -426,6 +426,7 @@ export function RulesPanel() {
             className={`switch ${rule.enabled ? 'on' : ''}`}
             role="switch"
             aria-checked={rule.enabled}
+            aria-label={ruleSummary(rule) || undefined}
             title={rule.enabled ? t('rules.disable') : t('rules.enable')}
             onClick={(e) => { e.stopPropagation(); toggleRule(rule.id); }}
           />

@@ -145,6 +145,7 @@ export function PathBar() {
             className={`switch ${recursive ? 'on' : ''}`}
             role="switch"
             aria-checked={recursive}
+            aria-label={t('path.recursive')}
             onClick={() => setRecursive(!recursive)}
           />
         </span>
@@ -154,6 +155,7 @@ export function PathBar() {
             className={`switch ${includeDirs ? 'on' : ''}`}
             role="switch"
             aria-checked={includeDirs}
+            aria-label={t('path.dirs')}
             onClick={() => setIncludeDirs(!includeDirs)}
           />
         </span>
@@ -163,6 +165,7 @@ export function PathBar() {
             className={`switch ${includeHidden ? 'on' : ''}`}
             role="switch"
             aria-checked={includeHidden}
+            aria-label={t('path.hidden')}
             data-testid="switch-hidden"
             onClick={() => setIncludeHidden(!includeHidden)}
           />

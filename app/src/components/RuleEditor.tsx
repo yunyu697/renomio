@@ -47,7 +47,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function Toggle({ on, label, onChange, testId }: { on: boolean; label: string; onChange: (v: boolean) => void; testId?: string }) {
   return (
     <span className="switch-row" data-testid={testId} style={{ cursor: 'pointer' }} onClick={() => onChange(!on)}>
-      <span className={`switch ${on ? 'on' : ''}`} role="switch" aria-checked={on} />
+      <span className={`switch ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} />
       <span className="lbl">{label}</span>
     </span>
   );
