@@ -148,3 +148,46 @@
 ### 10.5 留给 M2 的
 
 §三 的 16 族进场动效一条都还没加（本批只做合规）。`probe-motion.mjs` 现有的五类断言是各族进场断言的地基：M2 逐族把期望值写进探针并配「期望值改坏就变红」的反证，再补逐族序列帧截图。
+
+## 十一、M2 落地记录（1.9.1，2026-12-25）
+
+### 11.1 一处口径微调：页签与分段不做滑条
+
+§三 表里页签写「指示条 translateX」、分段写「选中底槽 translateX」。实测这两种控件在本产品都没有独立指示条 / pill 元素：`.drawer-tab` 的选中是「底边 2px 主色 + 字重 600」，`.dw-seg-item.on` / `.seg-ctrl span.on` 的选中是「按主色自算的一层面 + 一圈内描边」。要做滑条就得往 DOM 里塞一个绝对定位的 pill，属于**结构与视觉变更**，不是动效补批该做的事。
+
+本批口径改为：**切换时颜色、描边、阴影一起过渡，时长取 `--ds-dur-4`（200ms）**，不做位移。这与 §一.3「动的是状态，不是位置」一致；M3 若确定要滑条，再按新形态单独评审，不在本批偷加。
+
+### 11.2 判据先行（在 1.9.0 源码上先见红）
+
+`probe-motion.mjs` 新增**族级判据**层：把八个族的代表元素临时挂到页面左上角（`opacity:.01`、fixed、不参与布局），读 computed 的「属性 ↔ 时长 ↔ 曲线」配对，读完撤掉；按下族用真实左键 `mousePressed` 读 `:active` 态，不读源码文本。
+
+| 门禁 | 1.9.0 源码 | 本批实现后 |
+| --- | --- | --- |
+| `node e2e/probe-motion.mjs` | **55 通过 / 60 失败**（115 条判据 = 原 55 + 族级 10×6 现场） | **115 / 0** |
+| 反证：把 `.switch::after` 时长改回 `--ds-dur-3` | —— | **109 / 6**，红的正好是六个现场的「开关旋钮位移=dur-1」，别族不动 |
+| `npm run test:motion` | 0 违规 | 0 违规（`@keyframes` 12 条，含本批 3 条） |
+
+### 11.3 八族的落地值
+
+| 族 | 选择器 | 会动的属性 | 时长 | 曲线 |
+| --- | --- | --- | --- | --- |
+| 悬停 / 聚焦 | `.btn` `.btn-icon` `.trow` | background-color、border-color、color、box-shadow | `--ds-dur-2` 120ms | standard |
+| 按下 | `.btn:active` `.btn-icon:active` | 只压暗底色（`inset 0 0 0 999px` 一层 text 色 6% 内阴影），**去掉原 `translateY(1px)`**、不缩放 | `--ds-dur-1` 80ms | standard |
+| 开关 | `.switch::after`（旋钮）/ `.switch`（底槽） | transform / background-color | 80ms / 120ms | standard |
+| 复选 / 单选 | `.checkbox` / `.checkbox.on svg` | 底槽颜色 / 勾形 `check-in`（scale .6→1 + opacity） | 120ms | standard |
+| 页签 | `.drawer-tab`（含 `.settings-pane` 面板 `fade-in`） | background-color、border-color、color、box-shadow | `--ds-dur-4` 200ms | standard |
+| 分段 | `.dw-seg-item` `.seg-ctrl span` | 同上（选中底槽 = 背景 + 内描边） | 200ms | standard |
+| 下拉 / 气泡 / 菜单 | `.popover` `.filter-menu` `.more-menu` `.col-menu` `.ctx-menu` `.rule-menu-pop` | `menu-in`：opacity + `translateY(-4px→0)` | `--ds-dur-3` 160ms | enter |
+| Toast | `.toast` | `toast-in`：opacity + `translateY(8px→0)` | 160ms | enter |
+
+出场一律瞬时：只写进场关键帧与过渡，不写退场动画、不给卸载延迟；`app.css` 末尾的全局 reduced 兜底块（M1）在本批新块**之后**仍然生效，系统「减少动态效果」时八族全部归零。
+
+### 11.4 这一批的读数
+
+- 静态：`test:motion` 0 违规、`test:motion:selftest` 10/10，十二项静态检查全绿（`test:i18n` / `test:css` / `tokens:check` / `design:parity` / `design:contract` / `test:contrast` / `test:plans` / `test:planrun` / `test:preview` / `test:del` / `test:meta` / `test:script`）。
+- 真渲染：`probe-motion` 18 现场 115 判据 **115 / 0**（3 皮肤 × 2 明暗 × 3 档 + 6 个族级现场）。
+- 三皮肤 E2E（全部 reduce 档）：HIG **694 / 0**、Fluent **694 / 0**、M3 **694 / 0**，与 M1 基线持平——动效在 reduce 档归零，694 条功能判据一条没跟着变脆。
+
+### 11.5 留给 M3 的
+
+行状态（勾选 / 出错 / 脏标记）、拖放落点、进度与执行态这些**容器与过程族**一条都还没动；`.trow` 目前只补了悬停过渡，选中/出错仍是无过渡的硬切。

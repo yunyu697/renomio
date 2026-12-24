@@ -247,7 +247,7 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 5. 提交 → `git tag -a v<版本>` → 推 `main` 与 tag → `gh release create <tag>` 上传三平台包、`SHA256SUMS` 与 `latest.json`；正式版不加 `--prerelease`，再把 `latest.json` 覆盖到滚动 channel release `updates`。
 6. 完整步骤与签名说明见 `docs/archive/交接说明-1.1.0-alpha7.md` 第 7 节与 `docs/签名与打包流程.md`；前者为历史快照，现行口径以 `docs/签名与打包流程.md` 为准。
 
-## 动效口径与门禁（1.9.0 起，M1 已落地）
+## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2）
 
 改任何过渡/动画前先看 `docs/PLAN-MOTION.md`（口径、16 族定义、分批、停止条件）。四条硬约束：
 
@@ -259,6 +259,14 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 验收命令：`npm run test:motion`（第 12 项静态检查，含 `test:motion:selftest` 夹具自证）+ `node e2e/probe-motion.mjs`（3 皮肤 × 2 明暗 × 3 档真渲染，无头、不占前台）。
 E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`；只有「规则浮层开合」两段临时切回 `no-preference`——新加的动效用例照此办理，别把整跑切回 no-preference。
 例外：规则链右缘浮层 `.rules-peek-panel` 的开合动效由 `app/design/rules-peek.tokens.json` 的 `motion.skins` 决定（三皮肤各自一套，已被 `tokens:check` 与 E2E 判据锁住），门禁按已登记令牌放行，不许在 CSS 里写数。
+
+1.9.1 起追加三条（M2 高频反馈族落地）：
+
+5. **八族刻度固定**：悬停/聚焦 `--ds-dur-2`（120ms）、按下与开关旋钮 `--ds-dur-1`（80ms）、复选 `--ds-dur-2`、页签与分段 `--ds-dur-4`（200ms）、菜单与 Toast `--ds-dur-3`（160ms）；改刻度要同时改 `probe-motion.mjs` 的族级期望值，否则六个现场一起红。
+6. **按下只压暗、不位移**：`.btn:active` / `.btn-icon:active` 用一层 `inset 0 0 0 999px` 的文字色 6% 内阴影加深底色，**不许**再写 `translateY()` 或 `scale()`；新加按钮变体不要另造第二种按下色。
+7. **页签/分段不做滑条**：两种控件都没有独立指示条元素，选中态靠「颜色 + 内描边 + 阴影」过渡（§11.1）。要做滑条属于结构与视觉变更，先评审再动，别在动效批次里往 DOM 塞绝对定位 pill。
+
+族级判据在 `probe-motion.mjs`：八族代表元素临时挂到页面左上角（`opacity:.01`、fixed、不参与布局）读 computed 的「属性↔时长↔曲线」配对，按下族用真实 `mousePressed` 读 `:active`。新增族照这个套路加，别改成读源码文本。
 
 ## 常见坑
 

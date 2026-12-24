@@ -328,7 +328,7 @@ body {
   overflow: auto;
   overscroll-behavior: contain;
   outline: none;
-  animation: fade-in var(--ds-dur-2) var(--ds-ease-enter);
+  animation: menu-in var(--ds-dur-3) var(--ds-ease-enter);
 }
 
 .rule-menu-group + .rule-menu-group {
@@ -827,7 +827,7 @@ body {
 }
 
 .settings-pane {
-  animation: fade-in var(--ds-dur-2) var(--ds-ease-enter);
+  animation: fade-in var(--ds-dur-4) var(--ds-ease-enter);
 }
 
 .settings-dialog .settings-section {

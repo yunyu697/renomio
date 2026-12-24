@@ -4800,6 +4800,94 @@ body.marquee-active * {
    尺寸只从控件高度令牌取（sm=24），三皮肤共用；颜色由 .btn-ghost 给，不在这里另起一套。 */
 .map-import-btn { height: var(--ds-control-h-sm); padding: 0 var(--ds-space-5); }
 
+/* ── M2 高频反馈族（1.9.1）：悬停/聚焦 · 按下 · 开关 · 复选 · 页签 · 分段 · 下拉气泡菜单 · Toast ──
+   口径见 docs/PLAN-MOTION.md §三：只动颜色 / transform / opacity，时长与曲线全部取令牌，
+   三皮肤共用一套值（皮肤只改颜色端点，不改时长与会动属性）。
+   刻度：悬停 120ms、按下 80ms、开关 80ms、复选 120ms、页签与分段 200ms、菜单与 Toast 160ms。
+   出场瞬时：这里只写进场，不写退场、不给卸载延迟。 */
+
+/* 悬停 / 聚焦：背景、描边、文字、阴影一起过渡，避免只动一半出现「半跳」 */
+.btn,
+.btn-icon,
+.trow {
+  transition:
+    background-color var(--ds-dur-2) var(--ds-ease-standard),
+    border-color var(--ds-dur-2) var(--ds-ease-standard),
+    color var(--ds-dur-2) var(--ds-ease-standard),
+    box-shadow var(--ds-dur-2) var(--ds-ease-standard);
+}
+
+/* 按下只加深底色，不做位移与缩放（§三「按下」）：一层内阴影把当前底色压暗，
+   七个按钮变体与三种皮肤共用同一条规则，不逐变体造第二种颜色。 */
+.btn:active,
+.btn-icon:active {
+  transform: none;
+  transition-duration: var(--ds-dur-1);
+  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--ds-color-text) 6%, transparent);
+}
+
+/* 开关：旋钮位移 80ms（开关族唯一动的属性），底槽变色 120ms */
+.switch {
+  transition: background-color var(--ds-dur-2) var(--ds-ease-standard);
+}
+
+.switch::after {
+  transition: transform var(--ds-dur-1) var(--ds-ease-standard);
+}
+
+/* 复选 / 单选：底槽颜色 120ms；勾形按条件渲染，用 animation 才能在挂上那一刻播一次 */
+.checkbox {
+  transition:
+    background-color var(--ds-dur-2) var(--ds-ease-standard),
+    border-color var(--ds-dur-2) var(--ds-ease-standard),
+    color var(--ds-dur-2) var(--ds-ease-standard);
+}
+
+.checkbox.on svg,
+.checkbox.partial svg {
+  animation: check-in var(--ds-dur-2) var(--ds-ease-standard);
+}
+
+/* 页签与分段：切换 200ms；色与描边（选中底槽是背景 + 内描边）同时过渡。
+   本产品的页签没有独立指示条元素，故不做 translateX 滑条（口径微调已记入 PLAN-MOTION §十）。 */
+.drawer-tab,
+.dw-seg-item,
+.seg-ctrl span {
+  transition:
+    background-color var(--ds-dur-4) var(--ds-ease-standard),
+    border-color var(--ds-dur-4) var(--ds-ease-standard),
+    color var(--ds-dur-4) var(--ds-ease-standard),
+    box-shadow var(--ds-dur-4) var(--ds-ease-standard);
+}
+
+/* 下拉 / 气泡 / 菜单 / Toast：进场一次 160ms，从上方 4px（Toast 从下方 8px）落位 */
+.popover,
+.filter-menu,
+.more-menu,
+.col-menu,
+.ctx-menu {
+  animation: menu-in var(--ds-dur-3) var(--ds-ease-enter);
+}
+
+.toast {
+  animation: toast-in var(--ds-dur-3) var(--ds-ease-enter);
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes check-in {
+  from { opacity: 0; transform: scale(.6); }
+  to { opacity: 1; transform: none; }
+}
+
 /* 动效兜底：系统要求「减少动态效果」时，全站过渡与动画一律瞬时。
    出场瞬时、不做退场动画的口径落在这里（docs/PLAN-MOTION.md 口径 ①④）；
    各组件自己的 @media (prefers-reduced-motion: reduce) 块继续保留，负责语义侧收尾。 */

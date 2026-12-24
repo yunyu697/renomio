@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T02:55:25.007Z",
+  "generatedAt": "2026-12-24T23:20:22.222Z",
   "designDir": "C:/Users/Tyler Zhang/Doubao/chats/2026-11-24/new-chat-10",
   "sources": {
     "hig": "Renomio-重设计-Apple-HIG.html",
@@ -173,7 +173,7 @@
         "--inspector-h": "164px",
         "--title-size": "13px",
         "--rules-w": "320px",
-        "--rail-w": "0px",
+        "--rail-w": "54px",
         "--btn-r": "5px",
         "--control-r": "5px",
         "--field-r": "5px",
@@ -309,7 +309,7 @@
         "--inspector-h": "170px",
         "--title-size": "13px",
         "--rules-w": "306px",
-        "--rail-w": "0px",
+        "--rail-w": "54px",
         "--btn-r": "999px",
         "--control-r": "10px",
         "--field-r": "999px",

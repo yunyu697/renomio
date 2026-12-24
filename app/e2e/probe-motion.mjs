@@ -136,6 +136,76 @@ const SNAPSHOT = `(() => {
   };
 })()`;
 
+/**
+ * 族级取样：把八个族的代表元素临时挂到页面左上角（opacity .01、fixed、不参与布局），
+ * 直接读 computed 的「属性 ↔ 时长 ↔ 曲线」配对，读完整组撤掉。
+ * 为什么不用现成元素：页签/分段/菜单/Toast 在某个现场不一定挂着，用真实类名造一个同款元素，
+ * 拿到的仍是这份样式表渲染后的计算值（不是读源码文本）。
+ */
+const FAMILY_PROBE = `(() => {
+  const HOST = '__motion_probe__';
+  document.getElementById(HOST)?.remove();
+  const host = document.createElement('div');
+  host.id = HOST;
+  host.style.cssText = 'position:fixed;left:10px;top:10px;display:flex;gap:6px;opacity:.01;z-index:99999';
+  host.innerHTML = [
+    '<button class="btn" id="mp-btn" type="button">x</button>',
+    '<span class="switch" id="mp-sw"></span>',
+    '<span class="checkbox on" id="mp-cb"><svg viewBox="0 0 16 16" width="8" height="8"></svg></span>',
+    '<button class="drawer-tab" id="mp-tab" type="button">x</button>',
+    '<button class="dw-seg-item on" id="mp-seg" type="button">x</button>',
+    '<div class="popover" id="mp-pop"></div>',
+    '<div class="toast" id="mp-toast">x</div>',
+  ].join('');
+  document.body.appendChild(host);
+  const pairs = (cs) => {
+    const props = String(cs.transitionProperty || 'all').split(',').map((s) => s.trim());
+    const durs = String(cs.transitionDuration || '0s').split(',').map((s) => s.trim());
+    const eases = String(cs.transitionTimingFunction || 'ease').split(/,(?![^(]*\\))/).map((s) => s.trim());
+    const n = Math.max(props.length, durs.length);
+    const out = [];
+    for (let i = 0; i < n; i += 1) out.push({ prop: props[i % props.length], dur: durs[i % durs.length], ease: eases[i % eases.length] });
+    return out;
+  };
+  const read = (sel, pseudo) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const cs = getComputedStyle(el, pseudo || null);
+    return {
+      pairs: pairs(cs),
+      anim: String(cs.animationName || 'none'),
+      animDur: String(cs.animationDuration || '0s'),
+      animEase: String(cs.animationTimingFunction || 'ease'),
+    };
+  };
+  const rootCS = getComputedStyle(document.documentElement);
+  const tok = (n) => (rootCS.getPropertyValue(n) || '').trim();
+  const r = document.getElementById('mp-btn').getBoundingClientRect();
+  return {
+    btn: read('#mp-btn'),
+    swKnob: read('#mp-sw', '::after'),
+    cb: read('#mp-cb'),
+    cbTick: read('#mp-cb svg'),
+    tab: read('#mp-tab'),
+    seg: read('#mp-seg'),
+    pop: read('#mp-pop'),
+    toast: read('#mp-toast'),
+    tokens: {
+      d1: tok('--ds-dur-1'), d2: tok('--ds-dur-2'), d3: tok('--ds-dur-3'), d4: tok('--ds-dur-4'),
+      standard: tok('--ds-ease-standard'), enter: tok('--ds-ease-enter'),
+    },
+    btnCenter: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
+  };
+})()`;
+
+const seconds = (v) => {
+  const m = /([\d.]+)\s*(ms|s)\b/.exec(String(v || ''));
+  if (!m) return null;
+  return m[2] === 'ms' ? parseFloat(m[1]) / 1000 : parseFloat(m[1]);
+};
+/** 曲线比较只比数字序列：`cubic-bezier(.2,0,0,1)` 与 `cubic-bezier(0.2, 0, 0, 1)` 是同一个值 */
+const curveNums = (v) => ((String(v || '').match(/-?\d*\.?\d+/g) || []).map(Number).join(','));
+
 const out = { ranAt: new Date().toISOString(), cells: [], checks: [] };
 const check = (name, ok, detail) => {
   out.checks.push({ layer: 'motion', name, ok: !!ok, detail });
@@ -269,6 +339,59 @@ async function run() {
             check(`${tag} reduce 档全归零`, live.length === 0 && snap.reduce === true,
               live.length ? live.slice(0, 8).join(' | ') : `0 处仍在动（reduce=${snap.reduce}）`);
           }
+        }
+        // ⑥ 族级判据（M2 八族）：悬停/聚焦、按下、开关、复选、页签、分段、菜单、Toast
+        {
+          await media(MODES[0], dark); // 族级读数必须在正常档（reduce 档全归零，读不出值）
+          await sleep(220);
+          const tag = `${skin}/${dark ? 'dark' : 'light'}/family`;
+          const fam = await evaluate(FAMILY_PROBE);
+          const tokSec = (k) => seconds(fam.tokens[k]);
+          const pairOf = (node, prop) => (node && node.pairs.find((p) => p.prop === prop)) || null;
+          const durOk = (node, prop, tokKey) => {
+            const p = pairOf(node, prop);
+            if (!p) return { ok: false, why: `无 ${prop} 过渡` };
+            return { ok: seconds(p.dur) === tokSec(tokKey), why: `${prop}=${p.dur}（应 ${fam.tokens[tokKey]}）` };
+          };
+
+          const h1 = durOk(fam.btn, 'background-color', 'd2');
+          const h2 = durOk(fam.btn, 'border-color', 'd2');
+          check(`${tag} 悬停背景色过渡=dur-2`, h1.ok, h1.why);
+          check(`${tag} 悬停描边过渡=dur-2`, h2.ok, h2.why);
+
+          // 按下：真按下去读（左键按下 → 读 computed → 松开），不靠读源码文本
+          await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: fam.btnCenter.x, y: fam.btnCenter.y, button: 'left', clickCount: 1 });
+          await sleep(60);
+          const pressed = await evaluate(`(() => { const el = document.getElementById('mp-btn'); if (!el) return null; const cs = getComputedStyle(el); return { active: el.matches(':active'), dur: String(cs.transitionDuration || '0s'), transform: String(cs.transform || 'none') }; })()`);
+          await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: fam.btnCenter.x, y: fam.btnCenter.y, button: 'left', clickCount: 1 });
+          const pressDurs = pressed ? pressed.dur.split(',').map((s) => seconds(s)).filter((n) => n !== null && n > 0) : [];
+          check(`${tag} 按下过渡收窄=dur-1`,
+            !!pressed && pressed.active === true && pressDurs.length > 0 && pressDurs.every((n) => n === tokSec('d1')),
+            pressed ? `active=${pressed.active} 时长=${pressed.dur}（应 ${fam.tokens.d1}）` : '探针按钮不在场');
+
+          const s1 = durOk(fam.swKnob, 'transform', 'd1');
+          check(`${tag} 开关旋钮位移=dur-1`, s1.ok, s1.why);
+
+          const c1 = durOk(fam.cb, 'background-color', 'd2');
+          const tickOk = !!fam.cbTick && fam.cbTick.anim === 'check-in' && seconds(fam.cbTick.animDur) === tokSec('d2');
+          check(`${tag} 复选底槽=dur-2`, c1.ok, c1.why);
+          check(`${tag} 复选勾形进场 check-in=dur-2`, tickOk, fam.cbTick ? `anim=${fam.cbTick.anim} ${fam.cbTick.animDur}` : '勾形不在场');
+
+          const t1 = durOk(fam.tab, 'color', 'd4');
+          check(`${tag} 页签颜色过渡=dur-4`, t1.ok, t1.why);
+
+          const g1 = durOk(fam.seg, 'background-color', 'd4');
+          check(`${tag} 分段选中底槽=dur-4`, g1.ok, g1.why);
+
+          const m1 = !!fam.pop && fam.pop.anim === 'menu-in' && seconds(fam.pop.animDur) === tokSec('d3')
+            && curveNums(fam.pop.animEase) === curveNums(fam.tokens.enter);
+          check(`${tag} 气泡菜单进场 menu-in=dur-3`, m1, fam.pop ? `anim=${fam.pop.anim} ${fam.pop.animDur} ${fam.pop.animEase}` : '气泡不在场');
+
+          const k1 = !!fam.toast && fam.toast.anim === 'toast-in' && seconds(fam.toast.animDur) === tokSec('d3')
+            && curveNums(fam.toast.animEase) === curveNums(fam.tokens.enter);
+          check(`${tag} Toast 进场 toast-in=dur-3`, k1, fam.toast ? `anim=${fam.toast.anim} ${fam.toast.animDur} ${fam.toast.animEase}` : 'Toast 不在场');
+
+          await evaluate(`document.getElementById('__motion_probe__')?.remove()`);
         }
         // ⑤ 明暗两档确实不同（防「暗档没切过去，两份读数一模一样」）
         if (!dark) {
