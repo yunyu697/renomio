@@ -29,10 +29,24 @@
 
 ## 产物
 
-待 CI 出包后回填。
+| 文件 | 字节 | SHA256 前 16 位 |
+| --- | --- | --- |
+| `Renomio_1.8.1_x64-setup.exe` | 3,447,200 | `593916a013cff0dd` |
+| `Renomio_1.8.1_x64_en-US.msi` | 4,333,568 | `e614349800d5f79e` |
+| `Renomio_1.8.1_aarch64.dmg` | 4,626,805 | `f876e6afe3b76952` |
+| `Renomio.app.tar.gz` | 4,180,965 | `f6a3e1e111e5c20ef` |
+| `Renomio_1.8.1_arm64.app.zip` | 4,053,001 | `cb87b7dbeed9cc5f` |
+| `Renomio_1.8.1_amd64.AppImage` | 82,807,288 | `f44f50df2be210ee` |
+| `Renomio_1.8.1_amd64.deb` | 4,436,246 | `3a32ca4d7032fdaa` |
+| `SHA256SUMS` | 1,296（14 行） | — |
+| `latest.json` | 2,151 | `d77140bf19edacbc` |
+
+Release 共 15 件资产；滚动清单 `latest.json` 三个平台：windows 3,447,200 / darwin 4,626,805 / linux 82,807,288。六个签名包全部通过校验（`verify-sigs.mjs`：6 通过 / 0 失败，keyid `a1d8edb60bbc50fd`）。
 
 ## CI
 
-待回填。
+run [`51517333213`](https://github.com/yunyu697/renomio/actions/runs/51517333213)（`workflow_dispatch` @ `v1.8.1`）：10 个 job 全 success。
 
-两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者。
+这版出包卡了一轮：tag push 触发的 `51515497240` 与随后 dispatch 的首轮，`bundle-macos` 与 `cross-os (macos-latest)` 都是排队 15m02s 后 `steps=0` 被取消，注释写着「Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.」——是 GitHub 侧 macOS arm64 runner 容量不足（自 2026-11 起），不是配置问题。原地重试两次（每次仍 15 分钟被取消），第三次才被领取，3m33s 跑完。同一轮重试里的 Windows / Linux 产物字节与首轮完全一致，不存在两轮产物混用。
+
+两个 Windows 包均未做 Authenticode 代码签名，首次运行 SmartScreen 会提示未知发布者；macOS 包为 ad-hoc 签名、未公证，首次打开需右键「打开」。

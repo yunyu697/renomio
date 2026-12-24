@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.8.0`（2026-12-24，换一把尺子量无障碍：不看 DOM 属性，直接读 Windows 无障碍接口，主界面 5 个念不出名字的开关全部补齐，22 个开关无名 0）**：三平台产物由 tag `v1.8.0` 的 CI 构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release，滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.8.1`（2026-12-24，规则卡启用开关改成按位置念：读数脚本补空态与多规则长列表两个现场后，六条空规则的开关在真机上一度念成同一个名字，现在念「第几项 / 共几项」，45 个开关 + 35 个字段无名 0、同名 0）**：三平台产物由 tag `v1.8.1` 的 CI（run `51517333213`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.8.0） |
+| 包 | 文件 | 大小 | SHA-256（1.8.1） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.8.0_x64-setup.exe` | 3,443,945 字节（3.28 MiB） | `23f315cbc0dae159aeb2aff9b3444fe4925f8f766913a65d567e514f09713405` |
-| MSI（机器级单一包） | `Renomio_1.8.0_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `07a5e83fe29f6b0995388c274781b5fd3502e0fca914a583bc0590815ac41edf` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.8.1_x64-setup.exe` | 3,447,200 字节（3.29 MiB） | `593916a013cff0dd5ded1366a70a40cbfce838b743edc30fe08d46d60d8a640c` |
+| MSI（机器级单一包） | `Renomio_1.8.1_x64_en-US.msi` | 4,333,568 字节（4.13 MiB） | `e614349800d5f79e5af80645f05e6c33fc4e47b1a655c7cf74475db7e0bbf420` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 
