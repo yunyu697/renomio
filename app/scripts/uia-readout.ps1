@@ -19,6 +19,7 @@
 #   pwsh -NoProfile -File app\scripts\uia-readout.ps1 -Exe ... -AddRules 0        # 只读空态，不造多规则现场
 #   pwsh -NoProfile -File app\scripts\uia-readout.ps1 -UseRealProfile            # 读用户真实数据目录（只读，不造规则）
 #   pwsh -NoProfile -File app\scripts\uia-readout.ps1 -KeepOpen -KeepDataDir     # 留着窗口与临时数据目录排查
+#   pwsh -NoProfile -File app\scripts\uia-readout.ps1 -EditorKinds ''          # 只读替换规则的编辑区（1.8.2 及以前的口径）
 #
 # 默认在 %TEMP% 下开一个新目录，并同时隔离 WEBVIEW2_USER_DATA_FOLDER 与 RENOMIO_DATA_DIR
 # 启动，跑完删除：造规则只写进这个临时 localStorage，不碰用户真实规则链。
@@ -31,12 +32,23 @@ param(
   [string]$Out = '',
   [string]$DataDir = '',
   [int]$AddRules = 5,
+  # 逐个打开这些类型的编辑区各读一遍：1.8.3 的字段名关联只用编号 / 元数据 / 编码 / 内码四种规则才上屏，
+  # 默认只加替换规则的话，规则编辑器的 5 个下拉从来不在画面上（1.8.2 的「无名 0」就是这样漏掉的）。
+  [string[]]$EditorKinds = @('自动编号', '按元数据取名', '编码转换', '中文内码', '大小写'),
   [switch]$UseRealProfile,
   [switch]$KeepOpen,
   [switch]$KeepDataDir,
   [int]$WaitMs = 18000
 )
 
+# 已经有一个 Renomio 在跑时不要继续：脚本会「找到任何一个 renomio 窗口」就去读，
+# 1.8.3 第一版就接到了上一轮没退干净的进程上，读到空态、加规则全失败，却照样退出 0 判「通过」。
+$stale = @(Get-Process renomio -ErrorAction SilentlyContinue)
+if ($stale.Count -gt 0) {
+  $pids = ($stale | ForEach-Object { $_.Id }) -join ', '
+  Write-Host "失败：已有 Renomio 进程在运行（PID $pids），它会让读数接到错误的窗口上。请先关闭再重跑。"
+  exit 1
+}
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
@@ -114,7 +126,7 @@ function Invoke-Click($el) {
 }
 
 # 加一条规则：点开「添加规则」下拉，再在该菜单里选第一个可用项
-function Add-OneRule {
+function Add-OneRule([string]$kind = '') {
   $btn = Find-Button '添加规则'
   if (-not $btn) { $btn = Find-Button 'Add rule' }
   if (-not $btn) { return $false }
@@ -125,9 +137,51 @@ function Add-OneRule {
     if ($e.Current.ControlType -eq $CT::MenuItem -and $e.Current.IsEnabled) { $items += $e }
   }
   if ($items.Count -eq 0) { return $false }
+  if ($kind) {
+    $hit = @($items | Where-Object { $_.Current.Name -like ('*' + $kind + '*') })
+    if ($hit.Count -eq 0) { return $false }
+    return [bool](Invoke-Click $hit[0])
+  }
   return [bool](Invoke-Click $items[0])
 }
 
+# 编辑区是「同时只开一张」的：点开另一张，前一张自动收起。所以要逐张点开、每张各读一次，
+# 不能「全展开再读一次」——那样读到的永远是最后点开的那张。也不能只点「最后一个」按钮：
+# 卡按新增顺序倒序排，最后一个是最旧那条，1.8.3 第一版就因此错位一格、中文内码的编辑区从未被读到。
+function Read-Each-Editor([string]$prefix) {
+  for ($i = 0; $i -lt 16; $i++) {
+    # 只挑「当前是收起态」的那张：已经展开的卡按钮名同样是「展开编辑」（名字来自 aria-label），
+    # 按名字挑会一直点同一张，把已经展开的编辑区反复开合——1.8.3 第一版读到 16 份一模一样的样本就是这么来的。
+    $target = $null
+    foreach ($e in (Get-All)) {
+      if ($e.Current.ControlType -ne $CT::Button) { continue }
+      if ($e.Current.Name -notmatch '^(展开编辑|Expand)') { continue }
+      $state = $null
+      try {
+        $pat = $e.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+        $state = $pat.Current.ExpandCollapseState
+      } catch { $state = $null }
+      if ($null -eq $state) { continue }
+      if ($state -eq [System.Windows.Automation.ExpandCollapseState]::Collapsed) { $target = $e; break }
+    }
+    if (-not $target) { return }
+    if (-not (Invoke-Click $target)) { return }
+    Start-Sleep -Milliseconds 600
+    $script:samples += Get-Sample ($prefix + '-' + $i)
+  }
+}
+# 展开最后一张规则卡的编辑区并读数（1.8.3 的字段名只在编辑区里上屏）
+function Get-Editor-Sample([string]$label) {
+  $expand = @()
+  foreach ($e in (Get-All)) {
+    if ($e.Current.ControlType -eq $CT::Button -and $e.Current.Name -match '^(展开编辑|Expand)') { $expand += $e }
+  }
+  if ($expand.Count -eq 0) { return $false }
+  if (-not (Invoke-Click $expand[-1])) { return $false }
+  Start-Sleep -Milliseconds 800
+  $script:samples += Get-Sample $label
+  return $true
+}
 function Find-Button([string]$name) {
   $cond = New-Object System.Windows.Automation.AndCondition(
     (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Button)),
@@ -224,18 +278,28 @@ if ($AddRules -gt 0) {
     $samples += Get-Sample 'rules'
 
     # 现场 2b：展开最后一条规则，读规则编辑区（范围/通配符/替换 + 两个开关）
-    $expand = @()
-    foreach ($e in (Get-All)) {
-      if ($e.Current.ControlType -eq $CT::Button -and $e.Current.Name -match '^(展开编辑|Expand)') { $expand += $e }
-    }
-    if ($expand.Count -gt 0 -and (Invoke-Click $expand[-1])) {
-      Start-Sleep -Milliseconds 800
-      $samples += Get-Sample 'rule-editor'
-    } else {
+    if (-not (Get-Editor-Sample 'rule-editor')) {
       Write-Host "提示：没找到「展开编辑」按钮，跳过规则编辑区现场"
     }
   } else {
     Write-Host "提示：没能加出规则，跳过 $AddRules 条规则的长列表现场"
+  }
+}
+
+# ---- 现场 2c：按类型各加一条，每加一条就把新卡的编辑区点开读一次 ----
+# 编号 / 元数据 / 编码 / 内码这四个编辑区里的下拉只在这里上屏，默认只加替换规则的话它们从不出现。
+if ($AddRules -gt 0 -and $EditorKinds.Count -gt 0) {
+  $n = 0
+  foreach ($kind in $EditorKinds) {
+    if (-not (Add-OneRule $kind)) {
+      Write-Host "提示：没能加出「$kind」规则，跳过它的编辑区现场"
+      continue
+    }
+    Start-Sleep -Milliseconds 700
+    $n++
+    if (-not (Get-Editor-Sample ('editor-' + $n))) {
+      Write-Host "提示：没能展开「$kind」那条规则的编辑区，跳过该现场"
+    }
   }
 }
 

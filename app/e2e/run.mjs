@@ -2425,6 +2425,53 @@ async function main() {
       segA11y.count >= 3 && segA11y.bad.length === 0,
       JSON.stringify(segA11y),
     );
+    /* 1.8.3 A-83：表单控件念不念得出「这是哪一项」。
+       设置页那批靠 Row 注入 aria-labelledby（A-76），文本页那批靠 <label> 包装，两者都念得出；
+       规则编辑区是第三种写法：Field 渲染的是裸 <label>，与控件没有任何关联——select 没有任何兜底，
+       读屏只能念「组合框，NFC」；输入框靠 placeholder 兜底勉强能念，可那是示例值不是字段名。
+       这里按现场收样本，每个控件都记「名字从哪来」，只认 label / aria 来源，不认 placeholder。 */
+    const fieldNameScan = (rootSel) => evaluate(`(() => {
+      const root = document.querySelector(${JSON.stringify(rootSel)});
+      if (!root) return { missing: true, count: 0, rows: [], bad: [], weak: [] };
+      const nameOf = (el) => {
+        const al = (el.getAttribute('aria-label') || '').trim();
+        if (al) return { name: al, from: 'aria-label' };
+        const ref = el.getAttribute('aria-labelledby');
+        if (ref) {
+          const text = ref.split(/\\s+/).map((x) => {
+            const n = document.getElementById(x);
+            return n ? (n.textContent || '').trim() : '';
+          }).filter(Boolean).join(' ');
+          if (text) return { name: text, from: 'labelledby' };
+        }
+        if (el.labels && el.labels.length) {
+          const text = [...el.labels].map((l) => (l.textContent || '').trim()).filter(Boolean).join(' ');
+          if (text) return { name: text, from: 'label' };
+        }
+        const ph = (el.getAttribute('placeholder') || '').trim();
+        if (ph) return { name: ph, from: 'placeholder' };
+        return { name: '', from: '' };
+      };
+      const controls = [...root.querySelectorAll('select, input, textarea')]
+        .filter((el) => !['checkbox', 'radio', 'hidden'].includes((el.type || '').toLowerCase()))
+        .filter((el) => el.getClientRects().length > 0);
+      const rows = controls.map((el) => {
+        const read = nameOf(el);
+        return {
+          at: el.getAttribute('data-testid') || (el.className || '').trim().split(/\\s+/)[0] || el.tagName.toLowerCase(),
+          tag: el.tagName.toLowerCase(),
+          name: read.name,
+          from: read.from,
+        };
+      });
+      return {
+        missing: false,
+        count: rows.length,
+        rows,
+        bad: rows.filter((r) => !r.name),
+        weak: rows.filter((r) => r.from === 'placeholder' || !r.from),
+      };
+    })()`);
 
     const focusSegItem = (selector) => evaluate(`(() => {
       const el = document.querySelector(${JSON.stringify(selector)});
@@ -6073,6 +6120,13 @@ async function main() {
     check('UI', '编码规则默认 NFC', encDefault === 'nfc', encDefault);
     const encOptions = await evaluate(`[...document.querySelectorAll('[data-testid="encoding-mode"] option')].map((o) => o.value).join(',')`);
     check('UI', '转换方式下拉列出七种模式', encOptions === 'nfc,nfd,nfkc,nfkd,half,full,mojibake', encOptions);
+    const encodingFieldNames = await fieldNameScan('[data-testid="rule-detail"]');
+    check(
+      'UI',
+      '编码转换编辑区：每个控件都从字段标签取名（aria-labelledby / label 包装），不靠 placeholder 兜底（A-83）',
+      !encodingFieldNames.missing && encodingFieldNames.count >= 1 && encodingFieldNames.bad.length === 0 && encodingFieldNames.weak.length === 0,
+      JSON.stringify(encodingFieldNames),
+    );
     const encSampleNfc = await evaluate(`document.querySelector('[data-testid="encoding-sample"]')?.textContent || ''`);
     check('UI', '编码示例行给出转换结果（含箭头）', encSampleNfc.includes('→'), encSampleNfc);
     await evaluate(`(() => {
@@ -6179,6 +6233,13 @@ async function main() {
     check('UI', '内码下拉列出三种模式', codepageOptions === 'gbk-fix,to-big5,to-gbk', codepageOptions);
     const codepageDefault = await evaluate(`document.querySelector('[data-testid="codepage-mode"]')?.value || ''`);
     check('UI', '内码规则默认 GBK 乱码还原', codepageDefault === 'gbk-fix', codepageDefault);
+    const codepageFieldNames = await fieldNameScan('[data-testid="rule-detail"]');
+    check(
+      'UI',
+      '中文内码编辑区：每个控件都从字段标签取名（aria-labelledby / label 包装），不靠 placeholder 兜底（A-83）',
+      !codepageFieldNames.missing && codepageFieldNames.count >= 1 && codepageFieldNames.bad.length === 0 && codepageFieldNames.weak.length === 0,
+      JSON.stringify(codepageFieldNames),
+    );
     const codepageSampleBefore = await textOf('[data-testid="codepage-sample"]');
     check('UI', '内码示例把 GBK 乱码还原成「测试」', codepageSampleBefore.includes('→') && codepageSampleBefore.includes('测试'), codepageSampleBefore);
     await evaluate(`(() => {
@@ -7335,6 +7396,13 @@ async function main() {
       metaSelect?.docValues?.length === 2 && docLabels.length === 2 && !/o\.meta/i.test(docLabels.join('')),
       JSON.stringify({ docLabels, values: metaSelect?.docValues }),
     );
+    const metaFieldNames = await fieldNameScan('[data-testid="rule-detail"]');
+    check(
+      'UI',
+      '按元数据取名编辑区：每个控件都从字段标签取名（aria-labelledby / label 包装），不靠 placeholder 兜底（A-83）',
+      !metaFieldNames.missing && metaFieldNames.count >= 1 && metaFieldNames.bad.length === 0 && metaFieldNames.weak.length === 0,
+      JSON.stringify(metaFieldNames),
+    );
 
     const setMetaField = (value) => evaluate(`(() => {
       const sel = document.querySelector('[data-testid="meta-field"]');
@@ -7933,6 +8001,13 @@ async function main() {
       groupOpts?.groups.length === 7
         && ['field:iso', 'field:resolution', 'field:composer', 'field:fontFamily', 'field:fileVersion', 'field:keywords', 'field:company'].every((v) => groupOpts.values.includes(v)),
       JSON.stringify(groupOpts),
+    );
+    const numberFieldNames = await fieldNameScan('[data-testid="rule-detail"]');
+    check(
+      'UI',
+      '编号规则编辑区：每个控件都从字段标签取名（aria-labelledby / label 包装），不靠 placeholder 兜底（A-83）',
+      !numberFieldNames.missing && numberFieldNames.count >= 2 && numberFieldNames.bad.length === 0 && numberFieldNames.weak.length === 0,
+      JSON.stringify(numberFieldNames),
     );
     await clearAllRules();
 
@@ -9170,6 +9245,13 @@ async function main() {
       '非 UTF-8/未确认编码 → 显式提示「需手动指定源编码」且源编码下拉给出 5 种可选',
       textDetectState.warning.includes('手动指定') && textDetectState.sourceOptions.includes('GB18030') && textDetectState.sourceOptions.includes('UTF-16 BE') && !textDetectState.sourceOptions.includes('utf8') && !textDetectState.sourceOptions.includes('gb18030'),
       JSON.stringify(textDetectState),
+    );
+    const textFieldNames = await fieldNameScan('.text-form');
+    check(
+      'UI',
+      '文本编码检查器：每个控件都从字段标签取名（aria-labelledby / label 包装），不靠 placeholder 兜底（A-83）',
+      !textFieldNames.missing && textFieldNames.count >= 2 && textFieldNames.bad.length === 0 && textFieldNames.weak.length === 0,
+      JSON.stringify(textFieldNames),
     );
     await click('[data-testid="text-apply"]');
     await sleep(350);

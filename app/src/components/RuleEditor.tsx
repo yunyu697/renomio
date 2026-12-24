@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from '../i18n';
 import { useApp } from '../store';
 import type {
@@ -42,11 +42,43 @@ function useRuleErrorAria() {
  */
 const FieldLabelContext = createContext('');
 
+/**
+ * 当前字段标签的 id。1.8.3：`Field` 过去渲染的是裸 `<label>`，和控件没有任何关联——
+ * 下拉框没有任何兜底（没有 placeholder、也不像输入框能靠示例值凑合），读屏只念「组合框，NFC」，
+ * 用户无从知道这是「分组依据」还是「写回变量」。这里把标签 id 交给控件，念名字时一并带出。
+ */
+const FieldIdContext = createContext('');
+
+/** 原生控件直接补 aria-labelledby；自绘控件（TextInput / NumberInput）走 context 认领。 */
+function injectFieldIds(node: ReactNode, labelId: string): ReactNode {
+  return Children.map(node, (child) => {
+    if (!isValidElement(child)) return child;
+    const type = typeof child.type === 'string' ? child.type : '';
+    let next: ReactElement<Record<string, unknown>> = child as ReactElement<Record<string, unknown>>;
+    const props = next.props;
+    if ((type === 'select' || type === 'input' || type === 'textarea')
+      && !props['aria-labelledby'] && !props['aria-label']) {
+      next = cloneElement(next, { 'aria-labelledby': labelId });
+    }
+    const kids = (next.props as { children?: ReactNode }).children;
+    if (kids !== undefined && kids !== null && kids !== false) {
+      next = cloneElement(next, {}, injectFieldIds(kids, labelId));
+    }
+    return next;
+  });
+}
+
 function Field({ label, children }: { label: string; children: ReactNode }) {
+  const raw = useId();
+  const labelId = `field-${raw.replace(/[^a-zA-Z0-9-]/g, '')}`;
   return (
     <div className="field">
-      <label>{label}</label>
-      <FieldLabelContext.Provider value={label}>{children}</FieldLabelContext.Provider>
+      <label id={labelId}>{label}</label>
+      <FieldLabelContext.Provider value={label}>
+        <FieldIdContext.Provider value={labelId}>
+          {injectFieldIds(children, labelId)}
+        </FieldIdContext.Provider>
+      </FieldLabelContext.Provider>
     </div>
   );
 }
@@ -106,6 +138,7 @@ function TextInput({
 }) {
   const { t } = useTranslation();
   const ruleAria = useRuleErrorAria();
+  const fieldLabelId = useContext(FieldIdContext);
   const history = useApp((s) => (historyKey ? s.ruleHistory.fields[historyKey] ?? EMPTY_HISTORY : EMPTY_HISTORY));
   const remember = useApp((s) => s.rememberRuleInput);
   const removeEntry = useApp((s) => s.deleteRuleHistoryEntry);
@@ -185,6 +218,7 @@ function TextInput({
     <div className="input-hist" ref={wrapRef}>
       <input
         ref={inputRef}
+        aria-labelledby={fieldLabelId || undefined}
         {...ruleAria}
         data-testid={testId}
         className={`input ${mono ? 'mono' : ''} ${small ? 'small' : ''} ${vars ? 'has-vars' : ''}`}
@@ -378,8 +412,10 @@ function NumberInput({
   value, onChange, min = 0, max = 255, testId,
 }: { value: number; onChange: (v: number) => void; min?: number; max?: number; testId?: string }) {
   const ruleAria = useRuleErrorAria();
+  const fieldLabelId = useContext(FieldIdContext);
   return (
     <input
+      aria-labelledby={fieldLabelId || undefined}
       {...ruleAria}
       className="input mono small"
       type="number"
