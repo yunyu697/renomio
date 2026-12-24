@@ -1,0 +1,114 @@
+# Renomio 交互动画方案（PLAN-MOTION）
+
+> 1.8.0～1.8.7 把语义与可达性收口完了。这一份把「交互动画」当作一条独立的工作线：先定口径，再按族清点，判据先行，分批出包。
+> 数值只有一个来源：DPP `tokens.json` 的 `motion` 段（时长 0/1～6，曲线 standard/enter/exit）。本页不写任何自估数值。
+
+## 一、口径（先定调，避免来回改）
+
+1. **动效只交代两件事**：状态变了（按下、选中、勾上、失败）、层级变了（浮层/抽屉/对话框盖在谁上面）。不做入场表演（首屏淡入、逐项飞入），不做装饰性循环。
+2. **只动不触发布局的属性**：`transform`、`opacity`、`background-color`、`border-color`、`box-shadow`。`width / height / left / right / top / bottom / flex-basis` 上的过渡属缺陷，一律改掉（现状有 6 处，见 §二）。
+3. **时长与曲线只取令牌**，不新造数值；`cubic-bezier` 手写视同硬编码。
+4. **三皮肤共用一套时长与曲线**：DPP 的 `motion` 段本就是三套规范的公共最小集，官方 kit 里没有可直接取值的 motion 组件条目——按 §7.2 这就不能「声称按 HIG/Fluent/M3 各自的动效规范」，只能登记为**共用值**。将来若要按皮肤分叉，必须先从对应官方 kit 取到值并登记 kit 名/版本/取件，不许凭记忆。
+5. **必须认 `prefers-reduced-motion`**，且每一族都有降级：时长归 `--ds-dur-0`，但状态仍然可见（换色/立即出现），不能因为关动画就丢失反馈。
+6. **动画不参与交互**：不移动焦点、不拦截 `pointer-events`、不改变 Tab 序与点击热区；动画期间控件必须已经可点。
+7. **不加「动画强度」设置项**：默认跟随系统开关即可。设置页已有六个页签，为一个开关再加一页不划算；系统级「减少动态效果」已是标准出口。
+
+## 二、现状实测（2026-12-25，1.8.7 之后，仓库 `app/`）
+
+| 项 | 实测 | 出处 |
+| --- | --- | --- |
+| 含动效的规则块 | **36 个**（`app.css` 命中 28 行、`shell.css` 20 行，含重复声明） | 全量 CSS 扫描 |
+| `@keyframes` | **9 个**：`drawer-in` / `rule-flash` / `edge-hint-in`（app.css）、`settings-pop-in` / `fade-in` / `slide-in` / `slide-in-left` / `view-in` / `panel-up`（shell.css） | 同上 |
+| 硬编码时长 | **8 处**：`.12s`×3（L375 / L821 / L1602 两属性）、`150ms`（L1885）、`120ms`（L1905）、`260ms`（L4724）、`420ms`（L4725）、`1.4s`（L1810 `rule-flash`） | app.css |
+| `prefers-reduced-motion` 覆盖 | **5 块**（app.css L384 / L1818 / L2021，shell.css L1135 / L1270），**无全局兜底** | 同上 |
+| layout 属性动画 | **6 处**：`.switch::after` 的 `left`；`.pane` 的 `width`+`flex-basis`（app.css L963）；`.hash-bar span` 的 `width`（L2372）；`.progress-bar span` 的 `width`（L3214）；`.toast-host` 的 `right`+`width`（shell.css L1076）；计数条 `width`（shell.css L1350） | 同上 |
+| 主要交互族**没有**过渡 | 下拉/气泡/菜单、页签切换与指示条、复选框与单选、分段控件、列表行状态、检查器展开折叠（现有 `.switch` 是唯一的控件级过渡，且动的是 `left`） | 同上 |
+
+结论：动效不是「没有」，而是**零散且不合规**——有 9 个关键帧却只覆盖少数一次性提示，控件级反馈几乎没有，同时 8 处时长绕过了令牌、6 处动画在动布局、reduced-motion 只覆盖了零星几块。
+
+## 三、对象族 → 动效定义
+
+「族」按用户的动作命名，不按 DOM 命名；同一族在所有皮肤里一致。
+
+| 族 | 触发 | 动什么 | 时长 | 曲线 | 减少动效时 |
+| --- | --- | --- | --- | --- | --- |
+| 悬停 / 聚焦 | hover、`:focus-visible` | 背景色、边框色、阴影 | `--ds-dur-2`（120ms） | standard | 0ms，颜色直接到位 |
+| 按下 | `:active` | 仅背景色加深（**不加位移/缩放**） | `--ds-dur-1`（80ms） | standard | 0ms |
+| 开关 | 点击开关 | 旋钮 `translateX` | `--ds-dur-1`（80ms） | standard | 0ms，旋钮直接到端点 |
+| 复选框 / 单选 | 勾选 | 勾形 `scale`+`opacity` | `--ds-dur-2` | standard | 0ms，勾直接出现 |
+| 页签切换 | 点页签 / 方向键切页 | 指示条 `translateX`，面板 `opacity` | `--ds-dur-4`（200ms） | standard | 0ms |
+| 分段控件 | 选段 | 选中底槽 `translateX` | `--ds-dur-4` | standard | 0ms |
+| 下拉 / 气泡 / 菜单 | 打开 | `opacity` + `translateY(-4px→0)` | `--ds-dur-3`（160ms） | enter | 0ms，直接出现 |
+| 抽屉（设置 / 信息窗） | 打开 | `translateX` + `opacity` | `--ds-dur-4` | enter | 0ms |
+| 对话框 + 遮罩 | 打开 | 遮罩 `opacity`；对话框 `scale(.98→1)`+`opacity` | `--ds-dur-5`（260ms） | standard / enter | 0ms |
+| Toast | 弹出 | `opacity` + `translateY` | `--ds-dur-3` | enter | 0ms |
+| 检查器展开 / 折叠 | 点收起箭头 | 面板 `opacity` + `translateY(4px→0)`（**不做高度动画**，折叠时面板本就不渲染） | `--ds-dur-4` | enter | 0ms |
+| 行状态 | 勾选、出错、脏标记 | 行背景色 | `--ds-dur-2` | standard | 0ms |
+| 行出现 | 载入目录、新增结果 | `opacity` | `--ds-dur-3` | enter | 0ms |
+| 批量执行进度 | 执行中 | 进度条 `scaleX` | `--ds-dur-2` | **linear**（登记豁免，见 §五） | 0ms |
+| 拖放 | 悬停落点、越界 | 落点描边色 `dur-2`；边缘提示位移 `dur-4` | 见左 | standard / enter | 0ms |
+| 撤销倒计时 | 出现后倒走 | `scaleX` 线性，时长由剩余时间驱动 | 数据驱动（豁免令牌） | linear | 0ms，直接隐藏进度 |
+
+统一规则：**只有进场有动画，出场一律瞬时**。理由是出场动画需要延迟卸载 DOM，会把「点完立刻消失」变成「等 160ms 才消失」，与这版刚补完的浮层收起/焦点回归语义冲突。
+
+## 四、皮肤、主题、高对比度
+
+- **皮肤**：时长与曲线共用；皮肤只允许改**颜色端点**（已由色令牌承担），不允许改时长。
+- **明暗**：不改变动效，只换颜色端点。
+- **高对比度 / forced-colors**：颜色类动画会被系统色覆盖，因此判据在高对比度档只断言 `transform` / `opacity` 类族，不断言颜色过渡；不得为高对比度单独写一套关键帧。
+
+## 五、判据与门禁（先红后绿）
+
+### 5.1 静态门禁 `npm run test:motion`（第 12 项检查）
+
+1. **时长必须令牌化**：`transition` / `animation` 里出现的时长必须匹配 `var(--ds-dur-{0..6})`；白名单仅两条——`rule-flash` 的 `1.4s`（一次性强调，语义是「闪一下」不是过渡）、`0s`。
+2. **禁止 layout 属性动画**：`transition-property` 与 `@keyframes` 内不得出现 `width/height/left/right/top/bottom/margin/padding/flex-basis/grid-template-rows`；白名单为空，§二 那 6 处必须清零。
+3. **每个 `@keyframes` 必须有 reduced 兜底**：同文件 media 块或全局兜底覆盖到，脚本按选择器求交集判定。
+4. **曲线白名单**：只允许 `var(--ds-ease-standard|enter|exit)` 与 `linear`（linear 仅限进度类，脚本按选择器白名单校验）。
+
+### 5.2 真渲染探针 `app/e2e/probe-motion.mjs`（第 9 个探针，UFA 上限 18 之内）
+
+- 矩阵：**3 皮肤 × 2 明暗 × 3 档（正常 / `reducedMotion:reduce` / forced-colors）× 16 族**，格数 = 三者之积，报告逐格给「应用值 / 期望值 / 差值」。
+- 读法：`getComputedStyle` 的 `transitionProperty / transitionDuration / transitionTimingFunction`，位移族另用 `getAnimations()` 取关键帧两端确认是 `transform` 而非布局属性。
+- 反证：任取一族把期望值改坏，探针必须变红（不允许「新写的总是绿」）。
+- 帧证据：每族取 t0 / 中段 / 末帧三张无头截图（`app/e2e/probe-out/motion-<skin>-<family>-{0,1,2}.png`），**不占前台**；报告注明「无头渲染序列帧」，不冒充机侧原图，也不拼对照板。
+
+### 5.3 功能断言与动画解耦
+
+现有 694 条功能判据里有多处在「点完立刻读状态」。加动效后这类断言必然变脆。处理方式：`run.mjs` 与既有探针统一加 `page.emulateMedia({ reducedMotion: 'reduce' })` 跑功能断言（动画归零，时序回到 1.8.7 水平），动效本身只由 `probe-motion.mjs` 负责。这条是 M1 的硬前提——不先做，后面每一批都会红。
+
+## 六、分批（一批一次出包）
+
+| 批 | 版本 | 内容 | 出口 |
+| --- | --- | --- | --- |
+| **M1 门禁与合规** | 1.9.0 | 新增 `test:motion` + `probe-motion.mjs`（先跑 1.8.7 源码必须见红）；8 处硬编码改令牌；6 处 layout 动画换 `transform`；补全局 reduced 兜底；`run.mjs` 加 `reducedMotion` 仿真 | 门禁能红；`test:motion` 0 违规；功能断言仍 694+/0；**本批不加任何新动效** |
+| **M2 高频反馈族** | 1.9.1 | 悬停/聚焦、按下、开关、复选框、页签、分段、下拉气泡菜单、Toast | 8 族在 3 皮肤 × 2 明暗 × 3 档全绿 |
+| **M3 容器族** | 1.9.2 | 抽屉、对话框+遮罩、检查器展开折叠、行出现 | 4 族全绿；折叠态仍是「不渲染」而非高度动画 |
+| **M4 过程族** | 1.9.3 | 批量执行进度、拖放线索、撤销倒计时、空态切换 | 4 族全绿；进度类为 linear 且与真实进度等比 |
+
+## 七、停止条件（写死）
+
+1. §三 表里 16 族全部在 `probe-motion` 矩阵上见绿，且每族有有效反证；
+2. `test:motion` 0 违规：无硬编码时长、无 layout 动画、每个关键帧有 reduced 兜底、曲线白名单内；
+3. 功能断言不被动画影响：三皮肤 E2E 各 ≥694/0、十一项既有静态检查 + `test:motion` 全绿；
+4. 台账 open=0，本线新踩的坑已入库且 `save.ps1` 见「未推送提交数：0」。
+
+## 八、明确不做
+
+- 首屏入场动画、逐项飞入、空态插画动图；
+- 装饰性循环（呼吸、跑马灯、背景流动）；
+- overshoot / 弹性回弹（HIG 与 Fluent 都不是默认口径，M3 的 emphasized 也不等于弹跳）；
+- `hover` 放大/上浮按钮；
+- 出场动画与延迟卸载；
+- 为动效单独加设置页签；
+- 用动画掩盖状态缺失（状态本身没说清的，先补语义，不靠动效补）。
+
+## 九、风险与对策
+
+| 风险 | 对策 |
+| --- | --- |
+| WebView2 上 `will-change` 滥用显存 | 只用 `transform/opacity`，不批量 `will-change`；仅对抽屉/对话框这类全程参与的容器临时加，动画结束即撤 |
+| `backdrop-filter` 叠动画掉帧 | 遮罩只动 `opacity`，不在遮罩上叠滤镜动画 |
+| 动画让既有 E2E 时序变脆 | M1 先做 `reducedMotion` 仿真，功能断言与动效彻底解耦 |
+| 皮肤差异被抹平 | 时长共用是**登记口径**而非忽略差异；颜色端点仍逐皮肤取值 |
+| 用户觉得「动画太多」 | 口径已限制在状态与层级两类，且出场瞬时；系统「减少动态效果」是唯一总闸 |
