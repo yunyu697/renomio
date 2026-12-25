@@ -49,8 +49,17 @@ const ALLOWED_EASE_VAR = /^var\(--ds-ease-(standard|enter|exit)\)$/;
 const PROJ_EASE_VAR = /^var\(--peek-[a-z-]*-ease,\s*[^)]*\)$/;
 const PROJ_DUR_VAR = /^var\(--peek-[a-z-]*-ms,\s*\d+ms\)$/;
 
-/** linear 只在这些进度/读数类选择器上合法 */
-const LINEAR_SELECTOR = /(hash-bar|progress-bar|update-bar|count-bar|meter-bar|undo-timer)/;
+/** linear 只在这些进度/读数类选择器上合法。白名单必须只列「产品里真的存在」的读数条：
+ *  count-bar / meter-bar / undo-timer 从来没被任何组件用过（撤销是命令，没有时间窗也没有倒计时），
+ *  留在白名单里等于给死对象开后门，判据 ⑦ 会拦。 */
+const LINEAR_SELECTORS = ['hash-bar', 'progress-bar', 'update-bar'];
+const LINEAR_SELECTOR = new RegExp(`(${LINEAR_SELECTORS.join('|')})`);
+
+/** 进度填充的统一契约（判据 ⑥）：三处读数条同一套——宽度 100% + scaleX(var(--bar))、
+ *  只过渡 transform、linear、时长 dur-2；--bar 的缺省值必须是 0（缺省值就是「没有数据」时的显示，
+ *  写 .78 等于凭空画一条 78% 的假进度）。 */
+const PROGRESS_FILL_SEL = /(?:^|[,>~ ])\.(hash-bar|progress-bar|update-bar)\s+span\s*$/;
+const PROGRESS_FILL_DUR = 'var(--ds-dur-2)';
 
 /** 一次性强调动画豁免：rule-flash 1.4s（规则命中闪光，播完即静止） */
 const FLASH_EXEMPT = /rule-flash\s+1\.4s/;
@@ -290,8 +299,42 @@ function auditCss(raw, file) {
     }
   }
 
+  // ⑥ 进度填充契约：进度条是读数，不是过渡——必须只动 transform、线性、时长 dur-2，
+  //    且 --bar 缺省值只能是 0。三处（哈希 / 批量执行 / 更新下载）不许各写一套。
+  for (const rule of leaves) {
+    const sel = rule.sel.replace(/\s+/g, ' ').trim();
+    if (!PROGRESS_FILL_SEL.test(sel)) continue;
+    const decls = declarations(rule.body);
+    const pick = (n) => decls.filter((d) => d.name === n).map((d) => d.value);
+    const shorthand = pick('transition');
+    const propVals = pick('transition-property');
+    const durVals = pick('transition-duration');
+    const easeVals = pick('transition-timing-function');
+    const parts = shorthand.length ? shorthand : [propVals[0] ?? '', durVals[0] ?? '', easeVals[0] ?? ''];
+    const joined = parts.join(' ');
+    const hasTransform = /\btransform\b/.test(joined);
+    const isLinear = /\blinear\b/.test(joined);
+    const durOk = joined.includes(PROGRESS_FILL_DUR);
+    if (!hasTransform || !isLinear || !durOk) {
+      push(rule.line, 'progress-contract',
+        `${sel} 的过渡必须是「transform … linear … ${PROGRESS_FILL_DUR}」，现在是「${joined.trim() || '没有过渡'}」`);
+    }
+    const tf = pick('transform');
+    const m = tf.length ? tf.join(' ').match(/scaleX\(\s*var\(\s*--bar\s*,\s*([^)]*)\)\s*\)/) : null;
+    if (!m) {
+      push(rule.line, 'progress-contract',
+        `${sel} 的宽度必须走 transform: scaleX(var(--bar, 0))（现在 ${tf.length ? `是 ${tf.join(' ')}` : '没有 transform'}）——进度只能来自真实数据`);
+    } else if (!/^0(?:\.0+)?$/.test(m[1].trim())) {
+      push(rule.line, 'progress-contract',
+        `${sel} 的 --bar 缺省值是 ${m[1].trim()}：没有数据时就会画出一条 ${m[1].trim()} 宽的假进度，缺省只能是 0`);
+    }
+  }
+
   return { violations, keyframes, referenced, globalFallback };
 }
+
+/** 白名单里「样式里根本没出现」的选择器词（判据 ⑦ 的实现，单独抽出来好做反向自证） */
+const deadLinearWords = (cssText) => LINEAR_SELECTORS.filter((w) => !new RegExp(`\\.${w}\\b`).test(cssText));
 
 function scanAll(dir) {
   const files = fs.readdirSync(dir, { withFileTypes: true })
@@ -302,13 +345,28 @@ function scanAll(dir) {
   const definedKf = new Set();
   const referenced = new Map(); // name -> file
   let globalFallback = false;
+  const allText = [];
   for (const f of files) {
     const base = path.basename(f);
-    const r = auditCss(fs.readFileSync(f, 'utf8'), base);
+    const text = fs.readFileSync(f, 'utf8');
+    allText.push(text);
+    const r = auditCss(text, base);
     violations.push(...r.violations);
     for (const k of r.keyframes) definedKf.add(k.name);
     for (const n of r.referenced) if (!referenced.has(n)) referenced.set(n, base);
     globalFallback = globalFallback || r.globalFallback;
+  }
+  // ⑦ 白名单活性：给 linear 开口子的选择器必须真的存在于样式里。
+  //    留着一个没人用的名字，等于给未来的假进度/假倒计时预留后门（撤销倒计时就没有对象）。
+  const joined = allText.join('\n');
+  const dead = deadLinearWords(joined);
+  if (dead.length) {
+    violations.push({
+      file: 'src/styles',
+      line: 0,
+      rule: 'linear-whitelist',
+      msg: `linear 白名单里有 ${dead.join(' / ')} 在样式里根本不存在：没有对象的读数条不许留在白名单里`,
+    });
   }
   for (const [name, file] of referenced) {
     if (!definedKf.has(name)) violations.push({ file, line: 0, rule: 'keyframes', msg: `animation 引用了不存在的 @keyframes ${name}` });
@@ -330,6 +388,8 @@ const RULE_LABEL = {
   'ease-token': '曲线白名单',
   'reduced-fallback': 'reduced 全局兜底',
   keyframes: '@keyframes 存在性',
+  'progress-contract': '进度填充契约',
+  'linear-whitelist': 'linear 白名单活性',
 };
 
 const REDUCED_FIXTURE = '\n@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }';
@@ -341,7 +401,9 @@ const SELF_TEST = [
   { name: 'keyframes 动 left', css: `@keyframes fly { from { left: 0 } to { left: 10px } }\n.a { animation: fly var(--ds-dur-4) var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: ['layout-prop', 'layout-prop'] },
   { name: '引用不存在的动画名', css: `.a { animation: ghost var(--ds-dur-4) var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: ['keyframes'] },
   { name: '无全局兜底', css: '.a { transition: transform var(--ds-dur-3) var(--ds-ease-standard); }', expect: ['reduced-fallback'] },
-  { name: '进度类选择器允许 linear', css: `.hash-bar span { transition: transform var(--ds-dur-4) linear; }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '进度填充合规（transform + linear + dur-2 + 缺省 0）', css: `.hash-bar span { transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-2) linear; }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '进度填充错用 dur-4', css: `.hash-bar span { transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-4) linear; }${REDUCED_FIXTURE}`, expect: ['progress-contract'] },
+  { name: '进度填充 --bar 缺省 .78', css: `.progress-bar span { transform: scaleX(var(--bar, .78)); transition: transform var(--ds-dur-2) linear; }${REDUCED_FIXTURE}`, expect: ['progress-contract'] },
   { name: 'rule-flash 1.4s 豁免', css: `@keyframes rule-flash { from { opacity: .4 } to { opacity: 1 } }\n.rule.flash { animation: rule-flash 1.4s var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: [] },
   { name: 'transition-property: all', css: `.a { transition-property: all; }${REDUCED_FIXTURE}`, expect: ['layout-prop'] },
   { name: '项目动效变量（peek）放行', css: `.p { transition: transform var(--peek-enter-ms, 260ms) var(--peek-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)); }${REDUCED_FIXTURE}`, expect: [] },
@@ -349,6 +411,19 @@ const SELF_TEST = [
 
 function selfTest() {
   let failed = 0;
+  // 判据 ⑦ 的反向自证：白名单里的词在给定样式里缺席时必须被点名
+  const WHITELIST_FIXTURES = [
+    { name: '白名单词全都在场', css: '.hash-bar span{} .progress-bar span{} .update-bar span{}', expect: [] },
+    { name: '白名单词缺席被点名', css: '.hash-bar span{} .progress-bar span{}', expect: ['update-bar'] },
+  ];
+  for (const t of WHITELIST_FIXTURES) {
+    const got = deadLinearWords(t.css);
+    const ok = got.length === t.expect.length && got.every((w, i) => w === t.expect[i]);
+    if (!ok) {
+      failed += 1;
+      console.log(`  ✗ ${t.name}：期望 [${t.expect.join(', ')}]，实际 [${got.join(', ')}]`);
+    }
+  }
   for (const t of SELF_TEST) {
     const raw = auditCss(t.css, 'fixture.css');
     const defined = new Set(raw.keyframes.map((k) => k.name));
@@ -363,7 +438,8 @@ function selfTest() {
       console.log(`  ✗ ${t.name}：期望 [${t.expect.join(', ')}]，实际 [${[...raw.violations.map((v) => v.rule), ...missing].join(', ')}]`);
     }
   }
-  console.log(`夹具有效性 ${SELF_TEST.length - failed}/${SELF_TEST.length}`);
+  const total = SELF_TEST.length + WHITELIST_FIXTURES.length;
+  console.log(`夹具有效性 ${total - failed}/${total}`);
   console.log(failed ? 'RESULT motion-selftest 规则本身失真' : 'RESULT motion-selftest 规则本身可红可绿');
   process.exit(failed ? 1 : 0);
 }

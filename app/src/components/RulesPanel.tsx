@@ -79,12 +79,17 @@ export function RulesPanel() {
    * 面板可能刚被叫出来（浮层还在播入场），先等两帧再量位置。
    */
   useEffect(() => {
-    if (!ruleFocus) return undefined;
+    if (!ruleFocus) return;
+    /* 一次性定位请求：读到即消费。计数一直挂着的话，面板每重挂一次（右缘浮层收起再浮出、
+       固定与浮层互换、窄窗重排）都会拿旧计数把焦点重新抢进上次那条规则的输入框——用户早已
+       不在填它，浮层里的文本输入框却因此判成「正在编辑」而再也不自动收起。
+       这里有意不返回清理函数：消费动作本身会改 ruleFocus 触发本 effect 重跑，若在清理里
+       取消那两帧 rAF，定位就永远等不到执行。卸载后残留的帧查不到目标元素会自行返回。 */
+    useApp.setState({ ruleFocus: 0 });
     const id = useApp.getState().openRuleId;
-    if (!id) return undefined;
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => {
+    if (!id) return;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
         const el = document.querySelector<HTMLElement>(`[data-rule-id="${id}"]`);
         if (!el) return;
         el.scrollIntoView({ block: 'nearest' });
@@ -93,12 +98,7 @@ export function RulesPanel() {
         field?.focus({ preventScroll: true });
       });
     });
-    const timer = window.setTimeout(() => setFlashId(null), 1400);
-    return () => {
-      cancelAnimationFrame(raf1);
-      if (raf2) cancelAnimationFrame(raf2);
-      window.clearTimeout(timer);
-    };
+    window.setTimeout(() => setFlashId(null), 1400);
   }, [ruleFocus]);
 
   const conflicts = useMemo(

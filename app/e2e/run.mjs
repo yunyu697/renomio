@@ -1811,7 +1811,16 @@ async function main() {
           barText: bar ? bar.getAttribute('aria-valuetext') : null,
           barLabel: bar ? bar.getAttribute('aria-label') : null,
           name: el ? (((el.querySelector('[data-testid="apply-progress-name"]')) || {}).textContent || '').replace(/\\s+/g, ' ').trim() : '',
+          count: el ? (((el.querySelector('[data-testid="apply-progress-count"]')) || {}).textContent || '').replace(/\\s+/g, ' ').trim() : '',
+          cancel: el ? Boolean(el.querySelector('[data-testid="apply-cancel"]')) : false,
+          barWidth: (() => {
+            const s = el ? el.querySelector('.progress-bar span') : null;
+            return s ? getComputedStyle(s).getPropertyValue('--bar').trim() : '';
+          })(),
         };
+        // 进度条内容也只在一两帧内成立：采到过就留一份最后的非空快照，
+        // 别让「弹窗已经关了」把这条判据变成 null（与 DT-1729 同源）。
+        if (el) window.__E2E_ARIA__.ui = sample;
         // 只在状态真的变了才落样本：执行 → 完成 → 弹窗关闭，每一档都留痕
         const sig = [sample.busy, sample.liveText, sample.barRole, sample.barNow].join('|');
         if (sig !== last) {
@@ -1832,7 +1841,9 @@ async function main() {
     } catch {
       sawProgressUi = false;
     }
-    const progressUi = await evaluate(`(() => {
+    // 采样器已经把「进度条在场时」的最后一份快照留在 __E2E_ARIA__.ui：
+    // mock 三个文件瞬间跑完，事后直读会拿到「弹窗都没了」的 null（判据变成没测过）。
+    const progressUi = (await evaluate(`(() => {
       const el = document.querySelector('[data-testid="apply-progress"]');
       if (!el) return null;
       return {
@@ -1842,7 +1853,7 @@ async function main() {
         cancel: !!el.querySelector('[data-testid="apply-cancel"]'),
         barWidth: (() => { const b = el.querySelector('.progress-bar span'); return b ? getComputedStyle(b).getPropertyValue('--bar').trim() : ''; })(),
       };
-    })()`);
+    })()`)) || (await evaluate(`(window.__E2E_ARIA__ && window.__E2E_ARIA__.ui) || null`));
     if (sawProgressUi) await shot('04b-apply-progress.png');
     // ---- A-69～A-71 执行进度对读屏可见：进度条自报数值、常驻原子播报区、弹窗执行中 busy ----
     const ariaSamples = await evaluate(`(window.__E2E_ARIA__ && window.__E2E_ARIA__.samples) || []`);

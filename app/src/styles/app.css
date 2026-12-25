@@ -1884,7 +1884,13 @@ html[data-theme="dark"] .brand-mark {
   padding-right: 3px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity var(--cue-fade-ms, 150ms) var(--ds-ease-standard);
+  /* 进区提示：亮起是「淡入 + 从内侧往右缘收 6px」一起走，位移取 dur-4、透明度沿用 peek 自己登记的
+     --cue-fade-ms；收起仍按 --cue-fade-out-ms（peek 是唯一豁免令牌的组件，口径见 PLAN-MOTION §三）。
+     位移方向必须朝内：朝右缘外推 6px 会把固定层顶出视口，整页多出一条横向滚动条。 */
+  transform: translateX(-6px);
+  transition:
+    opacity var(--cue-fade-ms, 150ms) var(--ds-ease-standard),
+    transform var(--ds-dur-4) var(--ds-ease-standard);
 }
 
 .rules-cue i {
@@ -1900,6 +1906,7 @@ html[data-theme="dark"] .brand-mark {
 
 .rules-peek.armed .rules-cue {
   opacity: 0.92;
+  transform: translateX(0);
 }
 
 .rules-peek.open .rules-cue {
@@ -2371,7 +2378,7 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .hash-bar span {
-  display: block; height: 100%; background: var(--ds-color-accent); width: 100%; transform-origin: left center; transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-4) linear;
+  display: block; height: 100%; background: var(--ds-color-accent); width: 100%; transform-origin: left center; transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-2) linear;
 }
 
 .hash-progress button {
@@ -2564,6 +2571,12 @@ html[data-theme="dark"] .brand-mark {
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   flex: 0 0 auto;
+  /* 过程态（拖动源卡压暗、落点卡换底色、选中/展开换描边）都走同一条 120ms 中性过渡：
+     落点是在「松开之前」给反馈的，不能硬切。 */
+  transition:
+    background-color var(--ds-dur-2) var(--ds-ease-standard),
+    border-color var(--ds-dur-2) var(--ds-ease-standard),
+    opacity var(--ds-dur-2) var(--ds-ease-standard);
 }
 
 .rule-card.active {
@@ -3215,7 +3228,7 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .progress-bar span {
-  display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(var(--bar, .78)); background: linear-gradient(90deg, var(--ds-color-accent), var(--ds-color-accent-hover)); border-radius: var(--ds-radius-role-pill); transition: transform var(--ds-dur-2) linear;
+  display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(var(--bar, 0)); background: linear-gradient(90deg, var(--ds-color-accent), var(--ds-color-accent-hover)); border-radius: var(--ds-radius-role-pill); transition: transform var(--ds-dur-2) linear;
 }
 
 /* 批次执行进度：已处理/总数 · 当前文件名 · 取消 */
@@ -4511,6 +4524,7 @@ body.marquee-active * {
   height: 2px; background: var(--ds-color-accent);
   box-shadow: 0 0 0 1px var(--ds-color-accent-weak);
   pointer-events: none; z-index: 6;
+  animation: dropline-in var(--ds-dur-2) var(--ds-ease-enter);
 }
 
 .drop-line::before {
@@ -4915,6 +4929,26 @@ body.marquee-active * {
 
 .trow::before {
   transition: background-color var(--ds-dur-2) var(--ds-ease-standard);
+}
+
+/* ── M4 过程族（1.9.3）：进度 · 拖放线索 · 空态切换 ──
+   口径见 docs/PLAN-MOTION.md §十三：
+   · 进度条是读数不是过渡——三处（哈希 / 批量执行 / 更新下载）同一套 transform + linear + dur-2，
+     --bar 缺省值必须是 0，没有数据时不许画出任何宽度（静态门禁 test:motion ⑥ 守这条）；
+   · 拖放线索分三层：源卡压暗与落点卡换底色 dur-2（.rule-card 上那条），落点线与越界遮罩只淡入，
+     收起态边缘提示位移 dur-4；
+   · 空态与表体互斥，空态进场只淡入。
+   「撤销倒计时」这一族在本版撤销：产品里的 undoUntil 是多级撤销命令，没有撤销时间窗，
+   也就没有倒计时对象——按 §八「不用动画掩盖状态缺失」直接删族，不凭空造钟。 */
+
+@keyframes dropline-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes empty-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* 动效兜底：系统要求「减少动态效果」时，全站过渡与动画一律瞬时。

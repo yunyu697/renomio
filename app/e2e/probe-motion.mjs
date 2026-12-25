@@ -35,6 +35,11 @@ const MODES = [
 /** design-system 的 motion 令牌值（秒），与 src/styles/design-system-tokens.css 对齐 */
 const TOKEN_SECONDS = new Set(['0s', '0.08s', '0.12s', '0.16s', '0.2s', '0.26s', '0.32s']);
 
+/** 规则收起态浮层（rules-peek）自带两条已登记的组件令牌（--cue-fade-ms=150ms / --cue-fade-out-ms=120ms，
+ *  值在 app/design/rules-peek.tokens.json、静态门禁 test:motion 的 PROJ_DUR_VAR 里也认）。
+ *  这是用户已接受的单点例外：只有 peek 内部的元素按这套值放行，别处一律走 --ds-dur-N。 */
+const PEEK_SECONDS = new Set(['0s', '0.12s', '0.15s', '0.2s', '0.26s']);
+
 function pickPort(start) {
   return new Promise((resolve) => {
     const srv = net.createServer();
@@ -116,6 +121,7 @@ const SNAPSHOT = `(() => {
     if (nonZero.length || tp !== 'all' || adur(cs).some((s) => s !== '0s')) {
       rows.push({ tag: el.tagName.toLowerCase(), cls: cls.split(/\\s+/).filter(Boolean).slice(0, 2).join('.'),
         td: dur(cs), ad: adur(cs), tp, anim: String(cs.animationName || 'none'),
+        peek: String(cs.getPropertyValue('--cue-fade-ms') || '').trim() !== '' || !!el.closest('.rules-peek'),
         layoutProp: layout.test(tp.replace(/transform|opacity|color|background|box-shadow|border-color|fill|stroke/g, '')) });
     }
     if (el.matches('.switch, [role="switch"]')) {
@@ -326,7 +332,8 @@ async function run() {
             layoutHits.length ? layoutHits.slice(0, 6).map((r) => `${r.tag}.${r.cls}:${r.tp}`).join(' | ') : '0 处');
           // ③ 时长必须等于令牌值（正常档与 forced 档同一套）
           if (mode.key !== 'reduce') {
-            const bad = snap.rows.flatMap((r) => [...r.td, ...r.ad].filter((s) => s && s !== '0s' && !TOKEN_SECONDS.has(s))
+            const allowed = (r) => (r.peek ? PEEK_SECONDS : TOKEN_SECONDS);
+            const bad = snap.rows.flatMap((r) => [...r.td, ...r.ad].filter((s) => s && s !== '0s' && !allowed(r).has(s))
               .map((s) => `${r.tag}.${r.cls}:${s}`));
             check(`${tag} 时长全为令牌值`, bad.length === 0, bad.length ? bad.slice(0, 6).join(' | ') : '0 处非令牌时长');
             check(`${tag} 动效偏好生效`, snap.reduce === false && snap.forced === (mode.key === 'forced'),
@@ -518,6 +525,202 @@ async function run() {
           check(`${tag} 行状态底色过渡=dur-2`,
             !!painted && paintedIdx >= 0 && paintedDur === seconds(tokNow.d2),
             painted ? `底色层=${painted.name} bg=${painted.bg} 时长=${paintedIdx >= 0 ? painted.durs[paintedIdx] : '无 background-color'}` : '行底色层不全在场');
+        }
+        // ⑧ 过程族（M4）：拖放线索 + 空态切换。全部走真实入口、真实指针与真实拖拽事件，
+        //    不造假元素；形态从 CSSOM 的 @keyframes 首帧读，时长/曲线读 computed。
+        {
+          await media(MODES[0], dark);
+          await sleep(200);
+          const tag = `${skin}/${dark ? 'dark' : 'light'}/process`;
+          const tok = await evaluate(`(() => {
+            const cs = getComputedStyle(document.documentElement);
+            const g = (n) => (cs.getPropertyValue(n) || '').trim();
+            return { d2: g('--ds-dur-2'), d3: g('--ds-dur-3'), d4: g('--ds-dur-4') };
+          })()`);
+          const nodeOf = (sel) => evaluate(`(() => {
+            const el = document.querySelector(${JSON.stringify(sel)});
+            if (!el) return null;
+            const cs = getComputedStyle(el);
+            return {
+              props: String(cs.transitionProperty || 'none').split(',').map((s) => s.trim()),
+              durs: String(cs.transitionDuration || '0s').split(',').map((s) => s.trim()),
+              eases: String(cs.transitionTimingFunction || 'ease').split(/,(?![^()]*\\))/).map((s) => s.trim()),
+              anim: String(cs.animationName || 'none'),
+              adur: String(cs.animationDuration || '0s'),
+              transform: String(cs.transform || 'none'),
+            };
+          })()`);
+          const transAt = (node, prop) => {
+            if (!node) return null;
+            const i = node.props.indexOf(prop);
+            if (i < 0) return null;
+            return { dur: node.durs[Math.min(i, node.durs.length - 1)], ease: node.eases[Math.min(i, node.eases.length - 1)] };
+          };
+          const kfFirst = await evaluate(`(() => {
+            const want = ['overlay-in', 'dropline-in', 'empty-in'];
+            const out = {};
+            for (const sheet of document.styleSheets) {
+              let rules;
+              try { rules = sheet.cssRules; } catch { continue; }
+              for (const r of rules) {
+                if (r.type !== 7 || !want.includes(r.name)) continue;
+                const f = r.cssRules[0];
+                out[r.name] = { transform: String(f.style.transform || ''), opacity: String(f.style.opacity || '') };
+              }
+            }
+            return out;
+          })()`);
+
+          // ① 规则卡落点：真实 dragstart + dragover。浮层皮肤下规则面板默认收着，
+          //    先按工具栏入口打开，再用真实菜单建两条规则——不造假节点。
+          if (!(await evaluate(`Boolean(document.querySelector('[data-testid="add-rule"]'))`))) {
+            await evaluate(`document.querySelector('[data-testid="open-rules"]')?.click()`);
+            await waitFor(`document.querySelector('[data-testid="add-rule"]')`, '规则面板（过程族）');
+            await sleep(280);
+          }
+          let cardCount = await evaluate(`document.querySelectorAll('[data-testid="rule-card"]').length`);
+          for (let guard = 0; cardCount < 2 && guard < 3; guard += 1) {
+            await evaluate(`document.querySelector('[data-testid="add-rule"]')?.click()`);
+            await waitFor(`document.querySelector('[data-testid="rule-type-replace"]')`, '规则类型菜单');
+            await evaluate(`document.querySelector('[data-testid="rule-type-replace"]')?.click()`);
+            await sleep(220);
+            cardCount = await evaluate(`document.querySelectorAll('[data-testid="rule-card"]').length`);
+          }
+          const dragCards = await evaluate(`(() => {
+            const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+            if (cards.length < 2) return { ok: false, n: cards.length };
+            cards[0].dispatchEvent(new DragEvent('dragstart', { bubbles: true }));
+            cards[1].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true }));
+            return { ok: true, n: cards.length };
+          })()`);
+          await sleep(140);
+          const dropped = await evaluate(`document.querySelector('[data-testid="rule-card"][data-drag-over="true"]') !== null`);
+          dragCards.ok = dragCards.ok && dropped;
+          const dropCard = await nodeOf('[data-testid="rule-card"][data-drag-over="true"]');
+          const cardBg = transAt(dropCard, 'background-color');
+          const cardBorder = transAt(dropCard, 'border-color');
+          const cardHit = cardBg || cardBorder;
+          check(`${tag} 规则卡落点底色过渡=dur-2`,
+            dragCards.ok && !!cardHit && seconds(cardHit.dur) === seconds(tok.d2),
+            `落点命中=${dragCards.ok}（卡数 ${dragCards.n}）底色=${cardBg ? cardBg.dur : '无 background-color 过渡'} 描边=${cardBorder ? cardBorder.dur : '无 border-color 过渡'}`);
+          await evaluate(`(() => {
+            const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+            cards[0]?.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
+            return true;
+          })()`);
+          await sleep(120);
+
+          // ② 越界遮罩：真实 tauri 拖入事件（mock 后端同一个通道）
+          await evaluate(`window.__E2E__.emitDrag('enter', ['D:\\\\mo\\\\甲.jpg'])`);
+          await sleep(150);
+          const overlay = await nodeOf('.drop-overlay');
+          const oFirst = kfFirst['overlay-in'];
+          const overlayOk = !!overlay && overlay.anim === 'overlay-in'
+            && seconds(overlay.adur) === seconds(tok.d3)
+            && !!oFirst && oFirst.transform === '' && oFirst.opacity === '0';
+          check(`${tag} 越界遮罩 overlay-in=dur-3 且只淡入`, overlayOk,
+            `anim=${overlay ? `${overlay.anim} ${overlay.adur}` : '遮罩不在场'}；首帧=${oFirst ? `${oFirst.transform || '无位移'} / opacity ${oFirst.opacity}` : '无 @keyframes overlay-in'}`);
+          await evaluate(`window.__E2E__.emitDrag('leave', [])`);
+          await sleep(150);
+
+          // ③ 落点线：真实按下行首 → 真实移动 → 读数 → 松开
+          const lineReady = await evaluate(`(() => {
+            const rows = [...document.querySelectorAll('.trow')];
+            if (rows.length < 3) return null;
+            const a = rows[0].getBoundingClientRect();
+            const c = rows[2].getBoundingClientRect();
+            return { ax: a.left + a.width / 2, ay: a.top + a.height / 2, cx: c.left + c.width / 2, cy: c.top + c.height / 2 };
+          })()`);
+          let lineNode = null;
+          let dFirst = null;
+          if (lineReady) {
+            await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: lineReady.ax, y: lineReady.ay, button: 'left', buttons: 1, clickCount: 1 });
+            await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: lineReady.ax, y: lineReady.ay + 10, button: 'left', buttons: 1 });
+            await sleep(90);
+            await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: lineReady.cx, y: lineReady.cy, button: 'left', buttons: 1 });
+            await sleep(160);
+            lineNode = await nodeOf('[data-testid="drop-line"]');
+            dFirst = kfFirst['dropline-in'];
+            await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: lineReady.cx, y: lineReady.cy, button: 'left', buttons: 0, clickCount: 1 });
+            await sleep(160);
+          }
+          const lineOk = !!lineNode && lineNode.anim === 'dropline-in'
+            && seconds(lineNode.adur) === seconds(tok.d2)
+            && !!dFirst && dFirst.transform === '' && dFirst.opacity === '0';
+          check(`${tag} 落点线 dropline-in=dur-2 且只淡入`, lineOk,
+            lineNode ? `anim=${lineNode.anim} ${lineNode.adur}；首帧=${dFirst ? `${dFirst.transform || '无位移'} / opacity ${dFirst.opacity}` : '无 @keyframes dropline-in'}` : '落点线不在场（行数不足或拖拽未起）');
+
+          // ④ 边缘提示：收起态提示线只在「面板没固定、浮层没展开」时可见，先按真实入口切到收起态；
+          //    指针再用 CDP 真移到热区上，读它自己的位移过渡。
+          if ((await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`))
+            || !(await evaluate(`Boolean(document.querySelector('[data-testid="rules-cue"]'))`))) {
+            for (let guard = 0; guard < 3; guard += 1) {
+              const state = await evaluate(`(() => {
+                const peek = document.querySelector('[data-testid="rules-peek"]');
+                return { cue: !!document.querySelector('[data-testid="rules-cue"]'), open: peek?.getAttribute('data-open') === 'true' };
+              })()`);
+              if (state.cue && !state.open) break;
+              await evaluate(`document.querySelector('[data-testid="open-rules"]')?.click()`);
+              await sleep(360);
+            }
+          }
+          const edge = await evaluate(`(() => {
+            const el = document.querySelector('[data-testid="rules-edge"]');
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 200) };
+          })()`);
+          let cue = null;
+          let cueEnd = 'none';
+          let armed = false;
+          if (edge) {
+            await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: edge.x, y: edge.y, buttons: 0 });
+            await sleep(110);
+            armed = await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-armed') === 'true'`);
+            cue = await nodeOf('[data-testid="rules-cue"]');
+            // 位移是 dur-4（200ms），110ms 时还在路上——终值要等它走完再读，别拿中途矩阵当结果
+            await sleep(320);
+            cueEnd = await evaluate(`(() => {
+              const el = document.querySelector('[data-testid="rules-cue"]');
+              return el ? String(getComputedStyle(el).transform || 'none').trim() : '不在场';
+            })()`);
+            await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 240, y: 300, buttons: 0 });
+            await sleep(320);
+          }
+          const cueMove = transAt(cue, 'transform');
+          const cueOk = armed && !!cueMove && seconds(cueMove.dur) === seconds(tok.d4)
+            && /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(cueEnd);
+          check(`${tag} 边缘提示位移过渡=dur-4 且到位归零`, cueOk,
+            `armed=${armed} 位移过渡=${cueMove ? cueMove.dur : '无 transform 过渡'} 到位 transform=${cueEnd}`);
+
+          // ⑤ 空态切换：真实「清空」入口 → 读空态进场 → 再回填
+          await evaluate(`document.querySelector('[data-testid="clear-all"]')?.click()`);
+          await waitFor(`document.querySelector('[data-testid="clear-ok"]')`, '清空确认');
+          await evaluate(`document.querySelector('[data-testid="clear-ok"]')?.click()`);
+          await waitFor(`document.querySelector('[data-testid="table-empty"]')`, '空态');
+          await sleep(90);
+          const empty = await nodeOf('[data-testid="table-empty"]');
+          const eFirst = kfFirst['empty-in'];
+          const emptyOk = !!empty && empty.anim === 'empty-in'
+            && seconds(empty.adur) === seconds(tok.d3)
+            && !!eFirst && eFirst.transform === '' && eFirst.opacity === '0';
+          check(`${tag} 空态进场 empty-in=dur-3 且只淡入`, emptyOk,
+            `anim=${empty ? `${empty.anim} ${empty.adur}` : '空态不在场'}；首帧=${eFirst ? `${eFirst.transform || '无位移'} / opacity ${eFirst.opacity}` : '无 @keyframes empty-in'}`);
+          const exclusive = await evaluate(`(() => ({
+            rows: document.querySelectorAll('.trow').length,
+            empty: document.querySelectorAll('[data-testid="table-empty"]').length,
+          }))()`);
+          check(`${tag} 空态与表体互斥`, exclusive.rows === 0 && exclusive.empty === 1,
+            `清空后 行=${exclusive.rows} 空态=${exclusive.empty}`);
+          await evaluate(`(() => {
+            const stamp = { size: 4096, modified: 1740000000000, readonly: false, hidden: false, creation: 1735603200000 };
+            ['D:\\\\mo\\\\甲.jpg', 'D:\\\\mo\\\\乙.jpg', 'D:\\\\mo\\\\丙.jpg'].forEach((p) => {
+              if (!window.__E2E__.files.some((f) => f.path === p)) window.__E2E__.files.push({ ...stamp, path: p });
+            });
+            return true;
+          })()`);
+          await evaluate(`window.__E2E__.emitDrag('drop', ['D:\\\\mo\\\\甲.jpg','D:\\\\mo\\\\乙.jpg','D:\\\\mo\\\\丙.jpg'])`);
+          await sleep(320);
         }
         // ⑤ 明暗两档确实不同（防「暗档没切过去，两份读数一模一样」）
         if (!dark) {

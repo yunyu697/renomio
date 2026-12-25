@@ -280,6 +280,15 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 
 容器族判据同样在 `probe-motion.mjs`，但**不造假元素**：真开设置窗、真开方案库、真开检查器再点两下折叠/展开、真点选一行，读真容器的 computed；入场形态（`scale(.98)`、`translateY(4px)`、只 `opacity`）从 CSSOM 的 `@keyframes` 首帧核对。注意两件事：读数前先 `media(MODES[0])` 回到正常档；检查器只在 `inspector.open` 为真时渲染，不先开就永远读不到（会假报「容器不在场」）。
 
+1.9.3 起追加四条（M4 过程族落地）：
+
+11. **过程族刻度固定**：规则卡落点底色 120ms、越界遮罩 `overlay-in` 160ms（只淡入）、落点线 `dropline-in` 120ms（只淡入）、边缘提示位移 200ms、空态 `empty-in` 160ms（只淡入）。过程族一律「只淡入」或「位移归零」，不加缩放与弹性。
+12. **进度条是读数不是过渡**：三处进度填充 `.hash-bar span` / `.progress-bar span` / `.update-bar span` 必须 `transform: scaleX(var(--bar, 0))` + `linear` + `--ds-dur-2`，**缺省值必须是 `0`**——写 `.78` 等于首帧先跳到 78% 假装在读。`test:motion` 第 ⑥ 条判据按这条断。
+13. **`linear` 白名单要活着**：白名单写在 `test-motion.mjs` 的 `LINEAR_SELECTORS`，第 ⑦ 条判据会核每个词在样式里真实存在。别把不存在的对象留进白名单（M4 删掉 `count-bar` / `meter-bar` / `undo-timer` 三个死条目就是这条抓出来的）。
+14. **「撤销倒计时」这一族不存在**：产品的撤销是整批多级命令（`undoUntil`），没有时间窗，别为了对齐族表去造一个倒计时 UI（§13.1）。
+
+过程族判据在 `probe-motion.mjs` 第 ⑧ 段，同样不造假元素：真拖一行到规则面板、真拖到面板外再拖回、真贴右缘、真清空列表。三处踩坑：`data-drag-over` 必须在 dispatch 后 `sleep(140)` 再读（React 状态异步 flush，同步读永远 false）；`.rules-cue` 的位移是 200ms，`sleep(320)` 才读得到终值；peek 自己的透明度走 150ms 自有令牌，SNAPSHOT 行带 `peek` 标记按 `PEEK_SECONDS` 放行，别去改全局令牌白名单。
+
 ## 常见坑
 
 - E2E 对导航与预览文案有断言：`nav-plan` 现在打开**方案库**（`plans-dialog`），方案导入导出在工具栏 `plan-export`；属性取反预览行包含「非系统 / 未存档」列。改行为要同步改 `e2e/run.mjs`。
@@ -294,6 +303,9 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 - `bundle-linux` 偶发失败在 `apt-get update`：`packages.microsoft.com/ubuntu/<新 LTS>/prod … 403 Forbidden / no longer signed`（微软源与 runner 新镜像不同步）。与代码无关，同一 job 换个时间跑通常就过；`gh run rerun <id> --failed` 重跑即可，别改 workflow。
 - **比对面要跟着产品删**：`design:parity` 原来比 `--rail-w`（左轨宽），可左栏 1.6.x 起已整体删除、E2E 自己也在断言 `.nav` 不存在，实测恒 0、设计稿仍留 54px——两边永远对不上，任何一次真跑都会假红。1.9.2 起该指标已从比对面剔除，报告头部写明「不含」。加新指标前先确认这个面在产品里还存在。
 - **动效 + 「挂上即读」的断言会偶发读到首帧**：边缘提示线的 `opacity` 在元素刚挂上那一帧读到 0，material 首跑因此红 1 条、重跑 694/0。这类读数要等到下一帧或过渡结束再读；判据本身别为它放宽。
+- **贴视口边缘的固定层，位移只能朝内**：`.rules-cue` 初版写 `translateX(6px)`（朝右缘外推），把整页顶出横向溢出，右缘热区从 1402–1434 挪到 1408–1440，E2E 里写死的 `x=1436` 命中不到热区 → `data-open=false` → `pin-rules` 不存在 → 三皮肤 E2E 全挂。`overflow-x` 不会报错、页面照样能滚，只有量 `mainWidth` 与热区矩形才看得见。
+- **一次性请求要消费**：`store.ruleFocus` 是「去修规则」的一次性定位请求（递增计数），面板处理完必须读即清零。不清的话，右缘浮层每次重挂都会拿旧计数把焦点抢回上次那条规则的输入框；浮层里的文本输入框一有焦点，收起逻辑就按「正在编辑」拒绝自动收起——浮层永远收不掉，E2E 偶发红 1 条且读数里 `active` 是 `replace-find`。清零点在 `RulesPanel.tsx` 的 `useEffect` 里，且**不要给这段 effect 挂清理函数**：消费动作本身会改计数触发重跑，在清理里取消那两帧 rAF 会让定位永远等不到执行。
+- **编辑工具会按平台换行整文件重写**：改 `.mjs`（LF blob）这类文件后先 `git diff --numstat`，出现「行数 = 文件总行数」就是换行被换了，`[IO.File]::WriteAllText` 按原换行还原再提交（M4 时 `e2e/run.mjs` 被写成 CRLF，`git diff --stat` 报 22726 行）。
 
 ## 文档索引
 

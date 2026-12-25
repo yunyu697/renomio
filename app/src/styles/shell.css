@@ -138,6 +138,8 @@ body {
   gap: var(--ds-space-role-block);
   padding: var(--ds-space-role-region) var(--ds-space-role-region) 0;
   text-align: left;
+  /* 空态是「列表没了」的结果态：进场只淡入（M4 过程族），不做位移也不铺底色 */
+  animation: empty-in var(--ds-dur-3) var(--ds-ease-enter);
 }
 
 .empty-mark {
@@ -1164,6 +1166,8 @@ html[data-toast-over-modal="1"] .modal-mask[data-drawer="history"] {
   display: grid;
   place-items: center;
   pointer-events: none;
+  /* 越界遮罩：整屏提示层，进场只淡入（dur-3），不做缩放——缩放会把底下的表也带得晃 */
+  animation: overlay-in var(--ds-dur-3) var(--ds-ease-enter);
 }
 
 .drop-card {
@@ -1225,6 +1229,16 @@ html[data-toast-over-modal="1"] .modal-mask[data-drawer="history"] {
 
 /* 遮罩进场（M3）：只淡入，260ms 与对话框同批到达，不叠位移 */
 @keyframes mask-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 越界遮罩与空态进场（M4 过程族）：只淡入，不位移 */
+@keyframes overlay-in {
   from {
     opacity: 0;
   }
@@ -1336,7 +1350,7 @@ html[data-toast-over-modal="1"] .modal-mask[data-drawer="history"] {
   width: 100%;
   transform-origin: left center;
   transform: scaleX(var(--bar, 0));
-  transition: transform var(--ds-dur-4) linear;
+  transition: transform var(--ds-dur-2) linear;
 }
 
 .update-progress-meta {
