@@ -653,17 +653,24 @@ async function run() {
 
           // ④ 边缘提示：收起态提示线只在「面板没固定、浮层没展开」时可见，先按真实入口切到收起态；
           //    指针再用 CDP 真移到热区上，读它自己的位移过渡。
-          if ((await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-open') === 'true'`))
-            || !(await evaluate(`Boolean(document.querySelector('[data-testid="rules-cue"]'))`))) {
-            for (let guard = 0; guard < 3; guard += 1) {
-              const state = await evaluate(`(() => {
-                const peek = document.querySelector('[data-testid="rules-peek"]');
-                return { cue: !!document.querySelector('[data-testid="rules-cue"]'), open: peek?.getAttribute('data-open') === 'true' };
-              })()`);
-              if (state.cue && !state.open) break;
+          //    注意 open 是 class（`rules-peek open`）不是 data 属性——1.9.8 之前这里读的是不存在的
+          //    `data-open`，等于永远判「没展开」，上一段拖拽若把指针留在热区（进区 200ms 自动展开）
+          //    就会读到展开态的 120ms 淡出时长，和 dur-4 对不上而假红。改为读 classList，并把指针
+          //    先挪开等它真收起；进区后读数一律在 200ms 展开计时之内完成。
+          const peekState = () => evaluate(`(() => {
+            const peek = document.querySelector('[data-testid="rules-peek"]');
+            return { cue: !!document.querySelector('[data-testid="rules-cue"]'), open: !!peek && peek.classList.contains('open') };
+          })()`);
+          await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 240, y: 300, buttons: 0 });
+          for (let guard = 0; guard < 6; guard += 1) {
+            const state = await peekState();
+            if (state.cue && !state.open) break;
+            if (!state.cue) {
               await evaluate(`document.querySelector('[data-testid="open-rules"]')?.click()`);
               await sleep(360);
+              await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 240, y: 300, buttons: 0 });
             }
+            await sleep(240);
           }
           const edge = await evaluate(`(() => {
             const el = document.querySelector('[data-testid="rules-edge"]');
@@ -674,12 +681,22 @@ async function run() {
           let cue = null;
           let cueEnd = 'none';
           let armed = false;
+          let openAtRead = false;
           if (edge) {
-            await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: edge.x, y: edge.y, buttons: 0 });
-            await sleep(110);
-            armed = await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-armed') === 'true'`);
-            cue = await nodeOf('[data-testid="rules-cue"]');
-            // 位移是 dur-4（200ms），110ms 时还在路上——终值要等它走完再读，别拿中途矩阵当结果
+            // 进区 200ms 后会自动展开（`rules-peek open`），展开态提示线走的是 120ms 淡出时长。
+            // 读数必须在展开之前完成：先 70ms 取一次，若已展开说明上一拍指针仍停在热区，
+            // 挪开等收起再重来一次（最多两次），两次都展开才判红——那是产品真的提前展开了。
+            for (let attempt = 0; attempt < 2; attempt += 1) {
+              await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: edge.x, y: edge.y, buttons: 0 });
+              await sleep(attempt === 0 ? 70 : 55);
+              armed = await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.getAttribute('data-armed') === 'true'`);
+              openAtRead = await evaluate(`document.querySelector('[data-testid="rules-peek"]')?.classList.contains('open') === true`);
+              cue = await nodeOf('[data-testid="rules-cue"]');
+              if (!openAtRead) break;
+              await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 240, y: 300, buttons: 0 });
+              await sleep(420);
+            }
+            // 位移是 dur-4（200ms），取完读数时还在路上——终值要等它走完再读，别拿中途矩阵当结果
             await sleep(320);
             cueEnd = await evaluate(`(() => {
               const el = document.querySelector('[data-testid="rules-cue"]');
@@ -689,10 +706,10 @@ async function run() {
             await sleep(320);
           }
           const cueMove = transAt(cue, 'transform');
-          const cueOk = armed && !!cueMove && seconds(cueMove.dur) === seconds(tok.d4)
+          const cueOk = armed && !openAtRead && !!cueMove && seconds(cueMove.dur) === seconds(tok.d4)
             && /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(cueEnd);
           check(`${tag} 边缘提示位移过渡=dur-4 且到位归零`, cueOk,
-            `armed=${armed} 位移过渡=${cueMove ? cueMove.dur : '无 transform 过渡'} 到位 transform=${cueEnd}`);
+            `armed=${armed} 读数时已展开=${openAtRead} 位移过渡=${cueMove ? cueMove.dur : '无 transform 过渡'} 到位 transform=${cueEnd}`);
 
           // ⑤ 空态切换：真实「清空」入口 → 读空态进场 → 再回填
           await evaluate(`document.querySelector('[data-testid="clear-all"]')?.click()`);
@@ -773,6 +790,334 @@ async function run() {
             vBad.length ? vBad.map((k) => `${k.id} 上留白 ${(k.knob.t - k.track.t).toFixed(2)} 下留白 ${(k.track.b - k.knob.t - k.knob.h).toFixed(2)}（应 ${k.pad}）`).join(' | ')
               : `${knobs.length} 个开关上下留白 = ${knobs[0] ? knobs[0].pad : '?'}px`);
           if (!knobs || !knobs.length) check(`${tag} 采样口在不在`, false, '没有一个 .switch 可采样，本层等于没跑');
+        }
+        // ⑩ 进行态族（1.9.8）：跑多目录的进度轨 + 当前目录行。
+        //    1.9.7 只把这一族做进了 E2E（A-93～95），矩阵里一直没有它，于是
+        //    「强制色档下只靠底色/渐变表达的进行态会不会整段自失明」这条没人问过。
+        //    这里真开方案库、真选三个目录、真点执行，三个动效档各跑一遍真批量，
+        //    逐帧读轨、填充、当前目录行的 computed（不造任何假元素）。
+        {
+          const tag = `${skin}/${dark ? 'dark' : 'light'}/running`;
+          await evaluate(`document.querySelector('[data-testid="settings-close"]')?.click()`);
+          await waitFor(`!document.querySelector('.drawer.settings-dialog')`, '设置关闭（进行态族）');
+          await sleep(200);
+
+          const planName = `MO-${skin}-${dark ? 'd' : 'l'}`;
+
+          /* 这一族要的是「有可执行条目」的起点，而前面的族会在规则链里留下空查找规则
+             （整链把每行都判成不可执行）。先把链真切空到 0 条，再真加一条替换规则并写成有效值。 */
+          for (let i = 0; i < 6; i += 1) {
+            if (await evaluate(`Boolean(document.querySelector('[data-testid="add-rule"]'))`)) break;
+            await evaluate(`document.querySelector('[data-testid="open-rules"]')?.click()`);
+            await sleep(380);
+          }
+          if (!(await evaluate(`Boolean(document.querySelector('[data-testid="add-rule"]'))`))) {
+            throw new Error('规则面板没打开（进行态族）');
+          }
+          const chainN = () => evaluate(`Number((document.querySelector('.rules .panel-title .n')?.textContent || '0').trim()) || 0`);
+          if ((await chainN()) > 0) {
+            await evaluate(`document.querySelector('[data-testid="clear-rules"]')?.click()`);
+            await waitFor(`document.querySelector('[data-testid="rules-clear-apply"]')`, '清空规则确认（进行态族）', 4000);
+            await evaluate(`document.querySelector('[data-testid="rules-clear-apply"]')?.click()`);
+            await waitFor(`Number((document.querySelector('.rules .panel-title .n')?.textContent || '0').trim()) === 0`, '规则链清空到 0 条', 5000);
+          }
+          const menuOpen = () => evaluate(`Boolean(document.querySelector('[data-testid="rule-type-replace"]'))`);
+          if (!(await menuOpen())) {
+            for (let i = 0; i < 3 && !(await menuOpen()); i += 1) {
+              await evaluate(`document.querySelector('[data-testid="add-rule"]')?.click()`);
+              await sleep(340);
+            }
+          }
+          if (!(await menuOpen())) throw new Error('规则菜单打不开（进行态族）');
+          await evaluate(`document.querySelector('[data-testid="rule-type-replace"]')?.click()`);
+          await waitFor(`Number((document.querySelector('.rules .panel-title .n')?.textContent || '0').trim()) === 1`, '规则链里有 1 条替换规则', 5000);
+          // 展开这张卡，把「查找 / 替换」写成有效值（原生 setter + input，别绕开受控输入）
+          if (!(await evaluate(`Boolean(document.querySelector('[data-testid="replace-find"]'))`))) {
+            await evaluate(`document.querySelector('[data-testid="rule-card"][data-rule-type="replace"]')?.click()`);
+            await sleep(340);
+          }
+          const filled = await evaluate(`(() => {
+            const set = (testid, value) => {
+              const el = document.querySelector('[data-testid="' + testid + '"]');
+              if (!el) return false;
+              const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+              const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+              setter.call(el, value);
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+              return true;
+            };
+            const a = set('replace-find', 'f');
+            const b = set('replace-with', 'r');
+            return { find: a, with: b, value: (document.querySelector('[data-testid="replace-find"]')?.value || '') };
+          })()`);
+          await sleep(260);
+          if (!filled.find || filled.value !== 'f') throw new Error(`替换规则字段没填上：${JSON.stringify(filled)}`);
+
+          /** 每个动效档跑之前把 mock 盘面铺回原名：执行会改名，第二遍就没东西可改了 */
+          const seed = () => evaluate(`(() => {
+            const B = String.fromCharCode(92);
+            const st = window.__E2E__;
+            const stamp = { size: 2048, modified: 1740000000000, readonly: false, hidden: false, creation: 1735603200000 };
+            const dirs = [1, 2, 3].map((i) => 'D:' + B + 'mo' + B + 'pr' + i);
+            const dirMap = {};
+            for (const dir of dirs) {
+              const kids = [];
+              for (let k = 1; k <= 6; k += 1) {
+                const p = dir + B + 'f' + k + '.jpg';
+                kids.push(p);
+                if (!st.files.some((f) => f.path === p)) st.files.push({ ...stamp, path: p });
+              }
+              dirMap[dir] = kids;
+            }
+            st.dirMap = dirMap;
+            st.dirPicks = dirs.slice();
+            return Object.keys(dirMap).length;
+          })()`);
+
+          const openRun = async () => {
+            await evaluate(`document.querySelector('[data-testid="nav-plan"]')?.click()`);
+            await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库（进行态族）');
+            /* 同名旧方案可能是上一趟跑出来的（规则链不是现在这条），先真切掉再存一份新的：
+               直接复用会让这一族拿着「查找内容为空」的旧规则链去跑，一条都改不动 */
+            const has = await evaluate(`[...document.querySelectorAll('[data-testid="plans-item"] .plans-item-name')].some((n) => (n.textContent || '').trim() === ${JSON.stringify(planName)})`);
+            if (has) {
+              await evaluate(`(() => {
+                const name = ${JSON.stringify(planName)};
+                const item = [...document.querySelectorAll('[data-testid="plans-item"]')]
+                  .find((n) => (n.querySelector('.plans-item-name')?.textContent || '').trim() === name);
+                item?.querySelector('[data-testid="plans-delete"]')?.click();
+                return true;
+              })()`);
+              await sleep(220);
+              await evaluate(`document.querySelector('[data-testid="plans-delete-apply"]')?.click()`);
+              await sleep(260);
+            }
+            await evaluate(`(() => {
+              const input = document.querySelector('[data-testid="plans-name"]');
+              const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+              setter.call(input, ${JSON.stringify(planName)});
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              return input.value;
+            })()`);
+            await evaluate(`document.querySelector('[data-testid="plans-save"]')?.click()`);
+            await sleep(280);
+            const opened = await evaluate(`(() => {
+              const name = ${JSON.stringify(planName)};
+              const item = [...document.querySelectorAll('[data-testid="plans-item"]')]
+                .find((n) => (n.querySelector('.plans-item-name')?.textContent || '').trim() === name);
+              const btn = item ? item.querySelector('[data-testid="plans-run-dirs"]') : null;
+              if (!btn) return false;
+              btn.click();
+              return true;
+            })()`);
+            if (!opened) throw new Error(`方案卡上找不到「跑多目录」：${planName}`);
+            await waitFor(`document.querySelector('[data-testid="plan-run-dialog"]')`, '跑多目录弹层（进行态族）');
+            await evaluate(`document.querySelector('[data-testid="plan-run-pick"]')?.click()`);
+            await waitFor(`document.querySelectorAll('.plan-run-dir').length >= 3`, '三条目录（进行态族）', 4000);
+            await evaluate(`document.querySelector('[data-testid="plan-run-scan"]')?.click()`);
+            try {
+              await waitFor(`(() => { const b = document.querySelector('[data-testid="plan-run-apply"]'); return Boolean(b) && !b.disabled; })()`, '预演完成、执行可点', 15000);
+            } catch (err) {
+              const why = await evaluate(`(() => {
+                const rows = [...document.querySelectorAll('[data-testid="plan-run-row"]')];
+                return {
+                  dirs: document.querySelectorAll('.plan-run-dir').length,
+                  rows: rows.length,
+                  selected: rows.map((r) => r.getAttribute('data-selected')),
+                  ready: rows.map((r) => r.getAttribute('data-selected')),
+                  sum: (document.querySelector('[data-testid="plan-run-sum"]')?.textContent || '').trim(),
+                  note: rows.map((r) => (r.getAttribute('title') || '').slice(0, 40)),
+                  cards: document.querySelectorAll('[data-testid="rule-card"]').length,
+                  applyDisabled: document.querySelector('[data-testid="plan-run-apply"]')?.disabled,
+                };
+              })()`);
+              throw new Error(`预演没产出可执行条目：${JSON.stringify(why)}`);
+            }
+          };
+
+          const armSampler = () => evaluate(`(() => {
+            const box = { frames: [], n: 0, stop: false };
+            window.__MO_RUN__ = box;
+            const grab = () => {
+              const d = document.querySelector('[data-testid="plan-run-dialog"]');
+              const bar = d ? d.querySelector('[data-testid="plan-run-bar"]') : null;
+              const fill = bar ? bar.firstElementChild : null;
+              const rows = d ? [...d.querySelectorAll('.plan-run-dir')] : [];
+              const act = rows.find((r) => r.getAttribute('data-active') === '1') || null;
+              const fs = fill ? getComputedStyle(fill) : null;
+              const bs = bar ? getComputedStyle(bar) : null;
+              const as = act ? getComputedStyle(act) : null;
+              const br = bar ? bar.getBoundingClientRect() : null;
+              return {
+                busy: Boolean(bar),
+                bar: bar ? {
+                  done: bar.getAttribute('data-done'),
+                  total: bar.getAttribute('data-total'),
+                  value: (fs.getPropertyValue('--bar') || '').trim(),
+                  prop: String(fs.transitionProperty || ''),
+                  dur: String(fs.transitionDuration || ''),
+                  ease: String(fs.transitionTimingFunction || ''),
+                  anims: fill.getAnimations ? fill.getAnimations().filter((a) => a.constructor.name === 'CSSAnimation').map((a) => a.animationName || 'keyframes') : [],
+                  fillW: fill.getBoundingClientRect().width,
+                  track: {
+                    w: br.width,
+                    bg: String(bs.backgroundColor || ''),
+                    bgi: String(bs.backgroundImage || ''),
+                    bw: parseFloat(bs.borderTopWidth) || 0,
+                    ow: parseFloat(bs.outlineWidth) || 0,
+                    ost: String(bs.outlineStyle || 'none'),
+                  },
+                  fill: {
+                    bg: String(fs.backgroundColor || ''),
+                    bgi: String(fs.backgroundImage || ''),
+                    ow: parseFloat(fs.outlineWidth) || 0,
+                    ost: String(fs.outlineStyle || 'none'),
+                  },
+                } : null,
+                active: act ? {
+                  current: act.getAttribute('aria-current'),
+                  bg: String(as.backgroundColor || ''),
+                  ow: parseFloat(as.outlineWidth) || 0,
+                  ost: String(as.outlineStyle || 'none'),
+                  shadow: String(as.boxShadow || 'none'),
+                } : null,
+              };
+            };
+            const tick = () => {
+              const s = grab();
+              if (s.busy) {
+                box.n += 1;
+                if (box.n <= 600) box.frames.push(s);
+              }
+              if (!box.stop) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+            return true;
+          })()`);
+
+          const closeRun = async () => {
+            await evaluate(`document.querySelector('[data-testid="plan-run-dialog"]')?.closest('.modal-mask')?.click()`);
+            await sleep(260);
+            const gone = await evaluate(`!document.querySelector('[data-testid="plan-run-dialog"]')`);
+            if (!gone) {
+              await evaluate(`document.querySelector('[data-testid="plan-run-close"]')?.click()`);
+              await sleep(200);
+            }
+          };
+
+          const runOnce = async (mode) => {
+            await seed();
+            if (!(await evaluate(`Boolean(document.querySelector('[data-testid="plan-run-dialog"]'))`))) await openRun();
+            await media(mode, dark);
+            await sleep(200);
+            await armSampler();
+            await evaluate(`document.querySelector('[data-testid="plan-run-apply"]')?.click()`);
+            await waitFor(`Boolean(window.__MO_RUN__ && window.__MO_RUN__.frames.length > 0)`, '采到进行态帧', 10000);
+            await waitFor(
+              `(() => { const rows = [...document.querySelectorAll('[data-testid="plan-run-row"]')]; return rows.length >= 3 && rows.every((r) => r.dataset.error !== '1'); })()`,
+              '批量执行写完盘（进行态族）',
+              25000,
+            );
+            await sleep(120);
+            const frames = await evaluate(`(() => { const b = window.__MO_RUN__ || { frames: [] }; b.stop = true; return b.frames.slice(0, 600); })()`);
+            await closeRun();
+            return frames || [];
+          };
+
+          // ① 正常档：读数契约（transform + dur-2 + linear、无关键帧、比例与 data-done/total 同源）
+          const fNormal = await runOnce(MODES[0]);
+          const nBar = fNormal.filter((f) => f.bar);
+          const tokNow2 = await evaluate(`(() => { const cs = getComputedStyle(document.documentElement); return String(cs.getPropertyValue('--ds-dur-2') || '').trim(); })()`);
+          const nProp = nBar.length > 0 && nBar.every((f) => f.bar.prop.split(',').map((s) => s.trim()).includes('transform'));
+          const nDur = nBar.length > 0 && nBar.every((f) => seconds(f.bar.dur) === seconds(tokNow2));
+          const nEase = nBar.length > 0 && nBar.every((f) => /linear/.test(f.bar.ease));
+          const nNoKf = nBar.length > 0 && nBar.every((f) => f.bar.anims.length === 0);
+          const combos = [...new Set(nBar.map((f) => `${f.bar.prop}|${f.bar.dur}|${f.bar.ease}|${f.bar.anims.length ? f.bar.anims.join('+') : '无关键帧'}`))];
+          check(
+            `${tag} 进行态轨=transform dur-2 linear 且无关键帧`,
+            nProp && nDur && nEase && nNoKf,
+            nBar.length
+              ? `样本 ${nBar.length}（应 ${tokNow2}）；读数组合 ${combos.slice(0, 4).join(' ／ ')}`
+              : '一帧进行态都没采到（这一族等于没跑）',
+          );
+          const nRatioBad = nBar.filter((f) => {
+            const d = Number(f.bar.done);
+            const t = Number(f.bar.total);
+            return !(t > 0) || !Number.isFinite(Number(f.bar.value)) || Math.abs(Number(f.bar.value) - d / t) > 0.02;
+          });
+          check(
+            `${tag} 进行态轨读数与 data-done/total 同源`,
+            nBar.length > 0 && nRatioBad.length === 0,
+            nRatioBad.length
+              ? nRatioBad.slice(0, 3).map((f) => `${f.bar.value} ≠ ${f.bar.done}/${f.bar.total}`).join(' | ')
+              : `${nBar.length} 帧比例全部相等`,
+          );
+          const widths = nBar.map((f) => f.bar.fillW);
+          const mono = widths.length >= 2 && widths.every((w, i) => i === 0 || w >= widths[i - 1] - 0.5);
+          check(
+            `${tag} 进行态填充宽度单调不减（真在推进）`,
+            mono && widths[widths.length - 1] > widths[0],
+            widths.length ? `宽度 ${widths[0].toFixed(1)}→${widths[widths.length - 1].toFixed(1)}（${widths.length} 帧）` : '无帧',
+          );
+          const nActive = nBar.filter((f) => f.active);
+          check(
+            `${tag} 当前目录行带 aria-current=step 且唯一`,
+            nActive.length > 0 && nActive.every((f) => f.active.current === 'step'),
+            nActive.length ? `样本 ${nActive.length}，aria-current=${nActive[0].active.current}` : '没有一行带 data-active（行态没点亮）',
+          );
+
+          // ② reduce 档：过渡归零，但读数不许跟着消失（降低动效 ≠ 抹掉状态）
+          const fReduce = await runOnce(MODES[1]);
+          const rBar = fReduce.filter((f) => f.bar);
+          check(
+            `${tag} reduce 档 轨仍在场且过渡归零`,
+            rBar.length > 0 && rBar.every((f) => seconds(f.bar.dur) === 0),
+            rBar.length ? `样本 ${rBar.length}；dur=${rBar[0].bar.dur}` : 'reduce 档下轨整个不见了（状态被抹掉）',
+          );
+
+          // ③ forced 档：底色与渐变在这一档一定被 UA 抹平，状态必须另留一条非底色通道
+          const fForced = await runOnce(MODES[2]);
+          const cBar = fForced.filter((f) => f.bar);
+          const trackBad = cBar.filter((f) => !((f.bar.track.ow >= 1 && f.bar.track.ost !== 'none') || f.bar.track.bw >= 1));
+          check(
+            `${tag} forced 档 轨有描边通道（不靠底色）`,
+            cBar.length > 0 && trackBad.length === 0,
+            cBar.length
+              ? (trackBad.length
+                ? trackBad.slice(0, 3).map((f) => `轨道 outline=${f.bar.track.ow}/${f.bar.track.ost} border=${f.bar.track.bw} 底色=${f.bar.track.bg} 渐变=${f.bar.track.bgi}`).join(' | ')
+                : `${cBar.length} 帧轨道描边 ${cBar[0].bar.track.ow}px`)
+              : 'forced 档一帧进行态都没采到',
+          );
+          /* 强制色档里 UA 会把非 url 的 background-image（也就是整条渐变）抹成 none、
+             底色换成系统色，所以「靠渐变亮起来」的填充到这一档等于没有。判据只认能活下来的通道：
+             实心底色（alpha=1 且不再依赖渐变）或独立描边。 */
+          const alphaOf = (c) => {
+            const m = /rgba?\(([^)]+)\)/.exec(String(c || ''));
+            if (!m) return 0;
+            const parts = m[1].split(',').map((s) => s.trim());
+            return parts.length >= 4 ? Number(parts[3]) : 1;
+          };
+          const fillSolid = (f) => (alphaOf(f.bar.fill.bg) >= 0.99 && f.bar.fill.bgi === 'none') || (f.bar.fill.ow >= 1 && f.bar.fill.ost !== 'none');
+          const fillBad = cBar.filter((f) => !fillSolid(f));
+          check(
+            `${tag} forced 档 填充有实心或描边通道（渐变不算）`,
+            cBar.length > 0 && fillBad.length === 0,
+            cBar.length
+              ? (fillBad.length
+                ? fillBad.slice(0, 3).map((f) => `填充 outline=${f.bar.fill.ow}/${f.bar.fill.ost} 底色=${f.bar.fill.bg} 渐变=${f.bar.fill.bgi}`).join(' | ')
+                : `${cBar.length} 帧填充实心/描边可辨（底色 ${cBar[0].bar.fill.bg}，渐变 ${cBar[0].bar.fill.bgi}）`)
+              : 'forced 档一帧进行态都没采到',
+          );
+          const actBad = cBar.filter((f) => !f.active || !(f.active.ow >= 2) || f.active.ost === 'none' || f.active.ost === '');
+          check(
+            `${tag} forced 档 当前目录行有内描边（行态不自失明）`,
+            cBar.length > 0 && actBad.length === 0,
+            cBar.length
+              ? (actBad.length
+                ? actBad.slice(0, 3).map((f) => (f.active ? `行 outline=${f.active.ow}/${f.active.ost} 底色=${f.active.bg} 阴影=${f.active.shadow}` : '没有行态')).join(' | ')
+                : `${cBar.length} 帧行态描边 ${cBar[0].active.ow}px`)
+              : 'forced 档一帧进行态都没采到',
+          );
         }
         // ⑤ 明暗两档确实不同（防「暗档没切过去，两份读数一模一样」）
         if (!dark) {

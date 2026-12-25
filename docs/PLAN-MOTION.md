@@ -89,6 +89,8 @@
 | **M2 高频反馈族** | 1.9.1 | 悬停/聚焦、按下、开关、复选框、页签、分段、下拉气泡菜单、Toast | 8 族在 3 皮肤 × 2 明暗 × 3 档全绿 |
 | **M3 容器族** | 1.9.2 | 抽屉、对话框+遮罩、检查器展开折叠、行出现 | 4 族全绿；折叠态仍是「不渲染」而非高度动画 |
 | **M4 过程族** | 1.9.3 | 批量执行进度、拖放线索、撤销倒计时、空态切换 | 4 族全绿；进度类为 linear 且与真实进度等比 |
+| **M5 进行态推移族** | 1.9.4–1.9.7 | 伪元素读数单点化、15px 差值归属、跑多目录进行态（进度轨 + 当前目录行态） | 视口与容器两处几何读写收口；进度轨 = 读数不是过渡；矩阵 **211/0** —— **已发版 1.9.7**，读数见 §十七 |
+| **M6 矩阵收口** | 1.9.8 | 进行态族进 `probe-motion` 矩阵（3 皮肤 × 2 明暗 × 3 档，真开方案库跑真批量）；强制色档补非底色通道 | 矩阵 **259/0**（新增 8 条 × 6 现场 = 48 条）；反证撤回修复 → **247/12** 复红 —— **已发版 1.9.8**，读数见 §十八 |
 
 ## 七、停止条件（写死）
 
@@ -465,3 +467,57 @@ A-93 初版要求「采到满格」（`max === 1`），实测只读到 1 帧、�
 ### 17.5 落地读数（1.9.7）
 
 `app.css` +13 / -0，`PlanRunDialog.tsx` 34 / 9。三皮肤 E2E 各 697 通过 / 0 失败；`test:motion` 0 违规（10 条判据，@keyframes 16）；夹具自测 25 / 25；`tokens:check` 69 令牌、`design:parity` 42 / 0、`test:plans` 20 / 0、`test:planrun` 28 / 0、`test:meta` 78 / 0、`test:preview` 通过、`design:render` 通过、`version:check` 通过。
+
+## 十八、矩阵收口与强制色档进行态（1.9.8，2026-12-25）
+
+### 18.1 缺口
+
+1.9.7 把「批量执行进度」只做进了 E2E（A-93～A-95，reduce 档、单现场），`probe-motion` 的 3 皮肤 × 2 明暗 × 3 档真渲染矩阵里仍然没有这一族——于是十六族里唯一一族不在这张矩阵上，§七 停止条件第 1 条实际没满足。补进矩阵时暴露了真缺陷：**高对比度档下进行态整段自失明**。
+
+### 18.2 缺陷与机制
+
+进行态的两条通道都只靠作者颜色：进度填充是 accent 渐变（`linear-gradient` 的 accent 色块 + `scaleX`），当前目录行是 `color-mix(accent 12%)` 底色。`forced-colors: active` 下 UA 会把**非 `url()` 的 `background-image` 抹成 `none`**、并把底色换回系统色，两处同时归零：填充只剩一条空槽，行态与普通行同色。读数为填充 `outline=3/none、底色 rgba(255,255,255,0)、渐变 none`，行态 `outline=3/none`、底色仍是作者混色但没有任何描边——「走到第几个目录」只剩播报文本。
+
+这也是本项目长期专项的反面教材：Windows 高对比度适配扫过七轮（1.6.6 起），但每次都是**按已存在的元素逐个补**，1.9.7 新加的进行态没进那张清单。
+
+### 18.3 修法（只加系统色通道，不动几何）
+
+`src/styles/forced-colors.css` +16 行，两条规则，全部用系统色关键字、不改任何尺寸与位移：
+
+- `html[data-ui] .progress-bar span { background: CanvasText; }`——填充的宽度仍由 `scaleX(var(--bar))` 表达，这里只把「看得见」换成实心系统色；三处进度条（跑多目录 / 批次执行 / 快照哈希）共用同一条契约，一处补齐全覆盖。
+- `html[data-ui] .plan-run-dir[data-active='1'] { outline: 2px solid Highlight; outline-offset: -2px; }`——与列表选中行同一口径：系统色内描边，负 offset 不占行高、不改内距。
+
+### 18.4 判据（新增 48 条 = 8 条 × 6 现场）
+
+`probe-motion` 第 ⑩ 段：真开方案库 → 存方案（同名先真切掉，避免复用旧规则链）→ 跑多目录 → 选目录 → 扫描 → 执行，每档（normal/reduce/forced）重新铺盘面并逐帧抓 `plan-run-bar` 与 `data-active` 行。
+
+| # | 断言 | 档 |
+| --- | --- | --- |
+| 1 | 轨是 `transform: scaleX(var(--bar))` + `linear` + `--ds-dur-2`，且 `getAnimations()` 里没有 `CSSAnimation` | normal |
+| 2 | 每帧填充宽度 = 同帧 `data-done/data-total` 的比值 | normal |
+| 3 | 填充宽度单调不减 | normal |
+| 4 | 进行中恰好一行 `aria-current="step"` | normal |
+| 5 | 轨仍在场、过渡归零 | reduce |
+| 6 | 轨道有独立描边通道 | forced |
+| 7 | 填充有实心底色（alpha = 1 且无渐变）**或**独立描边——渐变不算通道 | forced |
+| 8 | 当前目录行有 2px 内描边 | forced |
+
+### 18.5 先红后绿与反证
+
+- 先红：⑩ 段接入时矩阵 **259 条 / 通过 247 / 失败 12**，红的正好是 6 现场的 forced 填充 + 6 现场的 forced 行态。
+- 反证：`git stash push -- app/src/styles/forced-colors.css` → 重建 → **247 / 12** 复红；`git stash pop` 后复绿。
+- 终态：**259 / 259**。
+
+### 18.6 三条假判据（同 1.9.7 的教训）
+
+1. `getAnimations()` 把 `CSSTransition` 也算进关键帧动画 → 「进行态挂了关键帧」假红。只认 `CSSAnimation`。
+2. 判「有没有描边」只看 `outline-width`：浏览器默认 `outline-style: none` 时宽度仍是 3px，于是无描边的元素被判成有通道 → 假绿。必须宽度与 style 同时满足。
+3. 探针里读 `rules-peek` 的 `data-open` 属性——该属性根本不存在（展开是 class `open`），等于永远判「没展开」，上一段拖拽把指针留在热区（进区 200ms 自动展开）时就读到展开态的 120ms 淡出时长，把一条本来绿的 dur-4 判红。改读 `classList.contains('open')`，并把进区读数压到 70ms 之内、展开则退回重取。
+
+### 18.7 静态门禁的配套修正
+
+⑥ 进度填充契约原本要求**每条**命中 `.progress-bar span` 的规则都自带 `transform` + `transition`，强制色档那行只换底色，因此被判红。改为：位于 `@media (forced-colors)` 内的命中规则豁免几何契约，反过来禁止它声明几何与动效（`width/left/margin/padding/transform/transition/animation/opacity/border-radius` 等，夹具进 `SELF_TEST`）——覆盖层只许换系统色，几何与动效必须与常规档同源。
+
+### 18.8 落地读数（1.9.8）
+
+`probe-motion.mjs` +328 行（⑩ 段）、`forced-colors.css` +16 行、`test-motion.mjs` +17 行。矩阵 259 / 0；三皮肤 E2E 各 697 / 0；`test:motion` 0 违规（`@keyframes` 16）；夹具自测 25 / 25；`tokens:check` 69、`design:parity` 42 / 0、`test:plans` 20 / 0、`test:planrun` 28 / 0、`test:meta` 78 / 0、`test:preview` 65 / 0、`version:check` 通过。

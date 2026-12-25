@@ -96,4 +96,20 @@
   html[data-ui] .thead {
     border-bottom: 1px solid CanvasText;
   }
+
+  /* 进行态的轨（跑多目录 / 批次执行 / 快照哈希共用 .progress-bar）：填充是 accent 渐变 +
+     scaleX(--bar)。强制色下非 url 的 background-image 会被抹成 none、底色归零，整条进度
+     变成一段空白，「跑到哪」只剩播报文本。填充改用 CanvasText 实心：位置仍靠宽度表达，
+     颜色走系统色，宽度由 --bar 数据驱动（不是动画）。轨道本来就有 1px 边框兜底。 */
+  html[data-ui] .progress-bar span {
+    background: CanvasText;
+  }
+
+  /* 跑多目录里「正在处理哪一个目录」原本只换一层 accent 12% 底色，强制色下与普通行同色，
+     行态整段自失明（1.9.7 引入）。补 2px Highlight 内描边，与列表选中行同一口径，
+     不改行高、不改内距。 */
+  html[data-ui] .plan-run-dir[data-active='1'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

@@ -39,6 +39,16 @@ const EASE_KEYWORDS = new Set([
   'linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'step-start', 'step-end',
 ]);
 
+// 强制色档覆盖层里不许出现的声明：几何与动效一律与常规档同源，这里只许换系统色关键字。
+const BANNED_IN_FORCED = new Set([
+  'width', 'height', 'left', 'right', 'top', 'bottom', 'inset',
+  'margin', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom',
+  'padding', 'padding-left', 'padding-right', 'padding-top', 'padding-bottom',
+  'transform', 'transition', 'transition-property', 'transition-duration',
+  'transition-timing-function', 'animation', 'animation-name', 'animation-duration',
+  'opacity', 'border-radius',
+]);
+
 /** animation 简写里允许出现的非名字词 */
 const ANIM_WORDS = new Set([
   'none', 'both', 'forwards', 'backwards', 'infinite', 'normal', 'alternate',
@@ -310,6 +320,17 @@ function auditCss(raw, file) {
   for (const rule of leaves) {
     const sel = rule.sel.replace(/\s+/g, ' ').trim();
     if (!PROGRESS_FILL_SEL.test(sel)) continue;
+    // 强制色档覆盖层只许换系统色，不许重写几何：那条 `html[data-ui] .progress-bar span { background: CanvasText }`
+    // 是 1.9.8 给高对比度补的「非底色通道」，它不该带 transform/过渡（带了就等于在 UA 覆盖层里
+    // 动进度几何），所以豁免本条契约，反过来禁止它声明几何与动效。
+    if (rule.parents.some((p) => /forced-colors/.test(p))) {
+      const banned = declarations(rule.body).filter((d) => BANNED_IN_FORCED.has(d.name));
+      if (banned.length) {
+        push(rule.line, 'progress-contract',
+          `${sel} 在 @media (forced-colors) 里只许改系统色，不许声明 ${banned.map((d) => d.name).join('/')}——强制色档下的几何与动效必须与常规档同源`);
+      }
+      continue;
+    }
     const decls = declarations(rule.body);
     const pick = (n) => decls.filter((d) => d.name === n).map((d) => d.value);
     const shorthand = pick('transition');
@@ -508,6 +529,8 @@ const SELF_TEST = [
   { name: '引用不存在的动画名', css: `.a { animation: ghost var(--ds-dur-4) var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: ['keyframes'] },
   { name: '无全局兜底', css: '.a { transition: transform var(--ds-dur-3) var(--ds-ease-standard); }', expect: ['reduced-fallback'] },
   { name: '进度填充合规（transform + linear + dur-2 + 缺省 0）', css: `.hash-bar span { transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-2) linear; }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '强制色档只换系统色 → 豁免几何契约（1.9.8）', css: `.progress-bar span { transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-2) linear; }\n@media (forced-colors: active) { .progress-bar span { background: CanvasText; } }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '强制色档偷改几何 → 红（1.9.8）', css: `@media (forced-colors: active) { .progress-bar span { background: CanvasText; width: 40%; } }${REDUCED_FIXTURE}`, expect: ['progress-contract'] },
   { name: '进度填充错用 dur-4', css: `.hash-bar span { transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-4) linear; }${REDUCED_FIXTURE}`, expect: ['progress-contract'] },
   { name: '进度填充 --bar 缺省 .78', css: `.progress-bar span { transform: scaleX(var(--bar, .78)); transition: transform var(--ds-dur-2) linear; }${REDUCED_FIXTURE}`, expect: ['progress-contract'] },
   { name: 'rule-flash 1.4s 豁免', css: `@keyframes rule-flash { from { opacity: .4 } to { opacity: 1 } }\n.rule.flash { animation: rule-flash 1.4s var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: [] },

@@ -259,7 +259,7 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 5. 提交 → `git tag -a v<版本>` → 推 `main` 与 tag → `gh release create <tag>` 上传三平台包、`SHA256SUMS` 与 `latest.json`；正式版不加 `--prerelease`，再把 `latest.json` 覆盖到滚动 channel release `updates`。
 6. 完整步骤与签名说明见 `docs/archive/交接说明-1.1.0-alpha7.md` 第 7 节与 `docs/签名与打包流程.md`；前者为历史快照，现行口径以 `docs/签名与打包流程.md` 为准。
 
-## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2、1.9.2 起 M3、1.9.3 起 M4、1.9.4 回归修复、1.9.5 判据体检、1.9.6 设计稿基线对齐、1.9.7 进行态推移族）
+## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2、1.9.2 起 M3、1.9.3 起 M4、1.9.4 回归修复、1.9.5 判据体检、1.9.6 设计稿基线对齐、1.9.7 进行态推移族、1.9.8 矩阵收口）
 
 改任何过渡/动画前先看 `docs/PLAN-MOTION.md`（口径、16 族定义、分批、停止条件）。四条硬约束：
 
@@ -313,6 +313,10 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 1.9.7 起追加一条（进行态推移族）：
 
 19. **进行态是一份读数，不是一次表演**：进度/进行态的位移只能由数值派生（`--bar` → `scaleX(var(--bar, 0))`，`linear` + `--ds-dur-2`），**不许挂 `@keyframes`**——关键帧每次节点重挂、每次切换状态都从头播一遍，而「同一个进行态反复进入」在串行批处理（多目录、多批次）里是最常见路径。配套三条：① 进行态节点整段常驻、不随 `done` 之类数值做 `key` 变化，跨批次不重挂；② 「走到哪一个」用行态表达（行底色过渡 + `aria-current="step"`），不加贴边竖条、不做位移；③ 进行态的轨不给读屏器当播报源（`aria-hidden`），播报仍由常驻 `live region` 承担。静态守这条的是 `test:motion` 第 ⑩ 条 `running-replay`（进行态选择器挂动画即红，夹具在 `SELF_TEST`）；真渲染三条在 E2E A-93～A-95。
+
+1.9.8 起追加一条（强制色档进行态）：
+
+20. **状态不许只活在一层颜色里**：高对比度（`forced-colors: active`）下 UA 会把非 `url()` 的 `background-image` 抹成 `none`、把底色换回系统色，于是「靠 accent 渐变亮起来的进度填充」和「靠 accent 12% 行底色点亮的当前项」两处同时归零——1.9.7 的进行态正是这么写的，强制色档整段自失明，「走到第几个」只剩播报文本。口径：凡靠底色/渐变表达的状态，都要在 `src/styles/forced-colors.css` 里补一条系统色通道（进行态填充改 `CanvasText` 实心、当前目录行补 `2px Highlight` 内描边），一律用系统色关键字、不用 `!important`、不改任何几何；判据在 `probe-motion` 第 ⑩ 段的 forced 三条，只认「实心底色（alpha=1 且无渐变）或独立描边」，**渐变本身不算通道**，`outline-width` 有值但 `outline-style: none` 也不算。
 ## 常见坑
 
 - E2E 对导航与预览文案有断言：`nav-plan` 现在打开**方案库**（`plans-dialog`），方案导入导出在工具栏 `plan-export`；属性取反预览行包含「非系统 / 未存档」列。改行为要同步改 `e2e/run.mjs`。
