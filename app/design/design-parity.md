@@ -4,7 +4,7 @@
 - 应用实测：hig ← `e2e/skins-hig.json`；fluent ← `e2e/skins-fluent.json`；material ← `e2e/skins-material.json`（E2E 无头浏览器 computed style）
 - 结果：**42 项通过 / 0 项不一致**
 - 不含：左轨宽 `--rail-w`（1.6.x 起左栏整体删除，三皮肤均无 `.nav`；设计稿仍留 54px 属残留，不参与比对）
-- 生成：`npm run design:parity` · 2026-12-25 15:15（本地时间，脚本产物；未重跑即过期）
+- 生成：`npm run design:parity` · 2026-12-25 17:10（本地时间，脚本产物；未重跑即过期）
 
 | 皮肤 | 项目 | 设计稿令牌 | 设计值 | 应用实测 | 结果 |
 | --- | --- | --- | --- | --- | --- |

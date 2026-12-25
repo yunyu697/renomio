@@ -10975,12 +10975,19 @@ async function main() {
 
     /* A-72～A-74：批量执行的可播报性。
        mock 的 apply_plan 每个条目只留 30ms（三个文件 ≈ 100ms 进行态），
-       事后再 evaluate 一定读到「已经跑完」的空页面，所以必须点执行之前挂逐帧采样器。 */
+       事后再 evaluate 一定读到「已经跑完」的空页面，所以必须点执行之前挂逐帧采样器。
+       1.9.7 起同一支采样器还负责进行态推移（A-93～A-95）：进度轨的读数值、节点是否重挂、
+       有没有 CSS 动画（关键帧 = 每次重挂从头播），以及当前目录行的 aria-current。 */
     await evaluate(`(() => {
-      const sig = () => {
+      const snap = () => {
         const d = document.querySelector('[data-testid="plan-run-dialog"]');
         const live = d ? d.querySelector('[data-testid="plan-run-live"]') : null;
         const prog = d ? d.querySelector('[data-testid="plan-run-progress"]') : null;
+        const track = d ? d.querySelector('[data-testid="plan-run-bar"]') : null;
+        const fill = track ? track.firstElementChild : null;
+        const rows = d ? [...d.querySelectorAll('.plan-run-dir')] : [];
+        const actives = rows.filter((r) => r.getAttribute('data-active') === '1');
+        const fs = fill ? getComputedStyle(fill) : null;
         return {
           busy: d ? d.getAttribute('aria-busy') : null,
           liveRole: live ? live.getAttribute('role') : null,
@@ -10988,13 +10995,36 @@ async function main() {
           liveAtomic: live ? live.getAttribute('aria-atomic') : null,
           text: live ? (live.textContent || '').trim() : null,
           prog: prog ? (prog.textContent || '').trim() : null,
+          bar: track && fill ? {
+            hidden: track.getAttribute('aria-hidden'),
+            value: fs.getPropertyValue('--bar').trim(),
+            prop: fs.transitionProperty,
+            dur: fs.transitionDuration,
+            ease: fs.transitionTimingFunction,
+            anims: fill.getAnimations ? fill.getAnimations().map((a) => a.constructor.name) : [],
+          } : null,
+          active: {
+            count: actives.length,
+            current: actives.length === 1 ? actives[0].getAttribute('aria-current') : null,
+            bg: actives.length === 1 ? getComputedStyle(actives[0]).backgroundColor : null,
+          },
         };
       };
-      const box = { samples: [], frames: 0, stop: false };
+      const box = { samples: [], frames: 0, stop: false, fillFirst: null, remount: false, animKinds: [] };
       window.__E2E_PLAN__ = box;
       let last = null;
       const tick = () => {
-        const s = sig();
+        const s = snap();
+        if (s.bar) {
+          for (const k of s.bar.anims) if (!box.animKinds.includes(k)) box.animKinds.push(k);
+          const fill = document.querySelector('[data-testid="plan-run-bar"]');
+          const inner = fill ? fill.firstElementChild : null;
+          // 同一段进行态里填充元素必须是同一个节点：换了节点就等于重挂，位移会从头再来
+          if (inner) {
+            if (!box.fillFirst) box.fillFirst = inner;
+            else if (box.fillFirst !== inner) box.remount = true;
+          }
+        }
         const key = JSON.stringify(s);
         if (key !== last) {
           last = key;
@@ -11024,6 +11054,22 @@ async function main() {
       const liveEl = document.querySelector('[data-testid="plan-run-live"]');
       const textSample = samples.find((s) => (s.text || '').length > 0) || null;
       const progSample = samples.find((s) => s.prog);
+      const withBar = samples.filter((s) => s.bar);
+      /* 进度轨是读数：每一帧的 --bar 必须等于那一帧播报里的 done / total（容差 0.02 是
+         scaleX 合成后的小数），不许出现「条走了一半、文本还在 0 / 1」这类两套读数 */
+      const ratio = (t) => {
+        const m = /(\\d+)\\s*\\/\\s*(\\d+)/.exec(t || '');
+        return m ? { done: Number(m[1]), total: Number(m[2]) } : null;
+      };
+      const barRatioOk = withBar.length > 0 && withBar.every((s) => {
+        const n = ratio(s.text) || ratio(s.prog);
+        if (!n || !n.total) return false;
+        const got = Number(s.bar.value);
+        return Number.isFinite(got) && Math.abs(got - n.done / n.total) <= 0.02;
+      });
+      const barValues = withBar.map((s) => Number(s.bar.value)).filter((v) => Number.isFinite(v));
+      const actives = samples.map((s) => s.active).filter((a) => a && a.count > 0);
+      const lastActive = samples.length ? samples[samples.length - 1].active : null;
       const t = document.querySelector('[data-testid="plan-run-results"]');
       const rows = [...document.querySelectorAll('[data-testid="plan-run-row"]')];
       return {
@@ -11042,6 +11088,25 @@ async function main() {
         rowRoles: rows.map((r) => r.getAttribute('role')),
         cells: rows.map((r) => [...r.children].filter((c) => c.getAttribute('role') === 'cell').length),
         sum: (document.querySelector('[data-testid="plan-run-sum"]')?.textContent || '').trim(),
+        bar: {
+          frames: withBar.length,
+          hiddenAll: withBar.length > 0 && withBar.every((s) => s.bar.hidden === 'true'),
+          ratioOk: barRatioOk,
+          min: barValues.length ? Math.min(...barValues) : null,
+          max: barValues.length ? Math.max(...barValues) : null,
+          durs: [...new Set(withBar.map((s) => s.bar.dur))],
+          props: [...new Set(withBar.map((s) => s.bar.prop))],
+          eases: [...new Set(withBar.map((s) => s.bar.ease))],
+          values: barValues,
+        },
+        replay: { remount: box.remount, animKinds: box.animKinds, fillSeen: Boolean(box.fillFirst) },
+        active: {
+          frames: actives.length,
+          counts: actives.map((a) => a.count),
+          currents: [...new Set(actives.map((a) => a.current))],
+          bgs: [...new Set(actives.map((a) => a.bg))],
+          last: lastActive,
+        },
       };
     })()`);
     check(
@@ -11064,6 +11129,42 @@ async function main() {
         && runApply.headRoles.filter((r) => r === 'columnheader').length === 5
         && runApply.rowRoles.every((r) => r === 'row') && runApply.cells.length > 0 && runApply.cells.every((c) => c === 5),
       JSON.stringify({ tableRole: runApply.tableRole, rowcount: runApply.rowcount, headRoles: runApply.headRoles, rowRoles: runApply.rowRoles, cells: runApply.cells, sum: runApply.sum }),
+    );
+    /* 1.9.7 进行态推移族（PLAN-MOTION §十七）：进行态只有一条读数轨 + 当前目录行态。
+       三条判据分别盯「值是读出来的」「没有重播」「走到哪个目录看得见」——
+       1.9.6 的进行态只有一行文字，用户看不出串行走到第几个目录，也没有任何推移。
+       注：只选一个目录时，`done` 递增与 `busy=false` 落在同一次渲染里，轨没有「满格那一帧」
+       （实测只读到 1 帧、值为 0），所以这条判据只要求「每帧都是同帧播报的比值」+「单调不减」，
+       不要求采到 1——把「必须采到满格」写进判据只会得到一条永远红的假判据。 */
+    check(
+      'A-93',
+      '进行态是一条读数轨：每一帧的填充比例都等于同帧播报的「第几 / 共几」（偏差 ≤2%）、全程单调不减，只对本层 aria-hidden 不抢播报；reduce 档时长归零但读数照样在',
+      runApply.bar.frames > 0
+        && runApply.bar.hiddenAll
+        && runApply.bar.ratioOk
+        && runApply.bar.values.every((v, i, a) => i === 0 || v >= a[i - 1] - 1e-9)
+        && runApply.bar.min !== null && Math.abs(runApply.bar.min) <= 0.02
+        && runApply.bar.props.every((p) => /transform/.test(String(p || '')))
+        && runApply.bar.eases.every((e) => e === 'linear')
+        && runApply.bar.durs.every((d) => d === '0s'),
+      JSON.stringify(runApply.bar),
+    );
+    check(
+      'A-94',
+      '进行态不重播：整段进行里填充元素是同一个节点（没有重挂），且它身上没有 CSS 动画——关键帧每次重挂都会从头播一遍，位移只能由数值派生',
+      runApply.replay.fillSeen && runApply.replay.remount === false
+        && runApply.replay.animKinds.every((k) => k === 'CSSTransition'),
+      JSON.stringify(runApply.replay),
+    );
+    check(
+      'A-95',
+      '串行走到哪个目录就点亮哪一行：进行中恰好一行带 aria-current="step" 且底色不透明，跑完这一态清零',
+      runApply.active.frames > 0
+        && runApply.active.counts.every((c) => c === 1)
+        && runApply.active.currents.length === 1 && runApply.active.currents[0] === 'step'
+        && runApply.active.bgs.every((b) => Boolean(b) && !/rgba\(0, 0, 0, 0\)|transparent/.test(String(b)))
+        && Boolean(runApply.active.last) && runApply.active.last.count === 0,
+      JSON.stringify(runApply.active),
     );
     await shot('90d-plan-run-applied.png');
     await click('[data-testid="plan-run-close"]');

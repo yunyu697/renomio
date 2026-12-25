@@ -61,6 +61,10 @@ const LINEAR_SELECTOR = new RegExp(`(${LINEAR_SELECTORS.join('|')})`);
 const PROGRESS_FILL_SEL = /(?:^|[,>~ ])\.(hash-bar|progress-bar|update-bar)\s+span\s*$/;
 const PROGRESS_FILL_DUR = 'var(--ds-dur-2)';
 
+/** 进行态（进度/读数条）选择器：位移必须由数值派生，不许挂关键帧。
+ *  带 bar 边界判断，`.toolbar` 这类包含 bar 三个字母的类名不算。 */
+const RUNNING_SEL = /progress|indeterminate|(?:^|[^a-z])bar(?![a-z])/i;
+
 /** 一次性强调动画豁免：rule-flash 1.4s（规则命中闪光，播完即静止） */
 const FLASH_EXEMPT = /rule-flash\s+1\.4s/;
 
@@ -301,6 +305,8 @@ function auditCss(raw, file) {
 
   // ⑥ 进度填充契约：进度条是读数，不是过渡——必须只动 transform、线性、时长 dur-2，
   //    且 --bar 缺省值只能是 0。三处（哈希 / 批量执行 / 更新下载）不许各写一套。
+  //    作用面就是 ③ 的 linear 白名单：想新开一套进度条，必须先进白名单（那里拒绝死对象），
+  //    进来就自动受本条约束——不给新类名留「自己写一套」的口子。
   for (const rule of leaves) {
     const sel = rule.sel.replace(/\s+/g, ' ').trim();
     if (!PROGRESS_FILL_SEL.test(sel)) continue;
@@ -357,6 +363,20 @@ function auditCss(raw, file) {
       if (t === null) continue;
       push(rule.line, 'double-offset',
         `${rule.sel.replace(/\s+/g, ' ').trim()} 里 ${side}: ${String(valueOf(side)).trim()} 与 transform: translate${axis.toUpperCase()}(${t}) 同轴叠加：位置会被位移两次，位移只能留一种（一律走 transform）`);
+    }
+  }
+
+  // ⑩ 进行态不重播：进行态（进度条/读数条）上的位移只能由数值派生（--bar → scaleX）。
+  //    给它挂 @keyframes 等于「每次节点重挂、每次切换状态都从头播一遍」——串行批处理里
+  //    「同一个进行态反复进入」恰恰是最常见路径（多目录、多批次），播一遍的位移不是读数。
+  for (const rule of leaves) {
+    const sel = rule.sel.replace(/\s+/g, ' ').trim();
+    if (!RUNNING_SEL.test(sel)) continue;
+    for (const { name, value } of declarations(rule.body)) {
+      if (name !== 'animation' && name !== 'animation-name' && name !== 'animation-duration') continue;
+      if (/^\s*none\b/.test(value)) continue;
+      push(rule.line, 'running-replay',
+        `${sel} 给进行态挂了 ${name}: ${value.trim()}：进行态每次重挂都会从头播，位移只能由 --bar 这类真实数值派生`);
     }
   }
 
@@ -475,6 +495,7 @@ const RULE_LABEL = {
   'linear-whitelist': 'linear 白名单活性',
   'double-offset': '位移双写（left/top 与 transform 叠加）',
   'pseudo-geom': '伪元素几何单源（读位置必须算矩阵）',
+  'running-replay': '进行态不重播（位移只能由数值派生）',
 };
 
 const REDUCED_FIXTURE = '\n@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }';
@@ -495,6 +516,10 @@ const SELF_TEST = [
   { name: '位移双写（left + translateX 同轴）', css: `.sw.on::after { left: calc(var(--sw-w) - 8px); transform: translateX(12px); }${REDUCED_FIXTURE}`, expect: ['double-offset'] },
   { name: '居中写法 left:50% + translateX(-50%) 放行', css: `.tip { left: 50%; transform: translateX(-50%); }${REDUCED_FIXTURE}`, expect: [] },
   { name: '撑满盒子 left:0 + 入场位移 放行', css: `.cue { left: 0; right: 0; transform: translateX(-6px); }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '进行态挂关键帧（重播）→ 红', css: `@keyframes sweep { from { transform: scaleX(0) } to { transform: scaleX(1) } }\n.progress-bar span { transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-2) linear; animation: sweep var(--ds-dur-4) var(--ds-ease-standard); }${REDUCED_FIXTURE}`, expect: ['running-replay'] },
+  { name: '进行态只有数值派生 → 绿', css: `.progress-bar span { transform: scaleX(var(--bar, 0)); transition: transform var(--ds-dur-2) linear; }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '非进行态入场动画不受进行态判据影响 → 绿', css: `@keyframes pop { from { opacity: 0 } to { opacity: 1 } }\n.toast-in { animation: pop var(--ds-dur-3) var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '进度容器（非填充）带颜色过渡 → 绿', css: `.plan-run-dir[data-active='1'] { background: var(--ds-color-surface-3); transition: background-color var(--ds-dur-2) var(--ds-ease-standard); }${REDUCED_FIXTURE}`, expect: [] },
 ];
 function selfTest() {
   let failed = 0;

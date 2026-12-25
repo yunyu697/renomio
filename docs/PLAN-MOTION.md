@@ -427,3 +427,41 @@ await evaluate(withPseudoBox(`const b = pseudoBox(el, 'after'); return { l: b.l,
 4. **覆盖必须与设计稿同优先级**：设计稿的形态规则多挂在复合选择器上（`.workspace.has-rail`），覆盖写 `.workspace` 会被特异性压掉，量出来的仍是旧结构——这种「覆盖没生效」只会表现为「红项没变」，不会报错。
 
 遗留：三份定稿 HTML 仍停在 2026-12-05 结构，靠覆盖层承担；若刷新到现行结构（去 `has-rail`、间隔 12 / 4 / 16、M3 内距 16），覆盖层可缩到只剩 `window-chrome` 一条。
+
+## 十七、进行态推移族（1.9.7，2026-12-25）
+
+这一族守的是一句话：**进行态是读数，不是表演**。
+
+### 17.1 缺口
+
+`PlanRunDialog` 的进行态原先只有一行文字「正在改名 · 1 / 2」+ 当前路径。一套方案跑多目录时，用户看不到「串行走到第几个目录」，也看不出「这一趟走到哪一步」——文字里的 `1 / 2` 是唯一线索，且每次都要重读。
+
+### 17.2 口径（可判定的三条）
+
+1. **位移只能由数值派生**：`--bar` → `scaleX(var(--bar, 0))`，`linear` + `--ds-dur-2`，**不许挂 `@keyframes`**。关键帧在「同一个进行态反复进入」时（串行批处理最常见路径）每次重挂都从头播，读数是假的。
+2. **节点常驻**：整段进行期不随 `done` 之类数值改 `key`，跨批次不重挂。
+3. **走到哪一个用行态**：目录行 `data-active` 过渡底色 + `aria-current="step"`，不加贴边竖条、不做位移；轨 `aria-hidden`，播报仍归常驻 `live region`。
+
+### 17.3 判据（4 条，先红后绿）
+
+静态第 ⑩ 条 `running-replay`（`test-motion.mjs`）：选择器命中 `progress|indeterminate|bar`（非 `-bar` 后缀误伤）且声明了非 `none` 的 `animation*`，即红；白名单空。夹具 21 → 25。
+
+真渲染三条（`e2e/run.mjs` 的 plan-run 段，逐帧 rAF 采样）：
+
+| 条目 | 断言 |
+| --- | --- |
+| A-93 | 每帧填充比例 = 同帧播报的 `done / total`（偏差 ≤2%）、全程单调不减、`aria-hidden`、reduce 档 0s、`transform` + `linear` |
+| A-94 | 整段进行期里填充元素是同一节点（`remount === false`），动画构造名只有 `CSSTransition` |
+| A-95 | 进行中恰好一行 `aria-current="step"` 且行底色非透明，结束后归零 |
+
+**先红读数**（用 `git stash push -u -- app/src` 摘掉实现、重建 HEAD 源码）：694 通过 / 3 失败，三条即 A-93/94/95；摘掉时读数分别是 `{"frames":0,"hiddenAll":false,"ratioOk":false}`、`{"remount":false,"animKinds":[],"fillSeen":false}`、`{"frames":0,"counts":[]}`。
+
+### 17.4 一条假判据（已撤回）
+
+A-93 初版要求「采到满格」（`max === 1`），实测只读到 1 帧、值为 0。原因是单目录场景下 `done` 递增与 `busy = false` 落在同一次 React 渲染里，于是**满格那一帧根本不存在**：轨在 `done === total` 时已经跟着 `busy` 一起卸载。改成「每帧都是同帧播报的比值 + 单调不减 + 起点为 0」，实测三皮肤 697/0。
+
+教训与 1.9.5 第 17 条同源：判据量的必须是产品真实存在的那一帧。把「过程一定采得到终态」写进判据，只会得到一条永远红的假判据，而它一旦被 `sleep()` 调大之类的噪声掩盖，就会变成长期假绿。
+
+### 17.5 落地读数（1.9.7）
+
+`app.css` +13 / -0，`PlanRunDialog.tsx` 34 / 9。三皮肤 E2E 各 697 通过 / 0 失败；`test:motion` 0 违规（10 条判据，@keyframes 16）；夹具自测 25 / 25；`tokens:check` 69 令牌、`design:parity` 42 / 0、`test:plans` 20 / 0、`test:planrun` 28 / 0、`test:meta` 78 / 0、`test:preview` 通过、`design:render` 通过、`version:check` 通过。

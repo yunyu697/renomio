@@ -3845,6 +3845,14 @@ body.col-resize-active * {
   color: var(--ds-color-text);
 }
 /* 目录行 = 末级名 + 父目录（同名文件夹靠父目录区分）+ 行内移除（A-17） */
+/* 串行批处理里「正在处理哪一个目录」：只换这行底色（行状态族），不加贴边竖条、不做位移。
+   过渡只写在点亮态上——进入时是颜色过渡，跨目录切换换成另一行就是一次普通的颜色变化，
+   离开时规则整条消失、瞬时回到无色，与「出场瞬时」口径一致（1.9.7 进行态推移族）。 */
+.plan-run-dir[data-active='1'] {
+  border-radius: var(--ds-radius-role-chip);
+  background: color-mix(in srgb, var(--ds-color-accent) 12%, transparent);
+  transition: background-color var(--ds-dur-2) var(--ds-ease-standard);
+}
 .plan-run-dir > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3910,6 +3918,11 @@ body.col-resize-active * {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ds-color-text-muted);
+}
+/* 进行态的轨复用 .progress-bar：填充仍是 scaleX(var(--bar)) + dur-2 + linear 那一份契约，
+   这里只补它与上面那行文字之间的间距，不另立一套进度条 */
+.plan-run-bar {
+  margin: var(--ds-space-2) 0 0;
 }
 .plan-run-table {
   margin: var(--ds-space-4) 0 0;

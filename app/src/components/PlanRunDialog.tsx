@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useApp } from '../store';
 import { useTranslation } from '../i18n';
 import { isDesktop, pickFolders } from '../lib/bridge';
@@ -52,6 +53,8 @@ export function PlanRunDialog() {
   const total = totalOf(results);
   const canApply = scanned && total.ready > 0;
   const mode: 'scan' | 'apply' = phase === 'apply' ? 'apply' : 'scan';
+  /** 进行态的唯一一份读数：done / 总数。轨与播报同源，档内不另行推算 */
+  const barValue = dirs.length ? done / dirs.length : 0;
 
   /**
    * 播报文本刻意不带目录路径：批量跑多目录时路径逐条变，念出来只是一串刷屏；
@@ -88,7 +91,15 @@ export function PlanRunDialog() {
           <div className="plan-run-dirs" data-testid="plan-run-dirs">
             {dirs.length === 0 && <div className="foot-note">{t('planRun.empty')}</div>}
             {dirs.map((dir) => (
-              <div className="plan-run-dir" key={dir} title={dir}>
+              <div
+                className="plan-run-dir"
+                key={dir}
+                title={dir}
+                /* 串行批处理里「正在处理哪一个」是状态，不是装饰：只换这行底色 + aria-current，
+                   不加贴边竖条，也不做位移——跨目录切换时颜色过渡没有「从头播一遍」这回事 */
+                data-active={busy && current === dir ? '1' : '0'}
+                aria-current={busy && current === dir ? 'step' : undefined}
+              >
                 <Icon name="folder" size={12} />
                 <span className="plan-run-dir-name">{baseName(dir) || dir}</span>
                 <span className="plan-run-dir-parent">{parentOf(dir)}</span>
@@ -133,14 +144,28 @@ export function PlanRunDialog() {
 
           {busy && (
             /* 视觉进度条不再兼任 live region：播报统一交给上面那个常驻节点，避免同一句被念两遍 */
-            <div className="plan-run-progress" data-testid="plan-run-progress">
-              <span className="plan-run-progress-text">
-                {mode === 'apply' ? t('planRun.applying') : t('planRun.scanning')}
-                {' · '}
-                {t('planRun.progress', { done, total: dirs.length })}
-              </span>
-              <span className="plan-run-progress-path" title={current}>{current}</span>
-            </div>
+            <>
+              <div className="plan-run-progress" data-testid="plan-run-progress">
+                <span className="plan-run-progress-text">
+                  {mode === 'apply' ? t('planRun.applying') : t('planRun.scanning')}
+                  {' · '}
+                  {t('planRun.progress', { done, total: dirs.length })}
+                </span>
+                <span className="plan-run-progress-path" title={current}>{current}</span>
+              </div>
+              {/* 进行态的轨与批量执行共用 .progress-bar 的同一份契约（scaleX(var(--bar)) + dur-2 + linear）：
+                  读数只从 --bar 来，节点在整段进行里常驻，跨目录切换不重挂、也不挂关键帧（1.9.7 口径） */}
+              <div
+                className="progress-bar plan-run-bar"
+                data-testid="plan-run-bar"
+                aria-hidden="true"
+                data-done={done}
+                data-total={dirs.length}
+                style={{ '--bar': barValue } as CSSProperties}
+              >
+                <span />
+              </div>
+            </>
           )}
 
           {results.length > 0 && (
