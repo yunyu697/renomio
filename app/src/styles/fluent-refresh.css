@@ -204,7 +204,7 @@ html[data-ui="fluent"] .rules {
   border-radius: 0;
   align-self: start;
   max-height: 100%;
-  /* Fluent 2：栏与栏不再靠描边分隔，改用 chrome 面层色差；间隔由 .pane-gutter（0）承担 */
+  /* Fluent 2：栏与栏不再靠描边分隔，改用 chrome 面层色差；间隔由 .pane-gutter（4）承担 */
 }
 
 html[data-ui="fluent"] .rules.collapsed {

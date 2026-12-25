@@ -13,6 +13,16 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '..');
 const DIST = path.join(APP_ROOT, 'dist');
 const OUT = path.join(APP_ROOT, 'design', 'render-audit');
+const BASELINE_PATH = path.join(APP_ROOT, 'design', 'design-baseline.json');
+// 已批准偏离：设计稿侧的结构产品已经不做了（左栏、原来的 27/0/32 间隔），
+// 量之前先按这份清单把设计页覆盖成现行版式；未列入清单的差值一律判红，
+// expected 里的应用侧读数反过来核应用，谁漂都红。清单文件见 design/design-baseline.json。
+const loadBaseline = () => {
+  if (!fs.existsSync(BASELINE_PATH)) return { approved: [], expected: {} };
+  return JSON.parse(fs.readFileSync(BASELINE_PATH, 'utf8'));
+};
+const baselineFor = (baseline, skin) => (baseline.approved || []).filter((d) => (d.skins || []).includes(skin));
+
 const DESIGN_DIR = process.env.RENOMIO_DESIGN_DIR || 'C:/Users/Tyler Zhang/Doubao/chats/2026-11-24/new-chat-10';
 const DESIGNS = {
   hig: 'Renomio-重设计-Apple-HIG.html',
@@ -116,6 +126,35 @@ const RECT_JS = (selectors) => withPseudoBox(`
   return out;
 `);
 
+// 盒模型归因：同一个差值从哪来——主列吃掉的间隔、规则栏内缩、窗口描边，各自量出来。
+// 只写「差 15px」的审计没法判断谁错，谁错要能指着 margin / padding / 网格列说话。
+const BOX_JS = (selectors) => `(() => {
+  const pick = (sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return {
+      x: +r.left.toFixed(1), w: +r.width.toFixed(1),
+      ml: s.marginLeft, mr: s.marginRight, pl: s.paddingLeft, pr: s.paddingRight,
+    };
+  };
+  const ws = document.querySelector('.workspace');
+  const win = document.querySelector(${JSON.stringify(selectors.win)});
+  const winRect = win ? win.getBoundingClientRect() : { width: 0 };
+  const wcs = win ? getComputedStyle(win) : null;
+  return {
+    windowW: +winRect.width.toFixed(1),
+    borderL: wcs ? wcs.borderLeftWidth : null,
+    borderR: wcs ? wcs.borderRightWidth : null,
+    workspace: pick('.workspace'),
+    main: pick(${JSON.stringify(selectors.main)}),
+    listPane: pick(${JSON.stringify(selectors.listHead)}),
+    rules: pick(${JSON.stringify(selectors.rules)}),
+    workspaceClass: ws ? ws.className : null,
+  };
+})()`;
+
 const DESIGN_SEL = {
   win: '.app-window', title: '.titlebar', command: '.commandbar', scope: '.scopebar',
   main: '.main', listHead: '.list-head', table: '.table', thead: '.thead', row: '.trow',
@@ -215,6 +254,7 @@ async function main() {
     await openSettings();
     await paletteSet();
 
+    const baseline = loadBaseline();
     for (const skin of ['hig', 'fluent', 'material']) {
       await openSettings();
       await ev(`(() => { document.querySelector('[data-testid="ui-${skin}"]')?.click(); return true; })()`);
@@ -222,8 +262,9 @@ async function main() {
       await ev(`(() => { document.querySelector('.drawer-mask')?.click(); return true; })()`);
       await sleep(350);
       const app = await ev(RECT_JS(APP_SEL));
+      const appBox = await ev(BOX_JS(APP_SEL));
       // 截图跳过：仅取渲染后的矩形与样式
-      skinData[skin] = { app };
+      skinData[skin] = { app, appBox };
     }
 
     // 设计稿：同一浏览器加载 HTML，截取 .app-window 元素范围
@@ -242,10 +283,25 @@ async function main() {
       await sleep(1200);
       await dsend('Emulation.setDeviceMetricsOverride', { width: 1758, height: 966, deviceScaleFactor: 1, mobile: false });
       await sleep(600);
+      const deviations = baselineFor(baseline, skin);
+      if (deviations.length) {
+        const css = deviations.map((d) => d.css).join('\n');
+        await dev(`(() => {
+          const s = document.createElement('style');
+          s.id = 'audit-baseline';
+          s.textContent = ${JSON.stringify(css)};
+          document.head.appendChild(s);
+          return true;
+        })()`);
+        await sleep(250);
+      }
       const design = await dev(RECT_JS(DESIGN_SEL));
+      const designBox = await dev(BOX_JS(DESIGN_SEL));
       const win = await dev(`(() => { const r=document.querySelector('.app-window').getBoundingClientRect(); return {x:r.left,y:r.top,w:r.width,h:r.height}; })()`);
       // 截图跳过：仅取渲染后的矩形与样式
       skinData[skin].design = design;
+      skinData[skin].designBox = designBox;
+      skinData[skin].appliedDeviations = deviations.map((d) => d.id);
       skinData[skin].designWindow = win;
       skinData[skin].designFile = path.join(DESIGN_DIR, DESIGNS[skin]);
       // 页面内切主题（每份稿默认就是一个主题，保留原状）
@@ -270,6 +326,15 @@ async function main() {
     };
     const skip = new Set(['main']);
     const failures = [];
+    const gutterOf = (box) => (box && box.rules && box.main ? +(box.rules.x - (box.main.x + box.main.w)).toFixed(1) : null);
+    for (const skin of ['hig', 'fluent', 'material']) {
+      // 已批准偏离里的间隔槽：应用侧必须等于批准值，别让「设计稿被覆盖」变成「应用随便改」
+      const want = (baseline.expected || {})[skin] || {};
+      const appGutter = gutterOf(skinData[skin].appBox);
+      if (typeof want.gutter === 'number' && appGutter !== null && Math.abs(appGutter - want.gutter) > 0.5) {
+        failures.push(`${skin}.gutter: 应用侧间隔 ${appGutter} ≠ 批准值 ${want.gutter}（design-baseline.json expected）`);
+      }
+    }
     for (const skin of ['hig', 'fluent', 'material']) {
       for (const key of ['title', 'command', 'scope', 'listHead', 'table', 'thead', 'row', 'rules', 'inspector', 'actionbar']) {
         const a = skinData[skin].app[key];
@@ -326,7 +391,15 @@ async function main() {
       const p = (n) => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
     };
-    const md = ['# Renomio 设计渲染核对', '', `- 结果：**${verdict}**`, `- 生成：\`npm run design:render\` · ${stamp()}（本地时间，脚本产物；未重跑即过期）`, '- 基准：设计 HTML 在同一浏览器、同一视口渲染后的实际矩形与底色', '', '| 皮肤 | 元素 | 应用（x,y w×h 底色 圆角） | 设计稿 |', '|---|---|---|---|', ...rows.map((r) => `| ${r.skin} | ${r.key} | ${r.app} | ${r.design} |`), '', '## 未达标项', '', ...(failures.length ? failures.map((f) => `- ${f}`) : ['- 无'])].join('\n');
+    const deviationRows = (baseline.approved || []).map((d) => `| ${(d.skins || []).join(' / ')} | ${d.id} | \`${d.css}\` | ${d.why}${d.ref ? `（依据：${d.ref}）` : ''} |`);
+    const attrRows = ['hig', 'fluent', 'material'].map((skin) => {
+      const a = skinData[skin].appBox || {};
+      const d = skinData[skin].designBox || {};
+      const fmt = (v) => (v === null || v === undefined ? '—' : String(v));
+      return `| ${skin} | ${fmt(a.windowW)} / ${fmt(d.windowW)} | ${fmt(a.main && a.main.w)} / ${fmt(d.main && d.main.w)} | ${fmt(a.rules && a.rules.w)} / ${fmt(d.rules && d.rules.w)} | ${fmt(gutterOf(a))} / ${fmt(gutterOf(d))} | ${fmt(a.main && a.main.pl)} / ${fmt(d.main && d.main.pl)} | ${(skinData[skin].appliedDeviations || []).join('、') || '—'} |`;
+    });
+    const md = ['# Renomio 设计渲染核对', '', `- 结果：**${verdict}**`, `- 生成：\`npm run design:render\` · ${stamp()}（本地时间，脚本产物；未重跑即过期）`, '- 基准：设计 HTML 在同一浏览器、同一视口渲染后的实际矩形与底色（先应用 `design/design-baseline.json` 里的已批准偏离）', '', '| 皮肤 | 元素 | 应用（x,y w×h 底色 圆角） | 设计稿 |', '|---|---|---|---|', ...rows.map((r) => `| ${r.skin} | ${r.key} | ${r.app} | ${r.design} |`), '', '## 差值归因', '', '| 皮肤 | 窗口宽（应用/设计） | 主列宽 | 规则栏宽 | 间隔槽 | 主列左内距 | 已注入偏离 |', '|---|---|---|---|---|---|---|', ...attrRows, '', '## 已批准偏离（量设计稿前注入的覆盖）', '', '| 皮肤 | id | 覆盖 | 为什么 |', '|---|---|---|---|', ...(deviationRows.length ? deviationRows : ['| — | — | — | 无 |']), '', '## 未达标项', '', ...(failures.length ? failures.map((f) => `- ${f}`) : ['- 无'])].join('\n');
+
     fs.writeFileSync(path.join(OUT, 'audit.md'), md, 'utf8');
     console.log(`audit written: ${OUT} (${verdict})`);
     if (failures.length) console.log(failures.join('\n'));

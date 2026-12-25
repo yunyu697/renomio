@@ -257,7 +257,7 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 5. 提交 → `git tag -a v<版本>` → 推 `main` 与 tag → `gh release create <tag>` 上传三平台包、`SHA256SUMS` 与 `latest.json`；正式版不加 `--prerelease`，再把 `latest.json` 覆盖到滚动 channel release `updates`。
 6. 完整步骤与签名说明见 `docs/archive/交接说明-1.1.0-alpha7.md` 第 7 节与 `docs/签名与打包流程.md`；前者为历史快照，现行口径以 `docs/签名与打包流程.md` 为准。
 
-## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2、1.9.2 起 M3、1.9.3 起 M4、1.9.4 回归修复、1.9.5 判据体检）
+## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2、1.9.2 起 M3、1.9.3 起 M4、1.9.4 回归修复、1.9.5 判据体检、1.9.6 设计稿基线对齐）
 
 改任何过渡/动画前先看 `docs/PLAN-MOTION.md`（口径、16 族定义、分批、停止条件）。四条硬约束：
 
@@ -304,6 +304,9 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 
 17. **量几何只许一个入口**：读伪元素的位置一律走 `app/e2e/lib/pseudo-box.mjs` 的 `pseudoBox(host, 'before'|'after')`（返回 `{l,t,r,b,w,h,matrix}`，已合成宿主矩形 + `left/top` + 矩阵平移，`width/height` 为 auto 时用 `right/bottom` 反解）。不要在用例里再手拼一份 `parseFloat(left) + m41`——三份实现迟早会有两份忘记矩阵，1.9.4 修好开关那一处时，`peek` 与设计核对还各留着一份只读 `left/right` 的。静态守这条的是 `test:motion` 第 ⑨ 条 `pseudo-geom`：扫 `app/e2e/**/*.mjs`，凡 `getComputedStyle(x, '::before'|'::after')` 的结果在附近被读 `.left/.top/.right/.bottom`，而附近既无 `matrix` 也无 `pseudoBox`，即判红（夹具 `PSEUDO_FIXTURES` 4 组：只读 `left` 判红、算矩阵放行、只读颜色放行、走 `pseudoBox` 放行）。
 
+1.9.6 起追加一条（设计稿基线对齐）：
+
+18. **对稿偏离只许记账、不许临时解释**：设计稿是与产品并行演进的产物，红项先分清「谁偏了」再谈像素。与产品现行口径不同的地方写在 `app/design/design-baseline.json` 的 `approved[]`（`id / skins / css / why / ref`，`ref` 指到具体提交或样式行号），由 `design-audit.mjs` 在设计侧注入后再量，报告里逐条列出；`expected.gutter` 同时反向约束应用侧真实间隔，两边都要过。**覆盖必须写成与设计稿同级的选择器**（设计稿是 `.workspace.has-rail`，写 `.workspace` 会被特异性压掉，表现是「红项没变」而不是报错）。不许改设计稿掩盖差异，也不许在报告里写「设计稿旧了」当结论。
 ## 常见坑
 
 - E2E 对导航与预览文案有断言：`nav-plan` 现在打开**方案库**（`plans-dialog`），方案导入导出在工具栏 `plan-export`；属性取反预览行包含「非系统 / 未存档」列。改行为要同步改 `e2e/run.mjs`。
