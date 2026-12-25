@@ -50,7 +50,15 @@
 
 | 产物 | 大小（字节） | SHA-256 |
 | --- | --- | --- |
-| 待 CI 出包后回填 | — | — |
+| `Renomio_1.9.2_x64-setup.exe`（Windows NSIS） | 3,436,560 | `c7fb19f30c32a73ee0466c6de033fdf491d522afd059c4aa396287460f44e946` |
+| `Renomio_1.9.2_x64_en-US.msi`（Windows MSI） | 4,321,280 | `3db0d42a45ee399fd24e8f9c39eb708ee8b8ff9839b035f8e51906cdba1e97a6` |
+| `Renomio_1.9.2_arm64.app.zip`（macOS arm64） | 4,036,230 | `43aefb5497cf1243101b9439091fdc5f18d5825c8c2b8830a59ebcc6d7fccb29` |
+| `Renomio_1.9.2_aarch64.dmg`（macOS arm64 安装包） | 4,611,241 | `4368de45d376efdba4ee6e6df526786bd5337d95e755060e3127a120dc9b4303` |
+| `Renomio.app.tar.gz`（macOS 更新包） | 4,164,522 | `ab8a0f01489a11e4348e547146dc55718224e76f3849717d449b170978fe799a` |
+| `Renomio_1.9.2_amd64.AppImage`（Linux） | 82,790,904 | `37b14cc8c747e2deb7a8ea55387d305c9804e7839ae67322b20854d9de22ad88` |
+| `Renomio_1.9.2_amd64.deb`（Debian/Ubuntu） | 4,422,122 | `c849490280ef15421b13c97d1b29e36b56639eba1a2e01d4c61e1093c7d84973` |
+
+15 个资产、107,789,180 字节；`.sig` 六个（Windows ×2、macOS 更新包、dmg、AppImage、deb）逐一验签通过（`keyid=a1d8edb60bbc50fd`，6 通过 / 0 失败），`latest.json` 2,507 字节。
 
 ## 五、升级提示
 
