@@ -367,3 +367,52 @@ M4 已随 1.9.3 发版（Release v1.9.3）。
 
 - 「把过渡从布局属性换到 `transform`」这类改写，**换的是实现，不是加一层**：旧的定位声明必须同时删掉。这把尺子（`double-offset`）以后专门拦这一类。
 - 判据读到「漂亮数字」时也要问一句：它读的是不是真实位置。本次修的是同一条判据的读取方式，不是放宽阈值。
+## 十五、判据体检（1.9.5，2026-12-25）：量几何收成一个来源
+
+### 15.1 这一批为什么先改判据、不改界面
+
+1.9.4 的教训不是「滑块挪错了」，而是**同一件事有三个读数实现，其中两个读错了属性**。修完开关那一处之后还留着两份：
+
+- `e2e/run.mjs` 的右缘浮层判据读 `.rules-peek-panel::before/::after` 的 `left`（静态 −44 与 0）当边缘；
+- `e2e/design-audit.mjs` 读 `.trow::before` 的 `left/right` 当行卡左右内缩。
+
+这两处**当前**读数是对的，因为这两层眼下只用 `left/width`、没有 `transform`。也就是说它们靠「还没人给这两层加位移」运气活着；谁把浮层光带或行卡内缩改成 `translate` 表达，它们立刻变成第二个 DT-2119。所以这批不加一个新动效，只做一件事：把「量伪元素几何」收成一个入口，并用静态门禁钉住。
+
+### 15.2 单点读取器 `app/e2e/lib/pseudo-box.mjs`
+
+伪元素的真实框 = 宿主矩形 + 计算样式 `left/top` + `transform` 矩阵平移；`width/height` 取到 `auto` 时用 `right/bottom` 反解。导出：
+
+```js
+import { withPseudoBox } from './lib/pseudo-box.mjs';
+await evaluate(withPseudoBox(`const b = pseudoBox(el, 'after'); return { l: b.l, w: b.w };`));
+```
+
+页内函数 `pseudoBox(host, 'before'|'after')` 返回 `{ l, t, r, b, w, h, matrix }`，`content` 为 `none` 时返回 `null`（不存在就别装作量到了）。三处读数全部改走它：右缘浮层（竖线左缘、渐隐右缘与竖线左缘重合、上下端 = 面板圆角）、行卡 `::before` 内缩、`probe-motion` 第 ⑨ 层开关旋钮（原先是页内手拼一份矩阵，这次也并进来）。
+
+读数口径随之改成相对宿主边缘的像素值 + `near(a, b, tol)` 容差比较（伪元素框经矩阵合成后会出现小数，浮点全等会假红）；`cueRight === lineLeft` 这类「两条边必须重合」的判据改成 `near(cueR, lineL, 0.2)`，比原来「两个静态 left 相加」更接近肉眼那件事。
+
+### 15.3 判据 ⑨ `pseudo-geom`（静态，先见红）
+
+`scripts/test-motion.mjs` 新增第 ⑨ 条：扫 `app/e2e/**/*.mjs`，凡 `const x = getComputedStyle(el, '::before'|'::after')`（含三元写法）之后 14 行内读到 `x.left/.top/.right/.bottom`，而同窗口内既无 `matrix` 也无 `pseudoBox`，判红。四组夹具：只读 `left` 见红、读 `left` + 解析矩阵见绿、只读颜色/宽度见绿、走 `pseudoBox` 见绿。
+
+在 1.9.4 源码上先跑一次：**2 处违规**（`design-audit.mjs:97` 行卡内缩、`run.mjs:4375` 浮层光带）。这条判据的第一版只匹配 `= getComputedStyle(...)` 的直赋形式，漏掉了 `const line = panel ? getComputedStyle(...) : null` 的三元写法——是「扫出 1 处而不是 2 处」这个读数先暴露的；补上三元后才是 2 处。
+
+### 15.4 读数
+
+| 门禁 | 改前（1.9.4 源码） | 改后 |
+| --- | --- | --- |
+| `npm run test:motion` | **2 处违规**（`design-audit.mjs:97`、`run.mjs:4375`） | 0 违规（9 条判据 / `@keyframes` 16 条） |
+| `test:motion:selftest` | 夹具 17 条 | **21 / 21** |
+| `node e2e/probe-motion.mjs` | 211 / 0（页内手拼一份矩阵） | 211 / 0（改走 `pseudoBox`，读数同值） |
+| 三皮肤 E2E | 694 / 0（HIG、Fluent、M3） | 694 / 0 × 3 |
+| 其余静态 | — | `tokens:check` 69、`design:parity` 42/0、`test:plans` 20/0、`test:planrun` 28/0、`test:meta` 78/0、`test:preview` 65/0、`tsc --noEmit` 0 |
+
+反证：把 `design-audit.mjs` 里那行改回 `parseFloat(p.left)` 并删掉 `pseudoBox` 调用，`test:motion` 立刻回到 1 处违规；撤回即复绿。
+
+一处环境噪声照实记：material 首跑在「行右键菜单」等待超时（同时刻本机还有别的项目的 `cargo build` 在跑，CPU ~50%），空跑重跑 694/0，与本次改动无关；`report-material` 是重跑的那份。
+
+### 15.5 教训与遗留
+
+- 一条判据读错属性，四版全绿（1.9.4）；三份实现里两份读错，只是暂时还没被触发（1.9.5）。**同一个量只许一个读数入口**，和「位置只许一个来源」是同一条道理的两面。
+- 静态判据要写两组自测：不只看「能不能红」，还要看「该绿的是不是绿」——本次第一版正则漏了三元写法，是靠「算出 1 处」而不是「算出 2 处」发现的。
+- 遗留（下一批）：`npm run design:render`（`e2e/design-audit.mjs`）的快照停在 2026-12-12，重跑后 25 项超差——三皮肤都是「应用侧列表/表体/检查器比设计稿宽 15px、行卡另加 15」，规则面板宽度两边一致（312）。15px 正好是滚动条宽度量级，方向待查（是设计稿页面被滚动条吃掉，还是应用侧中列多吃了槽宽）。这批没动它：先把量法收口，再按新口径重测，避免拿旧快照的差值当结论。
