@@ -41,7 +41,19 @@
 
 ## 四、产物
 
-<!--PRODUCTS-->
+> 由 CI（`v1.9.4` tag，run `51723691101`）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传。
+
+| 产物 | 大小（字节） | SHA-256 |
+| --- | --- | --- |
+| `Renomio_1.9.4_x64-setup.exe`（Windows NSIS） | 3,437,204 | `cd01e51137a37f1cdd3ce6f47d2524d1386d12a2d5f25a2e764d60e25e17ed79` |
+| `Renomio_1.9.4_x64_en-US.msi`（Windows MSI） | 4,321,280 | `870dde9fa8b867e9e281ce3615bd98370d5ad99a52018de46970b8496b4dc3ac` |
+| `Renomio_1.9.4_arm64.app.zip`（macOS arm64） | 4,036,285 | `fa9df6776bef696455dd57bde5a1333abcfb48153bfe144c9bfd9cb206224904` |
+| `Renomio_1.9.4_aarch64.dmg`（macOS arm64 安装包） | 4,611,894 | `d7b8a4e185e31f54cc2f1f375f16be299916f3fe28ee1c839edc909aab3c2aaf` |
+| `Renomio.app.tar.gz`（macOS 更新包） | 4,164,842 | `5d3020771e63dfd33897ad55de714913b9337643003f7a67ba2b93b6600e07e1` |
+| `Renomio_1.9.4_amd64.AppImage`（Linux） | 82,795,000 | `1b838a4d3b4682bf936083119df0ddda17eb4656da404ec2245bc01bb47b0828` |
+| `Renomio_1.9.4_amd64.deb`（Debian/Ubuntu） | 4,421,966 | `2439a5e0e1b8678392c78c25152d931a905d1230b41e33af72a31ee7cf12bb62` |
+
+15 个资产、107,794,622 字节；`.sig` 六个（Windows ×2、macOS 更新包、dmg、AppImage、deb）逐一验签通过（`keyid=a1d8edb60bbc50fd`，6 通过 / 0 失败），`SHA256SUMS` 13 行 1,218 字节，`latest.json` 2,337 字节（三平台 sizes 3,437,204 / 4,611,894 / 82,795,000）。15 件资产逐件 GET 核验：HTTP 200、字节数与 SHA-256 均与本地一致；滚动 `updates` 的 `latest.json` 下载后与本机同哈希。
 
 ## 五、升级提示
 

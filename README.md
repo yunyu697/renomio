@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.3`（2026-12-25，交互动画第四批 M4 过程族：拖放落点线、越界提示、规则卡落点底色、右缘提示位移、空列表进场五处「进行中的过程」接上动效；三处进度条改回按真实比例线性推进）**：三平台产物由 tag `v1.9.3` 的 CI（run `51713651573`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.4`（2026-12-25，回归修复：工具栏开关的滑块被顶出凹槽，1.9.0 把旋钮位移从 `left` 改到 `transform` 时旧声明没删、两个位移叠在一起；这一版删掉多出来的那一层，并把「位移双写」与「旋钮几何」补成静态与真渲染两道判据）**：三平台产物由 tag `v1.9.4` 的 CI（run `51723691101`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.9.3） |
+| 包 | 文件 | 大小 | SHA-256（1.9.4） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.9.3_x64-setup.exe` | 3,436,771 字节（3.28 MiB） | `4b02644328d7961b5f643955ae9e152fc623bb3670916318c714c6d67dcb49aa` |
-| MSI（机器级单一包） | `Renomio_1.9.3_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `51d798798e0f86518b2df677bcd80b375741c05809213f969e4cfc92a2344ffd` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.9.4_x64-setup.exe` | 3,437,204 字节（3.28 MiB） | `cd01e51137a37f1cdd3ce6f47d2524d1386d12a2d5f25a2e764d60e25e17ed79` |
+| MSI（机器级单一包） | `Renomio_1.9.4_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `870dde9fa8b867e9e281ce3615bd98370d5ad99a52018de46970b8496b4dc3ac` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 
