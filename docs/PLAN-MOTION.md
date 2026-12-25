@@ -191,3 +191,55 @@
 ### 11.5 留给 M3 的
 
 行状态（勾选 / 出错 / 脏标记）、拖放落点、进度与执行态这些**容器与过程族**一条都还没动；`.trow` 目前只补了悬停过渡，选中/出错仍是无过渡的硬切。
+
+## 十二、M3 落地记录（1.9.2，2026-12-25）
+
+### 12.1 一处口径微调：抽屉的位移轴取纵向
+
+§三 表里「抽屉」写的是 `translateX` + `opacity`。本产品的抽屉一半是贴边侧板（记录 / 命令 / 关于），一半已统一成**居中工具窗**（设置、方案库这类），横滑会把居中窗从窗口右侧抽进来，与「同一类入口一种容器语言」冲突。因此这一批：
+
+- 位移轴取纵向 `translateY(6px → 0)`，沿用已有 `drawer-in` 关键帧，只把时长从 `dur-3` 提到 `dur-4`（200ms），并把设置窗原来单独的 `settings-pop-in` 合并进 `drawer-in`（同族不许两种入场）；
+- 横向位移留给真正贴边的东西（拖放边缘提示等），不在容器族里用。
+
+### 12.2 判据先行（在 1.9.1 源码上先见红）
+
+`probe-motion` 增加容器族判据层，与族级不同：**不造假元素**，逐个真实打开 / 真实点击后读真容器的 computed。
+
+| 现场动作 | 判据 |
+| --- | --- |
+| 真开设置窗（`titlebar-settings`） | 抽屉 `drawer-in` = `dur-4` + `ease-enter`；遮罩 `mask-in` = `dur-5` |
+| 真开方案库（`nav-plan`） | 对话框 `dialog-in` = `dur-5` + `ease-enter`，并从 CSSOM 核首帧 `scale(0.98)` / `opacity 0` |
+| 真开检查器（`inspector-toggle`）再点两下折叠 / 展开 | 展开 `panel-in` = `dur-4` + 首帧 `translateY(4px)`；折叠与展开两态同名同时长，折叠时正文已卸载 |
+| 真实三行数据 | 行出现 `row-in` = `dur-3` 且首帧只有 `opacity`、无位移 |
+| 真点选一行 | 底色层（`.trow` 或 `.trow::before`，谁画底色认谁）= `background-color` `dur-2` |
+
+读数：6 现场（3 皮肤 × 2 明暗）× 6 条 = 36 条。1.9.1 源码跑出 **121 通过 / 36 失败**。
+
+反证：把 `mask-in` 的时长从 `dur-5` 改回 `dur-4` → **151 / 6**，红的正好是六个现场的「遮罩进场」，其余 30 条容器判据与 115 条 M2 判据一条不动；撤回即复绿。
+
+踩到的一个坑：第一版探针直接读 `.inspector-drawer`，读回「容器不在场」——检查器只在 `inspector.open` 为真时才渲染，不先按真实入口打开就永远读不到（已入台账）。
+
+### 12.3 五族的落地值
+
+| 族 | 选择器 | 动什么 | 时长 / 曲线 |
+| --- | --- | --- | --- |
+| 抽屉 | `.drawer`、`.drawer.settings-dialog` | `opacity` + `translateY(6px→0)` | `drawer-in` `dur-4` / enter |
+| 遮罩 | `.modal-mask` | 只 `opacity` | `mask-in` `dur-5` / enter |
+| 对话框 | `.dialog` | `opacity` + `scale(.98→1)` | `dialog-in` `dur-5` / enter |
+| 检查器展开折叠 | `.inspector-drawer` | `opacity` + `translateY(4px→0)` | `panel-in` `dur-4` / enter |
+| 行出现 | `.trow` | 只 `opacity` | `row-in` `dur-3` / enter |
+| 行状态 | `.trow` 与 `.trow::before` | `background-color` | `dur-2` / standard |
+
+清掉的死动画：`settings-pop-in`（并入 `drawer-in`）、`slide-in`、`slide-in-left`（左栏删除后已无引用）。
+
+另外顺手修掉一条**假红**：设计一致性报告原来拿 `--rail-w` 比对，可左栏 1.6.x 起已整体删除（E2E 断言 `.nav` 不存在），实测恒为 0、设计稿仍留 54px，两边永远对不上。这一批把该指标从比对面里剔除并在报告头部写明理由，报告回到 42 项通过 / 0 项不一致。
+
+### 12.4 这一批的读数
+
+- 静态：`test:motion` 0 违规、`test:motion:selftest` 通过，其余十一项静态检查全绿（`design:parity` 42/0，已剔除左轨宽）。
+- 真渲染：`probe-motion` **157 / 0**（M2 的 115 条 + 容器族 36 条 + 6 条其它）。
+- 三皮肤 E2E（全部 reduce 档）：HIG **694 / 0**、Fluent **694 / 0**、M3 **694 / 0**。material 首跑出现过 1 条偶发红（边缘提示线的 `opacity` 在挂上那一帧读到 0），重跑不复现，按读数抖动记台账，不改判据。
+
+### 12.5 留给 M4 的
+
+批量执行进度（`scaleX` + `linear`）、拖放线索（落点描边 / 边缘提示位移）、撤销倒计时（数据驱动）、空态切换这四族还没动；进度类要兑现「与真实进度等比」，不能用固定时长的假动画盖住卡住的进度。

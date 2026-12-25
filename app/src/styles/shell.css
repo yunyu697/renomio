@@ -418,7 +418,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: var(--ds-space-8);
-  animation: fade-in var(--ds-dur-3) var(--ds-ease-enter);
+  animation: mask-in var(--ds-dur-5) var(--ds-ease-enter);
 }
 
 .modal-mask.drawer-mask {
@@ -524,7 +524,7 @@ body {
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  animation: slide-in var(--ds-dur-3) var(--ds-ease-enter);
+  animation: drawer-in var(--ds-dur-4) var(--ds-ease-enter);
 }
 
 /* 记录 / 关于是浮层卡片，不是贴边侧板：留 16px 外边距，按皮肤令牌取圆角与描边 */
@@ -670,7 +670,7 @@ body {
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34), 0 3px 12px rgba(0, 0, 0, 0.16);
   overflow: hidden;
   resize: none;
-  animation: settings-pop-in var(--ds-dur-3) var(--ds-ease-enter);
+  animation: drawer-in var(--ds-dur-4) var(--ds-ease-enter);
 }
 
 .drawer.settings-dialog:focus {
@@ -690,11 +690,6 @@ body {
   .drawer.settings-dialog {
     max-height: calc(100vh - 16px - 52px - 16px);
   }
-}
-
-@keyframes settings-pop-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .settings-dialog-head {
@@ -1072,7 +1067,7 @@ body {
   right: var(--ds-space-6);
   bottom: 84px;
   z-index: 80;
-  width: min(420px, calc(100vw - 40px));
+  width: min(420px, calc(100vw - 40px));
 }
 
 /* 抽屉（440px 侧栏）展开时 toast 让位到抽屉左侧，不再压住抽屉右下角（§1.17）
@@ -1228,21 +1223,13 @@ html[data-toast-over-modal="1"] .modal-mask[data-drawer="history"] {
   }
 }
 
-@keyframes slide-in {
+/* 遮罩进场（M3）：只淡入，260ms 与对话框同批到达，不叠位移 */
+@keyframes mask-in {
   from {
-    transform: translateX(24px); opacity: 0;
+    opacity: 0;
   }
   to {
-    transform: none; opacity: 1;
-  }
-}
-
-@keyframes slide-in-left {
-  from {
-    transform: translateX(-24px); opacity: 0;
-  }
-  to {
-    transform: none; opacity: 1;
+    opacity: 1;
   }
 }
 

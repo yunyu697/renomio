@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T23:30:27.114Z",
-  "generatedAtLocal": "2026-12-25 07:30（UTC+08:00）",
+  "generatedAt": "2026-12-25T00:56:52.307Z",
+  "generatedAtLocal": "2026-12-25 08:56（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
@@ -191,13 +191,13 @@
       "layer": "UI",
       "name": "规则卡键盘换序后有位置播报（第 2 位）（A-53）",
       "ok": true,
-      "detail": "{\"cardsK0\":[\"rmy26x27x1\",\"rmy26x29c2\"],\"cardsK1\":[\"rmy26x29c2\",\"rmy26x27x1\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
+      "detail": "{\"cardsK0\":[\"rmy2a0cmx1\",\"rmy2a0co62\"],\"cardsK1\":[\"rmy2a0co62\",\"rmy2a0cmx1\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
     },
     {
       "layer": "UI",
       "name": "规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）",
       "ok": true,
-      "detail": "{\"cardsEdgeBefore\":[\"rmy26x29c2\",\"rmy26x27x1\"],\"cardsEdgeAfter\":[\"rmy26x29c2\",\"rmy26x27x1\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
+      "detail": "{\"cardsEdgeBefore\":[\"rmy2a0co62\",\"rmy2a0cmx1\"],\"cardsEdgeAfter\":[\"rmy2a0co62\",\"rmy2a0cmx1\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
     },
     {
       "layer": "UI",
@@ -527,25 +527,25 @@
       "layer": "UI",
       "name": "A-69 进度条自报数值（role=progressbar + min/max/now + 文字口径 + 名字）",
       "ok": true,
-      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 1/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"1\",\"barText\":\"阶段 B · 落到目标 1/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_001.jpg\"}"
+      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 A · 移至临时名 3/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"3\",\"barText\":\"阶段 A · 移至临时名 3/3\",\"barLabel\":\"执行中…\",\"name\":\"旧照片 003.jpg\"}"
     },
     {
       "layer": "UI",
       "name": "A-70 进度落在常驻原子播报区，只念阶段与计数、不复读文件名",
       "ok": true,
-      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 1/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"1\",\"barText\":\"阶段 B · 落到目标 1/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_001.jpg\"}"
+      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 A · 移至临时名 3/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"3\",\"barText\":\"阶段 A · 移至临时名 3/3\",\"barLabel\":\"执行中…\",\"name\":\"旧照片 003.jpg\"}"
     },
     {
       "layer": "UI",
       "name": "A-71 执行中预览弹窗标 aria-busy=true（读屏知道内容在刷新）",
       "ok": true,
-      "detail": "4 帧 / {\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 1/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"1\",\"barText\":\"阶段 B · 落到目标 1/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_001.jpg\"}"
+      "detail": "3 帧 / {\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 A · 移至临时名 3/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"3\",\"barText\":\"阶段 A · 移至临时名 3/3\",\"barLabel\":\"执行中…\",\"name\":\"旧照片 003.jpg\"}"
     },
     {
       "layer": "UI",
       "name": "A-71 反证：执行结束后 busy 不再为 true、播报区不留「执行中」旧话",
       "ok": true,
-      "detail": "{\"busy\":\"no-dialog\",\"liveText\":\"\",\"bar\":false,\"lastBusy\":\"no-dialog\",\"frames\":4}"
+      "detail": "{\"busy\":\"no-dialog\",\"liveText\":\"\",\"bar\":false,\"lastBusy\":\"no-dialog\",\"frames\":3}"
     },
     {
       "layer": "UI-triggered mock",
@@ -581,13 +581,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-25 07:26 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2026-12-25 08:52 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-25 07:26 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-25 08:52 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -1301,7 +1301,7 @@
       "layer": "UI",
       "name": "1100 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起",
       "ok": true,
-      "detail": "{\"open\":\"false\",\"active\":\"add-rule\"}"
+      "detail": "{\"open\":\"false\",\"active\":\"BODY\"}"
     },
     {
       "layer": "UI",
@@ -1343,7 +1343,7 @@
       "layer": "UI",
       "name": "1100 收起先播退场再卸载：逐帧采到 4 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":4,\"last\":{\"t\":197,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":0,\"pe\":\"none\"},\"frames\":13}"
+      "detail": "{\"midFrames\":4,\"last\":{\"t\":196,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":0,\"pe\":\"none\"},\"frames\":13}"
     },
     {
       "layer": "UI",
@@ -1967,7 +1967,7 @@
       "layer": "UI-triggered mock",
       "name": "交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）",
       "ok": true,
-      "detail": "load_rule_history,startup_report,plugin:event|listen,env_info,privilege_info,migration_info,plugin:event|unlisten,append_log,startup_open_request,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,explorer_menu_state,apply_plan,list_batches,undo_batch,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
+      "detail": "load_rule_history,plugin:event|listen,env_info,startup_report,privilege_info,migration_info,plugin:event|unlisten,append_log,startup_open_request,plugin:dialog|open,scan_paths,find_duplicates,paths_exist,reveal_path,explorer_menu_state,apply_plan,list_batches,undo_batch,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move"
     },
     {
       "layer": "UI-triggered mock",
@@ -2639,7 +2639,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmy26zxv76\",\"jumpState\":{\"openId\":\"rmy26zxv76\",\"detail\":1,\"focused\":\"rmy26zxv76\"}}"
+      "detail": "{\"firstRuleId\":\"rmy2a36nb6\",\"jumpState\":{\"openId\":\"rmy2a36nb6\",\"detail\":1,\"focused\":\"rmy2a36nb6\"}}"
     },
     {
       "layer": "UI",
@@ -3191,7 +3191,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/25, 07:29 AM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/25, 08:55 AM\"}"
     },
     {
       "layer": "UI",
@@ -3281,7 +3281,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798154952163.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798160142645.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3545,7 +3545,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/25 07:29:263 条 · 仅映射导出预览还原删除"
+      "detail": "2026/12/25 08:55:563 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3629,7 +3629,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-25 07:29 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2026-12-25 08:55 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -4097,13 +4097,13 @@
       "layer": "A-72",
       "name": "批量执行进行中：进度由一个常驻 live region 播报（role=status + aria-live=polite + aria-atomic），文本带阶段与「第几 / 共几」",
       "ok": true,
-      "detail": "{\"live\":{\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\"},\"text\":\"正在改名 · 0 / 1\",\"prog\":\"正在改名 · 0 / 1D:\\\\e2e\\\\旅行\",\"samples\":3,\"frames\":45}"
+      "detail": "{\"live\":{\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\"},\"text\":\"正在改名 · 0 / 1\",\"prog\":\"正在改名 · 0 / 1D:\\\\e2e\\\\旅行\",\"samples\":3,\"frames\":46}"
     },
     {
       "layer": "A-73",
       "name": "批量执行期间弹窗标 aria-busy，跑完复位（读屏器能判断「正在批量改名」而不是「一成不变的表单」）",
       "ok": true,
-      "detail": "{\"busySeen\":true,\"lastBusy\":null,\"samples\":3,\"frames\":45}"
+      "detail": "{\"busySeen\":true,\"lastBusy\":null,\"samples\":3,\"frames\":46}"
     },
     {
       "layer": "A-74",

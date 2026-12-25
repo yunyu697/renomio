@@ -249,7 +249,7 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 5. 提交 → `git tag -a v<版本>` → 推 `main` 与 tag → `gh release create <tag>` 上传三平台包、`SHA256SUMS` 与 `latest.json`；正式版不加 `--prerelease`，再把 `latest.json` 覆盖到滚动 channel release `updates`。
 6. 完整步骤与签名说明见 `docs/archive/交接说明-1.1.0-alpha7.md` 第 7 节与 `docs/签名与打包流程.md`；前者为历史快照，现行口径以 `docs/签名与打包流程.md` 为准。
 
-## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2）
+## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2、1.9.2 起 M3）
 
 改任何过渡/动画前先看 `docs/PLAN-MOTION.md`（口径、16 族定义、分批、停止条件）。四条硬约束：
 
@@ -270,6 +270,14 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 
 族级判据在 `probe-motion.mjs`：八族代表元素临时挂到页面左上角（`opacity:.01`、fixed、不参与布局）读 computed 的「属性↔时长↔曲线」配对，按下族用真实 `mousePressed` 读 `:active`。新增族照这个套路加，别改成读源码文本。
 
+1.9.2 起追加三条（M3 容器族落地）：
+
+8. **容器族刻度固定**：抽屉 `drawer-in` 200ms、遮罩 `mask-in` 260ms、对话框 `dialog-in` 260ms、检查器 `panel-in` 200ms、行出现 `row-in` 160ms、行状态 120ms。同族只能有一种入场——设置窗、记录窗、命令窗、关于窗共用 `drawer-in`，别再给某个窗单独开一条 keyframe。
+9. **行底色过渡跟着「画底色那一层」走**：HIG / Fluent 把选中与悬停底色画在 `.trow::before` 上，基础皮肤画在 `.trow` 本身。加过渡必须两层都挂（`app.css` M3 块里有 `.trow::before`），判据认「真正画底色那一层」，不许按皮肤分叉。
+10. **抽屉的位移轴取纵向**：`translateY(6px→0)`，不用 `translateX`（本产品抽屉一半是居中工具窗，横滑会把窗从右侧抽进来，§12.1）。折叠类容器一律「不渲染」而不是高度动画。
+
+容器族判据同样在 `probe-motion.mjs`，但**不造假元素**：真开设置窗、真开方案库、真开检查器再点两下折叠/展开、真点选一行，读真容器的 computed；入场形态（`scale(.98)`、`translateY(4px)`、只 `opacity`）从 CSSOM 的 `@keyframes` 首帧核对。注意两件事：读数前先 `media(MODES[0])` 回到正常档；检查器只在 `inspector.open` 为真时渲染，不先开就永远读不到（会假报「容器不在场」）。
+
 ## 常见坑
 
 - E2E 对导航与预览文案有断言：`nav-plan` 现在打开**方案库**（`plans-dialog`），方案导入导出在工具栏 `plan-export`；属性取反预览行包含「非系统 / 未存档」列。改行为要同步改 `e2e/run.mjs`。
@@ -282,6 +290,8 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 - Windows `symlink_dir` / `symlink_file` 在未提权时会**返回 1314 但链接已经建好**：判断「到底建没建成」必须实测（`symlink_metadata` + `read_link`/`canonicalize`），只看错误码会把半成功当失败；建 junction 前也要先确认目标位置确实不存在（`junction` crate 走 `FILE_CREATE`，占位目录得先清掉）。
 - 整包 `cargo fmt` 会把历史未格式化的文件一起重排（一次二十多个纯格式改动）：本地只格式化本次改动的文件，别对 `renomio-core` 全量跑。
 - `bundle-linux` 偶发失败在 `apt-get update`：`packages.microsoft.com/ubuntu/<新 LTS>/prod … 403 Forbidden / no longer signed`（微软源与 runner 新镜像不同步）。与代码无关，同一 job 换个时间跑通常就过；`gh run rerun <id> --failed` 重跑即可，别改 workflow。
+- **比对面要跟着产品删**：`design:parity` 原来比 `--rail-w`（左轨宽），可左栏 1.6.x 起已整体删除、E2E 自己也在断言 `.nav` 不存在，实测恒 0、设计稿仍留 54px——两边永远对不上，任何一次真跑都会假红。1.9.2 起该指标已从比对面剔除，报告头部写明「不含」。加新指标前先确认这个面在产品里还存在。
+- **动效 + 「挂上即读」的断言会偶发读到首帧**：边缘提示线的 `opacity` 在元素刚挂上那一帧读到 0，material 首跑因此红 1 条、重跑 694/0。这类读数要等到下一帧或过渡结束再读；判据本身别为它放宽。
 
 ## 文档索引
 

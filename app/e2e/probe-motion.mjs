@@ -393,6 +393,132 @@ async function run() {
 
           await evaluate(`document.getElementById('__motion_probe__')?.remove()`);
         }
+        // ⑦ 容器族（M3）：抽屉、对话框+遮罩、检查器折叠、行出现、行状态。
+        // 与族级不同，这里不造假元素：逐个真实打开 / 真实点击，读真容器的 computed。
+        {
+          await media(MODES[0], dark); // 容器读数同样必须在正常档
+          await sleep(220);
+          const tag = `${skin}/${dark ? 'dark' : 'light'}/container`;
+          const tokNow = await evaluate(`(() => {
+            const cs = getComputedStyle(document.documentElement);
+            const g = (n) => (cs.getPropertyValue(n) || '').trim();
+            return { d2: g('--ds-dur-2'), d3: g('--ds-dur-3'), d4: g('--ds-dur-4'), d5: g('--ds-dur-5'), enter: g('--ds-ease-enter') };
+          })()`);
+          const animOf = (sel) => evaluate(`(() => {
+            const el = document.querySelector(${JSON.stringify(sel)});
+            if (!el) return null;
+            const cs = getComputedStyle(el);
+            return {
+              name: String(cs.animationName || 'none'),
+              dur: String(cs.animationDuration || '0s'),
+              ease: String(cs.animationTimingFunction || 'ease'),
+            };
+          })()`);
+          const animOk = (node, wantName, tokKey, wantCurve) => {
+            if (!node) return { ok: false, why: '容器不在场' };
+            const durOk2 = seconds(node.dur) === seconds(tokNow[tokKey]);
+            const curveOk = !wantCurve || curveNums(node.ease) === curveNums(tokNow[wantCurve]);
+            return {
+              ok: node.name === wantName && durOk2 && curveOk,
+              why: `anim=${node.name} ${node.dur} ${node.ease}（应 ${wantName} ${tokNow[tokKey]}${wantCurve ? ` ${tokNow[wantCurve]}` : ''}）`,
+            };
+          };
+
+          // ① 抽屉：设置窗此刻是真实打开着的
+          const drawerNode = await animOf('.drawer.settings-dialog');
+          const drawer = animOk(drawerNode, 'drawer-in', 'd4', 'enter');
+          check(`${tag} 抽屉进场 drawer-in=dur-4`, drawer.ok, drawer.why);
+
+          // ② 遮罩：同一个真实弹层的遮罩层
+          const maskNode = await animOf('.modal-mask.settings-mask');
+          const mask = animOk(maskNode, 'mask-in', 'd5');
+          check(`${tag} 遮罩进场 mask-in=dur-5`, mask.ok, mask.why);
+
+          // ③ 对话框：真开一次方案库（.dialog 容器），读它自己的入场
+          await evaluate(`document.querySelector('[data-testid="settings-close"]')?.click()`);
+          await waitFor(`!document.querySelector('.drawer.settings-dialog')`, '设置关闭（容器族）');
+          await sleep(220);
+          await evaluate(`document.querySelector('[data-testid="nav-plan"]')?.click()`);
+          await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库对话框');
+          await sleep(60);
+          const dialogNode = await animOf('[data-testid="plans-dialog"]');
+          const dialog = animOk(dialogNode, 'dialog-in', 'd5', 'enter');
+          // 入场形态从 CSSOM 读（确定性）：对话框必须「从 98% 放大 + 淡入」，行出现只淡入不位移，
+          // 检查器从下方 4px 抬起——按族核形态，不靠截图猜。
+          const kf = await evaluate(`(() => {
+            const find = (name) => {
+              for (const sheet of document.styleSheets) {
+                let rules;
+                try { rules = sheet.cssRules; } catch { continue; }
+                for (const r of rules) if (r.type === 7 && r.name === name) return [...r.cssRules].map((f) => ({ key: f.keyText, transform: f.style.transform || '', opacity: f.style.opacity || '' }));
+              }
+              return null;
+            };
+            return { dialog: find('dialog-in'), row: find('row-in'), panel: find('panel-in') };
+          })()`);
+          const firstFrame = (k) => (k && k.length ? k[0] : null);
+          const dFirst = firstFrame(kf && kf.dialog);
+          const dialogShape = !!dFirst && /scale\(\s*0?\.98\s*\)/.test(dFirst.transform) && dFirst.opacity === '0';
+          check(`${tag} 对话框进场 dialog-in=dur-5 且从 98% 放大`, dialog.ok && dialogShape,
+            `${dialog.why}；首帧=${dFirst ? `${dFirst.transform} / opacity ${dFirst.opacity}` : '无 @keyframes dialog-in'}`);
+          await evaluate(`document.querySelector('[data-testid="plans-dialog"]')?.closest('.modal-mask')?.click()`);
+          await waitFor(`!document.querySelector('[data-testid="plans-dialog"]')`, '方案库关闭（容器族）');
+          await sleep(200);
+
+          // ④ 检查器折叠/展开：真开一次、真点两下，两次读数必须同值（同一族不允许开一套收一套）
+          // 检查器只在 inspector.open 时才渲染，先按真实入口把它打开
+          if (!(await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`))) {
+            await evaluate(`document.querySelector('[data-testid="inspector-toggle"]')?.click()`);
+            await waitFor(`document.querySelector('[data-testid="inspector"]')`, '检查器打开（容器族）');
+            await sleep(200);
+          }
+          const inspIdle = await animOf('.inspector-drawer');
+          await evaluate(`document.querySelector('[data-testid="inspector-collapse"]')?.click()`);
+          await sleep(180);
+          const inspCollapsed = await animOf('.inspector-drawer');
+          const bodyGone = await evaluate(`!document.querySelector('[data-testid="inspector-body"]')`);
+          await evaluate(`document.querySelector('[data-testid="inspector-collapse"]')?.click()`);
+          await sleep(180);
+          const inspOpen = await animOf('.inspector-drawer');
+          const insp = animOk(inspOpen, 'panel-in', 'd4', 'enter');
+          const inspSame = !!inspIdle && !!inspCollapsed && inspIdle.name === inspCollapsed.name
+            && seconds(inspIdle.dur) === seconds(inspCollapsed.dur);
+          const pFirst = firstFrame(kf && kf.panel);
+          const panelShape = !!pFirst && /translateY\(\s*4px\s*\)/.test(pFirst.transform) && pFirst.opacity === '0';
+          check(`${tag} 检查器展开 panel-in=dur-4 且从下方 4px 抬起`, insp.ok && panelShape,
+            `${insp.why}；首帧=${pFirst ? `${pFirst.transform} / opacity ${pFirst.opacity}` : '无 @keyframes panel-in'}`);
+          check(`${tag} 检查器折叠不做高度动画且两态同值`, inspSame && bodyGone === true,
+            `折叠前=${inspIdle?.name}/${inspIdle?.dur} 折叠后=${inspCollapsed?.name}/${inspCollapsed?.dur} 折叠时正文已卸载=${bodyGone}`);
+          // ⑤ 行出现：真实的三行数据
+          const rowNode = await animOf('.trow');
+          const rowIn = animOk(rowNode, 'row-in', 'd3', 'enter');
+          const rFirst = firstFrame(kf && kf.row);
+          const rowShape = !!rFirst && rFirst.transform === '' && rFirst.opacity === '0';
+          check(`${tag} 行出现 row-in=dur-3 且只淡入不位移`, rowIn.ok && rowShape,
+            `${rowIn.why}；首帧=${rFirst ? `${rFirst.transform || '无位移'} / opacity ${rFirst.opacity}` : '无 @keyframes row-in'}`);
+
+          // ⑥ 行状态：点选一行，读「真正画底色那一层」有没有 120ms 过渡（皮肤换的是层，不是判据）
+          await evaluate(`document.querySelector('.trow')?.click()`);
+          await sleep(160);
+          const rowState = await evaluate(`(() => {
+            const row = document.querySelector('.trow');
+            if (!row) return null;
+            const layer = (name, cs) => ({
+              name,
+              bg: String(cs.backgroundColor || ''),
+              props: String(cs.transitionProperty || '').split(',').map((s) => s.trim()),
+              durs: String(cs.transitionDuration || '0s').split(',').map((s) => s.trim()),
+            });
+            return { self: layer('self', getComputedStyle(row)), before: layer('before', getComputedStyle(row, '::before')) };
+          })()`);
+          const opaque = (c) => c && !/^(transparent|rgba?\(0, 0, 0, 0\))$/.test(c.bg.trim());
+          const painted = rowState ? (opaque(rowState.self) ? rowState.self : (opaque(rowState.before) ? rowState.before : null)) : null;
+          const paintedIdx = painted ? painted.props.indexOf('background-color') : -1;
+          const paintedDur = paintedIdx >= 0 ? seconds(painted.durs[paintedIdx < painted.durs.length ? paintedIdx : 0]) : null;
+          check(`${tag} 行状态底色过渡=dur-2`,
+            !!painted && paintedIdx >= 0 && paintedDur === seconds(tokNow.d2),
+            painted ? `底色层=${painted.name} bg=${painted.bg} 时长=${paintedIdx >= 0 ? painted.durs[paintedIdx] : '无 background-color'}` : '行底色层不全在场');
+        }
         // ⑤ 明暗两档确实不同（防「暗档没切过去，两份读数一模一样」）
         if (!dark) {
           await evaluate(`document.querySelector('[data-testid="settings-close"]')?.click()`);

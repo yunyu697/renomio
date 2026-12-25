@@ -2,8 +2,9 @@
 
 - 设计契约：`design/design-contract.json`（由三份设计 HTML 自动解析）
 - 应用实测：hig ← `e2e/skins-hig.json`；fluent ← `e2e/skins-fluent.json`；material ← `e2e/skins-material.json`（E2E 无头浏览器 computed style）
-- 结果：**45 项通过 / 0 项不一致**
-- 生成：`npm run design:parity` · 2026-12-25 07:20（本地时间，脚本产物；未重跑即过期）
+- 结果：**42 项通过 / 0 项不一致**
+- 不含：左轨宽 `--rail-w`（1.6.x 起左栏整体删除，三皮肤均无 `.nav`；设计稿仍留 54px 属残留，不参与比对）
+- 生成：`npm run design:parity` · 2026-12-25 08:47（本地时间，脚本产物；未重跑即过期）
 
 | 皮肤 | 项目 | 设计稿令牌 | 设计值 | 应用实测 | 结果 |
 | --- | --- | --- | --- | --- | --- |
@@ -14,7 +15,6 @@
 | hig | 表头 | --thead-h | 31 | 31 | ✅ |
 | hig | 数据行 | --row-h | 42 | 42 | ✅ |
 | hig | 规则链宽 | --rules-w | 312 | 312 | ✅ |
-| hig | 左轨宽 | --rail-w | 0 | 0 | ✅ |
 | hig | 检查器总高 | --inspector-h | 164 | 164 | ✅ |
 | fluent | 标题栏 | --titlebar-h | 38 | 38 | ✅ |
 | fluent | 命令条 | --command-h | 53 | 53 | ✅ |
@@ -23,7 +23,6 @@
 | fluent | 表头 | --thead-h | 31 | 31 | ✅ |
 | fluent | 数据行 | --row-h | 39 | 39 | ✅ |
 | fluent | 规则链宽 | --rules-w | 320 | 320 | ✅ |
-| fluent | 左轨宽 | --rail-w | 0 | 0 | ✅ |
 | fluent | 检查器总高 | --inspector-h | 164 | 164 | ✅ |
 | material | 标题栏 | --titlebar-h | 56 | 56 | ✅ |
 | material | 命令条 | --command-h | 58 | 58 | ✅ |
@@ -32,7 +31,6 @@
 | material | 表头 | --thead-h | 34 | 34 | ✅ |
 | material | 数据行 | --row-h | 47 | 47 | ✅ |
 | material | 规则链宽 | --rules-w | 306 | 306 | ✅ |
-| material | 左轨宽 | --rail-w | 0 | 0 | ✅ |
 | material | 检查器总高 | --inspector-h | 170 | 170 | ✅ |
 | hig | 弹窗圆角 | --dialog-r | 10px | 10px | ✅ |
 | hig | 弹窗底色 | --dialog-bg | #f6f6f6 | rgb(246, 246, 246) | ✅ |

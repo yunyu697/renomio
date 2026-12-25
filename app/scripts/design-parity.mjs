@@ -53,7 +53,9 @@ const METRICS = [
   ['theadH', '--thead-h', '表头'],
   ['rowH', '--row-h', '数据行'],
   ['rulesWidth', '--rules-w', '规则链宽'],
-  ['navW', '--rail-w', '左轨宽'],
+  // 左轨宽（--rail-w）不在比对范围：1.6.x 起左栏整体删除，三皮肤都不再有 .nav，
+  // E2E 也在断言 navDisplay === 'missing'；设计稿里 fluent / material 仍留 54px 属残留。
+  // 拿一个产品里已不存在的面去比对，只会得到「实测 0 / 设计 54」的假红。
 ];
 
 const rows = [];
@@ -175,6 +177,7 @@ const lines = [
   `- 设计契约：\`design/design-contract.json\`（由三份设计 HTML 自动解析）`,
   `- 应用实测：${Object.entries(SKIN_SOURCES).map(([id, src]) => `${id} ← \`${src}\``).join('；')}（E2E 无头浏览器 computed style）`,
   `- 结果：**${rows.filter((r) => r.pass).length} 项通过 / ${failed} 项不一致**`,
+  `- 不含：左轨宽 \`--rail-w\`（1.6.x 起左栏整体删除，三皮肤均无 \`.nav\`；设计稿仍留 54px 属残留，不参与比对）`,
   `- 生成：\`npm run design:parity\` · ${stamp()}（本地时间，脚本产物；未重跑即过期）`,
   '',
   '| 皮肤 | 项目 | 设计稿令牌 | 设计值 | 应用实测 | 结果 |',

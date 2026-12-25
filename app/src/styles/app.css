@@ -960,7 +960,7 @@ html[data-theme="dark"] .brand-mark {
   flex: 0 0 auto;
   flex-basis: var(--rules-w, 312px);
   width: var(--rules-w, 312px);
-  min-width: 0;
+  min-width: 0;
 }
 
 .panes > .rules.collapsed {
@@ -990,7 +990,7 @@ html[data-theme="dark"] .brand-mark {
   min-height: 0;
   border-top: 1px solid var(--ds-color-line);
   background: var(--ds-color-surface);
-  animation: drawer-in var(--ds-dur-3) var(--ds-ease-enter);
+  animation: panel-in var(--ds-dur-4) var(--ds-ease-enter);
 }
 
 .inspector-drawer[data-collapsed="true"] {
@@ -1465,6 +1465,8 @@ html[data-theme="dark"] .brand-mark {
   font-size: var(--ds-type-role-body);
   color: var(--ds-color-text);
   background: var(--ds-color-surface);
+  /* 行出现：只做一次不透明度进场（M3），排序换序不重播、不位移 */
+  animation: row-in var(--ds-dur-3) var(--ds-ease-enter);
 }
 
 .trow:hover {
@@ -3087,6 +3089,8 @@ html[data-theme="dark"] .brand-mark {
   box-shadow: var(--ds-shadow-role-dialog, var(--shadow-md));
   overflow: hidden;
   max-width: 100%;
+  /* 对话框进场：从 98% 放大到 100% + 淡入（M3），与遮罩同一个 260ms */
+  animation: dialog-in var(--ds-dur-5) var(--ds-ease-enter);
 }
 
 .dialog-head {
@@ -4886,6 +4890,31 @@ body.marquee-active * {
 @keyframes check-in {
   from { opacity: 0; transform: scale(.6); }
   to { opacity: 1; transform: none; }
+}
+
+/* ── M3 容器族（1.9.2）：抽屉 · 对话框 + 遮罩 · 检查器展开折叠 · 行出现 · 行状态 ──
+   口径见 docs/PLAN-MOTION.md §三 与 §12.1：只有进场有动画，出场瞬时。
+   抽屉与遮罩的 @keyframes 放在 shell.css（那两条规则本来就在那边），检查器与行在这里。
+   行状态：HIG / Fluent 把行底色画在 .trow::before 上，所以伪元素也挂同一条 120ms 过渡——
+   判据只认「真正画底色那一层」，不按皮肤分叉。 */
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes row-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; transform: scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.trow::before {
+  transition: background-color var(--ds-dur-2) var(--ds-ease-standard);
 }
 
 /* 动效兜底：系统要求「减少动态效果」时，全站过渡与动画一律瞬时。
