@@ -8,6 +8,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { withPseudoBox } from './lib/pseudo-box.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '..');
@@ -34,6 +35,9 @@ const META_BATCH_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design
 const META_BATCH_SKIN = META_BATCH_TOKENS.skins[TARGET_UI] || META_BATCH_TOKENS.skins.hig;
 /** 按运行期实际皮肤取值：圆角与列表右缘内衬随皮肤结构不同 */
 const peekSkin = (ui) => ({ ...PEEK, ...(PEEK_TOKENS.skins[ui] || PEEK_TOKENS.skins.hig) });
+/** 几何读数比较：一律按像素容差，不做浮点全等（伪元素框经矩阵合成后会出现小数） */
+const near = (a, b, tol = 0.2) => Number.isFinite(a) && Math.abs(a - b) <= tol;
+const round1 = (v) => Math.round(v * 10) / 10;
 /**
  * 文件列表那张「看得见的卡片」的实测矩形：浮层必须与它四边对齐，期望值从它派生。
  * 卡片就是 .main 本身（HIG 有底有描边、Fluent 通栏平铺）时取 .main；
@@ -4368,36 +4372,43 @@ async function main() {
 
     await evaluate(`document.querySelector('[data-testid="rules-edge"]')?.focus()`);
     await sleep(350);
-    const peekKbd = await evaluate(`(() => {
+    // 竖线 / 渐隐两条都是伪元素，位置由「宿主矩形 + left/top + transform 矩阵」共同决定，
+    // 所以统一走 pseudoBox 读真实框，再换算成相对面板的边缘坐标——只读 CSS left 的话，
+    // 一旦位移改由 transform 表达，这里读到的就是没挪过的位置（DT-2119）。
+    const peekKbd = await evaluate(withPseudoBox(`
       const wrap = document.querySelector('[data-testid="rules-peek"]');
       const panel = document.querySelector('[data-testid="rules-peek-panel"]');
       const inner = panel?.firstElementChild;
-      const line = panel ? getComputedStyle(panel, '::before') : null;
-      const cue = panel ? getComputedStyle(panel, '::after') : null;
       const pr = panel?.getBoundingClientRect();
+      const line = pseudoBox(panel, 'before');
+      const cue = pseudoBox(panel, 'after');
+      const lineStyle = panel ? getComputedStyle(panel, '::before') : null;
+      const cueStyle = panel ? getComputedStyle(panel, '::after') : null;
       return {
         kbd: wrap?.classList.contains('kbd-open') ?? false,
         open: wrap?.getAttribute('data-open') ?? 'none',
         innerBorderLeft: inner ? getComputedStyle(inner).borderLeftColor : '',
         innerBorderLeftWidth: inner ? getComputedStyle(inner).borderLeftWidth : '0px',
-        lineContent: line ? line.content : 'none',
-        lineWidth: line ? line.width : '0px',
-        lineLeft: line ? line.left : '',
-        lineOpacity: line ? Number(line.opacity) : 0,
-        lineMask: line ? (line.maskImage || line.webkitMaskImage || '') : '',
-        cueContent: cue ? cue.content : 'none',
-        cueWidth: cue ? cue.width : '0px',
-        cueLeft: cue ? cue.left : '',
-        cueOpacity: cue ? Number(cue.opacity) : 0,
-        cueTop: cue ? cue.top : '',
-        cueBottom: cue ? cue.bottom : '',
-        cueMask: cue ? (cue.maskImage || cue.webkitMaskImage || '') : '',
+        lineContent: lineStyle ? lineStyle.content : 'none',
+        lineWidth: line ? line.w : 0,
+        // 面板左缘为 0 的相对坐标（左为负）
+        lineL: line && pr ? line.l - pr.left : NaN,
+        lineOpacity: lineStyle ? Number(lineStyle.opacity) : 0,
+        lineMask: lineStyle ? (lineStyle.maskImage || lineStyle.webkitMaskImage || '') : '',
+        cueContent: cueStyle ? cueStyle.content : 'none',
+        cueWidth: cue ? cue.w : 0,
+        cueL: cue && pr ? cue.l - pr.left : NaN,
+        cueR: cue && pr ? cue.r - pr.left : NaN,
+        cueT: cue && pr ? cue.t - pr.top : NaN,
+        cueB: cue && pr ? pr.bottom - cue.b : NaN,
+        cueOpacity: cueStyle ? Number(cueStyle.opacity) : 0,
+        cueMask: cueStyle ? (cueStyle.maskImage || cueStyle.webkitMaskImage || '') : '',
         panelRadius: panel ? getComputedStyle(panel).borderTopLeftRadius : '',
         panelH: pr ? Math.round(pr.height) : 0,
         shifted: pr ? Math.round(pr.left) : 0,
         ui: document.documentElement.dataset.ui,
       };
-    })()`);
+    `));
     const accentRgb = await evaluate(`(() => {
       const panel = document.querySelector('[data-testid="rules-peek-panel"]');
       if (!panel) return '';
@@ -4412,22 +4423,22 @@ async function main() {
     const peekKbdSkin = peekSkin(peekKbd.ui);
     check(
       'UI',
-      `1100 热区获焦 → 浮层展开，光带不被描边拆开（${PEEK.lineWidth}px 竖线 left ${-PEEK.lineOffsetX}、压住面板 ${PEEK.lineWidth}px 描边 + ${PEEK.fadeWidth}px 渐隐右端接在竖线上 left ${-PEEK.fadeOffsetX}），不压内容`,
+      `1100 热区获焦 → 浮层展开，光带不被描边拆开（${PEEK.lineWidth}px 竖线左缘 ${-PEEK.lineOffsetX}、压住面板 ${PEEK.lineWidth}px 描边 + ${PEEK.fadeWidth}px 渐隐右端接在竖线上左缘 ${-PEEK.fadeOffsetX}），不压内容`,
       peekKbd.kbd && peekKbd.open === 'true'
-        && peekKbd.lineContent !== 'none' && peekKbd.lineWidth === `${PEEK.lineWidth}px`
-        && parseFloat(peekKbd.lineLeft) === -PEEK.lineOffsetX && peekKbd.lineOpacity >= 0.9
+        && peekKbd.lineContent !== 'none' && near(peekKbd.lineWidth, PEEK.lineWidth, 0.1)
+        && near(peekKbd.lineL, -PEEK.lineOffsetX) && peekKbd.lineOpacity >= 0.9
         // 竖线宽必须不小于面板自己的左描边：否则线压不住它，描边会在线右侧露成一条白边
-        && parseFloat(peekKbd.lineWidth) >= parseFloat(peekKbd.innerBorderLeftWidth)
+        && peekKbd.lineWidth >= parseFloat(peekKbd.innerBorderLeftWidth)
         && peekKbd.lineMask.includes(pct(PEEK.lineMaskStops[1]))
         && peekKbd.lineMask.includes(pct(PEEK.lineMaskStops[2]))
-        && peekKbd.cueContent !== 'none' && peekKbd.cueWidth === `${PEEK.fadeWidth}px`
-        && parseFloat(peekKbd.cueLeft) === -PEEK.fadeOffsetX && peekKbd.cueOpacity >= 0.9
-        // 渐隐右端必须与竖线左缘重合（两者之间不允许漏背景 = 那条「白边」）
-        && parseFloat(peekKbd.cueLeft) + parseFloat(peekKbd.cueWidth) === -PEEK.lineOffsetX
+        && peekKbd.cueContent !== 'none' && near(peekKbd.cueWidth, PEEK.fadeWidth, 0.1)
+        && near(peekKbd.cueL, -PEEK.fadeOffsetX) && peekKbd.cueOpacity >= 0.9
+        // 渐隐右缘必须与竖线左缘重合（两者之间不允许漏背景 = 那条「白边」）
+        && near(peekKbd.cueR, peekKbd.lineL, 0.2)
         && peekKbd.cueMask.includes(pct(PEEK.fadeMaskStops[1]))
         && peekKbd.cueMask.includes(pct(PEEK.fadeMaskStops[2]))
-        && parseFloat(peekKbd.cueTop) === peekKbdSkin.panelRadius
-        && parseFloat(peekKbd.cueBottom) === peekKbdSkin.panelRadius
+        && near(peekKbd.cueT, peekKbdSkin.panelRadius, 0.2)
+        && near(peekKbd.cueB, peekKbdSkin.panelRadius, 0.2)
         && accentRgb !== '' && peekKbd.innerBorderLeft !== accentRgb,
       JSON.stringify({ ...peekKbd, accentRgb, expectRadius: peekKbdSkin.panelRadius }),
     );
@@ -6747,7 +6758,7 @@ async function main() {
       await closeSettings();
       await sleep(250);
     };
-    const measureLayout = () => evaluate(`(() => {
+    const measureLayout = () => evaluate(withPseudoBox(`
       const root = document.documentElement;
       const workspace = document.querySelector('.workspace');
       const panes = document.querySelector('.panes');
@@ -6812,17 +6823,17 @@ async function main() {
       for (const el of document.querySelectorAll('.switch')) {
         if (!el.getClientRects().length) continue;
         switches.count += 1;
-        const after = getComputedStyle(el, '::after');
-        const w = el.getBoundingClientRect().width;
-        const h = el.getBoundingClientRect().height;
-        const kw = parseFloat(after.width);
-        const kh = parseFloat(after.height);
-        // 旋钮真实位置 = left/top + ::after 的矩阵平移。1.9.0 把位移从 left 换成 transform 后
-        // 这条判据只读 left：既看不见旋钮被顶出凹槽，又会在位移挪走之后误报，必须把矩阵算进去。
-        const tm = /matrix\(([^)]+)\)/.exec(String(after.transform || 'none'));
-        const tnum = tm ? tm[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0];
-        const l = +((parseFloat(after.left) || 0) + (tnum[4] || 0)).toFixed(2);
-        const t = +((parseFloat(after.top) || 0) + (tnum[5] || 0)).toFixed(2);
+        const host = el.getBoundingClientRect();
+        const w = host.width;
+        const h = host.height;
+        // 旋钮真实位置 = pseudoBox（宿主矩形 + left/top + ::after 矩阵平移，单点实现）。
+        // 1.9.0 把位移从 left 换成 transform 后，只读 left 的判据既看不见旋钮被顶出凹槽，
+        // 又会在位移挪走之后误报——矩阵必须算进去（DT-2119，判据 ⑨ 静态守这条）。
+        const kb = pseudoBox(el, 'after');
+        const kw = kb ? +kb.w.toFixed(2) : 0;
+        const kh = kb ? +kb.h.toFixed(2) : 0;
+        const l = kb ? +(kb.l - host.left).toFixed(2) : 0;
+        const t = kb ? +(kb.t - host.top).toFixed(2) : 0;
         const r = +(w - l - kw).toFixed(2);
         const b = +(h - t - kh).toFixed(2);
         const on = el.classList.contains('on');
@@ -6846,7 +6857,7 @@ async function main() {
         clipped, clippedNames, scrollables, truncated, ellipsis,
         switchCount: switches.count, switchBad: switches.bad,
       };
-    })()`);
+    `));
 
     // 布局只有一种排法（列表在左、规则链常驻在右）；预设切换已取消，这里留单个值让响应式扫描照旧跑
     const LAYOUT_VIEWS = ['files-left'];

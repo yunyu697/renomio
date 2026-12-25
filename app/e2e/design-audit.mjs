@@ -7,6 +7,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { withPseudoBox } from './lib/pseudo-box.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '..');
@@ -81,7 +82,7 @@ const waitJson = async (url) => {
   throw new Error('browser not ready');
 };
 
-const RECT_JS = (selectors) => `(() => {
+const RECT_JS = (selectors) => withPseudoBox(`
   const out = {};
   const win = document.querySelector(${JSON.stringify(selectors.win)});
   const w = win ? win.getBoundingClientRect() : { left: 0, top: 0 };
@@ -92,15 +93,17 @@ const RECT_JS = (selectors) => `(() => {
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
     let x = r.left - w.left, ww = r.width, bg = s.backgroundColor, radius = s.borderTopLeftRadius;
-    // 行卡视觉层用 ::before 左右内缩绘制，量它才等于设计稿里的行卡
+    // 行卡视觉层用 ::before 左右内缩绘制，量它才等于设计稿里的行卡；
+    // 内缩是「伪元素真实框与宿主框的差」，必须走 pseudoBox 合成矩阵（DT-2119）
     if (name === 'row') {
-      const p = getComputedStyle(el, '::before');
-      if (p.content !== 'none') {
-        const insetL = parseFloat(p.left) || 0;
-        const insetR = parseFloat(p.right) || 0;
+      const pb = pseudoBox(el, 'before');
+      if (pb) {
+        const pcs = getComputedStyle(el, '::before');
+        const insetL = pb.l - r.left;
+        const insetR = (r.left + r.width) - pb.r;
         x += insetL; ww -= insetL + insetR;
-        bg = p.backgroundColor || bg;
-        radius = p.borderRadius || radius;
+        bg = pcs.backgroundColor || bg;
+        radius = pcs.borderRadius || radius;
       }
     }
     out[name] = {
@@ -111,7 +114,7 @@ const RECT_JS = (selectors) => `(() => {
     };
   }
   return out;
-})()`;
+`);
 
 const DESIGN_SEL = {
   win: '.app-window', title: '.titlebar', command: '.commandbar', scope: '.scopebar',

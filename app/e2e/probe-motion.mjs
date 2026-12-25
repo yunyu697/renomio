@@ -18,6 +18,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { withPseudoBox } from './lib/pseudo-box.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '..');
@@ -729,28 +730,25 @@ async function run() {
         //    整颗旋钮落在槽内、端点留白 = --sw-pad、上下留白 = --sw-pad。
         {
           const tag = `${skin}/${dark ? 'dark' : 'light'}/knob`;
-          const knobs = await evaluate(`(() => {
+          const knobs = await evaluate(withPseudoBox(`
             const px = (v) => parseFloat(v) || 0;
             const out = [];
             for (const el of document.querySelectorAll('.switch')) {
               const cs = getComputedStyle(el);
-              const ps = getComputedStyle(el, '::after');
-              if (ps.display === 'none' || ps.content === 'none') continue;
+              // 旋钮真实框走 pseudoBox（宿主 + left/top + ::after 矩阵），不再在这里手拼一份
+              const kb = pseudoBox(el, 'after');
+              if (!kb) continue;
               const t = el.getBoundingClientRect();
-              const m = /matrix\\(([^)]+)\\)/.exec(String(ps.transform || 'none'));
-              const n = m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0];
-              const w = px(ps.width);
-              const h = px(ps.height);
               out.push({
                 id: (el.getAttribute('data-testid') || el.className || 'switch').toString().slice(0, 40),
                 on: el.classList.contains('on'),
                 pad: px(cs.getPropertyValue('--sw-pad')),
                 track: { l: t.left, t: t.top, r: t.right, b: t.bottom },
-                knob: { l: t.left + px(ps.left) + n[4], t: t.top + px(ps.top) + n[5], w, h },
+                knob: { l: kb.l, t: kb.t, w: kb.w, h: kb.h },
               });
             }
             return out;
-          })()`);
+          `));
           const TOL = 0.75; // 亚像素取整容差
           const leftGap = (k) => k.knob.l - k.track.l;
           const rightGap = (k) => k.track.r - (k.knob.l + k.knob.w);

@@ -366,6 +366,57 @@ function auditCss(raw, file) {
 /** 白名单里「样式里根本没出现」的选择器词（判据 ⑦ 的实现，单独抽出来好做反向自证） */
 const deadLinearWords = (cssText) => LINEAR_SELECTORS.filter((w) => !new RegExp(`\\.${w}\\b`).test(cssText));
 
+/**
+ * ⑨ 伪元素几何单源（判据 ⑨ 的实现）：探针/断言里读 `::before` / `::after` 的位置时，
+ * 必须把 transform 矩阵算进去。只读 left/top 会在两种情形下同时骗人——
+ * 元素靠 transform 位移时读到的是「没挪过的位置」（假绿），位移挪正后又会把对的判成错（假红）。
+ * 1.9.0–1.9.3 的开关滑块就是这么带病四版全绿（见 DT-2119）。
+ * 判定：同一段代码里 `getComputedStyle(x, '::after')` 的结果被读 `.left/.top/.right/.bottom`，
+ * 却既没有 `matrix` 也没有 `pseudoBox`（统一读取器）→ 违规。
+ */
+const PSEUDO_STYLE_RE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)[^;]*?getComputedStyle\([^;]*?'::(?:before|after)'\)/;
+const WINDOW = 14;
+function pseudoGeomIssues(sources) {
+  const out = [];
+  for (const [file, text] of Object.entries(sources)) {
+    const lines = text.split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const m = PSEUDO_STYLE_RE.exec(lines[i]);
+      if (!m) continue;
+      const name = m[1];
+      const win = lines.slice(i, i + WINDOW).join('\n');
+      const reads = new RegExp(`\\b${name}\\s*\\.\\s*(left|top|right|bottom)\\b`).test(win)
+        || new RegExp(`parseFloat\\(\\s*${name}\\.(left|top)`).test(win);
+      if (!reads) continue;
+      const composed = /\bmatrix\b/.test(win) || /\bpseudoBox\b/.test(win);
+      if (!composed) {
+        out.push({
+          file,
+          line: i + 1,
+          rule: 'pseudo-geom',
+          msg: `读 ${name}.left/top 当绝对位置，但既没算 transform 矩阵也没走 pseudoBox()：位移一旦改由 transform 表达，这里读到的就是没挪过的位置`,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** 判据 ⑨ 的作用面：探针与断言脚本（e2e 目录，含 lib 子目录） */
+function collectE2eSources(dir) {
+  const sources = {};
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { walk(p); continue; }
+      if (!e.name.endsWith('.mjs')) continue;
+      sources[path.relative(APP, p).split(path.sep).join('/')] = fs.readFileSync(p, 'utf8');
+    }
+  };
+  if (fs.existsSync(dir)) walk(dir);
+  return sources;
+}
+
 function scanAll(dir) {
   const files = fs.readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isFile() && e.name.endsWith('.css') && !SKIP_FILES.has(e.name))
@@ -409,6 +460,8 @@ function scanAll(dir) {
       msg: `整个项目没有全局 prefers-reduced-motion 兜底（*, *::before, *::after 同时归零 animation-duration 与 transition-duration 且 !important）；现有 ${definedKf.size} 条 @keyframes 与全部过渡在 reduce 档不会被统一归零`,
     });
   }
+  // ⑨ 伪元素几何单源：断言侧读 ::before/::after 的位置必须算矩阵（判据见 pseudoGeomIssues）
+  violations.push(...pseudoGeomIssues(collectE2eSources(path.join(APP, 'e2e'))));
   return { files, violations, definedKf };
 }
 
@@ -421,6 +474,7 @@ const RULE_LABEL = {
   'progress-contract': '进度填充契约',
   'linear-whitelist': 'linear 白名单活性',
   'double-offset': '位移双写（left/top 与 transform 叠加）',
+  'pseudo-geom': '伪元素几何单源（读位置必须算矩阵）',
 };
 
 const REDUCED_FIXTURE = '\n@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }';
@@ -442,7 +496,6 @@ const SELF_TEST = [
   { name: '居中写法 left:50% + translateX(-50%) 放行', css: `.tip { left: 50%; transform: translateX(-50%); }${REDUCED_FIXTURE}`, expect: [] },
   { name: '撑满盒子 left:0 + 入场位移 放行', css: `.cue { left: 0; right: 0; transform: translateX(-6px); }${REDUCED_FIXTURE}`, expect: [] },
 ];
-
 function selfTest() {
   let failed = 0;
   // 判据 ⑦ 的反向自证：白名单里的词在给定样式里缺席时必须被点名
@@ -456,6 +509,36 @@ function selfTest() {
     if (!ok) {
       failed += 1;
       console.log(`  ✗ ${t.name}：期望 [${t.expect.join(', ')}]，实际 [${got.join(', ')}]`);
+    }
+  }
+  // 判据 ⑨ 的反向自证：同一个伪元素读取，算不算矩阵必须能分出红绿
+  const PSEUDO_FIXTURES = [
+    {
+      name: '伪元素只读 left（不算矩阵）→ 红',
+      src: "const ps = getComputedStyle(el, '::after');\nconst l = parseFloat(ps.left);\nconst w = parseFloat(ps.width);",
+      expect: 1,
+    },
+    {
+      name: '伪元素读 left + 矩阵平移 → 绿',
+      src: "const ps = getComputedStyle(el, '::after');\nconst m = /matrix\\(([^)]+)\\)/.exec(ps.transform);\nconst l = parseFloat(ps.left) + Number(m[1].split(',')[4]);",
+      expect: 0,
+    },
+    {
+      name: '伪元素只读颜色/宽度（不碰位置）→ 绿',
+      src: "const bg = getComputedStyle(row, '::before');\nconst c = bg.backgroundColor;\nconst r = bg.borderRadius;",
+      expect: 0,
+    },
+    {
+      name: '挂到 pseudoBox() 统一读取器 → 绿',
+      src: "const ps = getComputedStyle(el, '::before');\nconst b = pseudoBox(el, 'before');",
+      expect: 0,
+    },
+  ];
+  for (const t of PSEUDO_FIXTURES) {
+    const got = pseudoGeomIssues({ 'fixture.mjs': t.src }).length;
+    if (got !== t.expect) {
+      failed += 1;
+      console.log(`  ✗ ${t.name}：期望 ${t.expect} 处，实际 ${got} 处`);
     }
   }
   for (const t of SELF_TEST) {
@@ -472,7 +555,7 @@ function selfTest() {
       console.log(`  ✗ ${t.name}：期望 [${t.expect.join(', ')}]，实际 [${[...raw.violations.map((v) => v.rule), ...missing].join(', ')}]`);
     }
   }
-  const total = SELF_TEST.length + WHITELIST_FIXTURES.length;
+  const total = SELF_TEST.length + WHITELIST_FIXTURES.length + PSEUDO_FIXTURES.length;
   console.log(`夹具有效性 ${total - failed}/${total}`);
   console.log(failed ? 'RESULT motion-selftest 规则本身失真' : 'RESULT motion-selftest 规则本身可红可绿');
   process.exit(failed ? 1 : 0);
