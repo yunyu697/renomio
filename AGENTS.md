@@ -253,7 +253,7 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 5. 提交 → `git tag -a v<版本>` → 推 `main` 与 tag → `gh release create <tag>` 上传三平台包、`SHA256SUMS` 与 `latest.json`；正式版不加 `--prerelease`，再把 `latest.json` 覆盖到滚动 channel release `updates`。
 6. 完整步骤与签名说明见 `docs/archive/交接说明-1.1.0-alpha7.md` 第 7 节与 `docs/签名与打包流程.md`；前者为历史快照，现行口径以 `docs/签名与打包流程.md` 为准。
 
-## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2、1.9.2 起 M3）
+## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2、1.9.2 起 M3、1.9.3 起 M4、1.9.4 回归修复）
 
 改任何过渡/动画前先看 `docs/PLAN-MOTION.md`（口径、16 族定义、分批、停止条件）。四条硬约束：
 
@@ -291,6 +291,11 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 
 过程族判据在 `probe-motion.mjs` 第 ⑧ 段，同样不造假元素：真拖一行到规则面板、真拖到面板外再拖回、真贴右缘、真清空列表。三处踩坑：`data-drag-over` 必须在 dispatch 后 `sleep(140)` 再读（React 状态异步 flush，同步读永远 false）；`.rules-cue` 的位移是 200ms，`sleep(320)` 才读得到终值；peek 自己的透明度走 150ms 自有令牌，SNAPSHOT 行带 `peek` 标记按 `PEEK_SECONDS` 放行，别去改全局令牌白名单。
 
+1.9.4 起追加两条（开关旋钮位移双写回归修复）：
+
+15. **位置只许一个来源**：同一个盒子要么用 `left/top` 定位，要么用 `translate` 位移，**不许两写**。把「过渡 `left`」改成「过渡 `transform`」时，旧的定位声明必须同时删掉——1.9.0（M1）只加没删，`left:14px` 与 `translateX(12px)` 叠成 26px，槽只有 28px 宽、滑块 12px 宽，整颗被顶到槽外，带病到 1.9.3。判据：`test:motion` 第 ⑧ 条 `double-offset`（同轴双写即红；`left:50% + translateX(-50%)`、`left:0 + 入场位移`按合法放行，夹具在 `SELF_TEST`）。
+16. **几何判据必须读真实位置**：量的若是 `::after` 这类伪元素，位置 = `left/top` **加** `transform` 矩阵的 `m41/m42`。只读 `left` 会两头错：带病时算出「右留白 2px」盖成假绿，位移挪正后又把对的判成错（三皮肤 E2E 那条「所有开关滑块居中」就栽在这里，1.9.4 改成读真实位置）。真渲染那层判据在 `probe-motion.mjs` 第 ⑨ 段：3 皮肤 × 2 明暗 × 3 条（旋钮落槽内、端点留白 = `--sw-pad`、上下留白 = `--sw-pad`），采不到开关也判红。
+
 ## 常见坑
 
 - E2E 对导航与预览文案有断言：`nav-plan` 现在打开**方案库**（`plans-dialog`），方案导入导出在工具栏 `plan-export`；属性取反预览行包含「非系统 / 未存档」列。改行为要同步改 `e2e/run.mjs`。
@@ -308,6 +313,7 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 - **贴视口边缘的固定层，位移只能朝内**：`.rules-cue` 初版写 `translateX(6px)`（朝右缘外推），把整页顶出横向溢出，右缘热区从 1402–1434 挪到 1408–1440，E2E 里写死的 `x=1436` 命中不到热区 → `data-open=false` → `pin-rules` 不存在 → 三皮肤 E2E 全挂。`overflow-x` 不会报错、页面照样能滚，只有量 `mainWidth` 与热区矩形才看得见。
 - **一次性请求要消费**：`store.ruleFocus` 是「去修规则」的一次性定位请求（递增计数），面板处理完必须读即清零。不清的话，右缘浮层每次重挂都会拿旧计数把焦点抢回上次那条规则的输入框；浮层里的文本输入框一有焦点，收起逻辑就按「正在编辑」拒绝自动收起——浮层永远收不掉，E2E 偶发红 1 条且读数里 `active` 是 `replace-find`。清零点在 `RulesPanel.tsx` 的 `useEffect` 里，且**不要给这段 effect 挂清理函数**：消费动作本身会改计数触发重跑，在清理里取消那两帧 rAF 会让定位永远等不到执行。
 - **编辑工具会按平台换行整文件重写**：改 `.mjs`（LF blob）这类文件后先 `git diff --numstat`，出现「行数 = 文件总行数」就是换行被换了，`[IO.File]::WriteAllText` 按原换行还原再提交（M4 时 `e2e/run.mjs` 被写成 CRLF，`git diff --stat` 报 22726 行）。
+- **门禁读错属性比没有门禁更糟**：`e2e/run.mjs` 那条「所有开关滑块居中」从 1.6.x 起只读 `::after` 的 `left`、不算 `transform` 矩阵，1.9.0 把位移换到 `transform` 后它算出「右留白 2px」，把带病四版（1.9.0–1.9.3，滑块被顶出槽外）全盖成绿；位移挪正后它又反过来误报（693/1）。改这类几何判据一律取「`left/top` + 矩阵 `m41/m42`」，与 `probe-motion` 同源，别只改阈值。
 
 ## 文档索引
 

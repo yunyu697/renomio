@@ -859,7 +859,8 @@ html[data-theme="dark"] .brand-mark {
 }
 
 .switch.on::after {
-  left: calc(var(--sw-w) - var(--sw-h) + var(--sw-pad));
+  /* 只允许一行位移：这一行曾经和上面的 left 同时存在，两个位移叠成 2×12px，
+     旋钮被顶出 28px 的槽（1.9.0–1.9.3 带病）。判据见 test-motion 第 ⑧ 条。 */
   transform: translateX(calc(var(--sw-w) - var(--sw-h)));
 }
 

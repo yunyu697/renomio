@@ -722,6 +722,60 @@ async function run() {
           await evaluate(`window.__E2E__.emitDrag('drop', ['D:\\\\mo\\\\甲.jpg','D:\\\\mo\\\\乙.jpg','D:\\\\mo\\\\丙.jpg'])`);
           await sleep(320);
         }
+        // ⑨ 开关旋钮几何（回归门禁）：族级只核对时长，几何坏掉照样绿——1.9.0 把旋钮位移
+        //    从「过渡 left」改成「过渡 transform」时漏删 .on::after 的 left，两个位移叠加，
+        //    旋钮被顶到凹槽外（1.9.0–1.9.3 全部带病，用户一眼看出来，门禁一条没红）。
+        //    这一层读真开关的 track 矩形与 ::after 的 left/top/width/height + matrix，量三件事：
+        //    整颗旋钮落在槽内、端点留白 = --sw-pad、上下留白 = --sw-pad。
+        {
+          const tag = `${skin}/${dark ? 'dark' : 'light'}/knob`;
+          const knobs = await evaluate(`(() => {
+            const px = (v) => parseFloat(v) || 0;
+            const out = [];
+            for (const el of document.querySelectorAll('.switch')) {
+              const cs = getComputedStyle(el);
+              const ps = getComputedStyle(el, '::after');
+              if (ps.display === 'none' || ps.content === 'none') continue;
+              const t = el.getBoundingClientRect();
+              const m = /matrix\\(([^)]+)\\)/.exec(String(ps.transform || 'none'));
+              const n = m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0];
+              const w = px(ps.width);
+              const h = px(ps.height);
+              out.push({
+                id: (el.getAttribute('data-testid') || el.className || 'switch').toString().slice(0, 40),
+                on: el.classList.contains('on'),
+                pad: px(cs.getPropertyValue('--sw-pad')),
+                track: { l: t.left, t: t.top, r: t.right, b: t.bottom },
+                knob: { l: t.left + px(ps.left) + n[4], t: t.top + px(ps.top) + n[5], w, h },
+              });
+            }
+            return out;
+          })()`);
+          const TOL = 0.75; // 亚像素取整容差
+          const leftGap = (k) => k.knob.l - k.track.l;
+          const rightGap = (k) => k.track.r - (k.knob.l + k.knob.w);
+          const fmt = (k) => `${k.id}:${k.on ? 'on' : 'off'} 旋钮 ${(k.knob.l - k.track.l).toFixed(2)}~${(k.track.r - k.knob.l - k.knob.w).toFixed(2)}（端点留白，左~右）`;
+          const outside = (knobs || []).filter((k) => k.knob.l < k.track.l - TOL
+            || k.knob.l + k.knob.w > k.track.r + TOL
+            || k.knob.t < k.track.t - TOL
+            || k.knob.t + k.knob.h > k.track.b + TOL);
+          check(`${tag} 旋钮完整落在槽内`, !!knobs && knobs.length > 0 && outside.length === 0,
+            !knobs || !knobs.length ? '页面上一个真开关都没有（选择器失效或界面没切对）'
+              : outside.length ? outside.map((k) => `${k.id}:${k.on ? 'on' : 'off'} 左留白 ${leftGap(k).toFixed(2)} 右留白 ${rightGap(k).toFixed(2)}（槽宽 ${(k.track.r - k.track.l).toFixed(1)}，旋钮 ${k.knob.w.toFixed(1)}）`).join(' | ')
+                : `${knobs.length} 个开关全部在槽内`);
+
+          const padBad = (knobs || []).filter((k) => Math.abs((k.on ? rightGap(k) : leftGap(k)) - k.pad) > TOL);
+          check(`${tag} 端点留白=--sw-pad`, !!knobs && knobs.length > 0 && padBad.length === 0,
+            padBad.length ? padBad.map((k) => `${k.id}:${k.on ? 'on' : 'off'} 留白 ${(k.on ? rightGap(k) : leftGap(k)).toFixed(2)}（应 ${k.pad}）`).join(' | ')
+              : `${knobs.length} 个开关端点留白一致（${knobs[0] ? knobs[0].pad : '?'}px）`);
+
+          const vBad = (knobs || []).filter((k) => Math.abs((k.knob.t - k.track.t) - k.pad) > TOL
+            || Math.abs((k.track.b - k.knob.t - k.knob.h) - k.pad) > TOL);
+          check(`${tag} 旋钮垂直居中`, !!knobs && knobs.length > 0 && vBad.length === 0,
+            vBad.length ? vBad.map((k) => `${k.id} 上留白 ${(k.knob.t - k.track.t).toFixed(2)} 下留白 ${(k.track.b - k.knob.t - k.knob.h).toFixed(2)}（应 ${k.pad}）`).join(' | ')
+              : `${knobs.length} 个开关上下留白 = ${knobs[0] ? knobs[0].pad : '?'}px`);
+          if (!knobs || !knobs.length) check(`${tag} 采样口在不在`, false, '没有一个 .switch 可采样，本层等于没跑');
+        }
         // ⑤ 明暗两档确实不同（防「暗档没切过去，两份读数一模一样」）
         if (!dark) {
           await evaluate(`document.querySelector('[data-testid="settings-close"]')?.click()`);

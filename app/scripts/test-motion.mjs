@@ -330,6 +330,36 @@ function auditCss(raw, file) {
     }
   }
 
+  // ⑧ 位移双写：同一条规则里既有 left/top 的实值定位，又用 transform 平移同一根轴，
+  //    两个位移会叠加。1.9.0 把开关旋钮从「过渡 left」换成「过渡 transform」时漏删 left，
+  //    结果旋钮被顶到凹槽外，而当时的门禁只核对时长与曲线，四条版本一路带病（1.9.0–1.9.3）。
+  //    只判同轴：left↔translateX、top↔translateY；百分比平移（居中 -50%）与撑满盒子用的
+  //    0/auto 不算定位偏移，`left: 50%` 也不算。
+  const isOffsetValue = (v) => {
+    const s = String(v || '').trim().toLowerCase();
+    if (!s || /^(auto|0|0px|0%)$/.test(s)) return false;
+    return !/%$/.test(s);
+  };
+  const translateOn = (tf, axis) => {
+    const m = new RegExp(`translate${axis}\\(\\s*([^)]*)\\)`, 'i').exec(String(tf || ''));
+    if (!m) return null;
+    const val = m[1].trim().toLowerCase();
+    return /%$/.test(val) ? null : val;
+  };
+  for (const rule of leaves) {
+    const decls = declarations(rule.body);
+    const valueOf = (n) => (decls.find((d) => d.name === n) || {}).value;
+    const tf = valueOf('transform');
+    if (!tf || !/translate/i.test(tf)) continue;
+    for (const [side, axis] of [['left', 'x'], ['top', 'y']]) {
+      if (!isOffsetValue(valueOf(side))) continue;
+      const t = translateOn(tf, axis);
+      if (t === null) continue;
+      push(rule.line, 'double-offset',
+        `${rule.sel.replace(/\s+/g, ' ').trim()} 里 ${side}: ${String(valueOf(side)).trim()} 与 transform: translate${axis.toUpperCase()}(${t}) 同轴叠加：位置会被位移两次，位移只能留一种（一律走 transform）`);
+    }
+  }
+
   return { violations, keyframes, referenced, globalFallback };
 }
 
@@ -390,6 +420,7 @@ const RULE_LABEL = {
   keyframes: '@keyframes 存在性',
   'progress-contract': '进度填充契约',
   'linear-whitelist': 'linear 白名单活性',
+  'double-offset': '位移双写（left/top 与 transform 叠加）',
 };
 
 const REDUCED_FIXTURE = '\n@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }';
@@ -407,6 +438,9 @@ const SELF_TEST = [
   { name: 'rule-flash 1.4s 豁免', css: `@keyframes rule-flash { from { opacity: .4 } to { opacity: 1 } }\n.rule.flash { animation: rule-flash 1.4s var(--ds-ease-enter); }${REDUCED_FIXTURE}`, expect: [] },
   { name: 'transition-property: all', css: `.a { transition-property: all; }${REDUCED_FIXTURE}`, expect: ['layout-prop'] },
   { name: '项目动效变量（peek）放行', css: `.p { transition: transform var(--peek-enter-ms, 260ms) var(--peek-enter-ease, cubic-bezier(0.22, 1, 0.36, 1)); }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '位移双写（left + translateX 同轴）', css: `.sw.on::after { left: calc(var(--sw-w) - 8px); transform: translateX(12px); }${REDUCED_FIXTURE}`, expect: ['double-offset'] },
+  { name: '居中写法 left:50% + translateX(-50%) 放行', css: `.tip { left: 50%; transform: translateX(-50%); }${REDUCED_FIXTURE}`, expect: [] },
+  { name: '撑满盒子 left:0 + 入场位移 放行', css: `.cue { left: 0; right: 0; transform: translateX(-6px); }${REDUCED_FIXTURE}`, expect: [] },
 ];
 
 function selfTest() {

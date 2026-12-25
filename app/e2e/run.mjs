@@ -6817,8 +6817,12 @@ async function main() {
         const h = el.getBoundingClientRect().height;
         const kw = parseFloat(after.width);
         const kh = parseFloat(after.height);
-        const l = parseFloat(after.left);
-        const t = parseFloat(after.top);
+        // 旋钮真实位置 = left/top + ::after 的矩阵平移。1.9.0 把位移从 left 换成 transform 后
+        // 这条判据只读 left：既看不见旋钮被顶出凹槽，又会在位移挪走之后误报，必须把矩阵算进去。
+        const tm = /matrix\(([^)]+)\)/.exec(String(after.transform || 'none'));
+        const tnum = tm ? tm[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0];
+        const l = +((parseFloat(after.left) || 0) + (tnum[4] || 0)).toFixed(2);
+        const t = +((parseFloat(after.top) || 0) + (tnum[5] || 0)).toFixed(2);
         const r = +(w - l - kw).toFixed(2);
         const b = +(h - t - kh).toFixed(2);
         const on = el.classList.contains('on');
