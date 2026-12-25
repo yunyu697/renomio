@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.7`（2026-12-25，进行态推移族（M5）：一套方案跑多目录时，批量执行窗终于能看出串行走到第几个目录——进行态只由 `--bar = 已完成目录 / 总目录` 派生（`linear`，不挂 `@keyframes`），当前目录行用底色 + `aria-current="step"` 表达「走到哪一个」，轨 `aria-hidden`、播报仍归常驻 live region；新增静态门禁第 ⑩ 条 `running-replay` 与 E2E A-93～A-95）**：三平台产物由 tag `v1.9.7` 的 CI（run `51762817520`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.8`（2026-12-26，矩阵收口（M6）：高对比度下跑多目录的进行态不再自失明——1.9.7 的进度填充与「正在处理」行只靠 accent 渐变与底色表达，`forced-colors` 下被 UA 抹平，这一版补两条系统色通道（`CanvasText` 实心填充、`Highlight` 2px 内描边），不改任何几何；进行态族同时接进 3 皮肤 × 2 明暗 × 3 档真渲染矩阵，矩阵 259 条判据全绿）**：三平台产物由 tag `v1.9.8` 的 CI（run `51858358663`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.9.7） |
+| 包 | 文件 | 大小 | SHA-256（1.9.8） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.9.7_x64-setup.exe` | 3,436,885 字节（3.28 MiB） | `a0e2d6ad8d741e6bfde3c077d0082d0d3fb6c4c180cce05fab7e428d7d7740c6` |
-| MSI（机器级单一包） | `Renomio_1.9.7_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `d4ec0ce858598d119a4facd1e0fb0d40421905ac82692eae7cab1cfb320b5c8e` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.9.8_x64-setup.exe` | 3,438,770 字节（3.28 MiB） | `de09f39dc213fc0c10266ee72dc3d4dbc0e57cfad311f344853e725668a81542` |
+| MSI（机器级单一包） | `Renomio_1.9.8_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `0ab40e3af92e9be6cf577a4cba95dddc1ddd089aa293e334daee282a39745f8b` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 

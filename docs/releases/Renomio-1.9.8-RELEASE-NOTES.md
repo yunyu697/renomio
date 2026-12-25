@@ -42,17 +42,22 @@
 
 ## 四、产物
 
-> 由 CI（`v1.9.8` tag，run `PENDING`）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传。
+> 由 CI（`v1.9.8` tag，run `51858358663`）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传。
 
 | 产物 | 大小（字节） | SHA-256 |
 | --- | --- | --- |
-| `Renomio_1.9.8_x64-setup.exe`（Windows NSIS） | PENDING | PENDING |
-| `Renomio_1.9.8_x64_en-US.msi`（Windows MSI） | PENDING | PENDING |
-| `Renomio_1.9.8_arm64.app.zip`（macOS arm64） | PENDING | PENDING |
-| `Renomio_1.9.8_aarch64.dmg`（macOS arm64 安装包） | PENDING | PENDING |
-| `Renomio.app.tar.gz`（macOS 更新包） | PENDING | PENDING |
-| `Renomio_1.9.8_amd64.AppImage`（Linux） | PENDING | PENDING |
-| `Renomio_1.9.8_amd64.deb`（Debian/Ubuntu） | PENDING | PENDING |
+| `Renomio_1.9.8_x64-setup.exe`（Windows NSIS） | 3,438,770 | `de09f39dc213fc0c10266ee72dc3d4dbc0e57cfad311f344853e725668a81542` |
+| `Renomio_1.9.8_x64_en-US.msi`（Windows MSI） | 4,321,280 | `0ab40e3af92e9be6cf577a4cba95dddc1ddd089aa293e334daee282a39745f8b` |
+| `Renomio_1.9.8_arm64.app.zip`（macOS arm64） | 4,036,408 | `d92b0a63c7846f75c394b689d5934bd91c6e36cc141e89da2b5a1df00415982b` |
+| `Renomio_1.9.8_aarch64.dmg`（macOS arm64 安装包） | 4,612,762 | `62e3f9024da7203d897299df2e6eda39874caebf8121e12169ad4140c9a8294b` |
+| `Renomio.app.tar.gz`（macOS 更新包） | 4,164,916 | `77e0c4bf594837cfff50f99b1e8cf5ecf328c342067f2259e8b7b81ae40751ff` |
+| `Renomio_1.9.8_amd64.AppImage`（Linux） | 82,790,904 | `3a3038a9f8a98b40928ce799707e38282375683e2374174a922933b983f49836` |
+| `Renomio_1.9.8_amd64.deb`（Debian/Ubuntu） | 4,420,884 | `1bb3e96cd737847c232f12802888ac157d20e6f28ee64911bce01a6e990d6633` |
+
+15 个资产；`.sig` 六个（Windows ×2、macOS 更新包、dmg、AppImage、deb）逐一验签通过（`keyid=a1d8edb60bbc50fd`，6 通过 / 0 失败，绑定名与版本均为 1.9.8），`SHA256SUMS` 13 行 1,218 字节，`latest.json` 2,406 字节（三平台 sizes 3,438,770 / 4,612,762 / 82,790,904）。
+
+> `bundle-macos` 首轮与两次 `gh run rerun --failed` 都排队拿不到机器被 cancel（`steps=0`，DP-33），第三次重跑拿到机器，17 步 success，十 job 全绿。
+
 
 ## 五、升级提示
 
