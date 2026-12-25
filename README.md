@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.0`（2026-12-25，交互动画第一批：现有过渡与动画全部改用设计令牌、拿布局属性做动画的 6 处清零、补上系统「减少动态效果」总闸——本版不加任何新动效，界面视觉无变化）**：三平台产物由 tag `v1.9.0` 的 CI（run `51661580019`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.1`（2026-12-25，交互动画第二批 M2 高频反馈族：悬停/聚焦、按下、开关、复选框、页签、分段、下拉气泡菜单、Toast 八族补上反馈与进场动效，按下不再位移）**：三平台产物由 tag `v1.9.1` 的 CI（run `51687421201`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.9.0） |
+| 包 | 文件 | 大小 | SHA-256（1.9.1） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.9.0_x64-setup.exe` | 3,437,070 字节（3.28 MiB） | `62ab751a0db90c3b190d1f78c3f551aa9fa56d6cbec464d9d0cae3c897ec5e03` |
-| MSI（机器级单一包） | `Renomio_1.9.0_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `467076d2b879e7ee455e66a4f477f3b24f7b49cc358359cc463973122a75e260` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.9.1_x64-setup.exe` | 3,437,388 字节（3.28 MiB） | `eaae8b5bf9871c332e7b76209c743497332d3e73076fac7dfa88a20517b5e136` |
+| MSI（机器级单一包） | `Renomio_1.9.1_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `a15ea007d98d279e24f262e2d96c52c12e361edefa68f94287e0cb1bbe708ddb` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 

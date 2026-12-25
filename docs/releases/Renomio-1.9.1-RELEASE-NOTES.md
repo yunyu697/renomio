@@ -49,17 +49,17 @@
 
 ## 四、产物
 
-> 由 CI（`v1.9.1` tag）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传，共 15 个资产。
+> 由 CI（`v1.9.1` tag，run 51687421201，10/10 job 全绿）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传，共 15 个资产。
 
-| 产物 | 大小（字节） |
-| --- | --- |
-| `Renomio_1.9.1_x64-setup.exe`（NSIS） | 待回填 |
-| `Renomio_1.9.1_x64_en-US.msi` | 待回填 |
-| `Renomio_1.9.1_aarch64.dmg` | 待回填 |
-| `Renomio_1.9.1_arm64.app.zip` | 待回填 |
-| `Renomio.app.tar.gz` | 待回填 |
-| `Renomio_1.9.1_amd64.AppImage` | 待回填 |
-| `Renomio_1.9.1_amd64.deb` | 待回填 |
+| 产物 | 大小（字节） | SHA-256 |
+| --- | --- | --- |
+| `Renomio_1.9.1_x64-setup.exe`（NSIS） | 3,437,388 | `eaae8b5bf9871c332e7b76209c743497332d3e73076fac7dfa88a20517b5e136` |
+| `Renomio_1.9.1_x64_en-US.msi` | 4,321,280 | `a15ea007d98d279e24f262e2d96c52c12e361edefa68f94287e0cb1bbe708ddb` |
+| `Renomio_1.9.1_aarch64.dmg` | 4,611,847 | `455fd24d91c201d23e94fb38890126bcb59496317cbc3d17c551b00502a2ae0a` |
+| `Renomio_1.9.1_arm64.app.zip` | 4,035,895 | `85a5e7ed0664438e118487a7f86b2aba71373aa94a25193c16012a67d3392806` |
+| `Renomio.app.tar.gz` | 4,164,471 | `ff368edf7170d12502e46a9413653b89bb47e77b564e5b025b9c186a1612e476` |
+| `Renomio_1.9.1_amd64.AppImage` | 82,795,000 | `de9c47303636ba1898623ac3229eb64b01a22a0142a9d23a27dd37852e2dae8d` |
+| `Renomio_1.9.1_amd64.deb` | 4,421,952 | `65d3a945f2e0252b5a4dff9ff66ac207483fa384d32362195a40cbe711352464` |
 
 ## 五、升级提示
 
