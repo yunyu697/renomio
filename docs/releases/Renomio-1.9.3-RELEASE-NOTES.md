@@ -46,6 +46,22 @@
 - 不做退场动画、不给卸载加延迟；不引入弹性/overshoot、不做逐项飞入、不做 hover 放大。
 - 不给不存在的状态补动画（本版因此删了一族）。
 
+## 四、产物
+
+> 由 CI（`v1.9.3` tag，run `51713651573`）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传。
+
+| 产物 | 大小（字节） | SHA-256 |
+| --- | --- | --- |
+| `Renomio_1.9.3_x64-setup.exe`（Windows NSIS） | 3,436,771 | `4b02644328d7961b5f643955ae9e152fc623bb3670916318c714c6d67dcb49aa` |
+| `Renomio_1.9.3_x64_en-US.msi`（Windows MSI） | 4,321,280 | `51d798798e0f86518b2df677bcd80b375741c05809213f969e4cfc92a2344ffd` |
+| `Renomio_1.9.3_arm64.app.zip`（macOS arm64） | 4,036,290 | `3c9ebcd0d5255a721b1828fb62e37e837fc81bd322c5996e6a0f1aebfeea5bc8` |
+| `Renomio_1.9.3_aarch64.dmg`（macOS arm64 安装包） | 4,612,337 | `025fe940c8feaf4361b16338058a85cc66d39da3b8f4c803046148dcdcb76c55` |
+| `Renomio.app.tar.gz`（macOS 更新包） | 4,164,779 | `97c25f3b940ef6ef3cdb20768303a4521e205477a10d38f4e8004dbfd52787ab` |
+| `Renomio_1.9.3_amd64.AppImage`（Linux） | 82,795,000 | `d042f1915b9147a5d8ffa20b2e1d2c87ae4daa91a0c563d3170da34270df5937` |
+| `Renomio_1.9.3_amd64.deb`（Debian/Ubuntu） | 4,421,472 | `192eb7f90604e38600af7878166f09e0a8c70dc715665443d8b41c52c70dab22` |
+
+15 个资产、107,794,076 字节；`.sig` 六个（Windows ×2、macOS 更新包、dmg、AppImage、deb）逐一验签通过（`keyid=a1d8edb60bbc50fd`，6 通过 / 0 失败），`latest.json` 2,320 字节。
+
 ## 五、升级提示
 
 - 覆盖安装即可，数据目录与规则链结构不变。
