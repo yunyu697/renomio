@@ -50,12 +50,21 @@
 
 ## 四、产物
 
-> 由 CI（`v1.9.7` tag）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传。
+> 由 CI（`v1.9.7` tag，run `51762817520`）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传。
 
 | 产物 | 大小（字节） | SHA-256 |
 | --- | --- | --- |
-| `Renomio_1.9.7_x64-setup.exe`（Windows NSIS） | 待填 | 待填 |
-| `Renomio_1.9.7_x64_en-US.msi`（Windows MSI） | 待填 | 待填 |
+| `Renomio_1.9.7_x64-setup.exe`（Windows NSIS） | 3,436,885 | `a0e2d6ad8d741e6bfde3c077d0082d0d3fb6c4c180cce05fab7e428d7d7740c6` |
+| `Renomio_1.9.7_x64_en-US.msi`（Windows MSI） | 4,321,280 | `d4ec0ce858598d119a4facd1e0fb0d40421905ac82692eae7cab1cfb320b5c8e` |
+| `Renomio_1.9.7_arm64.app.zip`（macOS arm64） | 4,036,520 | `611cdc816e33b4b7b119e1f6fb59eb0956d58d6e814b9e97309d35a72d744aa9` |
+| `Renomio_1.9.7_aarch64.dmg`（macOS arm64 安装包） | 4,611,867 | `47cc2495b1b941cfd7f59128cbcf6c4db50be0559cd1b5bb9e22af8bcac10528` |
+| `Renomio.app.tar.gz`（macOS 更新包） | 4,165,049 | `c04896066d89bbc3b54b1b357988967c86580c1f718845d828033f4562442d6c` |
+| `Renomio_1.9.7_amd64.AppImage`（Linux） | 82,795,000 | `9ed070a9e83a0ae2a3063a5007eb32d5e15dad80e02df565489760ac53ea3f77` |
+| `Renomio_1.9.7_amd64.deb`（Debian/Ubuntu） | 4,421,942 | `4e5b247b1c71e330a4d2e94e26bba753393d8299b69d158b6bbea39bd82a41e6` |
+
+15 个资产；`.sig` 六个（Windows ×2、macOS 更新包、dmg、AppImage、deb）逐一验签通过（`keyid=a1d8edb60bbc50fd`，6 通过 / 0 失败，绑定名与版本均对得上），`SHA256SUMS` 13 行 1,218 字节，`latest.json` 2,406 字节（三平台 sizes 3,436,885 / 4,611,867 / 82,795,000）。远端逐件 HEAD 复核：15/15 HTTP 200 且 `content-length` 与本地字节数一致；`latest.json` 远端与本地 SHA-256 同为 `68194485…72e7`，三平台 `signature` 字段与对应 `.sig` 逐字相等。
+
+> 两个 macOS job 首轮又排队拿不到机器被 cancel（`steps=0`，DP-33），`gh run rerun --failed` 一次后拿到机器，十 job 全 success。
 
 ## 五、升级提示
 

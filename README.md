@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.6`（2026-12-25，设计稿基线对齐：界面零改动，把 `design:render` 长期挂着的 25 项超差查清归属——应用侧没有漂移，是设计稿停在旧结构（窗口含 1px 描边、`workspace` 仍带左栏列、间隔仍是分界线时代的值）；这一版新建 `app/design/design-baseline.json` 把偏离逐条记账（id / 覆盖 / 为什么 / 依据提交），设计侧注入后再量，并反向核对应用侧真实间隔）**：三平台产物由 tag `v1.9.6` 的 CI（run `51748580596`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.7`（2026-12-25，进行态推移族（M5）：一套方案跑多目录时，批量执行窗终于能看出串行走到第几个目录——进行态只由 `--bar = 已完成目录 / 总目录` 派生（`linear`，不挂 `@keyframes`），当前目录行用底色 + `aria-current="step"` 表达「走到哪一个」，轨 `aria-hidden`、播报仍归常驻 live region；新增静态门禁第 ⑩ 条 `running-replay` 与 E2E A-93～A-95）**：三平台产物由 tag `v1.9.7` 的 CI（run `51762817520`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.9.6） |
+| 包 | 文件 | 大小 | SHA-256（1.9.7） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.9.6_x64-setup.exe` | 3,438,504 字节（3.28 MiB） | `0cfcf4823a600fb42d548470b2cff3cec1f0d14c04950ae55f6952afd6c47020` |
-| MSI（机器级单一包） | `Renomio_1.9.6_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `a03e4ca89dc760787d3576065c898274338c3c674e8370ea2aa035b3921b2b63` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.9.7_x64-setup.exe` | 3,436,885 字节（3.28 MiB） | `a0e2d6ad8d741e6bfde3c077d0082d0d3fb6c4c180cce05fab7e428d7d7740c6` |
+| MSI（机器级单一包） | `Renomio_1.9.7_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `d4ec0ce858598d119a4facd1e0fb0d40421905ac82692eae7cab1cfb320b5c8e` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 
