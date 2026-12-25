@@ -54,9 +54,21 @@
 
 ## 四、产物
 
-> 由 CI（`v1.9.6` tag）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传。
+> 由 CI（`v1.9.6` tag，run `51748580596`）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传。
 
-（产物表在发版核验后回填：文件、字节、SHA-256，以及资产总数、`SHA256SUMS` 行数、`latest.json` 字节与三平台 sizes。）
+| 产物 | 大小（字节） | SHA-256 |
+| --- | --- | --- |
+| `Renomio_1.9.6_x64-setup.exe`（Windows NSIS） | 3,438,504 | `0cfcf4823a600fb42d548470b2cff3cec1f0d14c04950ae55f6952afd6c47020` |
+| `Renomio_1.9.6_x64_en-US.msi`（Windows MSI） | 4,321,280 | `a03e4ca89dc760787d3576065c898274338c3c674e8370ea2aa035b3921b2b63` |
+| `Renomio_1.9.6_arm64.app.zip`（macOS arm64） | 4,035,129 | `56e066da5cb4f7a31a36ef950b4afc11ebf969c36fa2fc1e389eb85ddc7d0c3d` |
+| `Renomio_1.9.6_aarch64.dmg`（macOS arm64 安装包） | 4,611,446 | `74df7062e341a47d460dfd68eb407c10fc69012cc5c56aaa93d5b18baaad026f` |
+| `Renomio.app.tar.gz`（macOS 更新包） | 4,163,582 | `2ab7d31ed0d76ea0af31438d42036762428074047491e7c991c87f9ff2c359e0` |
+| `Renomio_1.9.6_amd64.AppImage`（Linux） | 82,790,904 | `18cdebe9e5221a869353e48dd32b53c5594412daf46e564a231e877e7b78d7a5` |
+| `Renomio_1.9.6_amd64.deb`（Debian/Ubuntu） | 4,422,124 | `afd0fc743bd11666b69e1a1d24b90adb9277b6d02c4e8debd0d7f6e6a77a4a18` |
+
+15 个资产、107,789,419 字节；`.sig` 六个（Windows ×2、macOS 更新包、dmg、AppImage、deb）逐一验签通过（`keyid=a1d8edb60bbc50fd`，6 通过 / 0 失败），`SHA256SUMS` 13 行 1,218 字节，`latest.json` 2,636 字节（三平台 sizes 3,438,504 / 4,611,446 / 82,790,904）。
+
+> macOS 两个 job 首轮排队 15 分钟拿不到机器被 cancel（`steps=0`，DP-33），`gh run rerun --failed` 两次后拿到机器，十 job 全 success。
 
 ## 五、升级提示
 
