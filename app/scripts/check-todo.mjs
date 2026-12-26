@@ -1,4 +1,4 @@
-/* todo:check —— 待办清单结构门禁（1.10.0）
+/* todo:check —— 待办清单结构门禁（1.10.0；⑦ 为 1.10.2 后补）
  * 目的：让「还剩多少事」永远算得出来，并且「已完成」不能手填绿。
  * 判据（任一不满足即见红）：
  *   ① 文件头必须有「本页是……唯一真身」声明与一行「**总进度**：待办 N · 进行中 n · 待验收 n · 已完成 n · 挂账 n」
@@ -7,11 +7,15 @@
  *   ④ 「已完成」必须带版本号（形如 1.9.12）或提交哈希（7–40 位十六进制），否则不许算完成
  *   ⑤ 「归批」里引用的版本必须在 docs/releases/Renomio-<版本>-RELEASE-NOTES.md 存在（未开工的写「未开工」）
  *   ⑥ 总进度行五个数必须与表格统计完全一致
- * 用法：node scripts/check-todo.mjs [--file docs/PLAN-1.9.md] [--self-test]
+ *   ⑦ 代码先落、清单后补：以最近 tag 为界，最新一次触及 app/src|app/src-tauri|app/e2e|app/scripts
+ *      的提交若比最新一次触及 docs/PLAN-1.9.md 的提交更新 → 红并点名（浅克隆拿不到历史时打 SKIP，不算红）
+ * 用法：node scripts/check-todo.mjs [--file docs/PLAN-1.9.md] [--self-test] [--no-history]
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '..');
@@ -19,6 +23,79 @@ const REPO_ROOT = path.resolve(APP_ROOT, '..');
 
 const STATUSES = ['待开工', '进行中', '待验收', '已完成', '挂账'];
 const RELEASES = path.join(REPO_ROOT, 'docs', 'releases');
+const PLAN_FILE = 'docs/PLAN-1.9.md';
+const CODE_PATHS = ['app/src', 'app/src-tauri', 'app/e2e', 'app/scripts'];
+
+function isCodePath(file) {
+  return CODE_PATHS.some((p) => file === p || file.startsWith(`${p}/`));
+}
+
+/* ⑦ 的纯函数部分：commits 新的在前（[{hash, files}]） */
+export function auditHistory(commits, planFile = PLAN_FILE) {
+  const red = [];
+  const ok = [];
+  if (!commits || commits.length === 0) {
+    ok.push('⑦ 本批（最近 tag 起）没有提交，无需核对');
+    return { red, ok };
+  }
+  const codeIdx = commits.findIndex((c) => c.files.some(isCodePath));
+  const planIdx = commits.findIndex((c) => c.files.includes(planFile));
+  const code = codeIdx >= 0 ? commits[codeIdx] : null;
+  const plan = planIdx >= 0 ? commits[planIdx] : null;
+  if (!code) {
+    ok.push(`⑦ 本批 ${commits.length} 个提交只有文档/脚本之外的改动，没有待配对清单的代码提交`);
+    return { red, ok };
+  }
+  if (!plan) {
+    red.push(`⑦ 代码提交 ${code.hash.slice(0, 7)} 之后本批没有再动清单：先在本页立条/改状态，再动代码`);
+  } else if (planIdx > codeIdx) {
+    red.push(
+      `⑦ 代码提交 ${code.hash.slice(0, 7)} 比清单提交 ${plan.hash.slice(0, 7)} 新：清单没跟上这次改动（先立条再动手）`,
+    );
+  } else {
+    ok.push(`⑦ 清单提交 ${plan.hash.slice(0, 7)} 不早于代码提交 ${code.hash.slice(0, 7)}`);
+  }
+  return { red, ok };
+}
+
+function git(args, cwd) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+}
+
+/* 取最近 tag 起的提交序列；拿不到历史（浅克隆 / 非 git 仓库）时返回 skipped 原因。
+ * override 只给反证用：--history-range=<a>..<b>，正常跑不要传。 */
+export function loadHistory(repoRoot, override = '') {
+  try {
+    if (git(['rev-parse', '--is-shallow-repository'], repoRoot) === 'true') {
+      return { skipped: '浅克隆（fetch-depth 1），拿不到本批历史' };
+    }
+    let base = '';
+    try {
+      base = git(['describe', '--tags', '--abbrev=0'], repoRoot);
+    } catch {
+      base = '';
+    }
+    const range = override || (base ? `${base}..HEAD` : 'HEAD');
+    const logArgs = override || base
+      ? ['log', '--format=@@%H', '--name-only', range]
+      : ['log', '--format=@@%H', '--name-only', '-n', '40', 'HEAD'];
+    const out = git(logArgs, repoRoot);
+    const commits = [];
+    let cur = null;
+    for (const line of out.split(/\r?\n/)) {
+      if (line.startsWith('@@')) {
+        cur = { hash: line.slice(2).trim(), files: [] };
+        commits.push(cur);
+      } else if (cur && line.trim()) {
+        cur.files.push(line.trim());
+      }
+    }
+    return { base, range, commits };
+  } catch (e) {
+    return { skipped: `git 不可用（${String(e.message || e).split('\n')[0]}）` };
+  }
+}
+
 
 function releaseExists(version) {
   try {
@@ -165,9 +242,36 @@ const FIXTURES = [
   },
 ];
 
+/* ⑦ 的夹具：commits 新的在前 */
+const HISTORY_FIXTURES = [
+  {
+    name: '清单不早于代码（绿）',
+    expectRed: 0,
+    commits: [
+      { hash: 'c4c2148000000000000000000000000000000000', files: ['docs/PLAN-1.9.md'] },
+      { hash: 'bccbce4000000000000000000000000000000000', files: ['app/scripts/refresh-design-boards.mjs'] },
+    ],
+  },
+  {
+    name: '代码比清单新（红：就是 N-05 那种漏登）',
+    expectRed: 1,
+    commits: [
+      { hash: 'bccbce4000000000000000000000000000000001', files: ['app/scripts/refresh-design-boards.mjs'] },
+      { hash: 'c4c2148000000000000000000000000000000001', files: ['docs/PLAN-1.9.md'] },
+    ],
+  },
+  {
+    name: '本批只动文档（绿）',
+    expectRed: 0,
+    commits: [{ hash: 'ddddddd000000000000000000000000000000000', files: ['docs/releases/Renomio-1.10.2-RELEASE-NOTES.md'] }],
+  },
+];
+
 function selfTest() {
   let bad = 0;
+  let total = 0;
   for (const f of FIXTURES) {
+    total += 1;
     const r = audit(f.text, { releaseExists: (v) => v === '1.10.0' });
     const hit = r.red.length === f.expectRed;
     console.log(`${hit ? 'PASS' : 'FAIL'}  自证夹具「${f.name}」：红 ${r.red.length} 条（期望 ${f.expectRed}）`);
@@ -176,7 +280,16 @@ function selfTest() {
       for (const x of r.red) console.log(`        · ${x}`);
     }
   }
-  const total = FIXTURES.length;
+  for (const f of HISTORY_FIXTURES) {
+    total += 1;
+    const r = auditHistory(f.commits);
+    const hit = r.red.length === f.expectRed;
+    console.log(`${hit ? 'PASS' : 'FAIL'}  自证夹具「${f.name}」：红 ${r.red.length} 条（期望 ${f.expectRed}）`);
+    if (!hit) {
+      bad += 1;
+      for (const x of r.red) console.log(`        · ${x}`);
+    }
+  }
   console.log(`${total - bad}/${total} 通过`);
   if (bad > 0) process.exitCode = 1;
 }
@@ -198,8 +311,25 @@ function main() {
   const { red, ok } = audit(fs.readFileSync(file, 'utf8'));
   for (const o of ok) console.log(`  ok   ${o}`);
   for (const r of red) console.log(`  RED  ${r}`);
-  console.log(`TODO  ${red.length === 0 ? 'PASS' : 'FAIL'}  ${path.relative(REPO_ROOT, file)}：${red.length} 条红`);
-  if (red.length) process.exitCode = 1;
+  let histRed = 0;
+  if (!args.includes('--no-history')) {
+    const rangeArg = (args.find((a) => a.startsWith('--history-range=')) || '').slice('--history-range='.length);
+    const hist = loadHistory(REPO_ROOT, rangeArg);
+    if (hist.skipped) {
+      console.log(`  skip ⑦ ${hist.skipped}：第 ⑦ 条跳过（不算红）`);
+    } else {
+      const h = auditHistory(hist.commits);
+      for (const o of h.ok) console.log(`  ok   ${o}`);
+      for (const x of h.red) {
+        console.log(`  RED  ${x}`);
+        histRed += 1;
+      }
+      if (hist.base) console.log(`       范围 ${hist.base}..HEAD，${hist.commits.length} 个提交`);
+    }
+  }
+  const total = red.length + histRed;
+  console.log(`TODO  ${total === 0 ? 'PASS' : 'FAIL'}  ${path.relative(REPO_ROOT, file)}：${total} 条红`);
+  if (total) process.exitCode = 1;
 }
 
 main();
