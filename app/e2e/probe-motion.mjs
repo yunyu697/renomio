@@ -26,7 +26,9 @@ const DIST = path.join(APP_ROOT, 'dist');
 const OUT = path.join(HERE, 'probe-out');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const SKINS = ['hig', 'fluent', 'material'];
+const SKINS = process.env.PROBE_SKINS
+  ? process.env.PROBE_SKINS.split(',').map((s) => s.trim()).filter(Boolean)
+  : ['hig', 'fluent', 'material'];
 const MODES = [
   { key: 'normal', reduce: 'no-preference', forced: 'none' },
   { key: 'reduce', reduce: 'reduce', forced: 'none' },
@@ -1119,6 +1121,221 @@ async function run() {
               : 'forced 档一帧进行态都没采到',
           );
         }
+        // ⑪ 状态通道族（1.9.9）：只靠一层作者颜色表达「当前这一条 / 开着」的面，
+        //    在强制色档必须另有一条不靠颜色的通道（描边、实底、形状、下划线）。
+        //    1.6.6 起的高对比度专项是按元素逐个补的，1.9.7 新元素就漏了（1.9.8 补）；
+        //    选中/开启这一大片状态面同样没有逐面问过。这里每一面都从真实入口点出来再读 computed：
+        //    读不到元素算「没验」（红），不造假元素、不读源码。
+        {
+          const tag = `${skin}/${dark ? 'dark' : 'light'}/state`;
+          await media(MODES[2], dark);
+          await sleep(200);
+          const esc = async () => {
+            await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+            await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+            await sleep(140);
+          };
+          // 先把上一层族留下的弹层收干净，再回到主界面（状态面只在主界面上长得出来）
+          await esc();
+          await evaluate(`(() => {
+            document.querySelector('[data-testid="settings-close"]')?.click();
+            document.querySelectorAll('.modal-mask').forEach((m) => m.click());
+            return true;
+          })()`);
+          await sleep(300);
+          // 三行数据是所有状态面的夹具；⑩ 跑完可能已经改过名，这里只补「没有行」的情况
+          if ((await evaluate(`document.querySelectorAll('.trow').length`)) < 1) {
+            await evaluate(`(() => {
+              const B = String.fromCharCode(92);
+              const st = window.__E2E__;
+              const stamp = { size: 2048, modified: 1740000000000, readonly: false, hidden: false, creation: 1735603200000 };
+              ['甲.jpg', '乙.jpg', '丙.jpg'].forEach((n) => { const p = 'D:' + B + 'st' + B + n; if (!st.files.some((f) => f.path === p)) st.files.push({ ...stamp, path: p }); });
+              window.__E2E__.emitDrag('drop', ['D:' + B + 'st' + B + '甲.jpg', 'D:' + B + 'st' + B + '乙.jpg', 'D:' + B + 'st' + B + '丙.jpg']);
+              return true;
+            })()`);
+            await waitFor(`document.querySelectorAll('.trow').length >= 1`, '状态族夹具行', 8000);
+            await sleep(260);
+          }
+
+          const readState = (sel) => evaluate(`(() => {
+            const el = document.querySelector(${JSON.stringify(sel)});
+            if (!el) return null;
+            const cs = getComputedStyle(el);
+            const alpha = (c) => {
+              const m = /rgba?\\(([^)]+)\\)/.exec(String(c || ''));
+              if (!m) return 0;
+              const p = m[1].split(',').map((s) => s.trim());
+              return p.length >= 4 ? Number(p[3]) : 1;
+            };
+            return {
+              ow: parseFloat(cs.outlineWidth) || 0,
+              ost: String(cs.outlineStyle || 'none'),
+              bw: parseFloat(cs.borderTopWidth) || 0,
+              bst: String(cs.borderTopStyle || 'none'),
+              bg: String(cs.backgroundColor || ''),
+              bgi: String(cs.backgroundImage || ''),
+              a: alpha(cs.backgroundColor),
+              td: String(cs.textDecorationLine || 'none'),
+              shadow: String(cs.boxShadow || 'none'),
+              forced: matchMedia('(forced-colors: active)').matches,
+            };
+          })()`);
+          /* 判据只认「强制色档里还能分出来的东西」：
+             · line —— 状态元素自己多出一条 ≥2px 的实描边（UA 不会替作者画描边，有就是作者给的）；
+             · underline —— 多出下划线（同上）；
+             · fill —— 底色与「同族的非状态元素」不同，且不再依赖渐变。
+             为什么不能只看「有没有实心底色」：高对比度会把作者写的底色一律换成系统色（不透明），
+             于是「on 与 off 同样是不透明的 Canvas」也能骗过只查 alpha 的写法——这正是本判据要拦的假绿。 */
+          const why = (r) => (r ? `outline=${r.ow}/${r.ost} 底色=${r.bg}(a=${r.a}) 渐变=${r.bgi} 下划线=${r.td} 阴影=${r.shadow}`
+            : '元素不在场：现场没开出来，这一面等于没验');
+          const bgOf = (r) => (r ? r.bg : '');
+          /* 系统色标定：forced 档里「作者写的底色」会被 UA 一律压成不透明 Canvas，
+             所以「底色和对照不同」本身不足以证明有通道——两边都可能只是被压平的 Canvas。
+             这里现场量一次 Highlight / CanvasText 的实际取值，fill 判据要求状态底色**就是**
+             系统 Highlight（而不是「和谁不一样」），alpha 差异也不再算通道。 */
+          const sysProbe = await evaluate(`(() => {
+            const d = document.createElement('div');
+            d.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;background-color:Highlight;color:HighlightText;border-top:2px solid CanvasText';
+            document.body.appendChild(d);
+            const cs = getComputedStyle(d);
+            const out = { highlight: String(cs.backgroundColor), text: String(cs.color), canvasText: String(cs.borderTopColor) };
+            d.remove();
+            return out;
+          })()`);
+          const norm = (c) => String(c || '').replace(/\\s+/g, '');
+          const hl = norm(sysProbe.highlight);
+          const surface = async (label, open, sel, refSel, close) => {
+            try {
+              await open();
+              await sleep(200);
+            } catch (e) {
+              check(`${tag} ${label} 能与非状态元素区分`, false, `入口打不开：${e.message}`);
+              return null;
+            }
+            const r = await readState(sel);
+            const ref = refSel ? await readState(refSel) : null;
+            const refHasLine = !!ref && ref.ow >= 2 && ref.ost !== 'none';
+            const lineOk = !!r && r.ow >= 2 && r.ost !== 'none' && !refHasLine;
+            const underlineOk = !!r && /\bunderline\b/.test(r.td) && !(ref && /\bunderline\b/.test(ref.td));
+            // fill 只有两种认法：① 底色就是系统 Highlight（自证，不需要对照）；
+            // ② 与对照底色不同，且两边都真的不透明——透明度差异不算颜色通道，否则「都被压成 Canvas」会被判成绿
+            const fillSysOk = !!r && r.bgi === 'none' && r.a === 1 && norm(r.bg) === hl;
+            const fillRefOk = !!r && !!ref && r.bgi === 'none' && r.a === 1 && ref.a === 1 && norm(bgOf(r)) !== norm(bgOf(ref));
+            const fillOk = fillSysOk || fillRefOk;
+            const ok = !!r && r.forced === true && (lineOk || underlineOk || fillOk);
+            check(`${tag} ${label} 能与非状态元素区分`, ok,
+              `${why(r)}${refSel ? ` ｜ 对照 ${refSel}：${why(ref)}` : ''}${r && !r.forced ? '；forced 档没生效' : ''}；系统 Highlight=${sysProbe.highlight}${fillSysOk ? '｜底色即 Highlight' : ''}`);
+            if (close) { try { await close(); } catch { /* 关不掉有兜底清理 */ } }
+            return r;
+          };
+
+          // ① 表头全选复选框（自绘复选：底槽 + 勾形）。选中/取消是同一个入口，
+          //    上一族可能已经把行选上或改过名，这里按结果重试，不假设起点是「全不选」
+          await surface(
+            '全选复选框',
+            async () => {
+              for (let i = 0; i < 3; i += 1) {
+                await evaluate(`document.querySelector('.thead .checkbox')?.click()`);
+                await sleep(200);
+                if (await evaluate(`Boolean(document.querySelector('.thead .checkbox.on'))`)) return;
+              }
+            },
+            '.thead .checkbox.on',
+            '.thead',
+            async () => { await evaluate(`document.querySelector('.thead .checkbox')?.click()`); await sleep(160); },
+          );
+
+          // ② 表格右键菜单的当前项（键盘方向键真的把 on 摆出来）
+          await surface(
+            '上下文菜单当前项',
+            async () => {
+              const opened = await evaluate(`(() => {
+                const row = document.querySelector('.trow');
+                if (!row) return false;
+                const b = row.getBoundingClientRect();
+                row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 60, clientY: b.top + 12, button: 2 }));
+                return true;
+              })()`);
+              if (!opened) throw new Error('没有可右键的行');
+              await sleep(220);
+              await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+              await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+            },
+            '.ctx-item.on',
+            '.ctx-menu',
+            esc,
+          );
+
+          // ③ 规则卡三种语义：启用徽标（实底）、当前卡（内描边）、说明开关开态（下划线）
+          const ensureRule = async () => {
+            for (let i = 0; i < 6; i += 1) {
+              if (await evaluate(`Boolean(document.querySelector('[data-testid="add-rule"]'))`)) break;
+              await evaluate(`document.querySelector('[data-testid="open-rules"]')?.click()`);
+              await sleep(360);
+            }
+            if (!(await evaluate(`Boolean(document.querySelector('[data-testid="add-rule"]'))`))) throw new Error('规则面板没打开');
+            if ((await evaluate(`document.querySelectorAll('[data-testid="rule-card"]').length`)) === 0) {
+              await evaluate(`document.querySelector('[data-testid="add-rule"]')?.click()`);
+              await sleep(300);
+              if (!(await evaluate(`Boolean(document.querySelector('[data-testid="rule-type-replace"]'))`))) {
+                await evaluate(`document.querySelector('[data-testid="add-rule"]')?.click()`);
+                await sleep(300);
+              }
+              await evaluate(`document.querySelector('[data-testid="rule-type-replace"]')?.click()`);
+              await sleep(320);
+            }
+            await waitFor(`document.querySelector('[data-testid="rule-card"]')`, '规则卡（状态族）', 6000);
+          };
+
+          await surface('规则启用徽标', ensureRule, '.rule-card.on .rule-num', '.rule-card');
+          await surface(
+            '规则卡当前/展开',
+            async () => {
+              // 只点第一张卡的头：卡片既要变 active 也要真的展开，下面那面才有开关可点
+              for (let i = 0; i < 2; i += 1) {
+                await evaluate(`document.querySelector('[data-testid="rule-card"]')?.click()`);
+                await sleep(240);
+                if (await evaluate(`Boolean(document.querySelector('.rule-card.open.active'))`)) return;
+              }
+            },
+            '.rule-card.open.active',
+            // 这一面走描边通道，通道本身就自证；对照留给「同族还有别的卡」的现场，
+            // 只有一张卡时对照必然落空，那不是判据该红的地方
+            null,
+          );
+          await surface(
+            '规则说明开关开态',
+            async () => {
+              await evaluate(`document.querySelector('.rule-card.open [data-testid="rule-hints-toggle"]')?.click()`);
+            },
+            '.rule-card.open .rule-hint-toggle.on',
+          );
+
+          // ④ 列表筛选：菜单当前项 + 触发按钮的「已筛」开态（.mini / .filter-trigger 同一枚元素）
+          await surface(
+            '筛选菜单当前项',
+            async () => { await evaluate(`document.querySelector('[data-testid="status-filter"]')?.click()`); },
+            '.filter-item.on',
+            '.filter-menu',
+            async () => { await evaluate(`document.querySelector('[data-testid="status-filter-changed"]')?.click()`); await sleep(240); },
+          );
+          await surface(
+            '筛选触发按钮（.mini / .filter-trigger）',
+            async () => { /* 上一步已经把筛选切到「已改」 */ },
+            '.mini.filter-trigger.on',
+            // 对照取同一排里另一枚普通 .mini 按钮：同是按钮角色，高对比度下 UA 会把两边都压成
+            // 同一个系统按钮色，不加通道就分不出来（拿容器当对照会被「按钮 vs 背景」的天然差异骗过）
+            '[data-testid="edit-meta"]',
+            async () => {
+              // 复位到「全部」，别把筛选状态留给下一站
+              await evaluate(`document.querySelector('[data-testid="status-filter"]')?.click()`);
+              await sleep(200);
+              await evaluate(`document.querySelector('[data-testid="status-filter-all"]')?.click()`);
+              await sleep(200);
+            },
+          );
+        }
+
         // ⑤ 明暗两档确实不同（防「暗档没切过去，两份读数一模一样」）
         if (!dark) {
           await evaluate(`document.querySelector('[data-testid="settings-close"]')?.click()`);

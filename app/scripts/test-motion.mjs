@@ -443,6 +443,102 @@ function pseudoGeomIssues(sources) {
   return out;
 }
 
+/**
+ * ⑬ 状态通道含金量（判据 ⑬ 的实现）：1.6.6 起的高对比度专项一直是「按已存在元素逐个补」，
+ * 1.9.7 新加的进行态元素就不在清单里，于是强制色档整段自失明（1.9.8 才补上）。同一类漏法
+ * 在选中/开启这一大片状态面上仍然开着口子：任何一条只靠 background / box-shadow / color 表达的
+ * on / selected / active / current / armed 规则，都必须先在 app/design/forced-states.json 归属到一个面，
+ * 这个面必须在 forced-colors.css 里有一条通道规则；面还要么有探针读数、要么写明只能静态约束的理由。
+ * 判据只认「有没有第二条通道」和「清点表与样式是否同步」，通道好不好看交给 probe ⑪。
+ */
+const STATE_SEL_RE = /\.(on|selected|active|current|armed|is-error|is-warn|is-ok|invalid|disabled|tone-err|tone-warn|tone-ok)(?![a-z-])/;
+const STATE_COLOR_PROPS = new Set(['background', 'background-color', 'background-image', 'box-shadow', 'color']);
+/** 强制色档只许换系统色通道：这一档里出现动效声明就等于「高对比度下另一套动态」，一律红。
+ *  几何不在这条里禁——伪元素画点/画圈的 inset、border-radius 是常规档同源的画法，不在此列。 */
+const FORCED_MOTION_BANNED = new Set([
+  'transform', 'transition', 'transition-property', 'transition-duration', 'transition-timing-function',
+  'animation', 'animation-name', 'animation-duration', 'animation-timing-function',
+]);
+const stripUiPrefix = (sel) => sel.replace(/html\[data-ui(?:="[a-z]+")?\]\s*/g, '').replace(/\s+/g, ' ').trim();
+/** 清点表里的来源写成类名即可（`switch.on`），样式里的选择器带前导点（`.switch.on`），这里补齐后再比 */
+const asClassSel = (src) => {
+  const s = stripUiPrefix(String(src));
+  return /^[.[]/.test(s) ? s : `.${s}`;
+};
+
+/** 选择器比较前统一空白与引号：样式里惯用单引号（[data-active='1']），清点表用双引号，两者是同一个选择器 */
+const normQuotes = (s) => String(s || '').replace(/\s+/g, ' ').replace(/'/g, '"').trim();
+
+function forcedStateIssues(cssMap, registry, forcedCss) {
+  const out = [];
+  const surfaces = (registry && registry.surfaces) || [];
+  const ignored = ((registry && registry.ignored) || []).map((i) => asClassSel(i.source || ''));
+  const index = [];
+  for (const s of surfaces) for (const src of s.sources || []) index.push({ id: s.id, src: asClassSel(src) });
+  index.sort((a, b) => b.src.length - a.src.length);
+  const match = (sel) => index.find((e) => sel === e.src || sel.startsWith(`${e.src} `)
+    || sel.startsWith(`${e.src}[`) || sel.startsWith(`${e.src}.`));
+  const seen = new Map();
+  for (const [file, text] of Object.entries(cssMap)) {
+    if (file === 'forced-colors.css') continue;
+    for (const rule of parseCss(text).leaves) {
+      const decls = declarations(rule.body);
+      if (!decls.some((d) => STATE_COLOR_PROPS.has(d.name))) continue;
+      for (const part of splitTop(rule.sel, ',')) {
+        const sel = part.replace(/\s+/g, ' ').trim();
+        if (!sel || !STATE_SEL_RE.test(sel)) continue;
+        if (/:hover|:focus|::/.test(sel)) continue;
+        const norm = stripUiPrefix(sel);
+        if (ignored.some((i) => norm === i || norm.startsWith(`${i} `))) continue;
+        const hit = match(norm);
+        if (!hit) {
+          out.push({
+            file,
+            line: rule.line,
+            rule: 'forced-state',
+            msg: `${sel} 只靠颜色表达状态，却没在 app/design/forced-states.json 归属：新加的状态面必须同时定强制色档通道`,
+          });
+          continue;
+        }
+        seen.set(hit.id, (seen.get(hit.id) || 0) + 1);
+      }
+    }
+  }
+  const forcedNorm = normQuotes(String(forcedCss || ''));
+  for (const s of surfaces) {
+    const label = `${s.id}（${s.meaning || ''}）`;
+    if (!Array.isArray(s.forced) || !s.forced.length) {
+      out.push({ file: 'design/forced-states.json', line: 0, rule: 'forced-state', msg: `${label} 没有登记 forced 通道选择器` });
+    } else {
+      for (const f of s.forced) {
+        const fn = normQuotes(f);
+        if (!forcedNorm.includes(fn)) {
+          out.push({ file: 'src/styles/forced-colors.css', line: 0, rule: 'forced-state', msg: `${label} 在 forced-colors.css 里找不到通道规则 ${fn}` });
+        }
+      }
+    }
+    if (!s.probe && !s.staticOnly) {
+      out.push({ file: 'design/forced-states.json', line: 0, rule: 'forced-state', msg: `${label} 既没有探针读数，也没写 staticOnly 理由：没被任何一层验过的面不许留在清点表里` });
+    }
+    if (!seen.has(s.id)) {
+      out.push({ file: 'design/forced-states.json', line: 0, rule: 'forced-state', msg: `${label} 在样式里没有一条来源规则（清点表里有死条目）` });
+    }
+  }
+  for (const rule of parseCss(String(forcedCss || '')).leaves) {
+    if (!rule.parents.some((p) => /forced-colors/.test(p))) continue;
+    const banned = declarations(rule.body).filter((d) => FORCED_MOTION_BANNED.has(d.name));
+    if (banned.length) {
+      out.push({
+        file: 'src/styles/forced-colors.css',
+        line: rule.line,
+        rule: 'forced-state',
+        msg: `${rule.sel} 在强制色档里声明了 ${banned.map((d) => d.name).join('/')}：这一档只许换系统色通道，几何与动效必须与常规档同源`,
+      });
+    }
+  }
+  return out;
+}
+
 /** 判据 ⑨ 的作用面：探针与断言脚本（e2e 目录，含 lib 子目录） */
 function collectE2eSources(dir) {
   const sources = {};
@@ -468,10 +564,12 @@ function scanAll(dir) {
   const referenced = new Map(); // name -> file
   let globalFallback = false;
   const allText = [];
+  const cssMap = {};
   for (const f of files) {
     const base = path.basename(f);
     const text = fs.readFileSync(f, 'utf8');
     allText.push(text);
+    cssMap[base] = text;
     const r = auditCss(text, base);
     violations.push(...r.violations);
     for (const k of r.keyframes) definedKf.add(k.name);
@@ -503,6 +601,22 @@ function scanAll(dir) {
   }
   // ⑨ 伪元素几何单源：断言侧读 ::before/::after 的位置必须算矩阵（判据见 pseudoGeomIssues）
   violations.push(...pseudoGeomIssues(collectE2eSources(path.join(APP, 'e2e'))));
+  // ⑬ 状态通道清点：只靠颜色表达的状态面必须在清点表里归属，且每个面在强制色档有通道
+  const registryPath = path.join(APP, 'design', 'forced-states.json');
+  let registry = null;
+  try {
+    registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+  } catch (e) {
+    violations.push({
+      file: 'design/forced-states.json',
+      line: 0,
+      rule: 'forced-state',
+      msg: `清点表读不出来（${e.message}）：没有清点表就等于状态面没被逐条点名`,
+    });
+  }
+  if (registry) {
+    violations.push(...forcedStateIssues(cssMap, registry, cssMap['forced-colors.css'] || fs.readFileSync(path.join(dir, 'forced-colors.css'), 'utf8')));
+  }
   return { files, violations, definedKf };
 }
 
@@ -517,6 +631,7 @@ const RULE_LABEL = {
   'double-offset': '位移双写（left/top 与 transform 叠加）',
   'pseudo-geom': '伪元素几何单源（读位置必须算矩阵）',
   'running-replay': '进行态不重播（位移只能由数值派生）',
+  'forced-state': '状态通道清点（只靠颜色的状态必须在强制色档另有一条通道）',
 };
 
 const REDUCED_FIXTURE = '\n@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }';
@@ -589,6 +704,45 @@ function selfTest() {
       console.log(`  ✗ ${t.name}：期望 ${t.expect} 处，实际 ${got} 处`);
     }
   }
+  // 判据 ⑬ 的反向自证：清点表与样式不同步、通道缺失、覆盖层偷改几何，都必须能判红
+  const FS_REG = {
+    surfaces: [{ id: 'row-on', meaning: '行选中', sources: ['trow.selected'], forced: ['html[data-ui] .trow.selected'], probe: '⑪' }],
+    ignored: [{ source: 'ctx-item.disabled', reason: 'opacity 仍在' }],
+  };
+  const FS_FIXTURES = [
+    {
+      name: '状态面在清点表里且通道存在 → 绿',
+      css: { 'app.css': '.trow.selected { background: #eee; }', 'forced-colors.css': '@media (forced-colors: active) { html[data-ui] .trow.selected { outline: 2px solid Highlight; } }' },
+      expect: 0,
+    },
+    {
+      name: '状态面没归属清点表 → 红',
+      css: { 'app.css': '.trow.selected { background: #eee; }\n.badge.on { color: red; }', 'forced-colors.css': '@media (forced-colors: active) { html[data-ui] .trow.selected { outline: 2px solid Highlight; } }' },
+      expect: 1,
+    },
+    {
+      name: '清点表登记了却没有通道规则 → 红',
+      css: { 'app.css': '.trow.selected { background: #eee; }', 'forced-colors.css': '@media (forced-colors: active) { .x { color: CanvasText; } }' },
+      expect: 1,
+    },
+    {
+      name: '强制色档偷改动效 → 红',
+      css: { 'app.css': '.trow.selected { background: #eee; }', 'forced-colors.css': '@media (forced-colors: active) { html[data-ui] .trow.selected { outline: 2px solid Highlight; transition: opacity 120ms; } }' },
+      expect: 1,
+    },
+    {
+      name: '登记为豁免（禁用靠 opacity）→ 绿',
+      css: { 'app.css': '.trow.selected { background: #eee; }\n.ctx-item.disabled { color: red; opacity: .55; }', 'forced-colors.css': '@media (forced-colors: active) { html[data-ui] .trow.selected { outline: 2px solid Highlight; } }' },
+      expect: 0,
+    },
+  ];
+  for (const t of FS_FIXTURES) {
+    const got = forcedStateIssues(t.css, FS_REG, t.css['forced-colors.css']).length;
+    if (got !== t.expect) {
+      failed += 1;
+      console.log(`  ✗ ${t.name}：期望 ${t.expect} 处，实际 ${got} 处`);
+    }
+  }
   for (const t of SELF_TEST) {
     const raw = auditCss(t.css, 'fixture.css');
     const defined = new Set(raw.keyframes.map((k) => k.name));
@@ -603,7 +757,7 @@ function selfTest() {
       console.log(`  ✗ ${t.name}：期望 [${t.expect.join(', ')}]，实际 [${[...raw.violations.map((v) => v.rule), ...missing].join(', ')}]`);
     }
   }
-  const total = SELF_TEST.length + WHITELIST_FIXTURES.length + PSEUDO_FIXTURES.length;
+  const total = SELF_TEST.length + WHITELIST_FIXTURES.length + PSEUDO_FIXTURES.length + FS_FIXTURES.length;
   console.log(`夹具有效性 ${total - failed}/${total}`);
   console.log(failed ? 'RESULT motion-selftest 规则本身失真' : 'RESULT motion-selftest 规则本身可红可绿');
   process.exit(failed ? 1 : 0);

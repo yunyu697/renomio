@@ -112,4 +112,136 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+
+  /* —— 状态清点表（1.9.9）——
+   * 1.6.6–1.9.8 一直是「发现哪个元素失色就补哪个」，于是一大片只换一层作者颜色的状态面
+   * （筛选项、菜单当前项、规则启用点、确认态、拖放落点…）在高对比度下整片自失明。
+   * 这一批按 app/design/forced-states.json 逐面补齐，判据见 test-motion 第 ⑬ 条：
+   * 清单与样式不同步就红，通道规则缺席也红。统一口径——
+   *   菜单/按钮类「一列里当前这一条」→ Highlight 实底 + HighlightText（内部说明文字一起反色）；
+   *   行/卡类「里面有数据」→ 只加系统色内描边，不反转底色；
+   *   形状类（启用点）→ 改成空心 / 实心的形状差，失色也不丢；
+   *   语义要分开的两种态（当前卡 vs 拖放落点）→ 实线 Highlight 对虚线 CanvasText。
+   * 全部只动颜色与描边，不动几何：这一档的尺寸、内距、行高与常规档同源。 */
+
+  /* 自绘复选框：选中=Highlight 实底 + 反色勾；半选=Highlight 描边 + 横杠（形状本就不一样）。
+     这里跟菜单当前项共用同一套「选中=Highlight」的说法，不再自创 CanvasText 实底一套。 */
+  html[data-ui] .checkbox.on {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  html[data-ui] .checkbox.partial {
+    background: Canvas;
+    border-color: Highlight;
+    color: CanvasText;
+  }
+
+  /* 历史抽屉当前页签 */
+  html[data-ui] .drawer-tab.on {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* 检查器里的页签段控（dw-seg-item）：底槽换成 Highlight 实底 */
+  html[data-ui] .dw-seg-item.on {
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+
+  html[data-ui] .dw-seg-item.on svg {
+    color: HighlightText;
+  }
+
+  /* 列表筛选：触发按钮的「已筛」开态与菜单当前项 */
+  html[data-ui] .filter-trigger.on,
+  html[data-ui] .filter-item.on {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  /* 一列里当前这一条：查找历史、规则类型菜单、上下文菜单 */
+  html[data-ui] .hist-item.active,
+  html[data-ui] .rule-menu-item.active,
+  html[data-ui] .ctx-item.on {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  html[data-ui] .rule-menu-item.active .rule-menu-desc,
+  html[data-ui] .ctx-item.on .ctx-ico {
+    color: HighlightText;
+  }
+
+  /* 工具栏迷你按钮开态（与筛选触发按钮同一枚元素，逐类名各给一条） */
+  html[data-ui] .mini.on {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  /* 预览/失败详情里的当前行：行内有三列数据，反转会把列一起压掉 → 内描边 */
+  html[data-ui] .mini-row.current {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* 预设 chip / 文本目标卡 / 图标按钮开态 / 检查器写回开关 / 撤回条目当前 */
+  html[data-ui] .preset-chip.on,
+  html[data-ui] .text-target.on,
+  html[data-ui] .btn-icon.active,
+  html[data-ui] .hig-insp-writeback.on,
+  html[data-ui] .undo-item.current {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  /* 规则卡：启用态看数字徽标的实底，当前/展开卡看内描边，拖放落点看虚线 —— 三种语义各一条通道 */
+  html[data-ui] .rule-card.on .rule-num {
+    background: CanvasText;
+    border-color: CanvasText;
+    color: Canvas;
+  }
+
+  html[data-ui] .rule-card.active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  html[data-ui] .rule-card.on[data-drag-over='true'] {
+    outline: 2px dashed CanvasText;
+    outline-offset: -2px;
+  }
+
+  /* 规则启用点：常规档是绿点/灰点，这一档改成实心/空心 */
+  html[data-ui] .rule-dot {
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+
+  html[data-ui] .rule-dot.on {
+    background: CanvasText;
+  }
+
+  /* 规则说明开关：开态补下划线（非颜色通道），文字色同时走 Highlight */
+  html[data-ui] .rule-hint-toggle.on {
+    color: Highlight;
+    text-decoration: underline;
+  }
+
+  /* 二次确认态：常规档是一圈弱色光晕，这一档补实描边；危险确认再换 Highlight 环 */
+  html[data-ui] .btn-primary.armed {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+
+  html[data-ui] .btn-primary.armed.danger {
+    background: CanvasText;
+    color: Canvas;
+    outline: 2px solid Highlight;
+  }
 }

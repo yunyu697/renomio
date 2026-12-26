@@ -259,7 +259,7 @@ PDF 写回吃下对象流里的 Catalog / Info（alpha34，域五 5.14 写侧最
 5. 提交 → `git tag -a v<版本>` → 推 `main` 与 tag → `gh release create <tag>` 上传三平台包、`SHA256SUMS` 与 `latest.json`；正式版不加 `--prerelease`，再把 `latest.json` 覆盖到滚动 channel release `updates`。
 6. 完整步骤与签名说明见 `docs/archive/交接说明-1.1.0-alpha7.md` 第 7 节与 `docs/签名与打包流程.md`；前者为历史快照，现行口径以 `docs/签名与打包流程.md` 为准。
 
-## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2、1.9.2 起 M3、1.9.3 起 M4、1.9.4 回归修复、1.9.5 判据体检、1.9.6 设计稿基线对齐、1.9.7 进行态推移族、1.9.8 矩阵收口）
+## 动效口径与门禁（1.9.0 起 M1、1.9.1 起 M2、1.9.2 起 M3、1.9.3 起 M4、1.9.4 回归修复、1.9.5 判据体检、1.9.6 设计稿基线对齐、1.9.7 进行态推移族、1.9.8 矩阵收口、1.9.9 状态通道清点）
 
 改任何过渡/动画前先看 `docs/PLAN-MOTION.md`（口径、16 族定义、分批、停止条件）。四条硬约束：
 
@@ -317,6 +317,10 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 1.9.8 起追加一条（强制色档进行态）：
 
 20. **状态不许只活在一层颜色里**：高对比度（`forced-colors: active`）下 UA 会把非 `url()` 的 `background-image` 抹成 `none`、把底色换回系统色，于是「靠 accent 渐变亮起来的进度填充」和「靠 accent 12% 行底色点亮的当前项」两处同时归零——1.9.7 的进行态正是这么写的，强制色档整段自失明，「走到第几个」只剩播报文本。口径：凡靠底色/渐变表达的状态，都要在 `src/styles/forced-colors.css` 里补一条系统色通道（进行态填充改 `CanvasText` 实心、当前目录行补 `2px Highlight` 内描边），一律用系统色关键字、不用 `!important`、不改任何几何；判据在 `probe-motion` 第 ⑩ 段的 forced 三条，只认「实心底色（alpha=1 且无渐变）或独立描边」，**渐变本身不算通道**，`outline-width` 有值但 `outline-style: none` 也不算。
+1.9.9 起追加一条（状态通道全站清点）：
+
+21. **先有状态面的清单，再谈补没补**：强制色档专项前七轮都是「按已存在的元素逐个补」，1.9.7 的进行态就成了漏网（1.9.8 才补），因为谁也说不清一共有多少面。口径：凡是「选中 / 开启 / 当前」只写在 `background / box-shadow / color` 上的状态，都要在 `app/design/forced-states.json` 登记（`id / meaning / sources / forced / probe|staticOnly / channel` 六项，`probe` 与 `staticOnly` 互斥、`staticOnly` 必须写理由），并逐字对齐 `forced-colors.css` 里的选择器；不登记即红（`test:motion` 第 ⑬ 条 `forced-state`）。通道只用三套说法——菜单/按钮类「一列里当前这一条」用 `Highlight` 实底 + `HighlightText`，行/卡类「里面有数据」用 `2px` 系统色内描边，形状类用空心/实心差；**同一语义不许在不同皮肤写两套系统色**（1.9.9 就是靠全量三皮肤跑出 fluent 复选框还在用 `CanvasText` 实底）。判据只认「状态底色就是系统 `Highlight`」（现场注入探针量真实取值）或「两边都不透明且底色不同」，**透明度差异不算通道**——强制色档会把作者底色一律压成不透明 `Canvas`，「和谁不一样」本身证明不了有通道。
+
 ## 常见坑
 
 - E2E 对导航与预览文案有断言：`nav-plan` 现在打开**方案库**（`plans-dialog`），方案导入导出在工具栏 `plan-export`；属性取反预览行包含「非系统 / 未存档」列。改行为要同步改 `e2e/run.mjs`。

@@ -521,3 +521,51 @@ A-93 初版要求「采到满格」（`max === 1`），实测只读到 1 帧、�
 ### 18.8 落地读数（1.9.8）
 
 `probe-motion.mjs` +328 行（⑩ 段）、`forced-colors.css` +16 行、`test-motion.mjs` +17 行。矩阵 259 / 0；三皮肤 E2E 各 697 / 0；`test:motion` 0 违规（`@keyframes` 16）；夹具自测 25 / 25；`tokens:check` 69、`design:parity` 42 / 0、`test:plans` 20 / 0、`test:planrun` 28 / 0、`test:meta` 78 / 0、`test:preview` 65 / 0、`version:check` 通过。
+
+## 十九、状态通道全站清点（1.9.9，2026-12-26）
+
+### 19.1 缺口
+
+强制色档专项从 1.6.6 起做了七轮，但每一轮都是**按已存在的元素逐个补**：1.9.7 的进行态漏了（1.9.8 补），再往前开关、行选中、段控这类常被点到的也补得早。问题不在补得慢，在于**没有一张「有哪些状态面」的清单**——补到哪儿算完，谁也说不清。这一版改成先清点、再补、再用三层判据兜住。
+
+### 19.2 清点：42 条规则 → 27 个面
+
+扫 `app.css` / `shell.css` / `hig-refresh.css` / `fluent-refresh.css` / `material-refresh.css` 五份样式里所有状态词（`on` / `selected` / `active` / `current` / `armed` / `is-*` / `invalid` / `disabled` / `tone-*`）且**只声明 `background|box-shadow|color`、没有 `border|outline`** 的规则，得 42 条候选，按语义归并成 **27 个面**，落在新文件 `app/design/forced-states.json`。其中原先已被历轮专项覆盖的只有 9 个，其余 18 个面在 `forced-colors: active` 下整片自失明。
+
+清点表每面五件事：`id` / `meaning`（这面在界面上是什么）/ `sources`（样式里的来源选择器）/ `forced`（强制色档该出现的选择器，逐字与 CSS 对齐）/ `probe` 或 `staticOnly`（带理由）/ `channel`（用哪条通道）。另有 `ignored` 一条：`ctx-item.disabled` 的 `opacity .55` 在强制色档仍生效，已是非颜色通道，再补描边会跟「当前项」撞通道。
+
+### 19.3 实现：21 组规则，统一三套说法
+
+`src/styles/forced-colors.css` +132 行（115→247），全部位于 `@media (forced-colors: active)` 内、只用系统色关键字、不动任何几何：
+
+- **菜单/按钮类**「一列里当前这一条」→ `background: Highlight; color: HighlightText`（筛选项、菜单当前项、抽屉页签、段控、预设 chip、文本编码目标、图标按钮开钉、撤回条目、规则查找菜单、设置左侧分类）。
+- **行/卡类**「里面有数据」→ `2px` 系统色内描边，不反转底色（当前行、规则卡当前、迷你表格当前行、迷你单选当前行）。
+- **形状类**（规则启用点）→ 空心/实心形状差：底点 `background: Canvas; border: 1px solid CanvasText`，开态 `background: CanvasText`，失色也不丢。
+- **语义要分开的两种态**：`.rule-card.active` 实线 Highlight 对 `.rule-card.on[data-drag-over='true']` 虚线 CanvasText；二次确认 `.btn-primary.armed` CanvasText 实描边，`.armed.danger` 再加 Highlight 环 + 反色实底。
+
+判据同时在 `test-motion` 里收紧：`@media (forced-colors)` 内**禁止声明动效**（`FORCED_MOTION_BANNED` 只含 `transform` / `transition*` / `animation*`；几何与 `inset` / `border-radius` 放行，因为 1.6.6 的 `.mini-radio` 内点本来就是常规档同源画法）。
+
+### 19.4 判据三层
+
+1. **清点表门禁**（静态，`test-motion` 第 ⑬ 条 `forced-state`）：逐条扫状态选择器（按顶层逗号拆、剥 `html[data-ui(="skin")]` 前缀、忽略 `:hover/:focus/::`），未在清单归属即红；每面登记的 `forced` 选择器必须逐字出现在 `forced-colors.css`；面必须「有 probe 读数」或「写了 staticOnly 理由」；清单里不许有死条目；`@media (forced-colors)` 内禁止动效。首跑 **26 处红**，自证 32/32（新增 5 条夹具）。
+2. **真渲染**（`probe-motion` 第 ⑪ 段）：每场景 6 条成对判据，走真实入口把面点出来再读 computed —— 表头全选复选框、右键菜单当前项（键盘方向键真的把 `on` 摆出来）、规则启用徽标、规则卡当前/展开、规则说明开关开态、筛选菜单当前项、筛选触发按钮。
+3. **反证**：`git stash push -- app/src/styles/forced-colors.css` → 重建 → **87/14** 复红（7 面 × 2 明暗），`stash pop` 后复绿。
+
+### 19.5 四条假判据（本版最贵的一课）
+
+1. **只查 alpha 的「实心底色」判据会被 UA 骗**：强制色档下作者底色一律被压成不透明的 `Canvas`，于是 `on` 与 `off` 都是不透明，第一版判据给出 7 面里只红 2 面的假绿。
+2. **拿容器当对照也会被骗**：筛选触发按钮（`.mini`）对 `.list-filters` 天然「按钮 vs 背景」就有差异，摘掉 CSS 也是绿。换同排另一枚 `.mini` 仍不够——那枚是透明的，`alpha 1 vs 0` 又成了假通道。
+3. **终解是系统色自证**：现场注入一个 1px 探针 `background: Highlight; color: HighlightText; border-color: CanvasText`，量出这一档 Highlight 的真实取值（本机 light `rgb(55,0,110)` / dark `rgb(26,235,255)`），`fill` 判据要求「状态底色**就是** Highlight」，且透明度差异不再算通道；对照只作为第二种认法，且两边都必须真的不透明。
+4. **对照不在场不等于判据该红**：只有一张规则卡时 `.rule-card:not(.active)` 必然落空，而那一面走的是描边通道、通道本身自证，于是这类面改为不配对照。
+
+### 19.6 三皮肤才暴露的真缺陷：同一语义两套系统色
+
+单跑 `PROBE_SKINS=hig` 是 **101/101**，全量三皮肤却是 **299/2**——红的正是 fluent 的全选复选框。原因：复选框 1.6.6 写的是 `background: CanvasText`，hig 下 `.thead` 有实底、对照法过关，fluent 下 `.thead` 是透明的、对照法失效，而 `CanvasText` 又不等于 Highlight，自证法也过不了。这次不是判据错，是**同一个「选中」在两个皮肤里用了两套系统色**，只测一个皮肤看不见。修法：复选框统一到 `Highlight` 实底 + `HighlightText` 反色勾（半选改 `Canvas` 底 + `Highlight` 描边 + 横杠），与菜单当前项共用一套说法。改后全量 **301/301**。
+
+### 19.7 落地读数（1.9.9）
+
+`forced-colors.css` +132 行、`test-motion.mjs` +155 行（第 ⑬ 条 + 自证 5 条）、`probe-motion.mjs` +218 行（第 ⑪ 段 + `PROBE_SKINS` 过滤）、新建 `app/design/forced-states.json`（27 面 + 1 ignored）。矩阵 259 → **301 / 0**；反证 **87/14**；`test:motion` 0 违规（11 条判据）、自证 **32/32**；`design:parity` 42/0、`test:plans` 20/0、`test:planrun` 28/0、`test:meta` 78/0、`tokens:check` 69、`test:preview` 65/0。
+
+### 19.8 留下的账
+
+`probe` 只覆盖 7 面，其余 16 面为 `staticOnly` 并写明理由（抽屉页签、快捷键 chip、撤回条目、预览 `current` 行、规则查找历史、文本编码目标、图标按钮开钉、二次确认、拖放落点、方案库启用点等，都要额外夹具），登记为 M8 补。三层判据的边界照旧：清点表管「有没有登记」，探针管「真渲染里分不分得出来」，反证管「判据自己会不会说谎」——三者缺一层就会像本轮这样先假绿再假红。
