@@ -569,3 +569,59 @@ A-93 初版要求「采到满格」（`max === 1`），实测只读到 1 帧、�
 ### 19.8 留下的账
 
 `probe` 只覆盖 7 面，其余 16 面为 `staticOnly` 并写明理由（抽屉页签、快捷键 chip、撤回条目、预览 `current` 行、规则查找历史、文本编码目标、图标按钮开钉、二次确认、拖放落点、方案库启用点等，都要额外夹具），登记为 M8 补。三层判据的边界照旧：清点表管「有没有登记」，探针管「真渲染里分不分得出来」，反证管「判据自己会不会说谎」——三者缺一层就会像本轮这样先假绿再假红。
+
+## 二十、状态面全覆盖（1.9.10，2026-12-26）
+
+### 20.1 这一版不许再留账
+
+1.9.9 把 27 面里的 19 面写进真渲染矩阵，剩下 16 面以 `staticOnly` + 理由登记为「M8 补」。这一版的要求是**把这 16 面一次收完，且清点表里从此不许再出现 `staticOnly`**——否则每版都能靠「写一条理由」把账往后推，清单就退化成备忘录。16 面：设置左侧分类 `on`、设置单选 `on`、调色板卡 `on`、抽屉页签 `on`、抽屉段控 `on`、历史条目当前、预览迷你行当前、预设 chip `on`、规则卡拖放落点、规则启用点、撤回条目当前、规则查找菜单当前项、文本编码目标 `on`、图标按钮开态、二次确认 `armed`、检查器写回开关开态。
+
+### 20.2 十六站的接线（探针 ⑫ 段）
+
+`probe-motion.mjs` 在 ⑪ 段末尾 `status-filter-all` 之后、`if (!dark)` 之前新增 ⑫ 段，起点 ⓪ + ①～⑯ 站，逐站走**真实入口**把面点出来再读 computed，复用 ⑪ 段的 `surface` / `readState` / `sysProbe` / `hl` / `norm`，另加局部工具 `closeAll` / `openRules` / `chainN` / `addType` / `setField` / `pointerTo` / `readPseudo`：
+
+| 站 | 入口 | 读数对象 |
+| --- | --- | --- |
+| ① 设置左侧分类 | `titlebar-settings` → `settings-nav-appearance` | `.settings-nav-item.on` |
+| ② 设置单选 | 同上 | `.radio-row span.on i::after` |
+| ③ 调色板卡 | 同上 | `.palette-card.on` |
+| ④ 抽屉页签 | `toolbar-info` | `.drawer-tab.on` |
+| ⑤ 抽屉段控 | 同上 → `info-tab-shortcuts` | `.drawer-seg span.on i::after` |
+| ⑥ 预览迷你行 | `action-preview` | `[data-testid="preview-dialog"] .mini-row.current` |
+| ⑦ 二次确认 | `action-apply` → `action-apply-confirm` | `.btn-primary.armed` |
+| ⑧ 撤回条目 | `nav-history` | `.undo-item.current` |
+| ⑨ 图标按钮开钉 | `open-rules` → `pin-rules` | `.btn-icon.active` |
+| ⑩ 规则查找菜单 | `add-rule` + `rule-type-replace` | `.rule-menu-pop .rule-menu-item`（真实指针 `mouseMoved`） |
+| ⑪ 规则卡拖放落点 | 两张 `[data-testid="rule-card"]` | `[data-drag-over='true']` |
+| ⑫ 方案库启用点 | `nav-plan` → `plan-export` | `[data-testid="plan-preview-export"] .rule-dot` |
+| ⑬ 历史条目当前 | `hist-toggle` → `hist-panel` | `.hist-item`（`pointerTo` 移入） |
+| ⑭ 文本编码目标 | drop 两个文本文件 → `text-targets` | `.text-target.on` |
+| ⑮ 移动分档单选 | `inspector-toggle` → `ops-move-advanced` → `ops-move-kind-date` | `.mini-radio span.on i::after` |
+| ⑯ 检查器写回开关 | `inspector-toggle` → attrs 页 | `.hig-insp-writeback.on` |
+
+### 20.3 两条新认法与伪元素读取
+
+- **系统色实底也算通道**：`surface` 增 `shapeSysOk`——状态底色**就是** `CanvasText` 时也认。理由：被 UA 压平的一律是 `Canvas`，而 `CanvasText` 是作者显式挑的系统色，语义上与原底色等价。`sysProbe` 相应增测 `background-color: CanvasText`（`textBg`）。
+- **伪元素单点读形状**：单选点这类「一个 `::after` 圆点」的状态不走底色通道，改 `readPseudo` 读 `span.on i::after`，要求 `content` 非空、alpha = 1、底色是 `CanvasText` 或 `Highlight`，且未选项的 `::after` 为 `none` 或 alpha 0（成对判据，两种态必须分得开）。
+
+### 20.4 接线过程暴露的五个问题
+
+1. **状态面只在非默认分支渲染**：`.rule-dot` 只长在 `PlanDialog` 的导入分支（`!isExport`），导出确认窗根本没有 `.plan-preview`，而原生文件选择器在自动化里打不开 → 不动探针绕过，改成**给导出确认窗补一份规则组成预览**（`data-testid="plan-preview-export"`，显示类型 + 启用点 + 编号，>6 条折成 `plan-more`）。这是本版唯一的产品改动：导出前能直接看到这条链由哪些规则组成、哪些是启用状态。
+2. **`.text-target` 为什么一直是空**：目标是 `.jpg`，而 `textTargets = targets.filter(matchesKind('text', e))` 为空 → 站内先 seed 并 drop 两个文本文件（`.txt` / `.md`）再勾选。这是夹具问题，不是产品问题。
+3. **`.trow` 的选中走 `onPointerDown`**（`beginRowPress`），`element.click()` 不会勾选 → 改点行内 `.checkbox`。
+4. **紧凑形态的 ops 体默认模板态**：检查器里的 `MoveBody` 是 compact，默认 `kind=template`，没有类型段控 → 先点 `ops-move-advanced`（更多方式）再切 `ops-move-kind-date`，`.mini-radio span.on` 才存在。
+5. **历史下拉 `active` 初值 -1**：必须真指针移入 `.hist-item` 才有当前项；且入历史要先写入与现值**不同**的内容再失焦（写同值不脏、不产生历史）。
+
+### 20.5 判据收紧：staticOnly 零容忍
+
+`test-motion.mjs` 的 `forcedStateIssues` 增一条：面若仍带 `staticOnly` 一律红——「清点表不再接受只写理由」。自证夹具同步 +1（`只写 staticOnly 理由、没有探针站 → 红`，`FS_FIXTURES` 支持逐条声明期望红绿），自证 32/32 → **33/33**。清点表 16 面全部把 `staticOnly` 换成 `probe: "⑫ 状态面全覆盖（第 X 站）"`，`git diff --numstat` 16/16 行。
+
+### 20.6 反证两轮
+
+- 摘掉 `html[data-ui] .hig-insp-writeback.on` 一行 → HIG **131/2**，红的正是「检查器写回开关开态」（light / dark 各一）。
+- 把 `.mini-radio span.on i::after` 的 `CanvasText` 改成 `Canvas` → HIG **131/2**，红的正是「移动日期分档单选点」。
+- 两次均 `git checkout -- src/styles/forced-colors.css` 复原（该文件本版零改动，纯探针与判据改动）。
+
+### 20.7 落地读数（1.9.10）
+
+`probe-motion.mjs` +400 行（⑫ 段 16 站 + 7 个局部工具）、`test-motion.mjs` +17 行（staticOnly 零容忍 + 1 条夹具）、`forced-states.json` 16 面翻 probe、`PlanDialog.tsx` 导出窗 +规则组成预览。矩阵 301 → **397 / 0**（16 面 × 6 格 = +96）；三皮肤 E2E 各 **697 / 0**；反证 **131/2** 两轮；`test:motion` 0 违规（11 条判据）、自证 **33/33**；`design:parity` 42/0、`plans:params` 20/0、`planrun` 28/0、`meta:fields` 78/0、`tokens:check` 69、`preview:finalize` 65/0。清点表 **0 个 staticOnly**。

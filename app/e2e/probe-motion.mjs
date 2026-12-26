@@ -1198,8 +1198,14 @@ async function run() {
             d.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;background-color:Highlight;color:HighlightText;border-top:2px solid CanvasText';
             document.body.appendChild(d);
             const cs = getComputedStyle(d);
-            const out = { highlight: String(cs.backgroundColor), text: String(cs.color), canvasText: String(cs.borderTopColor) };
+            // 实心形状（规则启用点、单选点）用的是 CanvasText 底色，这里一并把它的真实取值标定出来
+            const s = document.createElement('div');
+            s.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;background-color:CanvasText';
+            document.body.appendChild(s);
+            const scs = getComputedStyle(s);
+            const out = { highlight: String(cs.backgroundColor), text: String(cs.color), canvasText: String(cs.borderTopColor), textBg: String(scs.backgroundColor) };
             d.remove();
+            s.remove();
             return out;
           })()`);
           const norm = (c) => String(c || '').replace(/\\s+/g, '');
@@ -1220,8 +1226,10 @@ async function run() {
             // fill 只有两种认法：① 底色就是系统 Highlight（自证，不需要对照）；
             // ② 与对照底色不同，且两边都真的不透明——透明度差异不算颜色通道，否则「都被压成 Canvas」会被判成绿
             const fillSysOk = !!r && r.bgi === 'none' && r.a === 1 && norm(r.bg) === hl;
+            // 实心形状（点）用 CanvasText 也认：Canvas 才是 UA 把作者色压平后的结果，CanvasText 是作者显式挑的系统色
+            const shapeSysOk = !!r && r.bgi === 'none' && r.a === 1 && norm(r.bg) === norm(sysProbe.textBg);
             const fillRefOk = !!r && !!ref && r.bgi === 'none' && r.a === 1 && ref.a === 1 && norm(bgOf(r)) !== norm(bgOf(ref));
-            const fillOk = fillSysOk || fillRefOk;
+            const fillOk = fillSysOk || shapeSysOk || fillRefOk;
             const ok = !!r && r.forced === true && (lineOk || underlineOk || fillOk);
             check(`${tag} ${label} 能与非状态元素区分`, ok,
               `${why(r)}${refSel ? ` ｜ 对照 ${refSel}：${why(ref)}` : ''}${r && !r.forced ? '；forced 档没生效' : ''}；系统 Highlight=${sysProbe.highlight}${fillSysOk ? '｜底色即 Highlight' : ''}`);
@@ -1334,6 +1342,402 @@ async function run() {
               await sleep(200);
             },
           );
+
+          // ⑫ 状态面全覆盖（1.9.10）：⑪ 只验了 11 面，另外 16 面当时在清点表里写着
+          //    staticOnly「M8 补」——等于「登记了但没人验」。这一批把这 16 面全部接到真实入口：
+          //    每一面都从界面上点出来再读 computed，读不到就是红，清点表里不再留「下批再补」。
+          //    判据沿用 ⑪，另加两条「只看得到形状」的通道：伪元素实心点、实心系统色点；
+          //    仍然不许拿「被 UA 压平的 Canvas」冒充通道（CanvasText 是作者挑的系统色，不是压平结果）。
+          const tag2 = `${skin}/${dark ? 'dark' : 'light'}/state2`;
+          const closeAll = async () => {
+            await esc();
+            await evaluate(`(() => {
+              document.querySelector('[data-testid="settings-close"]')?.click();
+              document.querySelector('[data-testid="inspector-close"]')?.click();
+              document.querySelector('[data-testid="history-close"]')?.click();
+              document.querySelectorAll('.modal-mask').forEach((m) => m.click());
+              return true;
+            })()`);
+            await sleep(260);
+          };
+          const openRules = async () => {
+            for (let i = 0; i < 6; i += 1) {
+              if (await evaluate(`Boolean(document.querySelector('[data-testid="add-rule"]'))`)) return;
+              await evaluate(`document.querySelector('[data-testid="open-rules"]')?.click()`);
+              await sleep(380);
+            }
+            throw new Error('规则面板没打开（状态面全覆盖）');
+          };
+          const chainN = () => evaluate(`Number((document.querySelector('.rules .panel-title .n')?.textContent || '0').trim()) || 0`);
+          const addType = async (type) => {
+            if (!(await evaluate(`Boolean(document.querySelector('[data-testid="rule-type-${type}"]'))`))) {
+              await evaluate(`document.querySelector('[data-testid="add-rule"]')?.click()`);
+              await sleep(340);
+            }
+            await evaluate(`document.querySelector('[data-testid="rule-type-${type}"]')?.click()`);
+            await sleep(340);
+          };
+          const setField = (id, value) => evaluate(`(() => {
+            const el = document.querySelector('[data-testid="' + ${JSON.stringify(id)} + '"]');
+            if (!el) return false;
+            const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+            Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(value)});
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          })()`);
+          const pointerTo = async (sel) => {
+            const box = await evaluate(`(() => {
+              const el = document.querySelector(${JSON.stringify(sel)});
+              if (!el) return null;
+              const b = el.getBoundingClientRect();
+              return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+            })()`);
+            if (!box) throw new Error(`找不到可指向的元素：${sel}`);
+            await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(box.x), y: Math.round(box.y), button: 'none', clickCount: 0 });
+            await sleep(200);
+          };
+          const readPseudo = (sel, pseudo) => evaluate(`(() => {
+            const el = document.querySelector(${JSON.stringify(sel)});
+            if (!el) return null;
+            const cs = getComputedStyle(el, ${JSON.stringify(pseudo)});
+            const m = /rgba?\\(([^)]+)\\)/.exec(String(cs.backgroundColor || ''));
+            const parts = m ? m[1].split(',').map((s) => s.trim()) : [];
+            return {
+              content: String(cs.content || 'none'),
+              bg: String(cs.backgroundColor || ''),
+              a: parts.length >= 4 ? Number(parts[3]) : (m ? 1 : 0),
+            };
+          })()`);
+
+          // ⓪ 起点：规则链重置成「甲 → A」，三行夹具铺回原名（⑩ 跑完盘面已经变成 r，没候选就没二次确认态）
+          try {
+            await closeAll();
+            await openRules();
+            if ((await chainN()) > 0) {
+              await evaluate(`document.querySelector('[data-testid="clear-rules"]')?.click()`);
+              await waitFor(`document.querySelector('[data-testid="rules-clear-apply"]')`, '清空规则确认（状态面全覆盖）', 4000);
+              await evaluate(`document.querySelector('[data-testid="rules-clear-apply"]')?.click()`);
+              await waitFor(`Number((document.querySelector('.rules .panel-title .n')?.textContent || '0').trim()) === 0`, '规则链清空（状态面全覆盖）', 5000);
+            }
+            await addType('replace');
+            await waitFor(`Number((document.querySelector('.rules .panel-title .n')?.textContent || '0').trim()) === 1`, '一条替换规则（状态面全覆盖）', 5000);
+            if (!(await evaluate(`Boolean(document.querySelector('[data-testid="replace-find"]'))`))) {
+              await evaluate(`document.querySelector('[data-testid="rule-card"][data-rule-type="replace"]')?.click()`);
+              await sleep(320);
+            }
+            await setField('replace-find', '甲');
+            await setField('replace-with', 'A');
+            await sleep(200);
+            await evaluate(`(() => {
+              const B = String.fromCharCode(92);
+              const st = window.__E2E__;
+              const stamp = { size: 2048, modified: 1740000000000, readonly: false, hidden: false, creation: 1735603200000 };
+              ['甲.jpg', '乙.jpg', '丙.jpg'].forEach((n) => { const p = 'D:' + B + 'st' + B + n; if (!st.files.some((f) => f.path === p)) st.files.push({ ...stamp, path: p }); });
+              st.emitDrag('drop', ['D:' + B + 'st' + B + '甲.jpg', 'D:' + B + 'st' + B + '乙.jpg', 'D:' + B + 'st' + B + '丙.jpg']);
+              return true;
+            })()`);
+            await waitFor(`document.querySelectorAll('.trow').length >= 3`, '状态面夹具三行（状态面全覆盖）', 8000);
+            await sleep(280);
+          } catch (e) {
+            check(`${tag2} 起点（规则链 + 三行夹具）`, false, e.message);
+          }
+
+          // ① 设置导航当前项
+          await surface('设置导航当前项',
+            async () => {
+              await evaluate(`document.querySelector('[data-testid="titlebar-settings"]')?.click()`);
+              await waitFor(`document.querySelector('.drawer.settings-dialog .settings-nav-item.on')`, '设置导航（状态面全覆盖）', 6000);
+            },
+            '.settings-nav-item.on', '.settings-nav-list',
+            async () => { await evaluate(`document.querySelector('[data-testid="settings-close"]')?.click()`); await sleep(240); });
+
+          // ② 配色卡当前项（设置默认就开在外观页）
+          await surface('配色卡当前项',
+            async () => {
+              if (!(await evaluate(`Boolean(document.querySelector('.drawer.settings-dialog'))`))) {
+                await evaluate(`document.querySelector('[data-testid="titlebar-settings"]')?.click()`);
+                await waitFor(`document.querySelector('.drawer.settings-dialog')`, '设置抽屉（配色卡）', 6000);
+              }
+              await evaluate(`document.querySelector('[data-testid="settings-nav-appearance"]')?.click()`);
+              await waitFor(`document.querySelector('.palette-card.on')`, '配色卡当前项（状态面全覆盖）', 6000);
+            },
+            '.palette-card.on', '.palette-card:not(.on)',
+            async () => { await evaluate(`document.querySelector('[data-testid="settings-close"]')?.click()`); await sleep(240); });
+
+          // ③ 信息抽屉页签当前项
+          await surface('信息抽屉页签当前项',
+            async () => {
+              await evaluate(`document.querySelector('[data-testid="toolbar-info"]')?.click()`);
+              await waitFor(`document.querySelector('.drawer-tab.on')`, '信息抽屉页签（状态面全覆盖）', 6000);
+            },
+            '.drawer-tab.on');
+
+          // ④ 快捷键预设当前项（默认空绑定对应「无」，那一档就是 on）
+          await surface('快捷键预设当前项',
+            async () => {
+              if (!(await evaluate(`Boolean(document.querySelector('[data-testid="info-tab-shortcuts"]'))`))) {
+                await evaluate(`document.querySelector('[data-testid="toolbar-info"]')?.click()`);
+                await waitFor(`document.querySelector('[data-testid="info-tab-shortcuts"]')`, '信息抽屉（快捷键页）', 6000);
+              }
+              await evaluate(`document.querySelector('[data-testid="info-tab-shortcuts"]')?.click()`);
+              await waitFor(`document.querySelector('.preset-chip.on')`, '快捷键预设当前项（状态面全覆盖）', 6000);
+            },
+            '.preset-chip.on', '.preset-chip:not(.on)',
+            async () => { await closeAll(); });
+
+          // ⑤ 预览对话框当前行
+          await surface('预览当前行',
+            async () => {
+              await closeAll();
+              await evaluate(`document.querySelector('[data-testid="action-preview"]')?.click()`);
+              await waitFor(`document.querySelector('[data-testid="preview-dialog"] .mini-row.current')`, '预览当前行（状态面全覆盖）', 8000);
+            },
+            '.mini-row.current', '[data-testid="preview-dialog"] .mini-row.head',
+            async () => { await closeAll(); });
+
+          // ⑥ 执行二次确认按钮（armed）
+          await surface('执行二次确认（armed）',
+            async () => {
+              await closeAll();
+              await waitFor(`(() => { const b = document.querySelector('[data-testid="action-apply"]'); return Boolean(b) && !b.disabled; })()`, '执行按钮可点（状态面全覆盖）', 8000);
+              await evaluate(`document.querySelector('[data-testid="action-apply"]')?.click()`);
+              await waitFor(`document.querySelector('[data-testid="action-apply-confirm"]')`, 'armed 确认按钮（状态面全覆盖）', 6000);
+            },
+            '.btn-primary.armed', '[data-testid="action-apply-cancel"]',
+            async () => { await evaluate(`document.querySelector('[data-testid="action-apply-cancel"]')?.click()`); await sleep(200); });
+
+          // ⑦ 撤回条目当前（⑩ 已经真跑过三轮批量，历史里有可撤回批次）
+          await surface('撤回条目当前',
+            async () => {
+              await closeAll();
+              await evaluate(`document.querySelector('[data-testid="nav-history"]')?.click()`);
+              await waitFor(`document.querySelector('.undo-item.current')`, '撤回条目当前（状态面全覆盖）', 6000);
+            },
+            '.undo-item.current',
+            async () => {
+              await evaluate(`document.querySelector('[data-testid="history-close"]')?.click()`);
+              await sleep(220);
+            });
+
+          // ⑧ 钉住状态的图标按钮（规则面板浮起后才有 .btn-icon.active）
+          await surface('图标按钮钉住态',
+            async () => {
+              await closeAll();
+              await openRules();
+              await evaluate(`document.querySelector('[data-testid="pin-rules"]')?.click()`);
+              await sleep(260);
+              if (!(await evaluate(`Boolean(document.querySelector('.btn-icon.active'))`))) {
+                await evaluate(`document.querySelector('[data-testid="pin-rules"]')?.click()`);
+                await sleep(240);
+              }
+              if (!(await evaluate(`Boolean(document.querySelector('.btn-icon.active'))`))) throw new Error('钉住按钮没进 active（面板可能不允许并排固定）');
+            },
+            '.btn-icon.active', '[data-testid="clear-rules"]');
+
+          // ⑨ 规则菜单当前项：真指针移到菜单项上（onMouseEnter 才给 active）
+          await surface('规则菜单当前项',
+            async () => {
+              await openRules();
+              if (!(await evaluate(`Boolean(document.querySelector('.rule-menu-pop'))`))) {
+                await evaluate(`document.querySelector('[data-testid="add-rule"]')?.click()`);
+                await sleep(320);
+              }
+              await waitFor(`document.querySelector('.rule-menu-pop .rule-menu-item')`, '规则菜单（状态面全覆盖）', 5000);
+              await pointerTo('.rule-menu-pop .rule-menu-item');
+            },
+            '.rule-menu-item.active', '.rule-menu-pop',
+            async () => {
+              await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+              await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+              await sleep(200);
+            });
+
+          // ⑩ 规则卡拖放落点（两张卡才拖得动：自己拖到自己会被判成「无落点」）
+          await surface('规则卡拖放落点',
+            async () => {
+              await openRules();
+              if ((await chainN()) < 2) {
+                await addType('delete');
+                await waitFor(`document.querySelectorAll('[data-testid="rule-card"]').length >= 2`, '两张规则卡（状态面全覆盖）', 5000);
+              }
+              const dragged = await evaluate(`(() => {
+                const cards = [...document.querySelectorAll('[data-testid="rule-card"]')];
+                if (cards.length < 2) return false;
+                const dt = new DataTransfer();
+                cards[0].dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
+                cards[1].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+                return true;
+              })()`);
+              if (!dragged) throw new Error('规则卡不足两张');
+              await sleep(220);
+              await waitFor(`document.querySelector('.rule-card.on[data-drag-over="true"]')`, '规则卡落点（状态面全覆盖）', 5000);
+            },
+            '.rule-card.on[data-drag-over="true"]', '.rule-card.on:not([data-drag-over])',
+            async () => {
+              await evaluate(`[...document.querySelectorAll('[data-testid="rule-card"]')].forEach((c) => c.dispatchEvent(new DragEvent('dragend', { bubbles: true })))`);
+              await sleep(180);
+            });
+
+          // ⑪ 方案启用点（导出确认窗里才有 .plan-preview 的实心/空心点）
+          await surface('方案规则启用点',
+            async () => {
+              await closeAll();
+              await evaluate(`document.querySelector('[data-testid="nav-plan"]')?.click()`);
+              await waitFor(`document.querySelector('[data-testid="plans-dialog"]')`, '方案库（状态面全覆盖）', 6000);
+              await waitFor(`document.querySelector('[data-testid="plan-export"]')`, '方案库导出入口（状态面全覆盖）', 5000);
+              await evaluate(`document.querySelector('[data-testid="plan-export"]')?.click()`);
+              try {
+                await waitFor(`document.querySelector('[data-testid="plan-preview-export"] .rule-dot')`, '方案导出确认窗（状态面全覆盖）', 6000);
+              } catch (err) {
+                const diag = await evaluate(`(() => ({
+                  planDialog: Boolean(document.querySelector('[data-testid="plan-dialog"]')),
+                  plansDialog: Boolean(document.querySelector('[data-testid="plans-dialog"]')),
+                  preview: Boolean(document.querySelector('.plan-preview')),
+                  dots: document.querySelectorAll('.plan-preview .rule-dot').length,
+                  errText: (document.querySelector('[data-testid="plan-error"]')?.textContent || '').trim().slice(0, 60),
+                  rules: document.querySelectorAll('[data-testid="rule-card"]').length,
+                  body: document.body.innerText.slice(0, 80).replace(/\\s+/g, ' '),
+                }))()`);
+                throw new Error(`${err.message}｜${JSON.stringify(diag)}`);
+              }
+            },
+            '.plan-preview .rule-dot.on', '.plan-preview .rule-dot:not(.on)',
+            async () => { await closeAll(); });
+
+          // ⑫ 检查器页签段控当前项
+          await surface('检查器页签当前项',
+            async () => {
+              await closeAll();
+              // 行选中走的是指针按下（onPointerDown），.trow 上直接 click 不会勾选；用行复选框这个真实入口
+              const picked = await evaluate(`(() => {
+                if (document.querySelectorAll('.trow .checkbox.on').length > 0) return true;
+                const box = document.querySelector('.trow .checkbox');
+                if (!box) return false;
+                box.click();
+                return true;
+              })()`);
+              if (!picked) throw new Error('列表里没有可勾选的行');
+              await sleep(200);
+              if (!(await evaluate(`Boolean(document.querySelector('[data-testid="inspector"]'))`))) {
+                await evaluate(`document.querySelector('[data-testid="inspector-toggle"]')?.click()`);
+                await waitFor(`document.querySelector('[data-testid="inspector"]')`, '检查器打开（状态面全覆盖）', 6000);
+              }
+              await waitFor(`document.querySelector('[data-testid="inspector-tab-attrs"]')`, '检查器页签（状态面全覆盖）', 5000);
+            },
+            '.dw-seg-item.on', '.dw-seg');
+
+          // ⑬ 文本编码目标当前项（检查器 · 文本编码页，目标只认文本类文件——.jpg 不进这一页）
+          await surface('文本编码目标当前项',
+            async () => {
+              await evaluate(`(() => {
+                const B = String.fromCharCode(92);
+                const st = window.__E2E__;
+                const stamp = { size: 512, modified: 1740000000000, readonly: false, hidden: false, creation: 1735603200000 };
+                ['一.txt', '二.md'].forEach((n) => { const p = 'D:' + B + 'tx' + B + n; if (!st.files.some((f) => f.path === p)) st.files.push({ ...stamp, path: p }); });
+                st.emitDrag('drop', ['D:' + B + 'tx' + B + '一.txt', 'D:' + B + 'tx' + B + '二.md']);
+                return true;
+              })()`);
+              await waitFor(`document.querySelectorAll('.trow').length >= 2`, '文本夹具两行（状态面全覆盖）', 8000);
+              await sleep(240);
+              await evaluate(`(() => {
+                if (document.querySelectorAll('.trow .checkbox.on').length > 0) return true;
+                document.querySelector('.trow .checkbox')?.click();
+                return true;
+              })()`);
+              await sleep(220);
+              await evaluate(`document.querySelector('[data-testid="inspector-tab-encoding"]')?.click()`);
+              try {
+                await waitFor(`document.querySelector('.text-target.on')`, '文本编码目标当前项（状态面全覆盖）', 6000);
+              } catch (err) {
+                const diag = await evaluate(`(() => ({
+                  rows: document.querySelectorAll('.trow').length,
+                  picked: document.querySelectorAll('.trow .checkbox.on').length,
+                  insp: Boolean(document.querySelector('[data-testid="inspector"]')),
+                  encTab: Boolean(document.querySelector('[data-testid="inspector-tab-encoding"]')),
+                  editor: Boolean(document.querySelector('[data-testid="text-editor"]')),
+                  scope: document.querySelector('[data-testid="inspector-scope"]')?.getAttribute('data-count') || '',
+                  segOn: (document.querySelector('.dw-seg-item.on')?.textContent || '').trim(),
+                }))()`);
+                throw new Error(`${err.message}｜${JSON.stringify(diag)}`);
+              }
+            },
+            '.text-target.on', '.text-targets');
+
+          // ⑭ 移动口径的单选点（检查器 · 整理页，类型切到「日期」才有分档单选）
+          try {
+            await evaluate(`document.querySelector('[data-testid="inspector-tab-organize"]')?.click()`);
+            // 检查器里的移动是紧凑形态，先按「更多方式」把类型选择摆出来，再切到「日期」
+            await evaluate(`document.querySelector('[data-testid="ops-move-advanced"]')?.click()`);
+            await sleep(220);
+            try {
+              await waitFor(`document.querySelector('[data-testid="ops-move-kind-date"]')`, '整理页（状态面全覆盖）', 6000);
+            } catch (err) {
+              const diag = await evaluate(`(() => ({
+                segOn: (document.querySelector('.dw-seg-item.on')?.textContent || '').trim(),
+                organizeTab: Boolean(document.querySelector('[data-testid="inspector-tab-organize"]')),
+                bodyText: (document.querySelector('[data-testid="inspector-body"]')?.innerText || '').replace(/\\s+/g, ' ').slice(0, 90),
+              }))()`);
+              throw new Error(`${err.message}｜${JSON.stringify(diag)}`);
+            }
+            await evaluate(`document.querySelector('[data-testid="ops-move-kind-date"]')?.click()`);
+            await waitFor(`document.querySelector('.mini-radio span.on i')`, '移动日期分档（状态面全覆盖）', 5000);
+            const dot = await readPseudo('.mini-radio span.on i', '::after');
+            const offDot = await readPseudo('.mini-radio span:not(.on) i', '::after');
+            // 伪元素存在（content 不是 none，哪怕内容是空串）且底色是系统 CanvasText/Highlight，才算实心形状通道
+            const solid = !!dot && dot.content !== 'none' && dot.a === 1
+              && (norm(dot.bg) === norm(sysProbe.canvasText) || norm(dot.bg) === hl);
+            const hollow = !offDot || offDot.content === 'none' || offDot.a === 0;
+            check(`${tag2} 移动日期分档单选点 能与非状态元素区分`, solid && hollow,
+              `选中点 ::after=${dot ? `${dot.content}/${dot.bg}(a=${dot.a})` : '不在场'} ｜ 未选点 ::after=${offDot ? `${offDot.content}/${offDot.bg}(a=${offDot.a})` : '不在场'}；系统 CanvasText=${sysProbe.canvasText}`);
+          } catch (e) {
+            check(`${tag2} 移动日期分档单选点 能与非状态元素区分`, false, `入口打不开：${e.message}`);
+          }
+
+          // ⑮ 检查器写回开关开态
+          await surface('检查器写回开关开态',
+            async () => {
+              await evaluate(`document.querySelector('[data-testid="inspector-tab-attrs"]')?.click()`);
+              await waitFor(`document.querySelector('[data-testid="hig-attr-toggle"]')`, '检查器属性页（状态面全覆盖）', 6000);
+              await evaluate(`document.querySelector('[data-testid="hig-attr-toggle"]')?.click()`);
+              await waitFor(`document.querySelector('.hig-insp-writeback.on')`, '写回开关开态（状态面全覆盖）', 5000);
+            },
+            '.hig-insp-writeback.on', '.hig-insp-action:not(.hig-insp-writeback)',
+            async () => {
+              await evaluate(`document.querySelector('[data-testid="hig-attr-toggle"]')?.click()`);
+              await evaluate(`document.querySelector('[data-testid="inspector-close"]')?.click()`);
+              await sleep(220);
+            });
+
+          // ⑯ 输入框历史下拉当前项（真键盘/指针：先填一次让它入历史，再把指针移到第一条）
+          try {
+            await closeAll();
+            await openRules();
+            if (!(await evaluate(`Boolean(document.querySelector('[data-testid="replace-find"]'))`))) {
+              await evaluate(`document.querySelector('[data-testid="rule-card"][data-rule-type="replace"]')?.click()`);
+              await sleep(320);
+            }
+            await evaluate(`(() => { const el = document.querySelector('[data-testid="replace-find"]'); el?.focus(); })()`);
+            // 先写一个和现值不同的内容，失焦才会真的入历史；读完再把值还原成「甲」
+            await setField('replace-find', '甲x');
+            await sleep(160);
+            await evaluate(`document.querySelector('[data-testid="replace-find"]')?.blur()`);
+            await sleep(360);
+            if (!(await evaluate(`Boolean(document.querySelector('[data-testid="hist-toggle"]'))`))) throw new Error('历史入口没出现（这一格没有历史）');
+            await evaluate(`document.querySelector('[data-testid="hist-toggle"]')?.click()`);
+            await waitFor(`document.querySelector('[data-testid="hist-panel"] .hist-item')`, '历史下拉（状态面全覆盖）', 5000);
+            await pointerTo('[data-testid="hist-panel"] .hist-item');
+            await waitFor(`document.querySelector('.hist-item.active')`, '历史下拉当前项（状态面全覆盖）', 4000);
+            const r = await readState('.hist-item.active');
+            const ok = !!r && r.forced === true && ((r.a === 1 && norm(r.bg) === hl) || (r.ow >= 2 && r.ost !== 'none'));
+            check(`${tag2} 历史下拉当前项 能与非状态元素区分`, ok, why(r));
+            await esc();
+            await setField('replace-find', '甲');
+            await sleep(160);
+          } catch (e) {
+            check(`${tag2} 历史下拉当前项 能与非状态元素区分`, false, `入口打不开：${e.message}`);
+            await esc();
+          }
+          await closeAll();
         }
 
         // ⑤ 明暗两档确实不同（防「暗档没切过去，两份读数一模一样」）

@@ -22,7 +22,7 @@
       "meaning": "设置抽屉左侧当前分类",
       "sources": ["settings-nav-item.on"],
       "forced": ["html[data-ui] .settings-nav-item.on", "html[data-ui] .settings-nav-item.on svg"],
-      "staticOnly": "设置抽屉的分类项由 setSkin 每次切换时点开，但探针只读皮肤切换时序，没有在 forced 档单独读它；通道已由 1.6.6 专项实机取证，静态门禁继续兜住不许回退",
+      "probe": "⑫ 状态面全覆盖（第 ① 站）",
       "channel": "Highlight 实底 + HighlightText"
     },
     {
@@ -38,7 +38,7 @@
       "meaning": "迷你单选选中",
       "sources": ["mini-radio span.on"],
       "forced": ["html[data-ui] .mini-radio span.on i"],
-      "staticOnly": "只在设置页出现，探针不逐项读设置表单；1.6.6 已实机取证，静态门禁兜住",
+      "probe": "⑫ 状态面全覆盖（第 ⑭ 站）",
       "channel": "CanvasText 外圈 + 内点"
     },
     {
@@ -46,7 +46,7 @@
       "meaning": "配色方案卡选中",
       "sources": ["palette-card.on"],
       "forced": ["html[data-ui] .palette-card.on"],
-      "staticOnly": "设置页配色卡，同上",
+      "probe": "⑫ 状态面全覆盖（第 ② 站）",
       "channel": "2px Highlight 外描边 + 标签加粗"
     },
     {
@@ -62,7 +62,7 @@
       "meaning": "历史抽屉当前页签",
       "sources": ["drawer-tab.on"],
       "forced": ["html[data-ui] .drawer-tab.on"],
-      "staticOnly": "抽屉页签要先进历史抽屉、再切页签才有 on；本批探针没有这一站（M8 补夹具），静态门禁兜住",
+      "probe": "⑫ 状态面全覆盖（第 ③ 站）",
       "channel": "Highlight 下边框 + Highlight 文字"
     },
     {
@@ -70,7 +70,7 @@
       "meaning": "检查器里的页签段控",
       "sources": ["dw-seg-item.on"],
       "forced": ["html[data-ui] .dw-seg-item.on"],
-      "staticOnly": "族级探针（FAMILY_PROBE）造的 .dw-seg-item.on 只读时长，没有在 forced 档读通道",
+      "probe": "⑫ 状态面全覆盖（第 ⑫ 站）",
       "channel": "Highlight 实底 + 反色图标"
     },
     {
@@ -94,7 +94,7 @@
       "meaning": "规则编辑器查找历史当前项",
       "sources": ["hist-item.active"],
       "forced": ["html[data-ui] .hist-item.active"],
-      "staticOnly": "查找历史要先积几条输入再展开下拉，探针没有这一站（M8 补夹具）",
+      "probe": "⑫ 状态面全覆盖（第 ⑯ 站）",
       "channel": "Highlight 实底"
     },
     {
@@ -110,7 +110,7 @@
       "meaning": "预览/失败详情里的当前行",
       "sources": ["mini-row.current"],
       "forced": ["html[data-ui] .mini-row.current"],
-      "staticOnly": "预览对话框要有候选行才有 current 行，探针还没把预览站接进来（M8 补）",
+      "probe": "⑫ 状态面全覆盖（第 ⑤ 站）",
       "channel": "2px Highlight 内描边（保住 3 列数据）"
     },
     {
@@ -118,7 +118,7 @@
       "meaning": "快捷键预设 chip 选中",
       "sources": ["preset-chip.on"],
       "forced": ["html[data-ui] .preset-chip.on"],
-      "staticOnly": "在历史抽屉的快捷键页签里，探针没有这一站（M8 补）",
+      "probe": "⑫ 状态面全覆盖（第 ④ 站）",
       "channel": "Highlight 实底 + Highlight 描边"
     },
     {
@@ -142,7 +142,7 @@
       "meaning": "规则卡拖放落点",
       "sources": ["rule-card.on[data-drag-over=\"true\"]"],
       "forced": ["html[data-ui] .rule-card.on[data-drag-over=\"true\"]"],
-      "staticOnly": "⑧ 落点族读的是过渡时长与底色，没在 forced 档读通道；拖放要在 forced 档重跑一次（M8）",
+      "probe": "⑫ 状态面全覆盖（第 ⑩ 站）",
       "channel": "dashed CanvasText 内描边（与 active 的实线 Highlight 区分）"
     },
     {
@@ -150,7 +150,7 @@
       "meaning": "规则启用点（绿点）",
       "sources": ["rule-dot.on"],
       "forced": ["html[data-ui] .rule-dot", "html[data-ui] .rule-dot.on"],
-      "staticOnly": "启用点在方案库详情(.plan-preview)里，探针没有把方案详情站接进来；通道已改成空心/实心形状差，静态门禁兜住（M8 并进 ⑪）",
+      "probe": "⑫ 状态面全覆盖（第 ⑪ 站）",
       "channel": "空心 / 实心形状差（失色也不丢）"
     },
     {
@@ -174,7 +174,7 @@
       "meaning": "撤回条目当前可用",
       "sources": ["undo-item.current"],
       "forced": ["html[data-ui] .undo-item.current"],
-      "staticOnly": "要在历史抽屉里有一条可撤回记录，探针没有这一站（M8 补）",
+      "probe": "⑫ 状态面全覆盖（第 ⑦ 站）",
       "channel": "Highlight 实底 + Highlight 描边"
     },
     {
@@ -182,7 +182,7 @@
       "meaning": "规则类型菜单当前项",
       "sources": ["rule-menu-item.active"],
       "forced": ["html[data-ui] .rule-menu-item.active", "html[data-ui] .rule-menu-item.active .rule-menu-desc"],
-      "staticOnly": "⑩ 会真开一次规则菜单点类型，但没在 forced 档读它（稳定复现成本低，M8 并进 ⑪）",
+      "probe": "⑫ 状态面全覆盖（第 ⑨ 站）",
       "channel": "Highlight 实底 + 说明文字反色"
     },
     {
@@ -190,7 +190,7 @@
       "meaning": "文本编码目标文件当前项",
       "sources": ["text-target.on"],
       "forced": ["html[data-ui] .text-target.on"],
-      "staticOnly": "要先进文本编码检查页，探针没有这一站（M8 补）",
+      "probe": "⑫ 状态面全覆盖（第 ⑬ 站）",
       "channel": "Highlight 实底 + Highlight 描边"
     },
     {
@@ -198,7 +198,7 @@
       "meaning": "图标按钮开态（规则面板固定钉等）",
       "sources": ["btn-icon.active"],
       "forced": ["html[data-ui] .btn-icon.active"],
-      "staticOnly": "钉住状态要先把规则面板浮起来，探针当前默认固定态（M8 补）",
+      "probe": "⑫ 状态面全覆盖（第 ⑧ 站）",
       "channel": "Highlight 实底 + Highlight 描边"
     },
     {
@@ -206,7 +206,7 @@
       "meaning": "主按钮二次确认态（清空/改名确认）",
       "sources": ["btn-primary.armed"],
       "forced": ["html[data-ui] .btn-primary.armed", "html[data-ui] .btn-primary.armed.danger"],
-      "staticOnly": "要真的进确认态（列表里有候选），探针没有这一站（M8 补）",
+      "probe": "⑫ 状态面全覆盖（第 ⑥ 站）",
       "channel": "CanvasText 实描边（危险确认换 Highlight 环 + 实底）"
     },
     {
@@ -214,7 +214,7 @@
       "meaning": "HIG 检查器「写回」开关开态",
       "sources": ["hig-insp-writeback.on"],
       "forced": ["html[data-ui] .hig-insp-writeback.on"],
-      "staticOnly": "只在检查器里出现且要先取到一个属性，探针没有这一站（M8 补）",
+      "probe": "⑫ 状态面全覆盖（第 ⑮ 站）",
       "channel": "Highlight 实底 + Highlight 描边"
     }
   ],

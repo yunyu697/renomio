@@ -520,6 +520,10 @@ function forcedStateIssues(cssMap, registry, forcedCss) {
     if (!s.probe && !s.staticOnly) {
       out.push({ file: 'design/forced-states.json', line: 0, rule: 'forced-state', msg: `${label} 既没有探针读数，也没写 staticOnly 理由：没被任何一层验过的面不许留在清点表里` });
     }
+    // 1.9.10 起 staticOnly 归零：写一段「为什么这一档验不到」不算验过，新面必须自带探针站
+    if (s.staticOnly) {
+      out.push({ file: 'design/forced-states.json', line: 0, rule: 'forced-state', msg: `${label} 还挂着 staticOnly（${String(s.staticOnly).slice(0, 40)}…）：清点表不再接受「只写理由」，这一面必须接进 probe 拿真渲染读数` });
+    }
     if (!seen.has(s.id)) {
       out.push({ file: 'design/forced-states.json', line: 0, rule: 'forced-state', msg: `${label} 在样式里没有一条来源规则（清点表里有死条目）` });
     }
@@ -735,9 +739,18 @@ function selfTest() {
       css: { 'app.css': '.trow.selected { background: #eee; }\n.ctx-item.disabled { color: red; opacity: .55; }', 'forced-colors.css': '@media (forced-colors: active) { html[data-ui] .trow.selected { outline: 2px solid Highlight; } }' },
       expect: 0,
     },
+    {
+      name: '只写 staticOnly 理由、没有探针站（1.9.10 起） → 红',
+      reg: {
+        surfaces: [{ id: 'row-on', meaning: '行选中', sources: ['trow.selected'], forced: ['html[data-ui] .trow.selected'], staticOnly: '探针没有这一站，下批补' }],
+        ignored: [],
+      },
+      css: { 'app.css': '.trow.selected { background: #eee; }', 'forced-colors.css': '@media (forced-colors: active) { html[data-ui] .trow.selected { outline: 2px solid Highlight; } }' },
+      expect: 1,
+    },
   ];
   for (const t of FS_FIXTURES) {
-    const got = forcedStateIssues(t.css, FS_REG, t.css['forced-colors.css']).length;
+    const got = forcedStateIssues(t.css, t.reg || FS_REG, t.css['forced-colors.css']).length;
     if (got !== t.expect) {
       failed += 1;
       console.log(`  ✗ ${t.name}：期望 ${t.expect} 处，实际 ${got} 处`);

@@ -11,6 +11,7 @@ export function PlanDialog() {
   const { t } = useTranslation();
   const dialog = useApp((s) => s.planDialog);
   const currentRules = useApp((s) => s.rules.length);
+  const rules = useApp((s) => s.rules);
   const close = useApp((s) => s.closePlanDialog);
   const setPlanName = useApp((s) => s.setPlanName);
   const confirmExport = useApp((s) => s.confirmPlanExport);
@@ -56,6 +57,22 @@ export function PlanDialog() {
               <div className="plan-stats">
                 {t('plan.stats', { count: dialog.count })}
               </div>
+              {/* 导出前先把这条链的组成摆出来：类型 + 启用状态 + 编号，跟导入预览用同一套行样式。
+                  1.9.10 之前这里只有一句「将导出 N 条」，启用的规则一眼看不到。 */}
+              {rules.length > 0 && (
+                <div className="plan-preview" data-testid="plan-preview-export">
+                  {rules.slice(0, 6).map((rule) => (
+                    <div className="plan-rule" key={rule.id}>
+                      <span className={`rule-dot ${rule.enabled ? 'on' : ''}`} />
+                      <span className="plan-rule-type">
+                        {RULE_TYPES.includes(rule.type as RuleType) ? t(`ruleType.${rule.type}`) : rule.type}
+                      </span>
+                      <span className="plan-rule-id">{rule.id}</span>
+                    </div>
+                  ))}
+                  {rules.length > 6 && <div className="plan-more">{t('plan.more', { count: rules.length - 6 })}</div>}
+                </div>
+              )}
               <div className="plan-note">
                 {t('plan.exportNote')}
               </div>
