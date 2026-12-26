@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.8`（2026-12-26，矩阵收口（M6）：高对比度下跑多目录的进行态不再自失明——1.9.7 的进度填充与「正在处理」行只靠 accent 渐变与底色表达，`forced-colors` 下被 UA 抹平，这一版补两条系统色通道（`CanvasText` 实心填充、`Highlight` 2px 内描边），不改任何几何；进行态族同时接进 3 皮肤 × 2 明暗 × 3 档真渲染矩阵，矩阵 259 条判据全绿）**：三平台产物由 tag `v1.9.8` 的 CI（run `51858358663`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.9`（2026-12-26，状态通道全站清点（M7）：界面上凡只靠一层作者颜色表达「选中 / 开启 / 当前」的地方，在高对比度下都补出了第二条非颜色通道——菜单与按钮类的当前项用系统高亮实底、行与卡片用 2px 系统色内描边、规则启用点改成空心/实心形状差；清点表 `app/design/forced-states.json` 登记 27 个状态面，静态门禁 + 301 条真渲染判据 + 反证三层兜住，常规显示与 1.9.8 完全一致）**：三平台产物由 tag `v1.9.9` 的 CI（run `51880864301`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.9.8） |
+| 包 | 文件 | 大小 | SHA-256（1.9.9） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.9.8_x64-setup.exe` | 3,438,770 字节（3.28 MiB） | `de09f39dc213fc0c10266ee72dc3d4dbc0e57cfad311f344853e725668a81542` |
-| MSI（机器级单一包） | `Renomio_1.9.8_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `0ab40e3af92e9be6cf577a4cba95dddc1ddd089aa293e334daee282a39745f8b` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.9.9_x64-setup.exe` | 3,437,058 字节（3.28 MiB） | `64306df59ddfc7e836686b549ca84b7d2badef45fe5f2b9f4531c092790f4b78` |
+| MSI（机器级单一包） | `Renomio_1.9.9_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `414a420546d2e3f331d80f1078de2015d085694e59c6ecfa4357fa4f080c4824` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 

@@ -40,7 +40,7 @@
 | `probe-motion` 矩阵 | **301 / 301**（3 皮肤 × 2 明暗 × 3 档） |
 | 反证（摘 CSS + 重建） | **87 / 14**（7 面 × 2 明暗复红） |
 | `test:motion` | 0 违规（11 条判据），自证 **32 / 32** |
-| 三皮肤 E2E | 见下节 |
+| 三皮肤 E2E | 各 **697 / 0**（HIG / Fluent / Material） |
 | `design:parity` / `test:plans` / `test:planrun` / `test:meta` / `tokens:check` / `test:preview` | 42/0 · 20/0 · 28/0 · 78/0 · 69 · 65/0 |
 
 ## 顺手修掉的真缺陷与假判据
@@ -50,7 +50,21 @@
 
 ## 产物与校验
 
-（产物表在 CI 出包后回填：字节 + SHA-256；`SHA256SUMS` 含 13 行产物，不含 `latest.json`。）
+> 由 CI（`v1.9.9` tag，run `51880864301`）构建并签名；各平台 `.sig` 与 `SHA256SUMS`、`latest.json` 同步上传。
 
-- 滚动更新清单：`updates` release 的 `latest.json`
-- 下载与校验：<https://github.com/yunyu697/renomio/releases>
+| 产物 | 大小（字节） | SHA-256 |
+| --- | --- | --- |
+| `Renomio_1.9.9_x64-setup.exe`（Windows NSIS） | 3,437,058 | `64306df59ddfc7e836686b549ca84b7d2badef45fe5f2b9f4531c092790f4b78` |
+| `Renomio_1.9.9_x64_en-US.msi`（Windows MSI） | 4,321,280 | `414a420546d2e3f331d80f1078de2015d085694e59c6ecfa4357fa4f080c4824` |
+| `Renomio_1.9.9_arm64.app.zip`（macOS arm64） | 4,036,393 | `4d544216d90ba7947b0952f643c7d17f80407e6c232d4d3409733ecd2b825eae` |
+| `Renomio_1.9.9_aarch64.dmg`（macOS arm64 安装包） | 4,611,907 | `f6c36c790145330100c79f347a61d3357aa6886732213a04e5070ca37ea3fa4d` |
+| `Renomio.app.tar.gz`（macOS 更新包） | 4,165,099 | `697ae7ecf4f443df5b7296086c6cbcd265159fe8a21a8c2155725ee3d6c8057a` |
+| `Renomio_1.9.9_amd64.AppImage`（Linux） | 82,795,000 | `4b6a24425a213365887e3528e8e5ef5f1d3e22437ea77f9bf7220b8bc1539a10` |
+| `Renomio_1.9.9_amd64.deb`（Debian/Ubuntu） | 4,421,932 | `647ae1f0dcc3e7b25a743ae62537d698528c8b8339afb4ca3fdb46436ed621c3` |
+
+15 个资产；`.sig` 六个（Windows ×2、macOS 更新包、dmg、AppImage、deb）逐一验签通过（`keyid=a1d8edb60bbc50fd`，6 通过 / 0 失败，绑定名与版本均为 1.9.9），`SHA256SUMS` 13 行 1,231 字节，`latest.json` 2,485 字节（三平台 sizes 3,437,058 / 4,611,907 / 82,795,000）。CI 十 job 全绿。
+
+## 五、升级提示
+
+- 覆盖安装即可，数据目录、规则链与方案结构不变。
+- 常规显示下与 1.9.8 完全一致；开高对比度的用户会看到每个「当前项」都多了一条不依赖颜色的通道。
