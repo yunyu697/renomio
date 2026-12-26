@@ -232,6 +232,23 @@ function transform(src, cfg) {
   return { out, log };
 }
 
+/** 目标态判据：稿子刷过一遍之后，同一套改动会「未命中」——那不是错，是没事可改。
+ *  但「没事可改」必须能自证确实在目标态，所以逐条核对产物特征，而不是看它有没有抛错。
+ *  （1.10.2 收尾时踩到：`--check` 在已刷新的稿子上 3 份全 FAIL，读起来像脚本坏了。） */
+const endState = (src, cfg) => {
+  const items = [
+    ['无左栏 DOM', !/class="rail[\s"]/.test(src)],
+    ['无 --rail-w 声明', !/--rail-w\s*:/.test(src)],
+    ['主列间隔落皮肤值', src.includes(`margin-right: ${cfg.gutterPx}px`)],
+    ['板头带版本与结构口径', src.includes(`${cfg.skin} ${VERSION} 结构（检查器 7 段 / 设置 6 段 / 无左栏）`)],
+    ['检查器第 7 段「归因」', src.includes('归因')],
+    ['设置 6 段导航', src.includes('settings-nav')],
+  ];
+  if (cfg.rulesW) items.push([`规则栏列宽 ${cfg.rulesW.to}px`, src.includes(`--rules-w: ${cfg.rulesW.to}px`)]);
+  if (cfg.extraCss) items.push(['规则栏右内距覆盖', src.includes(cfg.extraCss)]);
+  return items;
+};
+
 let bad = 0;
 for (const cfg of BOARDS) {
   const file = path.join(DIR, cfg.file);
@@ -247,9 +264,16 @@ for (const cfg of BOARDS) {
     console.log(`${CHECK ? 'CHECK' : 'WRITE'} ${cfg.file}：${log.length} 处断言全中，${src.length} → ${out.length}（${delta >= 0 ? '+' : ''}${delta} 字节）`);
     if (!CHECK) fs.writeFileSync(file, out, 'utf8');
   } catch (e) {
-    console.log(`FAIL  ${e.message}`);
-    bad += 1;
+    const st = endState(src, cfg);
+    const miss = st.filter(([, ok]) => !ok);
+    if (CHECK && miss.length === 0) {
+      console.log(`CHECK ${cfg.file}：已是目标态（${st.length} 条产物特征全中，无待改项）`);
+    } else {
+      console.log(`FAIL  ${e.message}`);
+      if (CHECK) console.log(`      目标态缺 ${miss.length} 条：${miss.map(([n]) => n).join(' / ')}`);
+      bad += 1;
+    }
   }
 }
-console.log(`${BOARDS.length - bad}/${BOARDS.length} 份稿${CHECK ? '可改' : '已改写'}`);
+console.log(`${BOARDS.length - bad}/${BOARDS.length} 份稿${CHECK ? '已达标或可改' : '已改写'}`);
 if (bad > 0) process.exitCode = 1;
