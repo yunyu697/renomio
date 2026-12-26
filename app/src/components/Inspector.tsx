@@ -139,7 +139,9 @@ export function Inspector() {
               type="button"
               id={`insp-tab-${tab.id}`}
               aria-selected={mode === tab.id}
-              aria-controls={collapsed ? undefined : `insp-panel-${tab.id}`}
+              /* 面板是「一个复用的 tabpanel」，只有当前页签指向得到：非当前页签不写 aria-controls，
+                 否则每个非当前页签都指向一个不存在的 id（折叠态与展开态都算悬空引用）。 */
+              aria-controls={collapsed || mode !== tab.id ? undefined : `insp-panel-${tab.id}`}
               tabIndex={mode === tab.id ? 0 : -1}
               className={`dw-seg-item${mode === tab.id ? ' on' : ''}`}
               data-testid={`inspector-tab-${tab.id}`}

@@ -755,7 +755,8 @@ export function MainPane() {
         type="button"
         data-testid="inspector-toggle"
         aria-expanded={inspector.open}
-        aria-controls="inspector-panel"
+        /* 检查器没开时 id="inspector-panel" 不在树上：此时不写 aria-controls，否则是指向空处的悬空引用 */
+        aria-controls={inspector.open ? 'inspector-panel' : undefined}
         title={t('inspector.toggleHint')}
         onClick={() => (inspector.open ? closeInspector() : openInspector())}
       >

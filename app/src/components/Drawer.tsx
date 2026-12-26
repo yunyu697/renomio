@@ -148,7 +148,8 @@ function InfoPanel() {
               id={`info-tab-${item.id}`}
               className={`drawer-tab${selected ? ' on' : ''}`}
               aria-selected={selected}
-              aria-controls={`info-panel-${item.id}`}
+              /* 只有一个复用中的 tabpanel：非当前页签写 aria-controls 就是悬空引用 */
+              aria-controls={selected ? `info-panel-${item.id}` : undefined}
               tabIndex={selected ? 0 : -1}
               data-testid={`info-tab-${item.id}`}
               onClick={() => setInfoTab(item.id)}
