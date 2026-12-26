@@ -62,4 +62,6 @@
 - `todo:check`：本页表 **7 条**（已完成 4 / 挂账 3），总进度一致。
 - `todo:selftest` 5/5、`a11y:selftest` 4/4。
 - 三皮肤 E2E 各 **697 / 0**；`probe-motion` **397 / 0**；`test:motion` 0 违规（11 条判据）/ 自证 33/33；`design:parity` 42/0；`plans:params` 20/0、`planrun` 28/0、`meta:fields` 78/0、`preview:finalize` 65/0、`tokens:check` 69、`version:check` 通过。
-- CI（tag `v1.10.0`）：BUILD_PENDING
+- CI（tag `v1.10.0`，run `51906117470`）：10 个 job 全绿（version / backend / frontend / bundle-checks / cross-os×3 / bundle-windows / bundle-linux / bundle-macos）。
+- Release [`v1.10.0`](https://github.com/yunyu697/renomio/releases/tag/v1.10.0)：15 件资产（6 个安装包 + 6 个 `.sig` + `Renomio_1.10.0_arm64.app.zip` + `Renomio.app.tar.gz(+.sig)` 之外的 `latest.json` 与 `SHA256SUMS`）；`verify-sigs.mjs` **6 通过 / 0 失败**（keyid `a1d8edb60bbc50fd`，签名绑定文件名与版本均 1.10.0）。
+- 滚动清单 `updates` 下 `latest.json` 已覆盖为 1.10.0（2595 字节），回拉核对 sha `e4d6b1433cc69bc749307492057f7ccb5c15cd0bd8c797bb9cf4336c7552c165` 与本地一致，三平台 url/size 与包一致（3,437,167 / 4,612,190 / 82,795,000）。

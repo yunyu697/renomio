@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.10`（2026-12-26，状态面全覆盖（M8）：1.9.9 登记为「M8 补」的 16 个高对比度状态面全部接进真渲染判据，清点表 27 面 `staticOnly` 归零、静态门禁从此拒绝「只写理由、下版再说」；顺带补一处产品信息——方案导出确认窗现在会列出这条链由哪些规则组成（类型 + 启用状态 + 编号），导出前就能核对`；常规显示与 1.9.9 一致）**：三平台产物由 tag `v1.9.10` 的 CI（run `51895014560`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.10.0`（2026-12-26，无障碍引用完整性（M9）：读屏软件过去在检查器收起时的面板开关、检查器与信息抽屉里 8 个非当前页签上会读到「有关联但对象不存在」的引用，本版改成只有当前页签声明引用、面板不在树上就不声明，并新增 a11y 门禁把悬空引用 / 重复 id / 页签面板计数一起拦下；同时新增待办清单门禁，清单唯一真身、条目带出口判据、状态五档、总进度与表格逐项相等`；界面观感与 1.9.10 完全一致）**：三平台产物由 tag `v1.10.0` 的 CI（run `51906117470`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.9.10） |
+| 包 | 文件 | 大小 | SHA-256（1.10.0） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.9.10_x64-setup.exe` | 3,436,763 字节（3.28 MiB） | `a4d1faae7ebb40355121bedf1455423749b769704e28b07ed45f2ae04ace1b53` |
-| MSI（机器级单一包） | `Renomio_1.9.10_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `501c90dc9c1e08b6b5bfa3db2fef2ee8748396a374f4b75960ececc46f4c527c` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.10.0_x64-setup.exe` | 3,437,167 字节（3.28 MiB） | `f83b145d28c1b22476b41f8dd30e41b929e3da76983f3bf02c8eb56f32255d46` |
+| MSI（机器级单一包） | `Renomio_1.10.0_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `9f271c15f3ea372699970af8a41d1e765ed824a5fc7137ba78ea26a7ccb247aa` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 
