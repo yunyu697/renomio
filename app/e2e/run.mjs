@@ -22,6 +22,11 @@ const REPORT_JSON = path.join(HERE, `report${RUN_TAG}.json`);
 const REPORT_MD = path.join(HERE, `report${RUN_TAG}.md`);
 const SKINS_JSON = path.join(HERE, `skins${RUN_TAG}.json`);
 const SKIP_REAL_FS = process.env.E2E_SKIP_REAL_FS === '1';
+/** CDP 单条命令的预算。默认 12s 是单跑时的实测上限；并行跑（verify:all --jobs>1）时整机被压，
+ *  同一句 Runtime.evaluate 可能排队到十几秒，此时按 E2E_CDP_TIMEOUT_MS 放宽——别把「排队长」当「页面死了」。 */
+const CDP_TIMEOUT_MS = Number(process.env.E2E_CDP_TIMEOUT_MS) || 12000;
+/** 条件等待与「等服务起来」的预算，同理：等的是状态出现，不是页面死了。 */
+const WAIT_TIMEOUT_MS = Number(process.env.E2E_WAIT_TIMEOUT_MS) || 12000;
 const SETTINGS_TOKENS = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'design', 'settings-dialog.tokens.json'), 'utf8'));
 const SKIN_TOKENS = SETTINGS_TOKENS.skins[TARGET_UI] || SETTINGS_TOKENS.skins.hig;
 /** 规则链右缘浮层的几何期望值全部来自 design/rules-peek.tokens.json，用例里不写死数值。 */
@@ -183,7 +188,7 @@ class CDP {
     return new CDP(ws);
   }
 
-  send(method, params = {}, sessionId, timeoutMs = 12000) {
+  send(method, params = {}, sessionId, timeoutMs = CDP_TIMEOUT_MS) {
     const id = (this.nextId += 1);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -204,7 +209,7 @@ class CDP {
   }
 }
 
-async function waitForHttp(url, timeoutMs = 20000) {
+async function waitForHttp(url, timeoutMs = WAIT_TIMEOUT_MS * 2) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
     try {
@@ -308,7 +313,7 @@ async function main() {
       }
       return out.result?.value;
     };
-    const waitFor = async (expression, label, timeout = 12000) => {
+    const waitFor = async (expression, label, timeout = WAIT_TIMEOUT_MS) => {
       const end = Date.now() + timeout;
       while (Date.now() < end) {
         try {
@@ -3375,7 +3380,9 @@ async function main() {
     await shot('12b-more-menu-narrow.png');
     await evaluate(`document.querySelector('[data-testid="more-actions"]')?.click()`);
     await viewport(1440, 900, 1);
-    await sleep(300);
+    /* 等条件不等时长：视口还原后菜单要重排，并行跑（verify:all --jobs>1）时 300ms 不够，
+       固定 sleep 会在高负载下抢跑、点空白处（1.10.2 实测）。 */
+    await waitFor(`document.querySelector('[data-testid="add-rule"]') && document.querySelector('[data-testid="add-rule"]').getBoundingClientRect().width > 0`, '还原视口后的「添加规则」按钮');
 
     // 编号起始值可选：start=0 暴露在规则编辑器里，预览应得到 000
     await click('[data-testid="add-rule"]');
@@ -9170,8 +9177,10 @@ async function main() {
     await viewport(1440, 900, 1);
     await sleep(260);
     await shot('93-settings-toast.png');
-    await click('[data-testid="toast"]');
-    await sleep(150);
+    /* 提示条自己会定时消失：慢机/并行跑时「点一下关掉」可能变成点空气（1.10.2 实测：找不到元素 [data-testid=toast]）。
+       这里把「已经自己收了」也当成功，只关心它退场，不关心是谁让它退场的。 */
+    await evaluate(`(() => { const t = document.querySelector('[data-testid="toast"]'); if (t) t.click(); return true; })()`);
+    await waitFor(`!document.querySelector('[data-testid="toast"]')`, '设置页提示条收起');
     const importReady = await evaluate(`document.querySelector('[data-testid="settings-import"]')?.disabled === false`);
     check('UI', '导入按钮可点击（文件选择由系统对话框承担）', importReady === true, String(importReady));
 

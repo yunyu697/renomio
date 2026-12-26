@@ -1,7 +1,7 @@
 # Renomio 设计渲染核对
 
 - 结果：**通过（几何 ≤2px，行卡宽度按可视区，规则卡高度随规则数）**
-- 生成：`npm run design:render` · 2026-12-25 17:10（本地时间，脚本产物；未重跑即过期）
+- 生成：`npm run design:render` · 2026-12-26 17:44（本地时间，脚本产物；未重跑即过期）
 - 基准：设计 HTML 在同一浏览器、同一视口渲染后的实际矩形与底色（先应用 `design/design-baseline.json` 里的已批准偏离）
 
 | 皮肤 | 元素 | 应用（x,y w×h 底色 圆角） | 设计稿 |
@@ -44,19 +44,15 @@
 
 | 皮肤 | 窗口宽（应用/设计） | 主列宽 | 规则栏宽 | 间隔槽 | 主列左内距 | 已注入偏离 |
 |---|---|---|---|---|---|---|
-| hig | 1500 / 1500 | 1160 / 1168 | 312 / 312 | 12 / 12 | 0px / 8px | window-chrome、gutter-hig |
-| fluent | 1500 / 1500 | 1176 / 1176 | 320 / 320 | 4 / 4 | 0px / 0px | window-chrome、rail-removed、gutter-fluent |
-| material | 1500 / 1500 | 1162 / 1162 | 306 / 306 | 16 / 16 | 16px / 16px | window-chrome、rail-removed、gutter-material |
+| hig | 1500 / 1500 | 1160 / 1168 | 312 / 312 | 12 / 12 | 0px / 8px | window-chrome |
+| fluent | 1500 / 1500 | 1176 / 1176 | 320 / 320 | 4 / 4 | 0px / 0px | window-chrome |
+| material | 1500 / 1500 | 1162 / 1162 | 306 / 306 | 16 / 16 | 16px / 16px | window-chrome |
 
 ## 已批准偏离（量设计稿前注入的覆盖）
 
 | 皮肤 | id | 覆盖 | 为什么 |
 |---|---|---|---|
 | hig / fluent / material | window-chrome | `.app-window { border-left-width: 0 !important; border-right-width: 0 !important; }` | 设计稿把 1500×862 的画布装进一层 1px 描边的窗口框里，内容盒只有 1498；应用窗口本身没有这层描边。量布局几何时两侧要按内容盒对齐，否则每个列宽都自带 2px 系统差。（依据：1.9.6 取证：设计稿 .app-window 实测 1500 宽 / border 1px / 内容盒 1498） |
-| fluent / material | rail-removed | `.workspace.has-rail { grid-template-columns: 1fr var(--rules-w) !important; } .workspace > .rail { display: none !important; }` | 左栏（快捷入口竖栏 .rail）已从产品整体删除，三皮肤都不再有左栏；Fluent / Material 的设计稿仍是 has-rail 版，网格里留着 54px / 70px 的空列。（依据：应用无 .nav 且 E2E 断言其不存在；design:parity 早已不含 --rail-w） |
-| hig | gutter-hig | `.main { margin-right: 12px !important; }` | 去掉两栏之间的分界线后间隔各皮肤取半：HIG 27→12。设计稿仍是「gap 10 + 槽 7 + gap 10」的 27。（依据：f5f4783「去掉文件列表与规则链之间的分界线，间隔各皮肤取半」） |
-| fluent | gutter-fluent | `.main { margin-right: 4px !important; }` | 同上：Fluent 0→4（两栏靠面层色差分隔，间隔只留 4，不画线）。设计稿仍是两栏贴合（margin-right: -2px）。（依据：f5f4783；fluent-refresh.css .pane-gutter 4px） |
-| material | gutter-material | `.workspace.has-rail { grid-template-columns: 1fr 322px !important; } .main { margin-right: 16px !important; padding-left: 16px !important; padding-right: 0 !important; } .rules { margin-right: 16px !important; }` | 同上：M3 32→16（仍在 4dp 网格上），且主列与规则栏四周统一取 16（material-refresh.css `.main{padding:16px}` / `.rules{margin:16px 16px 16px 0}`）。设计稿仍是 32 槽 + 主列左内距 14 + 规则链右内距 14 的旧版式；规则栏宽 306 两侧一致，差的 322=306+16 是右边距落在网格列里。（依据：f5f4783；material-refresh.css L205 / L244） |
 
 ## 未达标项
 

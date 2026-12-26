@@ -244,9 +244,13 @@ npm run dev            # 前端
 npm run tauri dev      # 桌面壳（会打开窗口）
 npm run test:core      # 核心 Rust 测试
 npm run test:e2e       # 无头 E2E
+npm run verify:all     # 一条命令跑完门禁：构建 / 三皮肤 E2E / 两套探针 / 设计稿渲染核对 / 静态门禁
+                       #   --jobs=N 总并发（默认按核数收敛到 2–4）、--heavy=N 起浏览器那类重步骤单独限流、--list 看步骤
 npm run tauri build    # Windows：产出 NSIS + MSI 到 src-tauri/target/release/bundle/
                        # Linux：产出 deb + AppImage；macOS：产出 app + dmg（由 tauri.<platform>.conf.json 覆盖 targets）
 ```
+
+读屏（NVDA / 讲述人）的实听走查不进自动化：`docs/a11y/README.md` 给了一份 12 步脚本 `app/scripts/screenreader-script.ps1`，逐步提示「动作 / 期望播报」，记录当场落 `docs/a11y/读屏记录-<时间>.md` 并签字。
 
 macOS 无证书时用 `./app/scripts/sign/build-macos.sh`：构建后自动 ad-hoc 签名（`codesign -s -`）并重打 dmg，不公证。
 

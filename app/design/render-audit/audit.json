@@ -389,8 +389,7 @@
       "workspaceClass": "workspace"
     },
     "appliedDeviations": [
-      "window-chrome",
-      "gutter-hig"
+      "window-chrome"
     ],
     "designWindow": {
       "x": 129,
@@ -790,9 +789,7 @@
       "workspaceClass": "workspace has-rail"
     },
     "appliedDeviations": [
-      "window-chrome",
-      "rail-removed",
-      "gutter-fluent"
+      "window-chrome"
     ],
     "designWindow": {
       "x": 129,
@@ -1192,9 +1189,7 @@
       "workspaceClass": "workspace has-rail"
     },
     "appliedDeviations": [
-      "window-chrome",
-      "rail-removed",
-      "gutter-material"
+      "window-chrome"
     ],
     "designWindow": {
       "x": 129,

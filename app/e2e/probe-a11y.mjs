@@ -465,7 +465,11 @@ async function main() {
     await click('[data-testid="action-apply"]');
     await sleep(240);
     await click('[data-testid="action-apply-confirm"]');
-    await sleep(120);
+    /* 等「进行态真的起来了」再取证：并行跑（verify:all --jobs>1）时那 120ms 常常抢在 inert 落地之前，
+       于是拍到的仍是常态树，检查器读成「遮罩没生效」——那是取样早了，不是遮罩坏了。
+       判据与 check-a11y 同源：主列表自身或任一祖先带 inert / aria-hidden 才算挡上（inert 挂在兄弟子树上，
+       不是 `.main` 自己）。 */
+    await waitFor(`(() => { const d = document.querySelector('[data-testid="preview-dialog"]'); const t = document.querySelector('[data-testid="file-table"]'); if (!d || !t) return false; for (let n = t; n; n = n.parentElement) { if (n.hasAttribute && (n.hasAttribute('inert') || n.getAttribute('aria-hidden') === 'true')) return true; } return false; })()`, '预览应用进行态（主列表被挡）', 8000);
     out.scenes['preview-busy'] = await evaluate(REF_AUDIT);
     out.scenes['preview-busy'].main = await evaluate(MAIN_STATE);
     out.ax.previewBusyTable = await axOf('[data-testid="file-table"]');
