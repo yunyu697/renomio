@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.9`（2026-12-26，状态通道全站清点（M7）：界面上凡只靠一层作者颜色表达「选中 / 开启 / 当前」的地方，在高对比度下都补出了第二条非颜色通道——菜单与按钮类的当前项用系统高亮实底、行与卡片用 2px 系统色内描边、规则启用点改成空心/实心形状差；清点表 `app/design/forced-states.json` 登记 27 个状态面，静态门禁 + 301 条真渲染判据 + 反证三层兜住，常规显示与 1.9.8 完全一致）**：三平台产物由 tag `v1.9.9` 的 CI（run `51880864301`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.9.10`（2026-12-26，状态面全覆盖（M8）：1.9.9 登记为「M8 补」的 16 个高对比度状态面全部接进真渲染判据，清点表 27 面 `staticOnly` 归零、静态门禁从此拒绝「只写理由、下版再说」；顺带补一处产品信息——方案导出确认窗现在会列出这条链由哪些规则组成（类型 + 启用状态 + 编号），导出前就能核对`；常规显示与 1.9.9 一致）**：三平台产物由 tag `v1.9.10` 的 CI（run `51895014560`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.9.9） |
+| 包 | 文件 | 大小 | SHA-256（1.9.10） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.9.9_x64-setup.exe` | 3,437,058 字节（3.28 MiB） | `64306df59ddfc7e836686b549ca84b7d2badef45fe5f2b9f4531c092790f4b78` |
-| MSI（机器级单一包） | `Renomio_1.9.9_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `414a420546d2e3f331d80f1078de2015d085694e59c6ecfa4357fa4f080c4824` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.9.10_x64-setup.exe` | 3,436,763 字节（3.28 MiB） | `a4d1faae7ebb40355121bedf1455423749b769704e28b07ed45f2ae04ace1b53` |
+| MSI（机器级单一包） | `Renomio_1.9.10_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `501c90dc9c1e08b6b5bfa3db2fef2ee8748396a374f4b75960ececc46f4c527c` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 

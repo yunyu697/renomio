@@ -55,13 +55,15 @@
 
 | 产物 | 大小（字节） | SHA-256 |
 | --- | --- | --- |
-| `Renomio_1.9.10_x64-setup.exe`（Windows NSIS） | BUILD_PENDING | BUILD_PENDING |
-| `Renomio_1.9.10_x64_en-US.msi`（Windows MSI） | BUILD_PENDING | BUILD_PENDING |
-| `Renomio_1.9.10_arm64.app.zip`（macOS arm64） | BUILD_PENDING | BUILD_PENDING |
-| `Renomio_1.9.10_aarch64.dmg`（macOS arm64 安装包） | BUILD_PENDING | BUILD_PENDING |
-| `Renomio.app.tar.gz`（macOS 更新包） | BUILD_PENDING | BUILD_PENDING |
-| `Renomio_1.9.10_amd64.AppImage`（Linux） | BUILD_PENDING | BUILD_PENDING |
-| `Renomio_1.9.10_amd64.deb`（Debian/Ubuntu） | BUILD_PENDING | BUILD_PENDING |
+| `Renomio_1.9.10_x64-setup.exe`（Windows NSIS） | 3,436,763 | `a4d1faae7ebb40355121bedf1455423749b769704e28b07ed45f2ae04ace1b53` |
+| `Renomio_1.9.10_x64_en-US.msi`（Windows MSI） | 4,321,280 | `501c90dc9c1e08b6b5bfa3db2fef2ee8748396a374f4b75960ececc46f4c527c` |
+| `Renomio_1.9.10_arm64.app.zip`（macOS arm64） | 4,036,739 | `d45359cd3795aef38591777c844689b9100843033fc9fd1c4b65face82eaf133` |
+| `Renomio_1.9.10_aarch64.dmg`（macOS arm64 安装包） | 4,612,563 | `e0e7f5cad99dfad5fb627491dc10d8f14c7cde625b21179c84e480080769171c` |
+| `Renomio.app.tar.gz`（macOS 更新包） | 4,165,264 | `d80c5dac08c57a16d9208f66d8b3185487eb2665a495110bdd98c90c9d23c956` |
+| `Renomio_1.9.10_amd64.AppImage`（Linux） | 82,795,000 | `774ff36aab5384218924108d694aa825e8ca1d52ba80b6287c4232a822a9cace` |
+| `Renomio_1.9.10_amd64.deb`（Debian/Ubuntu） | 4,422,444 | `9acb487c1a5438cff2cf03de3492a0c00392fbdcc8d268fabf796acc89f8affb` |
+
+15 个资产；`.sig` 六个（Windows ×2、macOS 更新包、dmg、AppImage、deb）逐一验签通过（`keyid=a1d8edb60bbc50fd`，6 通过 / 0 失败，绑定名与版本均为 1.9.10），`SHA256SUMS` 13 行 1,229 字节，`latest.json` 2,386 字节（三平台 sizes 3,436,763 / 4,612,563 / 82,795,000）。CI 十 job 全绿（run `51895014560`）。
 
 ## 升级提示
 
