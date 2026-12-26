@@ -1,7 +1,7 @@
 {
   "name": "rename-studio",
   "private": true,
-  "version": "1.10.0",
+  "version": "1.10.1",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -46,6 +46,8 @@
     "a11y:selftest": "node scripts/check-a11y.mjs --self-test",
     "todo:check": "node scripts/check-todo.mjs",
     "todo:selftest": "node scripts/check-todo.mjs --self-test",
+    "verify:all": "node scripts/verify-all.mjs",
+    "verify:self": "node scripts/verify-all.mjs --self-test",
     "test:meta": "node scripts/test-meta-fields.mjs",
     "test:move": "node scripts/test-move.mjs",
     "test:movecounter": "node scripts/test-movecounter.mjs",

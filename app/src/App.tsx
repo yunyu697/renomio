@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDiskSync, usePreview } from './hooks/usePreview';
+import { anyPopoverOpen } from './hooks/usePopoverDismiss';
 import { rulesRequireHashes } from './lib/vars';
 import { matchesShortcut, shortcutOf } from './lib/shortcuts';
 import { installDropHandler } from './lib/bridge';
@@ -361,6 +362,7 @@ export function App() {
           dropResetRef.current();
           // 浮层展开时 Esc 归浮层：它自己收起并停掉事件，不能连带关掉检查器/抽屉/预览
           if (rulesPeekControl.isOpen()) return;
+          if (anyPopoverOpen()) return;
           if (state.previewOpen) state.closePreview();
           else if (state.inspector.open) state.closeInspector();
           // 设置按用户要求只能由关闭按钮关闭：Esc 不再顺手把它关掉（模态层的 Esc 现在由上面的

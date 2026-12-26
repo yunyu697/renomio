@@ -199,6 +199,17 @@ export function MainPane() {
   const moreTriggerRef = useRef<HTMLButtonElement | null>(null);
   const clearRootRef = useRef<HTMLDivElement | null>(null);
   const clearTriggerRef = useRef<HTMLButtonElement | null>(null);
+  /** 检查器关闭后要把焦点还给这个开关：面板整块卸载时焦点会掉到 body，键盘用户就此丢掉位置 */
+  const inspectorToggleRef = useRef<HTMLButtonElement | null>(null);
+  const inspectorWasOpen = useRef(inspector.open);
+  useEffect(() => {
+    const wasOpen = inspectorWasOpen.current;
+    inspectorWasOpen.current = inspector.open;
+    // 只在焦点真的掉到 body 时才还位：同一下 Esc 可能先被列表头浮层用掉（它已经把焦点送回
+    // 自己的触发器），这时候再抢过来，用户就会落到一个他没去过的地方
+    if (!wasOpen || inspector.open || document.activeElement !== document.body) return;
+    inspectorToggleRef.current?.focus({ preventScroll: true });
+  }, [inspector.open]);
   const closeFilter = useCallback(() => setFilterOpen(false), []);
   const closeColMenu = useCallback(() => setColMenuOpen(false), []);
   const closeMore = useCallback(() => setMoreOpen(false), []);
@@ -754,6 +765,7 @@ export function MainPane() {
         className={`mini${inspector.open ? ' on' : ''}`}
         type="button"
         data-testid="inspector-toggle"
+        ref={inspectorToggleRef}
         aria-expanded={inspector.open}
         /* 检查器没开时 id="inspector-panel" 不在树上：此时不写 aria-controls，否则是指向空处的悬空引用 */
         aria-controls={inspector.open ? 'inspector-panel' : undefined}

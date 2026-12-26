@@ -5853,9 +5853,43 @@ async function main() {
       await sleep(200);
       const afterEsc = await countOf(p.panel);
       const focusBack = await evaluate(`document.activeElement === document.querySelector(${JSON.stringify(p.trigger)})`);
-      check('UI', `${p.label}：Esc 收起并把焦点还给触发器（A-86）`, afterEsc === 0 && focusBack === true, JSON.stringify({ afterEsc, focusBack }));
+      // 失败时要说清焦点跑到谁身上了：只报 false 定位不了是「没还位」还是「被别处抢走」
+      const focusWho = focusBack
+        ? '触发器'
+        : await evaluate(`(document.activeElement === document.body ? 'body' : (document.activeElement?.getAttribute('data-testid') || document.activeElement?.className || document.activeElement?.tagName || '?'))`);
+      check('UI', `${p.label}：Esc 收起并把焦点还给触发器（A-86）`, afterEsc === 0 && focusBack === true,
+        JSON.stringify({ afterEsc, focusBack, focusOn: focusWho }));
       await sleep(120);
     }
+
+    // ---- Esc 只关最上层（A-95）----
+    // 检查器开着时再展开列表头浮层，一次 Esc 只能收浮层：全局 Esc 那一支原先看到「检查器还开着」
+    // 就顺手把它也关掉，用户按一下连关两层，焦点还被检查器开关抢走。
+    if (!(await evaluate(`!!document.querySelector('#inspector-panel')`))) {
+      await click('[data-testid="inspector-toggle"]');
+      await waitFor(`document.querySelector('#inspector-panel')`, '检查器展开', 4000);
+    }
+    await clickReal('[data-testid="status-filter"]', '状态筛选');
+    await waitFor(`document.querySelector('[data-testid="status-filter-menu"]')`, '状态筛选展开', 4000);
+    await evaluate(`document.querySelector('[data-testid="status-filter"]').focus()`);
+    await pressKey('Escape');
+    await sleep(240);
+    const escLayer = await evaluate(`(() => {
+      const active = document.activeElement;
+      return {
+        filterOpen: document.querySelectorAll('[data-testid="status-filter-menu"]').length,
+        inspectorOpen: document.querySelectorAll('#inspector-panel').length,
+        activeTestId: active === document.body ? 'body' : (active?.getAttribute('data-testid') || active?.tagName || '?'),
+      };
+    })()`);
+    check(
+      'UI',
+      '浮层开着 + 检查器开着：一次 Esc 只收浮层，检查器不动、焦点落在触发器（A-95）',
+      escLayer.filterOpen === 0 && escLayer.inspectorOpen === 1 && escLayer.activeTestId === 'status-filter',
+      JSON.stringify(escLayer),
+    );
+    await click('[data-testid="inspector-close"]').catch(() => undefined);
+    await sleep(160);
 
     // ---- 页头「清空列表」：二次确认，只清列表不动磁盘 ----
     const filesBeforeClear = await evaluate(`window.__E2E__.files.length`);

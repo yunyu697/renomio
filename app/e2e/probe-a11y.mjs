@@ -133,7 +133,7 @@ const MAIN_STATE = `(() => {
   };
 })()`;
 
-const out = { lang: LANG, scenes: {}, ax: {}, findings: [] };
+const out = { lang: LANG, scenes: {}, ax: {}, focus: {}, findings: [] };
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
@@ -179,6 +179,46 @@ async function main() {
     };
     const click = (sel) => evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.click(); return true; })()`);
 
+    /* ---- 焦点取证（A-93）：真实 Tab 键 + 关闭回焦 ----
+     * 不用「DOM 里算出 focusable 顺序」代替真按键：读屏与键盘用户走的就是 Tab 键，
+     * 只有真按下去，才能看出焦点会不会掉到 inert / aria-hidden 或被弹层挡在外面的元素上。 */
+    const focusOn = (sel) => evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.focus(); return true; })()`);
+    const focusStep = (containerSel) => evaluate(`(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body) return { empty: true };
+      const c = document.querySelector(${JSON.stringify(containerSel)});
+      return {
+        testid: a.getAttribute('data-testid') || '',
+        id: a.id || '',
+        tag: a.tagName.toLowerCase(),
+        role: a.getAttribute('role') || '',
+        label: (a.getAttribute('aria-label') || (a.textContent || '').trim()).slice(0, 24),
+        blocked: Boolean(a.closest('[inert], [aria-hidden="true"]')),
+        inside: c ? c.contains(a) : null,
+      };
+    })()`);
+    const tabOnce = async () => {
+      const k = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
+      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...k });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...k });
+      await sleep(70);
+    };
+    const focusRecord = async (scene, triggerSel, containerSel, steps, modal = true) => {
+      const arr = [await focusStep(containerSel)]; // 打开瞬间的落点：modal 应该已经把焦点收进弹层
+      for (let i = 0; i < steps; i += 1) {
+        await tabOnce();
+        arr.push(await focusStep(containerSel));
+      }
+      out.focus[scene] = { trigger: triggerSel, container: containerSel, modal, steps: arr, closedTo: null, closedToWanted: (triggerSel.match(/"([^"]+)"/) || [])[1] || triggerSel };
+      return out.focus[scene];
+    };
+    const recordReturn = async (scene, triggerSel) => {
+      await sleep(220);
+      const to = await focusStep('body');
+      out.focus[scene].closedTo = to.testid || to.id || to.tag || '';
+      out.focus[scene].closedToWanted = (triggerSel.match(/"([^"]+)"/) || [])[1] || triggerSel;
+    };
+
     /* 无障碍树里某个选择器节点的真实状态（ignored = 读屏遍历不到） */
     const axOf = async (sel) => {
       const { root } = await send('DOM.getDocument', { depth: 0 });
@@ -221,11 +261,14 @@ async function main() {
     await scan('base');
 
     // ② 检查器展开
+    await focusOn('[data-testid="inspector-toggle"]');
     await click('[data-testid="inspector-toggle"]');
     await waitFor(`document.querySelector('[data-testid="inspector"]')`, '检查器打开');
     await sleep(400);
     await scan('inspector-open');
     out.ax.inspectorOpenTable = await axOf('[data-testid="file-table"]');
+    /* 检查器是非弹层侧栏：不要求把焦点锁在面板里，只要求 Tab 不落到 inert / aria-hidden 元素上 */
+    await focusRecord('inspector', '[data-testid="inspector-toggle"]', '[data-testid="inspector"]', 6, false);
 
     // ③ 检查器折叠
     await click('[data-testid="inspector-collapse"]');
@@ -233,23 +276,74 @@ async function main() {
     await scan('inspector-collapsed');
     out.ax.inspectorCollapsedBody = await axOf('[data-testid="inspector"]');
     await click('[data-testid="inspector-close"]');
+    await recordReturn('inspector', '[data-testid="inspector-toggle"]');
     await sleep(300);
 
     // ④ 信息抽屉
+    await focusOn('[data-testid="toolbar-info"]');
     await click('[data-testid="toolbar-info"]');
     await waitFor(`document.querySelector('.drawer-info')`, '信息抽屉');
     await sleep(400);
     await scan('info-drawer');
+    /* 信息抽屉是 modal：打开即把焦点收进抽屉，连续 Tab 不许跑出去 */
+    await focusRecord('info-drawer', '[data-testid="toolbar-info"]', '.drawer-info', 5);
     await click('.drawer-mask');
+    await recordReturn('info-drawer', '[data-testid="toolbar-info"]');
     await sleep(300);
 
     // ⑤ 设置窗
+    await focusOn('[data-testid="titlebar-settings"]');
     await click('[data-testid="titlebar-settings"]');
     await waitFor(`document.querySelector('.drawer.settings-dialog')`, '设置窗');
     await sleep(400);
     await scan('settings-drawer');
+    await focusRecord('settings', '[data-testid="titlebar-settings"]', '.drawer.settings-dialog', 6);
     await click('[data-testid="settings-close"]');
+    await recordReturn('settings', '[data-testid="titlebar-settings"]');
     await sleep(300);
+
+    // ⑤′ 窄窗三档（A-94）：820×680 下基础页、检查器、信息抽屉
+    await send('Emulation.setDeviceMetricsOverride', { width: 820, height: 680, deviceScaleFactor: 1, mobile: false });
+    await sleep(500);
+    await scan('narrow-base');
+    await focusOn('[data-testid="inspector-toggle"]');
+    await click('[data-testid="inspector-toggle"]');
+    await sleep(500);
+    await scan('narrow-inspector');
+    await click('[data-testid="inspector-close"]');
+    await sleep(320);
+    await click('[data-testid="toolbar-info"]');
+    await waitFor(`document.querySelector('.drawer-info')`, '窄窗信息抽屉', 6000);
+    await sleep(420);
+    await scan('narrow-info-drawer');
+    await click('.drawer-mask');
+    await sleep(320);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await sleep(420);
+
+    // ⑤″ 强制色两档（A-94）：Windows 高对比度等价媒体特性下基础页与设置窗
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await sleep(500);
+    await scan('forced-colors-base');
+    await click('[data-testid="titlebar-settings"]');
+    await waitFor(`document.querySelector('.drawer.settings-dialog')`, '强制色设置窗', 6000);
+    await sleep(420);
+    await scan('forced-colors-settings');
+    await click('[data-testid="settings-close"]');
+    await sleep(320);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }] });
+    await sleep(320);
+
+    // ⑤‴ 规则面板（A-94）：规则链展开时的引用完整性
+    for (let i = 0; i < 6; i += 1) {
+      if (await evaluate(`Boolean(document.querySelector('[data-testid="add-rule"]'))`)) break;
+      await click('[data-testid="open-rules"]');
+      await sleep(380);
+    }
+    await sleep(320);
+    await scan('rules-open');
+    await click('[data-testid="open-rules"]');
+    await sleep(320);
 
     // ⑥ 批量执行进行态（A-91：主列表此时是否还能被读屏遍历）
     const seed = () => evaluate(`(() => {

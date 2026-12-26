@@ -17,6 +17,20 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
+/**
+ * 当前展开的列表头浮层数量。
+ *
+ * 全局 Esc 处理器（App.tsx）按「从最上层往下关」排队，但它和浮层的监听器是两条互不知情的
+ * 通路：浮层收起自己之后，全局那一支仍会看到「检查器还开着」而顺手把检查器也关掉——用户只
+ * 按了一下 Esc，却连关两层。这个计数就是给全局那一支看的：浮层展开时 Esc 归浮层，别的层不动。
+ * 计数在 effect 清理里回落，所以同一次按键派发期间（清理还没跑）判断恒为真。
+ */
+let openPopovers = 0;
+
+export function anyPopoverOpen() {
+  return openPopovers > 0;
+}
+
 export function usePopoverDismiss(
   open: boolean,
   close: () => void,
@@ -25,6 +39,7 @@ export function usePopoverDismiss(
 ) {
   useEffect(() => {
     if (!open) return;
+    openPopovers += 1;
     const onDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (!target || rootRef.current?.contains(target)) return;
@@ -45,6 +60,7 @@ export function usePopoverDismiss(
     window.addEventListener('blur', onReset);
     window.addEventListener('resize', onReset);
     return () => {
+      openPopovers -= 1;
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('blur', onReset);
