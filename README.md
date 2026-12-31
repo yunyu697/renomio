@@ -40,12 +40,12 @@ MIT License — 见 [LICENSE](LICENSE) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-
 
 ## 下载与安装
 
-源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.10.0`（2026-12-26，无障碍引用完整性（M9）：读屏软件过去在检查器收起时的面板开关、检查器与信息抽屉里 8 个非当前页签上会读到「有关联但对象不存在」的引用，本版改成只有当前页签声明引用、面板不在树上就不声明，并新增 a11y 门禁把悬空引用 / 重复 id / 页签面板计数一起拦下；同时新增待办清单门禁，清单唯一真身、条目带出口判据、状态五档、总进度与表格逐项相等`；界面观感与 1.9.10 完全一致）**：三平台产物由 tag `v1.10.0` 的 CI（run `51906117470`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 15 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
+源码仓库已公开；**安装包与更新清单直接发布在 [yunyu697/renomio](https://github.com/yunyu697/renomio/releases)**（旧的发行仓库 `yunyu697/renomio-releases` 已于 2026-11-08 归档，仅保留历史下载）。**当前最新是正式版 `v1.10.3`（2027-01-01，修 Fluent 2 皮肤主列表表头透明：滚动后行文字从表头底下穿出、与「修改时间 / 大小 / 位置」表头叠字；表头补回实色背板，并新增三皮肤 E2E 表头背板判据；HIG / Material 3 与其余界面零变化）**：三平台产物由 tag `v1.10.3` 的 CI（run `53022940335`）构建、带 updater `.sig`，Windows 两个包与 macOS / Linux 资产在同一 Release（共 14 件），滚动清单 `latest.json` 已指向本版，三平台 size 与实际包一致。下表为两个 Windows 包，逐版产物与历史记录见 [`docs/releases`](docs/releases/README.md)：
 
-| 包 | 文件 | 大小 | SHA-256（1.10.0） |
+| 包 | 文件 | 大小 | SHA-256（1.10.3） |
 | --- | --- | --- | --- |
-| NSIS（推荐，可选安装范围） | `Renomio_1.10.0_x64-setup.exe` | 3,437,167 字节（3.28 MiB） | `f83b145d28c1b22476b41f8dd30e41b929e3da76983f3bf02c8eb56f32255d46` |
-| MSI（机器级单一包） | `Renomio_1.10.0_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `9f271c15f3ea372699970af8a41d1e765ed824a5fc7137ba78ea26a7ccb247aa` |
+| NSIS（推荐，可选安装范围） | `Renomio_1.10.3_x64-setup.exe` | 3,437,837 字节（3.28 MiB） | `1171f70d23bbf4a58d8c55b8af144a5b96c15fe02135d52d8de885eaea864b44` |
+| MSI（机器级单一包） | `Renomio_1.10.3_x64_en-US.msi` | 4,321,280 字节（4.12 MiB） | `c2511ab09cb19f7175c1f0e89a7ba8ae2f79bcd3470c6f5827e768ec8796d682` |
 
 应用内「设置 → 检查更新」读取源码仓库滚动 release `updates` 下的 `latest.json`，安装包也由该仓库下载；清单与资源地址均指向源码仓库，内置默认地址已随本版切换生效。
 
