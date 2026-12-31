@@ -1,11 +1,11 @@
 # 无头浏览器 E2E 报告
 
-- 生成时间：2026-12-26 17:48（UTC+08:00）
+- 生成时间：2027-01-01 02:03（UTC+08:00）
 - 触发：`E2E_UI=hig npm run test:e2e`（脚本产物；未重跑即过期）
 - 运行方式：无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：hig
 - 浏览器：`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`
 - 视口：1440×900（默认） / 1100×640@1.5x（最小尺寸）
-- 结果：**698 通过 / 0 失败**
+- 结果：**699 通过 / 0 失败**
 - 截图目录：`app/e2e/screenshots/ui-hig/`（已加入 `.gitignore`，仅本机保留，不随仓库分发）
 
 ## UI 层断言（DOM / 可见性 / 截图）
@@ -37,8 +37,8 @@
 | ✅ 通过 | 规则卡拖拽：指针从卡面移进卡内子元素（dragleave 冒泡）落点不丢（A-49）（{"before":"true","after":"true"}） |
 | ✅ 通过 | 规则卡拖拽：落点等于被拖卡自身时不显示落点高亮，源卡进行态保留（A-50）（{"self":null,"others":[null],"dragging":"true"}） |
 | ✅ 通过 | 规则卡拖拽：指针落在两卡之间的缝隙里仍有落点（归到最近的一张卡）（A-51）（{"gapY":315,"over":[1],"count":1}） |
-| ✅ 通过 | 规则卡键盘换序后有位置播报（第 2 位）（A-53）（{"cardsK0":["rmy48fwgi1","rmy48fwhx2"],"cardsK1":["rmy48fwhx2","rmy48fwgi1"],"toastMoved":["替换 已移动到第 2 位"]}） |
-| ✅ 通过 | 规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）（{"cardsEdgeBefore":["rmy48fwhx2","rmy48fwgi1"],"cardsEdgeAfter":["rmy48fwhx2","rmy48fwgi1"],"toastEdge":["已经是第 1 项，无法再上移"]}） |
+| ✅ 通过 | 规则卡键盘换序后有位置播报（第 2 位）（A-53）（{"cardsK0":["rmybvc21o1","rmybvc22h2"],"cardsK1":["rmybvc22h2","rmybvc21o1"],"toastMoved":["替换 已移动到第 2 位"]}） |
+| ✅ 通过 | 规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）（{"cardsEdgeBefore":["rmybvc22h2","rmybvc21o1"],"cardsEdgeAfter":["rmybvc22h2","rmybvc21o1"],"toastEdge":["已经是第 1 项，无法再上移"]}） |
 | ✅ 通过 | 规则卡把键盘换序写进 aria-keyshortcuts 与手柄提示（A-55）（{"shortcut":"Enter Space Alt+ArrowUp Alt+ArrowDown","dragTitle":"拖动排序（也可以按 Alt+↑ / Alt+↓ 换序）"}） |
 | ✅ 通过 | 规则卡把位置写进 aria-label（第 N 项 / 共 M 项），换序后随重排更新（A-56）（[{"label":"替换 · “” → “” · 第 1 项 / 共 2 项","posinset":null,"setsize":null},{"label":"替换 · “” → “” · 第 2 项 / 共 2 项","posinset":null,"setsize":null}]） |
 | ✅ 通过 | 替换规则「查找 / 替换为」输入框顶边与宽度对齐（≤1px）（{"topA":275.5,"topB":275.5,"wA":129,"wB":129}） |
@@ -101,8 +101,8 @@
 | ✅ 通过 | 应用 → 2 个完成 + 1 个冲突跳过（未改名文件不参与）（{"total":3,"done":2,"skipped":1,"failed":0}） |
 | ✅ 通过 | 冲突文件保持原名 |
 | ✅ 通过 | 撤销 → 4 个原名全部恢复（["旧照片 001.jpg","旧照片 002.jpg","旧照片 003.jpg","logo.png"]） |
-| ✅ 通过 | 历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）（2026-12-26 17:44 · 更名D:\e2e\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销） |
-| ✅ 通过 | 历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）（{"undoable":"0","state":"策略 跳过冲突行","chip":"已撤销","reason":"名字已回到执行前，这一批没有可再撤销的内容","text":"2026-12-26 17:44 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前） |
+| ✅ 通过 | 历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）（2027-01-01 01:59 · 更名D:\e2e\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销） |
+| ✅ 通过 | 历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）（{"undoable":"0","state":"策略 跳过冲突行","chip":"已撤销","reason":"名字已回到执行前，这一批没有可再撤销的内容","text":"2027-01-01 01:59 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前） |
 | ✅ 通过 | 历史面板：新批次显示「可撤销」（{"undoable":"1","id":"mock-batch-2"}） |
 | ✅ 通过 | 历史面板：面板撤销后徽章变「已撤销」，行内不再重复一遍状态（原因说后果，A-24）（{"undoable":"0","state":"策略 跳过冲突行","chip":"已撤销","reason":"名字已回到执行前，这一批没有可再撤销的内容"}） |
 | ✅ 通过 | 历史面板：较新批次可撤销时，「撤销到此」可用（多级撤销）（{"index":1,"undoable":"1","disabled":false}） |
@@ -127,9 +127,10 @@
 | ✅ 通过 | 配色方案卡片显示四色色卡预览（每套 4 个色块且有色彩差异）（{"cards":6,"previews":[{"id":"graphite","chips":4,"colors":["rgb(47, 82, 224)","rgb(15, 139, 160)","rgb(238, 241, 246)","rgb(255, 255, 255)"]},{"id":"paper","chips":4,"colors":["rgb(161, 59, 44)","rgb(168, 95, 47)","rgb(243, 239, 230)","rgb(255, 253, 248)"]},{"id":"ocean","chips":4,"colors":["rgb(10, 108, 140)","rgb(13, 127, 153)","rgb(232, 239, 244)","rgb(253, 254, 255)"]},{"id":"moss","chips":4,"colors":["rgb(63, 117, 55)","rgb(107, 154, 63)","rgb(239, 242, 234)","rgb(251, 253, 247)"]},{"id":"violet","chips":4,"colors":["rgb(109, 59, 191)","rgb(161, 85, 199)","rgb(241, 239, 247)","rgb(255, 254, 254)"]},{"id":"amber","chips":4,"colors":["rgb(149, 86, 0)","rgb(192, 125, 18)","rgb(246, 240, 228)","rgb(255, 253, 247)"]}]}） |
 | ✅ 通过 | 六套配色在亮/暗主题下正文与按钮文字对比度达标（正文 ≥4.5、强调按钮 ≥4.5、强调对底 ≥3）（{"light-graphite":{"ink":15.41,"accentOn":6.17,"accentBg":5.45},"light-paper":{"ink":14.5,"accentOn":6.61,"accentBg":5.76},"light-ocean":{"ink":14.93,"accentOn":5.94,"accentBg":5.11},"light-moss":{"ink":15.22,"accentOn":5.51,"accentBg":4.87},"light-violet":{"ink":15.59,"accentOn":6.93,"accentBg":6.09},"light-amber":{"ink":15.17,"accentOn":5.82,"accentBg":5.13},"dark-graphite":{"ink":16.48,"accentOn":7.39,"accentBg":7.39},"dark-paper":{"ink":15.6,"accentOn":7.25,"accentBg":7.25},"dark-ocean":{"ink":16.28,"accentOn":9.57,"accentBg":9.57},"dark-moss":{"ink":16.48,"accentOn":10.56,"accentBg":10.56},"dark-violet":{"ink":16.42,"accentOn":8.72,"accentBg":8.83},"dark-amber":{"ink":16.28,"accentOn":9.97,"accentBg":10.08}}） |
 | ✅ 通过 | 弹窗角色令牌：三套皮肤的圆角/阴影/头部底色各不相同（{"hig":{"radius":"10px","shadow":"rgba(0, 0, 0, 0.25) 0px 38px 90px 0px, rgba(0, 0, 0, 0.05) 0px 0px 2px 0px, rgba(0, 0, 0, 0.6) 0px 0px 1px 0px","bg":"rgb(246, 246, 246)","headBg":"rgb(246, 246, 246)"},"fluent":{"radius":"8px","shadow":"rgba(0, 0, 0, 0.24) 0px 32px 64px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px","bg":"rgb(255, 255, 255)","headBg":"rgb(255, 255, 255)"},"material":{"radius":"28px","shadow":"rgba(0, 0, 0, 0.15) 0px 4px 8px 3px, rgba(0, 0, 0, 0.3) 0px 1px 3px 0px","bg":"rgb(236, 230, 240)","headBg":"rgb(236, 230, 240)"}}） |
-| ✅ 通过 | 三套界面风格（HIG / Fluent 2 / Material 3）：data-ui 生效，标题栏与卡片形状按各自规范切换（{"hig":{"attr":"hig","titleH":47,"toolbarH":54,"mainRadius":"14px","mainBg":"rgb(255, 255, 255)","workspaceBg":"rgb(238, 241, 246)","listHeadBg":"rgba(0, 0, 0, 0)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":41,"listHeadH":44,"theadH":31,"rowH":42,"rulesBg":"rgb(248, 248, 250)","pathRadius":"0px","navDisplay":"missing","navW":0,"rulesWidth":312,"rulesVar":312,"dwHeadH":44,"dwBodyH":118,"inspectorH":164,"settingsCenterY":23,"settingsH":32,"winCenters":[23,23,23],"winHeights":[30,30,30],"dialogRadius":"10px","dialogShadow":"rgba(0, 0, 0, 0.25) 0px 38px 90px 0px, rgba(0, 0, 0, 0.05) 0px 0px 2px 0px, rgba(0, 0, 0, 0.6) 0px 0px 1px 0px","dialogBg":"rgb(246, 246, 246)","dialogHeadBg":"rgb(246, 246, 246)"},"fluent":{"attr":"fluent","titleH":38,"toolbarH":53,"mainRadius":"0px","mainBg":"rgb(255, 255, 255)","workspaceBg":"rgb(255, 255, 255)","listHeadBg":"rgb(255, 255, 255)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":39,"listHeadH":44,"theadH":31,"rowH":39,"rulesBg":"rgb(250, 250, 250)","pathRadius":"0px","navDisplay":"missing","navW":0,"rulesWidth":320,"rulesVar":320,"dwHeadH":44,"dwBodyH":119,"inspectorH":164,"settingsCenterY":18.5,"settingsH":28,"winCenters":[18.5,18.5,18.5],"winHeights":[28,28,28],"dialogRadius":"8px","dialogShadow":"rgba(0, 0, 0, 0.24) 0px 32px 64px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px","dialogBg":"rgb(255, 255, 255)","dialogHeadBg":"rgb(255, 255, 255)"},"material":{"attr":"material","titleH":56,"toolbarH":58,"mainRadius":"0px","mainBg":"rgba(0, 0, 0, 0)","workspaceBg":"rgb(254, 247, 255)","listHeadBg":"rgb(255, 255, 255)","tableBg":"rgb(255, 255, 255)","tableRadius":"20px","pathH":38,"listHeadH":44,"theadH":34,"rowH":47,"rulesBg":"rgb(255, 255, 255)","pathRadius":"999px","navDisplay":"missing","navW":0,"rulesWidth":306,"rulesVar":306,"dwHeadH":44,"dwBodyH":126,"inspectorH":170,"settingsCenterY":28,"settingsH":34,"winCenters":[28,28,28],"winHeights":[34,34,34],"dialogRadius":"28px","dialogShadow":"rgba(0, 0, 0, 0.15) 0px 4px 8px 3px, rgba(0, 0, 0, 0.3) 0px 1px 3px 0px","dialogBg":"rgb(236, 230, 240)","dialogHeadBg":"rgb(236, 230, 240)"}}） |
+| ✅ 通过 | 三套界面风格（HIG / Fluent 2 / Material 3）：data-ui 生效，标题栏与卡片形状按各自规范切换（{"hig":{"attr":"hig","titleH":47,"toolbarH":54,"mainRadius":"14px","mainBg":"rgb(255, 255, 255)","workspaceBg":"rgb(238, 241, 246)","listHeadBg":"rgba(0, 0, 0, 0)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":41,"listHeadH":44,"theadH":31,"theadBg":"rgb(255, 255, 255)","theadPos":"sticky","rowH":42,"rulesBg":"rgb(248, 248, 250)","pathRadius":"0px","navDisplay":"missing","navW":0,"rulesWidth":312,"rulesVar":312,"dwHeadH":44,"dwBodyH":118,"inspectorH":164,"settingsCenterY":23,"settingsH":32,"winCenters":[23,23,23],"winHeights":[30,30,30],"dialogRadius":"10px","dialogShadow":"rgba(0, 0, 0, 0.25) 0px 38px 90px 0px, rgba(0, 0, 0, 0.05) 0px 0px 2px 0px, rgba(0, 0, 0, 0.6) 0px 0px 1px 0px","dialogBg":"rgb(246, 246, 246)","dialogHeadBg":"rgb(246, 246, 246)"},"fluent":{"attr":"fluent","titleH":38,"toolbarH":53,"mainRadius":"0px","mainBg":"rgb(255, 255, 255)","workspaceBg":"rgb(255, 255, 255)","listHeadBg":"rgb(255, 255, 255)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":39,"listHeadH":44,"theadH":31,"theadBg":"rgb(255, 255, 255)","theadPos":"sticky","rowH":39,"rulesBg":"rgb(250, 250, 250)","pathRadius":"0px","navDisplay":"missing","navW":0,"rulesWidth":320,"rulesVar":320,"dwHeadH":44,"dwBodyH":119,"inspectorH":164,"settingsCenterY":18.5,"settingsH":28,"winCenters":[18.5,18.5,18.5],"winHeights":[28,28,28],"dialogRadius":"8px","dialogShadow":"rgba(0, 0, 0, 0.24) 0px 32px 64px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px","dialogBg":"rgb(255, 255, 255)","dialogHeadBg":"rgb(255, 255, 255)"},"material":{"attr":"material","titleH":56,"toolbarH":58,"mainRadius":"0px","mainBg":"rgba(0, 0, 0, 0)","workspaceBg":"rgb(254, 247, 255)","listHeadBg":"rgb(255, 255, 255)","tableBg":"rgb(255, 255, 255)","tableRadius":"20px","pathH":38,"listHeadH":44,"theadH":34,"theadBg":"rgb(255, 255, 255)","theadPos":"sticky","rowH":47,"rulesBg":"rgb(255, 255, 255)","pathRadius":"999px","navDisplay":"missing","navW":0,"rulesWidth":306,"rulesVar":306,"dwHeadH":44,"dwBodyH":126,"inspectorH":170,"settingsCenterY":28,"settingsH":34,"winCenters":[28,28,28],"winHeights":[34,34,34],"dialogRadius":"28px","dialogShadow":"rgba(0, 0, 0, 0.15) 0px 4px 8px 3px, rgba(0, 0, 0, 0.3) 0px 1px 3px 0px","dialogBg":"rgb(236, 230, 240)","dialogHeadBg":"rgb(236, 230, 240)"}}） |
 | ✅ 通过 | M3：左栏已删除（无 .nav）、规则链宽度取 M3 规范默认 306、命令条收起低频命令（{"nav":"missing","rules":306}） |
 | ✅ 通过 | M3 底色分层：文件列表卡与规则卡为白色，工作区为 #fef7ff（{"main":"rgba(0, 0, 0, 0)","table":"rgb(255, 255, 255)","tableRadius":"20px","listHead":"rgb(255, 255, 255)","rules":"rgb(255, 255, 255)","workspace":"rgb(254, 247, 255)"}） |
+| ✅ 通过 | 三套皮肤的粘性表头都有不透明背板（滚动行不得从表头底下穿出）（[{"id":"hig","bg":"rgb(255, 255, 255)","pos":"sticky","alpha":1},{"id":"fluent","bg":"rgb(255, 255, 255)","pos":"sticky","alpha":1},{"id":"material","bg":"rgb(255, 255, 255)","pos":"sticky","alpha":1}]） |
 | ✅ 通过 | Fluent 2 右上角最小化 / 最大化 / 关闭三键与设置按钮同高同轴（{"settings":[18.5,28],"controls":[[18.5,28],[18.5,28],[18.5,28]]}） |
 | ✅ 通过 | M3 选中文件不再自动展开检查器（折叠状态由用户决定）（{"inspectorClosedBeforeSelect":true,"inspectorStayedClosed":true}） |
 | ✅ 通过 | M3 属性页按设计稿：104×76 缩略图 + 概览/动作三栏，底部按钮完整可见（{"thumb":[104,76],"columns":"104px 658px 238px","barH":170}） |
@@ -160,7 +161,7 @@
 logo.png,E2E 导出冲突.txt,未勾选,
 ） |
 | ✅ 通过 | TSV 导出 → BOM + 制表符四列表头，行数与 CSV 一致（6 行 / 原文件名	新文件名	状态	原因） |
-| ✅ 通过 | HTML 导出 → 完整文档 + 转义表格 + 中文表头（1644 字符） |
+| ✅ 通过 | HTML 导出 → 完整文档 + 转义表格 + 中文表头（1642 字符） |
 | ✅ 通过 | xlsx 导出 → 合法 ZIP 头、含工作簿/工作表/中文单元格（PK制式=true · 5238 字节） |
 | ✅ 通过 | 窄窗 1100×640：「⋯」菜单完整落在可视区内，不横向溢出（{"l":751,"t":189,"r":983,"b":402,"vw":1100,"vh":640,"scroll":false}） |
 | ✅ 通过 | 编号「始于」可选 0（默认 1，改为 0 后预览出现 000）（start=0） |
@@ -222,14 +223,14 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 1100 规则参数框获焦后指针移出浮层 → 面板不收、焦点不丢、键入照常落值（修复前会被收起并丢掉键入）（{"focusKept":{"open":"true","active":"replace-find"},"typedAfterLeave":"q"}） |
 | ✅ 通过 | 1100 规则参数框失焦且指针在浮层外 → 浮层恢复自动收起（{"open":"false","active":"BODY"}） |
 | ✅ 通过 | 1100 面板按钮获焦用例：焦点确实落在「添加规则」按钮上（add-rule） |
-| ✅ 通过 | 1100 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起（{"open":"false","active":"add-rule"}） |
+| ✅ 通过 | 1100 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起（{"open":"false","active":"BODY"}） |
 | ✅ 通过 | 1100 添加规则菜单收进视口（底边不出窗口），超高时菜单内部可滚（A-43）（{"inside":true,"bottom":668,"vh":800,"sh":476,"ch":476,"scrollable":false}） |
 | ✅ 通过 | 1100 添加规则菜单比浮层宽：指针停在面板矩形之外、菜单之内 → 母面板与菜单都保持显示（修复前会被判失焦一起收走）（{"menuGeom":{"x":712,"y":311,"outsidePanel":true,"menuW":600,"panelW":320},"holdState":{"open":"true","menu":true}}） |
 | ✅ 通过 | 1100 指针彻底离开后浮层收起，菜单随之卸载（不留孤儿浮层）（{"leavePoint":{"x":386,"y":270}}） |
 | ✅ 通过 | 1100 清理临时规则后浮层重新收起，用例回到不残留状态 |
 | ✅ 通过 | 1100 热区获焦 → 浮层展开，光带不被描边拆开（1px 竖线左缘 0、压住面板 1px 描边 + 44px 渐隐右端接在竖线上左缘 -44），不压内容（{"kbd":true,"open":"true","innerBorderLeft":"rgb(36, 44, 58)","innerBorderLeftWidth":"1px","lineContent":"\"\"","lineWidth":1,"lineL":0,"lineOpacity":1,"lineMask":"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 22%, rgb(0, 0, 0) 78%, rgba(0, 0, 0, 0) 100%)","cueContent":"\"\"","cueWidth":44,"cueL":-44,"cueR":0,"cueT":14,"cueB":14,"cueOpacity":1,"cueMask":"linear-gradient(rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 26%, rgb(0, 0, 0) 74%, rgba(0, 0, 0, 0) 100%)","panelRadius":"14px","panelH":590,"shifted":772,"ui":"hig","accentRgb":"rgb(130, 155, 255)","expectRadius":14}） |
 | ✅ 通过 | 1100 开合动效成对：进场 260ms / 退场 180ms，曲线取本皮肤令牌（进慢退快）（{"ui":"hig","enterMs":".26s","enterEase":"cubic-bezier(.22, 1, .36, 1)","enterFadeMs":".16s","exitMs":".18s","exitEase":"cubic-bezier(.4, 0, 1, 1)","exitFadeMs":".12s","entered":true,"phase":"open","transitionProperty":"transform, opacity, box-shadow","transitionDuration":"0.26s, 0.16s, 0.12s","transitionTiming":"cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.2, 0, 0, 1)","enterDurations":[260,160,120]}） |
-| ✅ 通过 | 1100 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失（{"midFrames":7,"last":{"t":200,"gone":true},"first":{"t":0,"phase":"closing","opacity":1,"tx":0,"pe":"none"},"frames":14}） |
+| ✅ 通过 | 1100 收起先播退场再卸载：逐帧采到 7 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失（{"midFrames":7,"last":{"t":203,"gone":true},"first":{"t":0,"phase":"closing","opacity":1,"tx":0,"pe":"none"},"frames":14}） |
 | ✅ 通过 | 1100 键盘浮层按 Esc 收起，焦点回到右缘热区（{"open":"false","active":"rules-edge"}） |
 | ✅ 通过 | 1440 浮层展开时可见固定按钮且处于未固定态，不占分栏（{"open":"true","paneRules":false,"pin":"false","mainWidth":1424}） |
 | ✅ 通过 | 1440 点击固定 → 转常驻分栏（宽度固定为皮肤令牌、无分隔条、浮层让位、aria-pressed=true）（{"open":"none","paneRules":true,"splitter":0,"rulesWidth":312,"rulesToken":312,"dividerWidth":12,"panesWidth":1424,"pin":"true","mainWidth":1100}） |
@@ -433,7 +434,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 冲突命中：同路径包含+排除、前缀/子目录重叠（2 条独立冲突）（{"count":2,"items":["include-exclude","path-overlap"]}） |
 | ✅ 通过 | 冲突命中：动作矛盾与正则等价合并为一条（同一对规则只出现一次）（{"count":1,"items":["regex-overlap,action-contradiction"],"badges":2,"rules":2,"modal":false}） |
 | ✅ 通过 | 冲突不阻断保存：两条规则仍在、无阻断弹窗、两条规则就地标出（{"count":1,"items":["regex-overlap,action-contradiction"],"badges":2,"rules":2,"modal":false}） |
-| ✅ 通过 | 点击冲突汇总可跳转到对应规则（展开并聚焦）（{"firstRuleId":"rmy48iyev6","jumpState":{"openId":"rmy48iyev6","detail":1,"focused":"rmy48iyev6"}}） |
+| ✅ 通过 | 点击冲突汇总可跳转到对应规则（展开并聚焦）（{"firstRuleId":"rmybvezi76","jumpState":{"openId":"rmybvezi76","detail":1,"focused":"rmybvezi76"}}） |
 | ✅ 通过 | 冲突命中：后一条被遮蔽不可达（{"items":2,"hasShadow":true}） |
 | ✅ 通过 | 冲突不命中：模式不重叠且替换互不相干时不提示（{"panel":false,"items":0,"badges":0,"rules":2}） |
 | ✅ 通过 | 筛选组：没填条件时执行按钮常驻但置灰（{"btn":1,"disabled":true,"rows":4}） |
@@ -524,7 +525,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 命令重载后仍在（写入本地存储，不是会话内存）（items=1） |
 | ✅ 通过 | 运行命令 → 关闭命令列表并进入预览确认（不动文件）（{"dialog":false,"preview":true,"rows":1,"summary":"4 items · 0 conflicts · 0 invalid · every rename uses a temp file + atomic replace; the batch journal is persisted and undoable.","sub":"","selectedForRun":4}） |
 | ✅ 通过 | 运行命令后预览列出该命令产生变化的行（{"rows":1,"selectedForRun":4,"summary":"4 items · 0 conflicts · 0 invalid · every rename uses a temp"}） |
-| ✅ 通过 | 运行后该命令记一次运行（次数 1、带上次运行时间）（{"runs":"1","meta":"1 rule · Skip conflicting rows · run 1 times · 12/26, 05:47 PM"}） |
+| ✅ 通过 | 运行后该命令记一次运行（次数 1、带上次运行时间）（{"runs":"1","meta":"1 rule · Skip conflicting rows · run 1 times · 1/1, 02:02 AM"}） |
 | ✅ 通过 | 删除命令 → 列表回到空态且本地存储同步清空（{"items":0,"empty":1,"stored":"[]"}） |
 | ✅ 通过 | 再次重载后列表仍为空（不恢复上次列表） |
 | ✅ 通过 | 右键下移前先落到单行选择（多选时该动作按设计禁用）（selected=1） |
@@ -539,7 +540,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 一键去重只移除列表中的一条，磁盘文件数不变（{"countBeforeDedupe":7,"countAfterDedupe":6,"filesOnDisk":7,"filesAfterDedupe":7}） |
 | ✅ 通过 | JPEG 属性编辑：显示 IPTC-IIM 双写说明（{"shown":true,"text":"On JPEG these four IPTC Core fields go into both XMP and IPTC-IIM (APP13 8BIM): modern apps read XMP, older ones read IIM, and both stay in sync."}） |
 | ✅ 通过 | 属性编辑弹窗：逐字段的文本框都念得出字段名，不靠 placeholder 兜底（A-84）（{"count":16,"bad":[]}） |
-| ✅ 通过 | 属性编辑：选中字段写入并回读校验通过（{"text":"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\e2e\\旅行\\旧照片 002.jpg.1798278452309.bak","ok":true,"verified":true}） |
+| ✅ 通过 | 属性编辑：选中字段写入并回读校验通过（{"text":"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\e2e\\旅行\\旧照片 002.jpg.1798740166055.bak","ok":true,"verified":true}） |
 | ✅ 通过 | 属性编辑：重新打开可见写入后的值（{"rereadTitle":"E2E 新标题"}） |
 | ✅ 通过 | 属性编辑有未保存勾选时关闭先确认（可取消返回编辑）（{"confirm":1,"cancel":1,"stillOpen":true}） |
 | ✅ 通过 | 属性编辑：DOCX 字段扩到 10 个（含公司 / 经理 / 模板）（{"count":10,"company":true,"manager":true,"template":true}） |
@@ -583,7 +584,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 快照：入口真实可用且哈希复选框默认关闭（false） |
 | ✅ 通过 | 快照哈希说明：短文案不截断，悬停 title 给全文（{"text":"仅记大小与时间；勾选后算 SHA-256","title":"默认只记大小与修改时间；勾选后逐条算 SHA-256，大文件更慢但能识别「同名不同内容」","cw":415,"sw":415}） |
 | ✅ 通过 | 快照（仅映射）→ 记录 3 条原名/新名与大小/时间，不含哈希（{"entryCount":3,"hashed":0}） |
-| ✅ 通过 | 快照列表显示「仅映射」（2026/12/26 17:47:463 条 · 仅映射导出预览还原删除） |
+| ✅ 通过 | 快照列表显示「仅映射」（2027/1/1 02:03:013 条 · 仅映射导出预览还原删除） |
 | ✅ 通过 | 快照条目提供「导出」入口（true） |
 | ✅ 通过 | 导出快照 → 经保存对话框写出独立 JSON（{"id":"mock-snap-1","path":"D:\\e2e\\out\\plan.json","bytes":524}） |
 | ✅ 通过 | 导入快照 → 列表新增并按条数提示（已导入快照：2 条） |
@@ -597,7 +598,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 还原执行 → 2 条还原、1 条跳过，批次 kind=restore 且 policy=skip（{"total":3,"done":2,"skipped":1,"failed":0}） |
 | ✅ 通过 | 还原绝不覆盖：诱饵文件保持原样，冲突条目的新名文件仍在（{"decoyIntact":12345,"afterRestoreFiles":["照片_001.jpg","旧照片 002.jpg","旧照片 003.jpg","logo.png","旧照片 001.jpg"]}） |
 | ✅ 通过 | 还原结果逐条说明跳过原因（还原结果：成功 2 条，跳过/失败 1 条批次 mock-batch-2还原已写入操作记录，可在「操作记录」里整批撤销D:\e2e\旅行\照片_002.jpg→D:\e2e\旅行\旧照片 002.jpg已还原D:\e2e\旅行\照片_003.jpg→D:\e2e\旅行\旧照片 003.jpg已还原D:\e2e\旅行\照） |
-| ✅ 通过 | 操作记录把还原标为「快照还原」且可撤销（2026-12-26 17:47 · 快照还原D:\e2e\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销） |
+| ✅ 通过 | 操作记录把还原标为「快照还原」且可撤销（2027-01-01 02:03 · 快照还原D:\e2e\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销） |
 | ✅ 通过 | 撤销还原 → 2 条回到新名（冲突条目不受影响）（["照片_001.jpg","照片_002.jpg","照片_003.jpg","logo.png","旧照片 001.jpg"]） |
 | ✅ 通过 | 删除快照 → 列表与后端同步只剩 1 条（1） |
 | ✅ 通过 | 勾选一张图片后 EXIF 入口在检查器里可用（作用于勾选文件）（1 / 1） |
@@ -661,7 +662,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 列头拖拽换序：源列压暗并带进行态标记，落点列同时高亮，松手后源列复位（A-46）（{"idle":{"opacity":"1","attr":null},"during":{"opacity":"0.55","attr":"true","dropMarked":true,"marks":1},"after":{"opacity":"1","attr":null}}） |
 | ✅ 通过 | 超过 200 行进入虚拟滚动后，End/Home 仍把焦点行滚进视口（不是停在已渲染窗口里）（{"bulk":{"total":304,"virtual":"1","rows":22},"afterEnd":{"total":304,"scrollTop":12715,"lastVisible":true,"focusedIdx":"303"},"afterHome":{"scrollTop":0,"firstVisible":true}}） |
 | ✅ 通过 | 重启后检查器默认收起，不会自动展开（{"closedAfterReload":true}） |
-| ✅ 通过 | 重启保持：界面风格持久化，重载后首帧 data-ui=hig 且几何与重载前一致（{"before":"hig","beforeGeom":{"attr":"hig","titleH":47,"toolbarH":54,"mainRadius":"14px","mainBg":"rgb(22, 32, 23)","workspaceBg":"rgb(14, 20, 15)","listHeadBg":"rgba(0, 0, 0, 0)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":41,"listHeadH":44,"theadH":31,"rowH":0,"rulesBg":"rgb(29, 42, 30)","pathRadius":"0px","navDisplay":"missing","navW":0,"rulesWidth":312,"rulesVar":312,"dwHeadH":0,"dwBodyH":0,"inspectorH":0,"settingsCenterY":23,"settingsH":32,"winCenters":[23,23,23],"winHeights":[30,30,30]},"after":{"attr":"hig","titleH":47,"toolbarH":54,"mainRadius":"14px","mainBg":"rgb(22, 32, 23)","workspaceBg":"rgb(14, 20, 15)","listHeadBg":"rgba(0, 0, 0, 0)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":41,"listHeadH":44,"theadH":31,"rowH":0,"rulesBg":"rgb(29, 42, 30)","pathRadius":"0px","navDisplay":"missing","navW":0,"rulesWidth":312,"rulesVar":312,"dwHeadH":0,"dwBodyH":0,"inspectorH":0,"settingsCenterY":23,"settingsH":32,"winCenters":[23,23,23],"winHeights":[30,30,30]}}） |
+| ✅ 通过 | 重启保持：界面风格持久化，重载后首帧 data-ui=hig 且几何与重载前一致（{"before":"hig","beforeGeom":{"attr":"hig","titleH":47,"toolbarH":54,"mainRadius":"14px","mainBg":"rgb(22, 32, 23)","workspaceBg":"rgb(14, 20, 15)","listHeadBg":"rgba(0, 0, 0, 0)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":41,"listHeadH":44,"theadH":31,"theadBg":"rgb(22, 32, 23)","theadPos":"sticky","rowH":0,"rulesBg":"rgb(29, 42, 30)","pathRadius":"0px","navDisplay":"missing","navW":0,"rulesWidth":312,"rulesVar":312,"dwHeadH":0,"dwBodyH":0,"inspectorH":0,"settingsCenterY":23,"settingsH":32,"winCenters":[23,23,23],"winHeights":[30,30,30]},"after":{"attr":"hig","titleH":47,"toolbarH":54,"mainRadius":"14px","mainBg":"rgb(22, 32, 23)","workspaceBg":"rgb(14, 20, 15)","listHeadBg":"rgba(0, 0, 0, 0)","tableBg":"rgba(0, 0, 0, 0)","tableRadius":"0px","pathH":41,"listHeadH":44,"theadH":31,"theadBg":"rgb(22, 32, 23)","theadPos":"sticky","rowH":0,"rulesBg":"rgb(29, 42, 30)","pathRadius":"0px","navDisplay":"missing","navW":0,"rulesWidth":312,"rulesVar":312,"dwHeadH":0,"dwBodyH":0,"inspectorH":0,"settingsCenterY":23,"settingsH":32,"winCenters":[23,23,23],"winHeights":[30,30,30]}}） |
 | ✅ 通过 | 方案库能输入方案名（受控输入未被吞）（E2E 多目录） |
 | ✅ 通过 | 「跑多目录」独立成层：方案库收起、目录区给空态、没选目录前执行按钮禁用（{"plansClosed":true,"empty":"还没有选文件夹。","hasPick":true,"applyDisabled":true}） |
 | ✅ 通过 | 目录行带逐条移除按钮（aria-label 指名到目录），且名字与上级目录分两段显示（{"hasBtn":true,"label":"从清单里移除「旅行」","name":"旅行","parent":"D:\\e2e","count":1}） |
@@ -724,7 +725,7 @@ logo.png,E2E 导出冲突.txt,未勾选,
 | ✅ 通过 | 模板移动后 → 4 个文件落入两级目录（d:\e2e\归类结果\jpg\2025\旧照片 001.jpg \| d:\e2e\归类结果\jpg\2025\旧照片 002.jpg \| d:\e2e\归类结果\jpg\2025\旧照片 003.jpg \| d:\e2e\归类结果\png\2025\logo.png） |
 | ✅ 通过 | 模板归类可撤销 → 路径全部回到原位置（D:\e2e\旅行\旧照片 001.jpg \| D:\e2e\旅行\旧照片 002.jpg \| D:\e2e\旅行\旧照片 003.jpg \| D:\e2e\设计\logo.png） |
 | ✅ 通过 | 拖放 drop → 调用扫描/添加路径命令，计数正确（+2）（paths=D:\e2e\新拖入\拖入 A.txt,D:\e2e\新拖入\拖入 B.txt, rows=11） |
-| ✅ 通过 | 交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）（startup_report,load_rule_history,env_info,plugin:event\|listen,privilege_info,migration_info,plugin:event\|unlisten,append_log,startup_open_request,plugin:dialog\|open,scan_paths,find_duplicates,paths_exist,reveal_path,explorer_menu_state,apply_plan,list_batches,undo_batch,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog\|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move） |
+| ✅ 通过 | 交互确实经过 Tauri 命令层（env/scan/apply/undo/时间/属性/移动/元数据/事件/写文件）（startup_report,load_rule_history,plugin:event\|listen,env_info,privilege_info,migration_info,plugin:event\|unlisten,append_log,startup_open_request,plugin:dialog\|open,scan_paths,find_duplicates,paths_exist,reveal_path,explorer_menu_state,apply_plan,list_batches,undo_batch,attr_backups,read_attrs,read_image_preview,list_snapshots,read_metadata,plugin:dialog\|save,write_text_atomic,read_text_file,write_bytes_atomic,read_times,apply_time,meta_read,meta_capabilities,save_rule_history,apply_attrs,attr_restore_backup,apply_move） |
 | ✅ 通过 | 右上角窗口按钮 → 实际调用 window API（minimize / toggle_maximize / close）（minimize,toggle_maximize,close） |
 | ✅ 通过 | 手动导入经 Tauri 命令层并回报导入/跳过数量（已导入 2 个文件，跳过 1 个已存在的文件（导入前已备份）。） |
 | ✅ 通过 | 启用 Analyze 后真的按需调用了 sniff_extensions（1） |

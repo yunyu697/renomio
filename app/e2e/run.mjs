@@ -2796,6 +2796,9 @@ async function main() {
         pathH: Math.round(pathEl.getBoundingClientRect().height),
         listHeadH: Math.round(listHeadEl.getBoundingClientRect().height),
         theadH: Math.round(theadEl.getBoundingClientRect().height),
+        // 粘性表头的背板必须不透明：透明会让滚动行文字从表头底下穿出来（A-98）。
+        theadBg: getComputedStyle(theadEl).backgroundColor,
+        theadPos: getComputedStyle(theadEl).position,
         rowH: rowEl ? Math.round(rowEl.getBoundingClientRect().height) : 0,
         rulesBg: rules ? getComputedStyle(rules).backgroundColor : 'missing',
         pathRadius: path.borderTopLeftRadius,
@@ -2942,6 +2945,24 @@ async function main() {
         rules: skins.material.rulesBg,
         workspace: skins.material.workspaceBg,
       }),
+    );
+
+    // A-98：三套皮肤的粘性表头都必须带不透明背板。Fluent 的 .thead 曾写成 background: transparent，
+    // 列表一滚动，行文字（名称 / 修改时间 / 大小）就从表头底下穿出来和表头叠字；这里逐套量计算值。
+    const colorAlpha = (c) => {
+      const m = /^rgba?\(([^)]+)\)$/.exec(String(c).trim());
+      if (!m) return 0;
+      const parts = m[1].split(/[,\s/]+/).filter(Boolean);
+      return parts.length >= 4 ? Number(parts[3]) : 1;
+    };
+    const theadBacking = ['hig', 'fluent', 'material'].map((id) => ({
+      id, bg: skins[id].theadBg, pos: skins[id].theadPos, alpha: colorAlpha(skins[id].theadBg),
+    }));
+    check(
+      'UI',
+      '三套皮肤的粘性表头都有不透明背板（滚动行不得从表头底下穿出）',
+      theadBacking.every((t) => t.pos === 'sticky' && t.alpha === 1),
+      JSON.stringify(theadBacking),
     );
 
     check(

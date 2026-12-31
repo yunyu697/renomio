@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-26T09:53:37.883Z",
-  "generatedAtLocal": "2026-12-26 17:53（UTC+08:00）",
+  "generatedAt": "2026-12-31T18:08:21.768Z",
+  "generatedAtLocal": "2027-01-01 02:08（UTC+08:00）",
   "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "viewport": "1440×900（默认） / 1100×640@1.5x（最小尺寸）",
   "mode": "无头浏览器 + mock Tauri 后端（未启动 GUI 窗口）；独立皮肤会话：fluent",
-  "passed": 698,
+  "passed": 699,
   "failed": 0,
   "results": [
     {
@@ -191,13 +191,13 @@
       "layer": "UI",
       "name": "规则卡键盘换序后有位置播报（第 2 位）（A-53）",
       "ok": true,
-      "detail": "{\"cardsK0\":[\"rmy48m5931\",\"rmy48m5a52\"],\"cardsK1\":[\"rmy48m5a52\",\"rmy48m5931\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
+      "detail": "{\"cardsK0\":[\"rmybvi1j31\",\"rmybvi1jy2\"],\"cardsK1\":[\"rmybvi1jy2\",\"rmybvi1j31\"],\"toastMoved\":[\"替换 已移动到第 2 位\"]}"
     },
     {
       "layer": "UI",
       "name": "规则卡已是第一项时 Alt+↑ 给出「到底」提示且顺序不变（A-54）",
       "ok": true,
-      "detail": "{\"cardsEdgeBefore\":[\"rmy48m5a52\",\"rmy48m5931\"],\"cardsEdgeAfter\":[\"rmy48m5a52\",\"rmy48m5931\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
+      "detail": "{\"cardsEdgeBefore\":[\"rmybvi1jy2\",\"rmybvi1j31\"],\"cardsEdgeAfter\":[\"rmybvi1jy2\",\"rmybvi1j31\"],\"toastEdge\":[\"已经是第 1 项，无法再上移\"]}"
     },
     {
       "layer": "UI",
@@ -527,19 +527,19 @@
       "layer": "UI",
       "name": "A-69 进度条自报数值（role=progressbar + min/max/now + 文字口径 + 名字）",
       "ok": true,
-      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 2/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"2\",\"barText\":\"阶段 B · 落到目标 2/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_002.jpg\",\"count\":\"2/3\",\"cancel\":true,\"barWidth\":\"0.82\"}"
+      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 1/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"1\",\"barText\":\"阶段 B · 落到目标 1/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_001.jpg\",\"count\":\"1/3\",\"cancel\":true,\"barWidth\":\"0.63\"}"
     },
     {
       "layer": "UI",
       "name": "A-70 进度落在常驻原子播报区，只念阶段与计数、不复读文件名",
       "ok": true,
-      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 2/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"2\",\"barText\":\"阶段 B · 落到目标 2/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_002.jpg\",\"count\":\"2/3\",\"cancel\":true,\"barWidth\":\"0.82\"}"
+      "detail": "{\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 1/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"1\",\"barText\":\"阶段 B · 落到目标 1/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_001.jpg\",\"count\":\"1/3\",\"cancel\":true,\"barWidth\":\"0.63\"}"
     },
     {
       "layer": "UI",
       "name": "A-71 执行中预览弹窗标 aria-busy=true（读屏知道内容在刷新）",
       "ok": true,
-      "detail": "4 帧 / {\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 2/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"2\",\"barText\":\"阶段 B · 落到目标 2/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_002.jpg\",\"count\":\"2/3\",\"cancel\":true,\"barWidth\":\"0.82\"}"
+      "detail": "3 帧 / {\"busy\":\"true\",\"hasDialog\":true,\"liveRole\":\"status\",\"liveAria\":\"polite\",\"liveAtomic\":\"true\",\"liveText\":\"阶段 B · 落到目标 1/3\",\"barRole\":\"progressbar\",\"barMin\":\"0\",\"barMax\":\"3\",\"barNow\":\"1\",\"barText\":\"阶段 B · 落到目标 1/3\",\"barLabel\":\"执行中…\",\"name\":\"旅行_001.jpg\",\"count\":\"1/3\",\"cancel\":true,\"barWidth\":\"0.63\"}"
     },
     {
       "layer": "UI",
@@ -581,13 +581,13 @@
       "layer": "UI",
       "name": "历史面板：批次展示时间 / 条目数 / 成功失败数 / 策略（策略写成中文，不漏内部枚举，A-23）",
       "ok": true,
-      "detail": "2026-12-26 17:49 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
+      "detail": "2027-01-01 02:04 · 更名D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前，这一批没有可再撤销的内容已撤销"
     },
     {
       "layer": "UI",
       "name": "历史面板：撤销态只在徽章上说一次「已撤销」，另有一句说清后果而不是复述（A-24）",
       "ok": true,
-      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2026-12-26 17:49 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
+      "detail": "{\"undoable\":\"0\",\"state\":\"策略 跳过冲突行\",\"chip\":\"已撤销\",\"reason\":\"名字已回到执行前，这一批没有可再撤销的内容\",\"text\":\"2027-01-01 02:04 · 更名D:\\\\e2e\\\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行名字已回到执行前"
     },
     {
       "layer": "UI",
@@ -749,7 +749,7 @@
       "layer": "UI",
       "name": "三套界面风格（HIG / Fluent 2 / Material 3）：data-ui 生效，标题栏与卡片形状按各自规范切换",
       "ok": true,
-      "detail": "{\"hig\":{\"attr\":\"hig\",\"titleH\":47,\"toolbarH\":54,\"mainRadius\":\"14px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(238, 241, 246)\",\"listHeadBg\":\"rgba(0, 0, 0, 0)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":41,\"listHeadH\":44,\"theadH\":31,\"rowH\":42,\"rulesBg\":\"rgb(248, 248, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":312,\"rulesVar\":312,\"dwHeadH\":44,\"dwBodyH\":118,\"inspectorH\":164,\"settingsCenterY\":23,\"settingsH\":32,\"winCenters\":[23,23,23],\"winHeights\":[30,30,30],\"dialogRadius\":\"10px\",\"dialogShadow\":\"rgba(0, 0, 0, 0.25) 0px 38px 90px 0px, rgba(0, 0, 0, 0.05) 0px 0px 2px 0px, rgba(0, 0, 0, 0.6) 0px 0px 1px 0px\",\"dialogBg\":\"rgb(246, 246, 246)\",\"dialogHeadBg\":\"rgb(246, 246, 246)\"},\"fluent\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(255, 255, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"rowH\":39,\"rulesBg\":\"rgb(250, 250, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":44,\"dwBodyH\":119,\"inspectorH\":164,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28],\"dialogRadius\":\"8px\",\"dialogShadow\":\"rgba(0, 0, 0, 0.24) 0px 32px 64px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px\",\"dialogBg\":\"rgb(255, 255, 255)\",\"dialogHeadBg\":\"rgb(255, 255, 255)\"},\"material\":{\"attr\":\"material\",\"titleH\":56,\"toolbarH\":58,\"mainRadius\":\"0px\",\"mainBg\":\"rgba(0, 0, 0, 0)\",\"workspaceBg\":\"rgb(254, 247, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgb(255, 255, 255)\",\"tableRadius\":\"20px\",\"pathH\":38,\"listHeadH\":44,\"theadH\":34,\"rowH\":47,\"rulesBg\":\"rgb(255, 255, 255)\",\"pathRadius\":\"999px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":306,\"rulesVar\":306,\"dwHeadH\":44,\"dwBodyH\":126,\"inspectorH\":170,\"settingsCenterY\":28,\"settingsH\":34,\"winCenters\":[28,28,28],\"winHeights\":[34,34,34],\"dialogRadius\":\"28px\",\"dialogShadow\":\"rgba(0, 0, 0, 0.15) 0px 4px 8px 3px, rgba(0, 0, 0, 0.3) 0px 1px 3px 0px\",\"dialogBg\":\"rgb(236, 230, 240)\",\"dialogHeadBg\":\"rgb(236, 230, 240)\"}}"
+      "detail": "{\"hig\":{\"attr\":\"hig\",\"titleH\":47,\"toolbarH\":54,\"mainRadius\":\"14px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(238, 241, 246)\",\"listHeadBg\":\"rgba(0, 0, 0, 0)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":41,\"listHeadH\":44,\"theadH\":31,\"theadBg\":\"rgb(255, 255, 255)\",\"theadPos\":\"sticky\",\"rowH\":42,\"rulesBg\":\"rgb(248, 248, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":312,\"rulesVar\":312,\"dwHeadH\":44,\"dwBodyH\":118,\"inspectorH\":164,\"settingsCenterY\":23,\"settingsH\":32,\"winCenters\":[23,23,23],\"winHeights\":[30,30,30],\"dialogRadius\":\"10px\",\"dialogShadow\":\"rgba(0, 0, 0, 0.25) 0px 38px 90px 0px, rgba(0, 0, 0, 0.05) 0px 0px 2px 0px, rgba(0, 0, 0, 0.6) 0px 0px 1px 0px\",\"dialogBg\":\"rgb(246, 246, 246)\",\"dialogHeadBg\":\"rgb(246, 246, 246)\"},\"fluent\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(255, 255, 255)\",\"workspaceBg\":\"rgb(255, 255, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"theadBg\":\"rgb(255, 255, 255)\",\"theadPos\":\"sticky\",\"rowH\":39,\"rulesBg\":\"rgb(250, 250, 250)\",\"pathRadius\":\"0px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":44,\"dwBodyH\":119,\"inspectorH\":164,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28],\"dialogRadius\":\"8px\",\"dialogShadow\":\"rgba(0, 0, 0, 0.24) 0px 32px 64px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px\",\"dialogBg\":\"rgb(255, 255, 255)\",\"dialogHeadBg\":\"rgb(255, 255, 255)\"},\"material\":{\"attr\":\"material\",\"titleH\":56,\"toolbarH\":58,\"mainRadius\":\"0px\",\"mainBg\":\"rgba(0, 0, 0, 0)\",\"workspaceBg\":\"rgb(254, 247, 255)\",\"listHeadBg\":\"rgb(255, 255, 255)\",\"tableBg\":\"rgb(255, 255, 255)\",\"tableRadius\":\"20px\",\"pathH\":38,\"listHeadH\":44,\"theadH\":34,\"theadBg\":\"rgb(255, 255, 255)\",\"theadPos\":\"sticky\",\"rowH\":47,\"rulesBg\":\"rgb(255, 255, 255)\",\"pathRadius\":\"999px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":306,\"rulesVar\":306,\"dwHeadH\":44,\"dwBodyH\":126,\"inspectorH\":170,\"settingsCenterY\":28,\"settingsH\":34,\"winCenters\":[28,28,28],\"winHeights\":[34,34,34],\"dialogRadius\":\"28px\",\"dialogShadow\":\"rgba(0, 0, 0, 0.15) 0px 4px 8px 3px, rgba(0, 0, 0, 0.3) 0px 1px 3px 0px\",\"dialogBg\":\"rgb(236, 230, 240)\",\"dialogHeadBg\":\"rgb(236, 230, 240)\"}}"
     },
     {
       "layer": "UI",
@@ -762,6 +762,12 @@
       "name": "M3 底色分层：文件列表卡与规则卡为白色，工作区为 #fef7ff",
       "ok": true,
       "detail": "{\"main\":\"rgba(0, 0, 0, 0)\",\"table\":\"rgb(255, 255, 255)\",\"tableRadius\":\"20px\",\"listHead\":\"rgb(255, 255, 255)\",\"rules\":\"rgb(255, 255, 255)\",\"workspace\":\"rgb(254, 247, 255)\"}"
+    },
+    {
+      "layer": "UI",
+      "name": "三套皮肤的粘性表头都有不透明背板（滚动行不得从表头底下穿出）",
+      "ok": true,
+      "detail": "[{\"id\":\"hig\",\"bg\":\"rgb(255, 255, 255)\",\"pos\":\"sticky\",\"alpha\":1},{\"id\":\"fluent\",\"bg\":\"rgb(255, 255, 255)\",\"pos\":\"sticky\",\"alpha\":1},{\"id\":\"material\",\"bg\":\"rgb(255, 255, 255)\",\"pos\":\"sticky\",\"alpha\":1}]"
     },
     {
       "layer": "UI",
@@ -917,7 +923,7 @@
       "layer": "UI",
       "name": "HTML 导出 → 完整文档 + 转义表格 + 中文表头",
       "ok": true,
-      "detail": "1644 字符"
+      "detail": "1642 字符"
     },
     {
       "layer": "UI",
@@ -1301,7 +1307,7 @@
       "layer": "UI",
       "name": "1100 面板按钮获焦（非文本输入）时指针离开 → 浮层照旧自动收起",
       "ok": true,
-      "detail": "{\"open\":\"false\",\"active\":\"add-rule\"}"
+      "detail": "{\"open\":\"false\",\"active\":\"BODY\"}"
     },
     {
       "layer": "UI",
@@ -1341,9 +1347,9 @@
     },
     {
       "layer": "UI",
-      "name": "1100 收起先播退场再卸载：逐帧采到 5 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
+      "name": "1100 收起先播退场再卸载：逐帧采到 4 帧中间态（向右缘位移 + 透明度下降），退场结束后元素才消失",
       "ok": true,
-      "detail": "{\"midFrames\":5,\"last\":{\"t\":204,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":0,\"pe\":\"none\"},\"frames\":14}"
+      "detail": "{\"midFrames\":4,\"last\":{\"t\":199,\"gone\":true},\"first\":{\"t\":0,\"phase\":\"closing\",\"opacity\":1,\"tx\":0,\"pe\":\"none\"},\"frames\":13}"
     },
     {
       "layer": "UI",
@@ -2645,7 +2651,7 @@
       "layer": "UI",
       "name": "点击冲突汇总可跳转到对应规则（展开并聚焦）",
       "ok": true,
-      "detail": "{\"firstRuleId\":\"rmy48p30b6\",\"jumpState\":{\"openId\":\"rmy48p30b6\",\"detail\":1,\"focused\":\"rmy48p30b6\"}}"
+      "detail": "{\"firstRuleId\":\"rmybvkrw96\",\"jumpState\":{\"openId\":\"rmybvkrw96\",\"detail\":1,\"focused\":\"rmybvkrw96\"}}"
     },
     {
       "layer": "UI",
@@ -3197,7 +3203,7 @@
       "layer": "UI",
       "name": "运行后该命令记一次运行（次数 1、带上次运行时间）",
       "ok": true,
-      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 12/26, 05:52 PM\"}"
+      "detail": "{\"runs\":\"1\",\"meta\":\"1 rule · Skip conflicting rows · run 1 times · 1/1, 02:07 AM\"}"
     },
     {
       "layer": "UI",
@@ -3287,7 +3293,7 @@
       "layer": "UI",
       "name": "属性编辑：选中字段写入并回读校验通过",
       "ok": true,
-      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798278738135.bak\",\"ok\":true,\"verified\":true}"
+      "detail": "{\"text\":\"旧照片 002.jpgJPEGOKRead-back verifiedRestoreWritten: titleBackup: D:\\\\e2e\\\\旅行\\\\旧照片 002.jpg.1798740431054.bak\",\"ok\":true,\"verified\":true}"
     },
     {
       "layer": "UI",
@@ -3551,7 +3557,7 @@
       "layer": "UI",
       "name": "快照列表显示「仅映射」",
       "ok": true,
-      "detail": "2026/12/26 17:52:313 条 · 仅映射导出预览还原删除"
+      "detail": "2027/1/1 02:07:243 条 · 仅映射导出预览还原删除"
     },
     {
       "layer": "UI",
@@ -3635,7 +3641,7 @@
       "layer": "UI",
       "name": "操作记录把还原标为「快照还原」且可撤销",
       "ok": true,
-      "detail": "2026-12-26 17:52 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
+      "detail": "2027-01-01 02:07 · 快照还原D:\\e2e\\旅行 · 2/3 成功 · 1 跳过 · 0 失败策略 跳过冲突行 · 撤销撤销"
     },
     {
       "layer": "UI",
@@ -4037,7 +4043,7 @@
       "layer": "UI",
       "name": "重启保持：界面风格持久化，重载后首帧 data-ui=fluent 且几何与重载前一致",
       "ok": true,
-      "detail": "{\"before\":\"fluent\",\"beforeGeom\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(22, 32, 23)\",\"workspaceBg\":\"rgb(22, 32, 23)\",\"listHeadBg\":\"rgb(22, 32, 23)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"rowH\":0,\"rulesBg\":\"rgb(22, 32, 23)\",\"pathRadius\":\"0px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":0,\"dwBodyH\":0,\"inspectorH\":0,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28]},\"after\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(22, 32, 23)\",\"workspaceBg\":\"rgb(22, 32, 23)\",\"listHeadBg\":\"rgb(22, 32, 23)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"rowH\":0,\"rulesBg\":\"rgb(22, 32, 23)\",\"pathRadius\":\"0px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":0,\"dwBodyH\":0,\"inspectorH\":0,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28]}}"
+      "detail": "{\"before\":\"fluent\",\"beforeGeom\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(22, 32, 23)\",\"workspaceBg\":\"rgb(22, 32, 23)\",\"listHeadBg\":\"rgb(22, 32, 23)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"theadBg\":\"rgb(22, 32, 23)\",\"theadPos\":\"sticky\",\"rowH\":0,\"rulesBg\":\"rgb(22, 32, 23)\",\"pathRadius\":\"0px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":0,\"dwBodyH\":0,\"inspectorH\":0,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28]},\"after\":{\"attr\":\"fluent\",\"titleH\":38,\"toolbarH\":53,\"mainRadius\":\"0px\",\"mainBg\":\"rgb(22, 32, 23)\",\"workspaceBg\":\"rgb(22, 32, 23)\",\"listHeadBg\":\"rgb(22, 32, 23)\",\"tableBg\":\"rgba(0, 0, 0, 0)\",\"tableRadius\":\"0px\",\"pathH\":39,\"listHeadH\":44,\"theadH\":31,\"theadBg\":\"rgb(22, 32, 23)\",\"theadPos\":\"sticky\",\"rowH\":0,\"rulesBg\":\"rgb(22, 32, 23)\",\"pathRadius\":\"0px\",\"navDisplay\":\"missing\",\"navW\":0,\"rulesWidth\":320,\"rulesVar\":320,\"dwHeadH\":0,\"dwBodyH\":0,\"inspectorH\":0,\"settingsCenterY\":18.5,\"settingsH\":28,\"winCenters\":[18.5,18.5,18.5],\"winHeights\":[28,28,28]}}"
     },
     {
       "layer": "UI",

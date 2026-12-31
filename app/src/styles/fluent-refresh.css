@@ -270,8 +270,9 @@ html[data-ui="fluent"] .list-actions .clear-btn {
   height: 24px;
 }
 
+/* sticky 表头必须有实色背板：透明会让滚动行从表头下穿出来（A-98；与 HIG / M3 取同一 surface）。 */
 html[data-ui="fluent"] .thead {
-  background: transparent;
+  background: var(--ds-color-surface);
   border-bottom: 1px solid var(--ds-color-line);
   font-weight: 600;
 }

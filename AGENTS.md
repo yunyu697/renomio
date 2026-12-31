@@ -325,6 +325,10 @@ E2E 口径：`run.mjs` 的功能断言固定跑 `prefers-reduced-motion: reduce`
 
 22. **引用要么指向真实存在的东西，要么不要写**：`aria-controls` / `aria-labelledby` / `aria-describedby` / `aria-owns` / `aria-activedescendant` 指向的 id 必须在**当前这棵树里**存在；面板是「一个复用的 tabpanel」时，只有**当前**页签写 `aria-controls`，非当前页签一律不写（写了就是指向一个不存在的 `*-panel-<别的页签>`）；会整块卸载的面板（检查器折叠、抽屉关闭）在卸载状态下同样不写。取证与门禁是 `e2e/probe-a11y.mjs` + `npm run a11y:check`（9 个场景：默认 / 检查器展开 / 检查器折叠 / 信息抽屉 / 设置窗 / 跑多目录打开·进行·完成 / 执行遮罩进行态），读数落 `e2e/probe-out/a11y.json`；1.10.0 一次照出 16 处悬空（工具栏检查器开关 6 个场景、检查器 6 个非当前页签、信息抽屉 2 个非当前页签），修后 0。**同一批还把 A-91 收了**：进行态主列表在无障碍树里已经是 `ignored:true / reason:inertElement`（modal 遮罩生效），所以**不加** `aria-busy`，这条事实由 `a11y:check` 第 ④ 条守着——遮罩哪天不再 modal 就直接见红。
 
+1.10.3 起追加一条（粘性表头背板）：
+
+23. **粘性表头必须自带实色背板**：`.thead` 是 `position: sticky; z-index: 2`，一旦背板透明，滚到下面的行文字会原样透上来、和表头字叠成重影（滚动后才看得见，静止时完全正常）。1.4.7 修过 HIG 的同类问题，Fluent 2 外观层重写时又写回 `background: transparent` 且无人察觉——三皮肤全绿的 E2E 当时也抓不到，因为没有任何一条断言量表头背板。口径：三皮肤 `.thead` 一律 `background: var(--ds-color-surface)`（与行卡同色，只靠 `border-bottom` 收边），并由 `run.mjs`「三套皮肤的粘性表头都有不透明背板」逐套量计算值 `alpha === 1`（判据先见红再修）。
+
 ## 待办清单（1.10.0 起）
 
 「还剩多少事」必须随时算得出来，口径七条，门禁是 `npm run todo:check`（`app/scripts/check-todo.mjs`，自证 8/8）：

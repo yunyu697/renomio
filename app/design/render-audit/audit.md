@@ -1,7 +1,7 @@
 # Renomio 设计渲染核对
 
 - 结果：**通过（几何 ≤2px，行卡宽度按可视区，规则卡高度随规则数）**
-- 生成：`npm run design:render` · 2026-12-26 17:44（本地时间，脚本产物；未重跑即过期）
+- 生成：`npm run design:render` · 2027-01-01 01:59（本地时间，脚本产物；未重跑即过期）
 - 基准：设计 HTML 在同一浏览器、同一视口渲染后的实际矩形与底色（先应用 `design/design-baseline.json` 里的已批准偏离）
 
 | 皮肤 | 元素 | 应用（x,y w×h 底色 圆角） | 设计稿 |
@@ -23,7 +23,7 @@
 | fluent | main | 0,130 1176x680 rgb(255, 255, 255) r=0px | 0,131 1176x678 rgba(0, 0, 0, 0) r=0px |
 | fluent | listHead | 0,130 1176x44 rgb(255, 255, 255) r=0px | 0,131 1176x44 rgba(0, 0, 0, 0) r=0px |
 | fluent | table | 0,174 1176x472 rgba(0, 0, 0, 0) r=0px | 0,175 1176x470 rgba(0, 0, 0, 0) r=0px |
-| fluent | thead | 0,174 1176x31 rgba(0, 0, 0, 0) r=0px | 0,175 1176x31 rgba(0, 0, 0, 0) r=0px |
+| fluent | thead | 0,174 1176x31 rgb(255, 255, 255) r=0px | 0,175 1176x31 rgba(0, 0, 0, 0) r=0px |
 | fluent | row | 9,205 1158x39 rgb(237, 241, 255) r=4px | 8,206 1152x39 rgba(0, 0, 0, 0) r=4px |
 | fluent | rules | 1180,130 320x680 rgb(250, 250, 250) r=0px | 1180,131 320x326 rgb(250, 250, 250) r=0px |
 | fluent | inspector | 0,646 1176x164 rgb(255, 255, 255) r=0px | 0,645 1176x164 rgb(255, 255, 255) r=0px |
